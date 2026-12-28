@@ -117,10 +117,10 @@ Compared with CPUI 0.4.3 on 46 screens such as tables, editors, charts and dialo
 
 | | Mac mini M4 | Core i5-10500, Linux |
 |---|---:|---:|
-| Speed of a frame | **4.6×** | **4.7×** |
+| Speed of a frame | **4.6×** | **4.6×** |
 | Start to the first frame | **0.45×** the time | **0.31×** the time |
-| Peak memory | 0.91× | 0.81× |
-| CPU at 60 frames a second | 0.47× | 0.42× |
+| Peak memory | 0.90× | 0.80× |
+| CPU at 60 frames a second | 0.47× | 0.41× |
 | Size of the program | 3.0 MB, CPUI 3.4 MB | 4.4 MB, CPUI 5.1 MB |
 | Build from nothing | 1.2 s, CPUI 41.8 s | 2.3 s, CPUI 79.5 s |
 
