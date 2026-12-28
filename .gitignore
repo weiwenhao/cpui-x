@@ -10,3 +10,4 @@ build-win/
 vendor-cache/
 .vendors/
 .nax-src/
+__pycache__/

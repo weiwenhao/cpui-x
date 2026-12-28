@@ -74,6 +74,11 @@ nax build --ldflags "-s" -o program main.x                                      
 `-s -no_exported_symbols` leaves the names of functions out of the program. `-framework AppKit` opens a window 0.5 to 0.8 ms sooner;
 a program without windows is better off without it.
 
+## objc
+
+[objc](objc) is a package of its own in this repository: Objective-C and the frameworks of macOS for nax, called with their types. cpui-x
+does not need it.
+
 ## Tests
 
 ```bash

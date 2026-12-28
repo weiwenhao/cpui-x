@@ -1,0 +1,9 @@
+name = "objc"
+version = "0.1.0"
+authors = ["objc contributors"]
+description = "Objective-C and the frameworks of macOS for nax"
+license = "Apache-2.0"
+type = "lib"
+
+[links]
+objc = { darwin_arm64 = "objc.tbd" }
