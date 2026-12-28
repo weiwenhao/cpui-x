@@ -117,13 +117,14 @@ Compared with CPUI 0.4.3 on 46 screens such as tables, editors, charts and dialo
 
 | | Mac mini M4 | Core i5-10500, Linux |
 |---|---:|---:|
-| Speed of a frame | **4.5×** | **4.5×** |
-| Start to the first frame | 0.91× the time | 0.38× the time |
-| Peak memory | the same | 0.80× |
-| Size of the program | 3.0 MB, CPUI 3.4 MB | 4.2 MB, CPUI 5.1 MB |
+| Speed of a frame | **4.6×** | **4.7×** |
+| Start to the first frame | **0.45×** the time | **0.31×** the time |
+| Peak memory | 0.91× | 0.81× |
+| CPU at 60 frames a second | 0.47× | 0.42× |
+| Size of the program | 3.0 MB, CPUI 3.4 MB | 4.4 MB, CPUI 5.1 MB |
 | Build from nothing | 1.2 s, CPUI 41.8 s | 2.3 s, CPUI 79.5 s |
 
-These are averages. No screen is slower than in CPUI, but on the Mac the screens with Chinese text start up to 2.4 ms later. See the [benchmark](benchmark) for every screen and how to run it.
+These are averages. No screen is slower than in CPUI, and none starts later. See the [benchmark](benchmark) for every screen and how to run it.
 
 ## Platforms
 
