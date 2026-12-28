@@ -23,6 +23,7 @@ pub fn platform_wheel_whole_notches(int platform):bool {
 pub const PLATFORM_HANDLE_NONE = 0
 pub const PLATFORM_HANDLE_WIN32_HWND = 2
 pub const PLATFORM_HANDLE_APPKIT_WINDOW = 3
+pub const PLATFORM_HANDLE_WAYLAND = 4
 
 pub type platform_native_handle_t = struct {
     int kind

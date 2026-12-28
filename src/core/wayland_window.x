@@ -1,0 +1,642 @@
+#!target linux
+mod core
+
+import libc
+
+// Windows on Wayland, for core/platform_native.x: the shared objects (compositor, shared memory, seat), the windows with
+// their buffers, and what the compositor says turned into platform_native_event_t. Sizes and places are logical pixels;
+// buffers have the window's scale.
+
+const WL_WINDOWS = 8
+const WL_BUFFERS = 3
+const WL_EVENTS = 512
+const WL_NO_AXIS = -2147483647
+
+// A buffer of a window: `base` is shared with the compositor, which reads it while `busy`.
+type wl_buffer_t = struct {
+    u32 id
+    anyptr base
+    int size
+    i32 width
+    i32 height
+    bool busy
+    bool kept
+}
+
+type wl_window_t = struct {
+    u32 surface
+    u32 xdg_surface
+    u32 toplevel
+    u32 decoration
+    u32 viewport
+    u32 fraction
+    // The callback of the last frame shown: the next is due when it comes.
+    u32 frame
+    i32 width
+    i32 height
+    // The size before the compositor chose one: maximized, tiled.
+    i32 free_width
+    i32 free_height
+    // 120ths.
+    u32 scale
+    // The configure to answer with the next frame, and whether there was one: without, no buffer may be attached.
+    u32 serial
+    bool has_serial
+    bool configured
+    i32 next_width
+    i32 next_height
+    bool visible
+    bool active
+    bool maximized
+    bool fullscreen
+    i32 min_width
+    i32 min_height
+    i32 max_width
+    i32 max_height
+    int cursor
+    [wl_buffer_t; 3] buffers
+}
+
+[wl_window_t; 8] g_wl_windows = []
+[platform_native_event_t; 512] g_wl_events = []
+int g_wl_events_from = 0
+int g_wl_events_len = 0
+
+int g_wl_state = 0
+u32 g_wl_registry = 0
+u32 g_wl_sync = 0
+u32 g_wl_compositor = 0
+u32 g_wl_shm = 0
+u32 g_wl_wm = 0
+u32 g_wl_seat = 0
+u32 g_wl_pointer = 0
+u32 g_wl_keyboard = 0
+u32 g_wl_decorations = 0
+u32 g_wl_viewporter = 0
+u32 g_wl_fractions = 0
+u32 g_wl_cursors = 0
+u32 g_wl_cursor = 0
+string g_wl_app_id = ''
+
+// The window under the pointer and the one with the keyboard, or -1.
+int g_wl_over = -1
+int g_wl_focus = -1
+i32 g_wl_x = 0
+i32 g_wl_y = 0
+u32 g_wl_enter_serial = 0
+u32 g_wl_press_serial = 0
+u32 g_wl_mods = 0
+int g_wl_layout = 0
+// The parts of the scroll that one wl_pointer.frame ends: 24.8 pixels, and whole notches.
+[i32; 2] g_wl_axis = []
+[i32; 2] g_wl_notches = []
+[bool; 2] g_wl_stopped = []
+int g_wl_repeat_rate = 25
+int g_wl_repeat_delay = 600
+int g_wl_repeat_key = -1
+u64 g_wl_repeat_at = 0
+
+fn wl_window_at(platform_native_handle_t h):ptr<wl_window_t> {
+    var i = h.id as int - 1
+    if g_wl_fd < 0 || i < 0 || i >= WL_WINDOWS || g_wl_windows[i].surface == 0 { return null }
+    return &g_wl_windows[i]
+}
+
+fn wl_push(int window, int kind, i32 a, i32 b, u64 wparam):void {
+    if g_wl_events_len == WL_EVENTS { return }
+    g_wl_events[(g_wl_events_from + g_wl_events_len) % WL_EVENTS] = platform_native_event_t{kind: kind, a: a, b: b, wparam: wparam, window: (window + 1) as u64}
+    g_wl_events_len += 1
+}
+
+// Connects once, and learns what the compositor has.
+fn wl_ready():bool {
+    if g_wl_state != 0 { return g_wl_state == 1 && g_wl_fd >= 0 }
+    g_wl_state = 2
+    if !wl_connect() { return false }
+    g_wl_registry = wl_new_id()
+    wl_call1(1, 1, g_wl_registry)
+    g_wl_sync = wl_new_id()
+    wl_call1(1, 0, g_wl_sync)
+    for g_wl_sync != 0 && g_wl_fd >= 0 { wl_read(-1) }
+    if g_wl_compositor == 0 || g_wl_shm == 0 || g_wl_wm == 0 {
+        wl_lost()
+        return false
+    }
+    g_wl_state = 1
+    return true
+}
+
+fn wl_is(int at, string what):bool {
+    if wl_word(at) as int != what.len() + 1 { return false }
+    return libc.memcmp(&g_wl_in[at + 4] as anyptr, what.ref(), what.len() as u64) == 0
+}
+
+fn wl_bind(int at, string kind, u32 most):u32 {
+    var words = at + 4 + 4 + (wl_word(at + 4) as int + 3) / 4 * 4
+    var version = wl_word(words)
+    if version > most { version = most }
+    var id = wl_new_id()
+    wl_begin(g_wl_registry, 0, 64)
+    wl_put(wl_word(at))
+    wl_put_string(kind)
+    wl_put(version)
+    wl_put(id)
+    wl_end()
+    return id
+}
+
+fn wl_global(int at):void {
+    var name = at + 4
+    if wl_is(name, 'wl_compositor') { g_wl_compositor = wl_bind(at, 'wl_compositor', 4) }
+    if wl_is(name, 'wl_shm') { g_wl_shm = wl_bind(at, 'wl_shm', 1) }
+    if wl_is(name, 'xdg_wm_base') { g_wl_wm = wl_bind(at, 'xdg_wm_base', 1) }
+    if wl_is(name, 'wl_seat') && g_wl_seat == 0 { g_wl_seat = wl_bind(at, 'wl_seat', 5) }
+    if wl_is(name, 'zxdg_decoration_manager_v1') { g_wl_decorations = wl_bind(at, 'zxdg_decoration_manager_v1', 1) }
+    if wl_is(name, 'wp_viewporter') { g_wl_viewporter = wl_bind(at, 'wp_viewporter', 1) }
+    if wl_is(name, 'wp_fractional_scale_manager_v1') { g_wl_fractions = wl_bind(at, 'wp_fractional_scale_manager_v1', 1) }
+    if wl_is(name, 'wp_cursor_shape_manager_v1') { g_wl_cursors = wl_bind(at, 'wp_cursor_shape_manager_v1', 1) }
+}
+
+// One message from the compositor: `at` is where its arguments start in g_wl_in, `size` their bytes.
+fn wl_event(u32 object, int opcode, int at, int size):void {
+    if object == 1 {
+        // delete_id: the number may be used again. error: the compositor closes the connection.
+        if opcode == 1 && g_wl_free_len < 64 {
+            g_wl_free_ids[g_wl_free_len] = wl_word(at)
+            g_wl_free_len += 1
+        }
+        if opcode == 0 {
+            libc.write(2, &g_wl_in[at + 12] as anyptr, (wl_word(at + 8) as int - 1) as u64)
+            libc.write(2, '\n'.ref(), 1)
+            wl_lost()
+        }
+        return
+    }
+    if object == g_wl_registry {
+        if opcode == 0 { wl_global(at) }
+        return
+    }
+    if object == g_wl_sync && g_wl_sync != 0 {
+        g_wl_sync = 0
+        return
+    }
+    if object == g_wl_wm {
+        wl_call1(g_wl_wm, 3, wl_word(at))
+        return
+    }
+    if object == g_wl_seat {
+        if opcode != 0 { return }
+        var has = wl_word(at)
+        if (has & 1) != 0 && g_wl_pointer == 0 {
+            g_wl_pointer = wl_new_id()
+            wl_call1(g_wl_seat, 0, g_wl_pointer)
+            if g_wl_cursors != 0 {
+                g_wl_cursor = wl_new_id()
+                wl_call2(g_wl_cursors, 1, g_wl_cursor, g_wl_pointer)
+            }
+        }
+        if (has & 2) != 0 && g_wl_keyboard == 0 {
+            g_wl_keyboard = wl_new_id()
+            wl_call1(g_wl_seat, 1, g_wl_keyboard)
+        }
+        return
+    }
+    if object == g_wl_pointer {
+        wl_pointer_event(opcode, at)
+        return
+    }
+    if object == g_wl_keyboard {
+        wl_keyboard_event(opcode, at)
+        return
+    }
+    var i = 0
+    for i < WL_WINDOWS {
+        if g_wl_windows[i].surface != 0 && wl_window_event(i, &g_wl_windows[i], object, opcode, at) { return }
+        i += 1
+    }
+}
+
+fn wl_window_of(u32 surface):int {
+    var i = 0
+    for i < WL_WINDOWS {
+        if surface != 0 && g_wl_windows[i].surface == surface { return i }
+        i += 1
+    }
+    return -1
+}
+
+fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bool {
+    if object == w.frame {
+        w.frame = 0
+        return true
+    }
+    if object == w.fraction {
+        w.scale = wl_word(at)
+        wl_push(i, PLATFORM_NATIVE_EVENT_DPI_CHANGED, (w.scale * 96 / 120) as i32, 0, 0)
+        return true
+    }
+    if object == w.toplevel {
+        if opcode == 1 { wl_push(i, PLATFORM_NATIVE_EVENT_CLOSE, 0, 0, 0) }
+        if opcode != 0 { return true }
+        w.next_width = wl_word(at) as i32
+        w.next_height = wl_word(at + 4) as i32
+        var was_active = w.active
+        w.active = false
+        w.maximized = false
+        w.fullscreen = false
+        var count = wl_word(at + 8) as int / 4
+        var k = 0
+        for k < count {
+            var state = wl_word(at + 12 + k * 4)
+            if state == 1 { w.maximized = true }
+            if state == 2 { w.fullscreen = true }
+            if state == 4 { w.active = true }
+            k += 1
+        }
+        return true
+    }
+    if object == w.xdg_surface {
+        w.serial = wl_word(at)
+        w.has_serial = true
+        w.configured = true
+        // 0 leaves the size to the window.
+        var width = w.next_width
+        var height = w.next_height
+        if width == 0 { width = w.free_width }
+        if height == 0 { height = w.free_height }
+        if width != w.width || height != w.height {
+            w.width = width
+            w.height = height
+            if !w.maximized && !w.fullscreen {
+                w.free_width = width
+                w.free_height = height
+            }
+            wl_push(i, PLATFORM_NATIVE_EVENT_RESIZE, width, height, 0)
+        } else if w.visible {
+            // The answer goes with a frame.
+            wl_call1(w.xdg_surface, 4, w.serial)
+            w.has_serial = false
+            wl_call(w.surface, 6)
+        }
+        return true
+    }
+    var k = 0
+    for k < WL_BUFFERS {
+        if w.buffers[k].id == object {
+            w.buffers[k].busy = false
+            return true
+        }
+        k += 1
+    }
+    return false
+}
+
+fn wl_move(int at):void {
+    // 24.8, rounded down.
+    g_wl_x = (wl_word(at) as i32) >> 8
+    g_wl_y = (wl_word(at + 4) as i32) >> 8
+    wl_push(g_wl_over, PLATFORM_NATIVE_EVENT_MOUSE_MOVE, g_wl_x, g_wl_y, 0)
+}
+
+fn wl_pointer_event(int opcode, int at):void {
+    if opcode == 0 {
+        g_wl_enter_serial = wl_word(at)
+        g_wl_over = wl_window_of(wl_word(at + 4))
+        if g_wl_over < 0 { return }
+        wl_cursor_show(g_wl_windows[g_wl_over].cursor)
+        wl_move(at + 8)
+        return
+    }
+    if g_wl_over < 0 { return }
+    if opcode == 1 {
+        wl_push(g_wl_over, PLATFORM_NATIVE_EVENT_MOUSE_LEAVE, 0, 0, 0)
+        g_wl_over = -1
+    } else if opcode == 2 {
+        wl_move(at + 4)
+    } else if opcode == 3 {
+        g_wl_press_serial = wl_word(at)
+        var button = wl_word(at + 8)
+        var down = wl_word(at + 12) == 1
+        var kind = PLATFORM_NATIVE_EVENT_NONE
+        // BTN_LEFT, RIGHT, MIDDLE; SIDE and BACK, EXTRA and FORWARD.
+        if button == 0x110 { if down { kind = PLATFORM_NATIVE_EVENT_MOUSE_DOWN } else { kind = PLATFORM_NATIVE_EVENT_MOUSE_UP } }
+        if button == 0x111 { if down { kind = PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_DOWN } else { kind = PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_UP } }
+        if button == 0x112 { if down { kind = PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_DOWN } else { kind = PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_UP } }
+        if down && (button == 0x113 || button == 0x116) { kind = PLATFORM_NATIVE_EVENT_MOUSE_BACK }
+        if down && (button == 0x114 || button == 0x115) { kind = PLATFORM_NATIVE_EVENT_MOUSE_FORWARD }
+        if kind != PLATFORM_NATIVE_EVENT_NONE { wl_push(g_wl_over, kind, g_wl_x, g_wl_y, 0) }
+    } else if opcode == 4 {
+        var axis = wl_word(at + 4) as int
+        if axis < 2 { g_wl_axis[axis] += wl_word(at + 8) as i32 }
+    } else if opcode == 7 {
+        var axis = wl_word(at + 4) as int
+        if axis < 2 { g_wl_stopped[axis] = true }
+    } else if opcode == 8 {
+        var axis = wl_word(at) as int
+        if axis < 2 { g_wl_notches[axis] += wl_word(at + 4) as i32 }
+    } else if opcode == 5 {
+        wl_scroll(0, PLATFORM_NATIVE_EVENT_WHEEL, -1)
+        wl_scroll(1, PLATFORM_NATIVE_EVENT_WHEEL_X, 1)
+    }
+}
+
+// What a frame of the pointer scrolled along one axis: notches of a wheel in 120ths, else a touchpad's half pixels.
+fn wl_scroll(int axis, int kind, i32 sign):void {
+    var bits = 0 as u64
+    if (g_wl_mods & WL_MOD_CTRL) != 0 { bits = 8 }
+    if g_wl_notches[axis] != 0 {
+        wl_push(g_wl_over, kind, g_wl_notches[axis] * 120 * sign, 0, bits)
+    } else if g_wl_axis[axis] != 0 || g_wl_stopped[axis] {
+        bits = bits | 16
+        if g_wl_stopped[axis] { bits = bits | (PLATFORM_WHEEL_ENDED as u64) }
+        wl_push(g_wl_over, kind, g_wl_axis[axis] / 128 * sign, 0, bits)
+    }
+    g_wl_axis[axis] = 0
+    g_wl_notches[axis] = 0
+    g_wl_stopped[axis] = false
+}
+
+fn wl_keyboard_event(int opcode, int at):void {
+    if opcode == 0 {
+        var fd = wl_take_fd()
+        var len = wl_word(at + 4) as int
+        if fd < 0 { return }
+        if wl_word(at) == 1 && len > 0 {
+            // PROT_READ, MAP_PRIVATE
+            var map = wl_c_mmap(null, len as u64, 1, 2, fd, 0)
+            var failed = -1
+            if map as int != failed {
+                wl_keymap_read(map, len)
+                wl_c_munmap(map, len as u64)
+            }
+        }
+        libc.close(fd)
+    } else if opcode == 1 {
+        g_wl_focus = wl_window_of(wl_word(at + 4))
+        if g_wl_focus >= 0 { wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_FOCUS, 0, 0, 0) }
+    } else if opcode == 2 {
+        wl_mods(0)
+        if g_wl_focus >= 0 { wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_BLUR, 0, 0, 0) }
+        g_wl_focus = -1
+        g_wl_repeat_key = -1
+    } else if opcode == 3 {
+        var code = wl_word(at + 8) as int + 8
+        if wl_word(at + 12) == 1 {
+            g_wl_press_serial = wl_word(at)
+            wl_key(code)
+            var symbol = wl_key_symbol(code, g_wl_mods, g_wl_layout)
+            if symbol != 0 && g_wl_repeat_rate > 0 {
+                g_wl_repeat_key = code
+                g_wl_repeat_at = monotonic_now_ns() + (g_wl_repeat_delay * 1000000) as u64
+            }
+        } else if code == g_wl_repeat_key {
+            g_wl_repeat_key = -1
+        }
+    } else if opcode == 4 {
+        wl_mods(wl_word(at + 4) | wl_word(at + 8) | wl_word(at + 12))
+        g_wl_layout = wl_word(at + 16) as int
+    } else if opcode == 5 {
+        g_wl_repeat_rate = wl_word(at) as int
+        g_wl_repeat_delay = wl_word(at + 4) as int
+    }
+}
+
+// Shift and Control held, as the wheel and the selection read them: Win32's VK_SHIFT and VK_CONTROL.
+fn wl_mods(u32 mods):void {
+    var changed = mods ^ g_wl_mods
+    g_wl_mods = mods
+    if g_wl_focus < 0 { return }
+    if (changed & WL_MOD_SHIFT) != 0 { wl_mod_key(16, (mods & WL_MOD_SHIFT) != 0) }
+    if (changed & WL_MOD_CTRL) != 0 { wl_mod_key(17, (mods & WL_MOD_CTRL) != 0) }
+}
+
+fn wl_mod_key(i32 key, bool down):void {
+    var kind = PLATFORM_NATIVE_EVENT_KEY_UP
+    if down { kind = PLATFORM_NATIVE_EVENT_KEY_DOWN }
+    wl_push(g_wl_focus, kind, key, 0, 0)
+}
+
+// view.rs key, as mac_key_down: a named key is a shortcut with the modifiers held; a character is one too, as its key's
+// plain character, and types its text unless Control, Alt or Super is held.
+fn wl_key(int code):void {
+    if g_wl_focus < 0 { return }
+    var symbol = wl_key_symbol(code, g_wl_mods, g_wl_layout)
+    if symbol == 0 { return }
+    var mods = 0
+    if (g_wl_mods & WL_MOD_SHIFT) != 0 { mods = mods | PLATFORM_MOD_SHIFT }
+    if (g_wl_mods & WL_MOD_CTRL) != 0 { mods = mods | PLATFORM_MOD_CTRL }
+    if (g_wl_mods & WL_MOD_ALT) != 0 { mods = mods | PLATFORM_MOD_ALT }
+    if (g_wl_mods & WL_MOD_SUPER) != 0 { mods = mods | PLATFORM_MOD_CMD }
+    if symbol == 32 { symbol = (WL_NAMED + KEY_SPACE) as u32 }
+    if symbol >= WL_NAMED {
+        wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_SHORTCUT, (symbol - WL_NAMED) as i32, 1, mods as u64)
+        return
+    }
+    var plain = wl_key_symbol(code, 0, g_wl_layout)
+    // A layout without Latin letters: the shortcut is the other layout's.
+    if plain > 127 && g_wl_syms[code * 8] < 128 { plain = g_wl_syms[code * 8] }
+    wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_SHORTCUT, plain as i32, 0, mods as u64)
+    if (mods & (PLATFORM_MOD_CTRL | PLATFORM_MOD_ALT | PLATFORM_MOD_CMD)) != 0 { return }
+    if symbol > 0xFFFF {
+        var rest = symbol - 0x10000
+        wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_CHAR, (0xD800 + (rest >> 10)) as i32, 1, 0)
+        symbol = 0xDC00 + (rest & 0x3FF)
+    }
+    wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_CHAR, symbol as i32, 1, 0)
+}
+
+// The held key again, when it is due.
+fn wl_repeat():void {
+    if g_wl_repeat_key < 0 { return }
+    var now = monotonic_now_ns()
+    if now < g_wl_repeat_at { return }
+    wl_key(g_wl_repeat_key)
+    g_wl_repeat_at = now + (1000000000 / g_wl_repeat_rate) as u64
+}
+
+// wp_cursor_shape_device_v1's shapes for the CURSOR_*.
+fn wl_cursor_show(int cursor):void {
+    if g_wl_cursor == 0 { return }
+    var shape = 1
+    if cursor == CURSOR_POINTER { shape = 4 }
+    if cursor == CURSOR_TEXT { shape = 9 }
+    if cursor == CURSOR_VERTICAL_TEXT { shape = 10 }
+    if cursor == CURSOR_GRAB { shape = 16 }
+    if cursor == CURSOR_GRABBING { shape = 17 }
+    if cursor == CURSOR_RESIZE_HORIZONTAL { shape = 26 }
+    if cursor == CURSOR_RESIZE_VERTICAL { shape = 27 }
+    if cursor == CURSOR_RESIZE_NESW { shape = 28 }
+    if cursor == CURSOR_RESIZE_NWSE { shape = 29 }
+    if cursor == CURSOR_RESIZE_COLUMN { shape = 30 }
+    if cursor == CURSOR_RESIZE_ROW { shape = 31 }
+    wl_call2(g_wl_cursor, 1, g_wl_enter_serial, shape as u32)
+}
+
+fn wl_window_new(i32 width, i32 height, bool decorations):int {
+    var i = 0
+    for i < WL_WINDOWS && g_wl_windows[i].surface != 0 { i += 1 }
+    if i == WL_WINDOWS { return -1 }
+    g_wl_windows[i] = wl_window_t{width: width, height: height, free_width: width, free_height: height, scale: 120}
+    var w = &g_wl_windows[i]
+    w.surface = wl_new_id()
+    wl_call1(g_wl_compositor, 0, w.surface)
+    w.xdg_surface = wl_new_id()
+    wl_call2(g_wl_wm, 2, w.xdg_surface, w.surface)
+    w.toplevel = wl_new_id()
+    wl_call1(w.xdg_surface, 1, w.toplevel)
+    if g_wl_app_id.len() > 0 { wl_call_string(w.toplevel, 3, g_wl_app_id) }
+    if g_wl_decorations != 0 {
+        w.decoration = wl_new_id()
+        wl_call2(g_wl_decorations, 1, w.decoration, w.toplevel)
+        wl_decorate(w, decorations)
+    }
+    if g_wl_fractions != 0 && g_wl_viewporter != 0 {
+        w.viewport = wl_new_id()
+        wl_call2(g_wl_viewporter, 1, w.viewport, w.surface)
+        w.fraction = wl_new_id()
+        wl_call2(g_wl_fractions, 1, w.fraction, w.surface)
+    }
+    // Asks for the first configure, which comes while the first frame is laid out.
+    wl_call(w.surface, 6)
+    wl_flush()
+    return i
+}
+
+// The compositor's title bar, or none.
+fn wl_decorate(ptr<wl_window_t> w, bool on):void {
+    if w.decoration == 0 { return }
+    var mode = 1 as u32
+    if on { mode = 2 }
+    wl_call1(w.decoration, 1, mode)
+}
+
+fn wl_buffer_drop(ptr<wl_buffer_t> b):void {
+    if b.id != 0 { wl_call(b.id, 0) }
+    if b.base != null { wl_c_munmap(b.base, b.size as u64) }
+    *b = wl_buffer_t{}
+}
+
+fn wl_window_close(int i):void {
+    var w = &g_wl_windows[i]
+    var k = 0
+    for k < WL_BUFFERS {
+        wl_buffer_drop(&w.buffers[k])
+        k += 1
+    }
+    if w.fraction != 0 { wl_call(w.fraction, 0) }
+    if w.viewport != 0 { wl_call(w.viewport, 0) }
+    if w.decoration != 0 { wl_call(w.decoration, 0) }
+    wl_call(w.toplevel, 0)
+    wl_call(w.xdg_surface, 0)
+    wl_call(w.surface, 0)
+    wl_flush()
+    *w = wl_window_t{}
+    if g_wl_over == i { g_wl_over = -1 }
+    if g_wl_focus == i { g_wl_focus = -1 }
+}
+
+// A buffer of this size the compositor does not read: one that has the size, else a new one in place of any other.
+fn wl_buffer_free(ptr<wl_window_t> w, i32 width, i32 height):int {
+    var other = -1
+    var k = 0
+    for k < WL_BUFFERS {
+        var b = &w.buffers[k]
+        if !b.busy {
+            if b.id != 0 && b.width == width && b.height == height { return k }
+            if other < 0 || (b.id != 0 && w.buffers[other].id == 0) { other = k }
+        }
+        k += 1
+    }
+    if other < 0 { return -1 }
+    var b = &w.buffers[other]
+    wl_buffer_drop(b)
+    var stride = (width as int) * 4
+    var size = stride * (height as int)
+    var (fd, base) = wl_shared(size)
+    if base == null { return -1 }
+    b.base = base
+    b.size = size
+    b.width = width
+    b.height = height
+    // wl_shm.create_pool takes the file; the pool is not needed once the buffer is made.
+    wl_flush()
+    var pool = wl_new_id()
+    wl_begin(g_wl_shm, 0, 0)
+    wl_put(pool)
+    wl_put(size as u32)
+    wl_end()
+    wl_send(fd)
+    libc.close(fd)
+    b.id = wl_new_id()
+    wl_begin(pool, 0, 0)
+    wl_put(b.id)
+    wl_put(0)
+    wl_put(width as u32)
+    wl_put(height as u32)
+    wl_put(stride as u32)
+    // XRGB8888
+    wl_put(1)
+    wl_end()
+    wl_call(pool, 1)
+    return other
+}
+
+fn wl_present_begin(ptr<wl_window_t> w, i32 width, i32 height):platform_native_canvas_t {
+    for g_wl_fd >= 0 && !w.configured { wl_read(-1) }
+    // All three with the compositor: it gives one back when it shows the next, unless the window is hidden.
+    var at = wl_buffer_free(w, width, height)
+    if at < 0 && wl_read(100) { at = wl_buffer_free(w, width, height) }
+    if g_wl_fd < 0 || at < 0 { return platform_native_canvas_t{} }
+    var b = &w.buffers[at]
+    return platform_native_canvas_t{ok: true, index: at, base: b.base, stride: width as int, kept: b.kept}
+}
+
+fn wl_present_end(ptr<wl_window_t> w, int index):bool {
+    var b = &w.buffers[index]
+    b.kept = true
+    b.busy = true
+    if w.has_serial {
+        wl_call1(w.xdg_surface, 4, w.serial)
+        w.has_serial = false
+    }
+    if w.viewport != 0 { wl_call2(w.viewport, 2, w.width as u32, w.height as u32) }
+    wl_begin(w.surface, 1, 0)
+    wl_put(b.id)
+    wl_put(0)
+    wl_put(0)
+    wl_end()
+    if w.frame == 0 {
+        w.frame = wl_new_id()
+        wl_call1(w.surface, 3, w.frame)
+    }
+    wl_call(w.surface, 6)
+    wl_flush()
+    return g_wl_fd >= 0
+}
+
+// Waits for the compositor, at most `timeout_ms`; with a frame on its way, until that is shown, so that an animation runs at
+// the screen's pace (a tenth of a second at most: a hidden window's are not shown).
+fn wl_wait(int timeout_ms):int {
+    var until = monotonic_now_ns() + (timeout_ms * 1000000) as u64
+    var shown_by = monotonic_now_ns() + 100000000
+    for g_wl_fd >= 0 {
+        var pending = false
+        var i = 0
+        for i < WL_WINDOWS {
+            if g_wl_windows[i].surface != 0 && g_wl_windows[i].frame != 0 { pending = true }
+            i += 1
+        }
+        var now = monotonic_now_ns()
+        if now >= shown_by { pending = false }
+        if !pending && (g_wl_events_len > 0 || now >= until) { break }
+        var to = until
+        if pending { to = shown_by }
+        if g_wl_repeat_key >= 0 && g_wl_repeat_at < to { to = g_wl_repeat_at }
+        var ms = 0
+        if to > now { ms = ((to - now + 999999) / 1000000) as int }
+        wl_read(ms)
+        wl_repeat()
+        if g_wl_repeat_key >= 0 && !pending && g_wl_events_len > 0 { break }
+    }
+    return g_wl_events_len
+}

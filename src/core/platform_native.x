@@ -4,21 +4,12 @@ mod core
 import allocator as ac
 import cpui.src.render
 
-// Native-window backend boundary, fallback variant for targets without a real
-// Nax FFI binding. The Windows implementation is the target variant
-// `platform_native_windows.x` and exposes the same core.platform_native_* API.
+// Native-window backend for Linux: windows on Wayland (core/wayland_window.x, over the socket: core/wayland_wire.x), the
+// same core.platform_native_* API as the Win32 and AppKit variants. Where $WAYLAND_DISPLAY names no compositor there is no
+// backend: platform_native_available() is false and no window is made.
 //
-// Everything here is pure state: no OS window is created, and callers can use
-// platform_native_available() to know whether a real backend is linked.
-//
-// macOS remains at this boundary. Nax x-mode can reach AppKit without winit:
-//   #linkid dlopen / #linkid dlsym (libSystem, linked by default), or
-//   #linkid objc_msgSend with `--ldflags '-framework AppKit -framework CoreGraphics'`.
-// A dlsym pointer is wrapped as a two-word Nax function value
-// (struct { anyptr env; anyptr addr }) and cast to fn(...):... before calling.
-// Needed pieces: NSApplication.sharedApplication / NSWindow
-// initWithContentRect:styleMask:backing:defer:, nextEventMatchingMask:, and a
-// CoreGraphics/CVDisplayLink present hook. No macOS GUI is opened by this port.
+// What returns false below is not done here yet, or not possible: Wayland tells a window neither where it is nor lets it
+// choose, and does not let it take the focus.
 
 pub const PLATFORM_NATIVE_EVENT_NONE = 0
 pub const PLATFORM_NATIVE_EVENT_CLOSE = 1
@@ -106,8 +97,13 @@ pub type platform_native_surface_t = struct {
     i32 height
 }
 
-pub fn platform_native_available():bool { return false }
-pub fn platform_native_backend_name():string { return 'none' }
+pub fn platform_native_available():bool {
+    return wl_ready()
+}
+pub fn platform_native_backend_name():string {
+    if wl_ready() { return 'wayland' }
+    return 'none'
+}
 
 // The phase bits of a WHEEL event's wparam, above Win32's key-state bits: winit's TouchPhase Started, Ended and Cancelled.
 pub const PLATFORM_WHEEL_STARTED = 0x100000000
@@ -125,33 +121,90 @@ pub fn platform_native_wheel_notches(f32 x, f32 y):bool {
 }
 
 pub fn platform_native_window_create(i32 width, i32 height, bool visible):platform_native_window_t {
-    return platform_native_window_t{status: PLATFORM_NATIVE_UNAVAILABLE, handle: platform_native_handle_none()}
+    return platform_native_window_create_styled(width, height, visible, true, true)
 }
 
-// The window takes its style after it is made.
 pub fn platform_native_window_create_styled(i32 width, i32 height, bool visible, bool decorations, bool resizable):platform_native_window_t {
-    return platform_native_window_create(width, height, visible)
+    var i = -1
+    if wl_ready() { i = wl_window_new(width, height, decorations) }
+    if i < 0 { return platform_native_window_t{status: PLATFORM_NATIVE_UNAVAILABLE, handle: platform_native_handle_none()} }
+    g_wl_windows[i].visible = visible
+    var h = platform_native_handle_t{kind: PLATFORM_HANDLE_WAYLAND, id: (i + 1) as u64}
+    if !resizable { platform_native_window_set_resizable(h, false) }
+    return platform_native_window_t{status: PLATFORM_NATIVE_OK, handle: h}
 }
 
-pub fn platform_native_window_destroy(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_valid(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_show(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_hide(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_set_title(platform_native_handle_t h, string title):bool { return false }
+pub fn platform_native_window_destroy(platform_native_handle_t h):bool {
+    if wl_window_at(h) == null { return false }
+    wl_window_close(h.id as int - 1)
+    return true
+}
+pub fn platform_native_window_valid(platform_native_handle_t h):bool {
+    return wl_window_at(h) != null
+}
+pub fn platform_native_window_show(platform_native_handle_t h):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.visible = true
+    return true
+}
+pub fn platform_native_window_hide(platform_native_handle_t h):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.visible = false
+    // Without a buffer the surface is off the screen; it takes a new configure to be on it again.
+    wl_begin(w.surface, 1, 0)
+    wl_put(0)
+    wl_put(0)
+    wl_put(0)
+    wl_end()
+    wl_call(w.surface, 6)
+    w.configured = false
+    w.has_serial = false
+    wl_call(w.surface, 6)
+    wl_flush()
+    return true
+}
+pub fn platform_native_window_set_title(platform_native_handle_t h, string title):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    wl_call_string(w.toplevel, 2, title)
+    return true
+}
 pub fn platform_native_window_set_position(platform_native_handle_t h, i32 x, i32 y):bool { return false }
-pub fn platform_native_window_resize(platform_native_handle_t h, i32 width, i32 height):bool { return false }
+pub fn platform_native_window_resize(platform_native_handle_t h, i32 width, i32 height):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.width = width
+    w.height = height
+    w.free_width = width
+    w.free_height = height
+    return true
+}
 pub fn platform_native_window_invalidate(platform_native_handle_t h):bool { return false }
 pub fn platform_native_window_post(platform_native_handle_t h, u32 msg, u64 wparam, i64 lparam):bool { return false }
 pub fn platform_native_window_send(platform_native_handle_t h, u32 msg, u64 wparam, i64 lparam):i64 { return 0 }
 
 pub fn platform_native_window_rect(platform_native_handle_t h):platform_native_window_info_t {
-    return platform_native_window_info_t{}
+    var w = wl_window_at(h)
+    if w == null { return platform_native_window_info_t{} }
+    return platform_native_window_info_t{width: w.width, height: w.height, visible: w.visible}
 }
 
-pub fn platform_native_pump():int { return 0 }
-pub fn platform_native_events_pending():int { return 0 }
+pub fn platform_native_pump():int {
+    if g_wl_fd >= 0 { for wl_read(0) && g_wl_events_len < WL_EVENTS / 2 {} }
+    wl_repeat()
+    return g_wl_events_len
+}
+pub fn platform_native_events_pending():int {
+    return g_wl_events_len
+}
 pub fn platform_native_poll_event():platform_native_event_t {
-    return platform_native_event_t{}
+    if g_wl_events_len == 0 { return platform_native_event_t{} }
+    var ev = g_wl_events[g_wl_events_from]
+    g_wl_events_from = (g_wl_events_from + 1) % WL_EVENTS
+    g_wl_events_len -= 1
+    return ev
 }
 
 pub fn platform_native_surface_acquire(platform_native_handle_t h):platform_native_surface_t {
@@ -174,15 +227,27 @@ pub type platform_native_canvas_t = struct {
     bool kept
 }
 
-// Frames are drawn into the renderer's own pixels here and presented with platform_native_surface_present_bgra.
-pub const PLATFORM_NATIVE_LENDS = false
+// Frames are drawn into the buffers the compositor reads.
+pub const PLATFORM_NATIVE_LENDS = true
+
+// The compositor is told what changed, a rectangle at a time, before the frame is shown.
+pub const PLATFORM_NATIVE_DAMAGE = true
+
+pub fn platform_native_present_damage(platform_native_handle_t h, i32 x, i32 y, i32 width, i32 height):void {
+    var w = wl_window_at(h)
+    if w != null { wl_call4(w.surface, 9, x as u32, y as u32, width as u32, height as u32) }
+}
 
 pub fn platform_native_present_begin(platform_native_handle_t h, i32 width, i32 height):platform_native_canvas_t {
-    return platform_native_canvas_t{}
+    var w = wl_window_at(h)
+    if w == null { return platform_native_canvas_t{} }
+    return wl_present_begin(w, width, height)
 }
 
 pub fn platform_native_present_end(platform_native_handle_t h, int index):bool {
-    return false
+    var w = wl_window_at(h)
+    if w == null { return false }
+    return wl_present_end(w, index)
 }
 
 pub fn platform_native_surface_read_pixel(platform_native_handle_t h, i32 x, i32 y):u32 {
@@ -197,7 +262,9 @@ pub fn platform_native_test_post_mouse_move(i32 x, i32 y):bool { return false }
 pub fn platform_native_test_post_key(i32 keycode, i32 flags, string chars):bool { return false }
 pub fn platform_native_test_post_keycode(i32 keycode, i32 key_down):bool { return false }
 
-pub fn platform_native_wait_events(i32 timeout_ms):int { return 0 }
+pub fn platform_native_wait_events(i32 timeout_ms):int {
+    return wl_wait(timeout_ms as int)
+}
 
 pub fn platform_native_clipboard_text():(bool, string) {
     return (false, '')
@@ -211,18 +278,78 @@ pub fn platform_native_clipboard_image():clipboard_image_result_t {
 
 pub fn platform_native_set_clipboard_image(clipboard_image_t image):bool { return false }
 
-pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool resizable):bool { return false }
-pub fn platform_native_window_set_decorations(platform_native_handle_t h, bool decorations):bool { return false }
+pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool resizable):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    if resizable {
+        wl_call2(w.toplevel, 8, w.min_width as u32, w.min_height as u32)
+        wl_call2(w.toplevel, 7, w.max_width as u32, w.max_height as u32)
+    } else {
+        wl_call2(w.toplevel, 8, w.width as u32, w.height as u32)
+        wl_call2(w.toplevel, 7, w.width as u32, w.height as u32)
+    }
+    return true
+}
+pub fn platform_native_window_set_decorations(platform_native_handle_t h, bool decorations):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    wl_decorate(w, decorations)
+    return w.decoration != 0
+}
 pub fn platform_native_window_flags(platform_native_handle_t h):int { return 0 }
-pub fn platform_native_window_set_min_size(platform_native_handle_t h, i32 width, i32 height):bool { return false }
-pub fn platform_native_window_set_max_size(platform_native_handle_t h, i32 width, i32 height):bool { return false }
-pub fn platform_native_window_size_limits(platform_native_handle_t h):(i32, i32, i32, i32) { return (0, 0, 0, 0) }
-pub fn platform_native_window_set_maximized(platform_native_handle_t h, bool maximized):bool { return false }
-pub fn platform_native_window_is_maximized(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_set_minimized(platform_native_handle_t h, bool minimized):bool { return false }
+pub fn platform_native_window_set_min_size(platform_native_handle_t h, i32 width, i32 height):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.min_width = width
+    w.min_height = height
+    wl_call2(w.toplevel, 8, width as u32, height as u32)
+    return true
+}
+pub fn platform_native_window_set_max_size(platform_native_handle_t h, i32 width, i32 height):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.max_width = width
+    w.max_height = height
+    wl_call2(w.toplevel, 7, width as u32, height as u32)
+    return true
+}
+pub fn platform_native_window_size_limits(platform_native_handle_t h):(i32, i32, i32, i32) {
+    var w = wl_window_at(h)
+    if w == null { return (0, 0, 0, 0) }
+    return (w.min_width, w.min_height, w.max_width, w.max_height)
+}
+pub fn platform_native_window_set_maximized(platform_native_handle_t h, bool maximized):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    var opcode = 10
+    if maximized { opcode = 9 }
+    wl_call(w.toplevel, opcode)
+    return true
+}
+pub fn platform_native_window_is_maximized(platform_native_handle_t h):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    return w.maximized
+}
+pub fn platform_native_window_set_minimized(platform_native_handle_t h, bool minimized):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    if !minimized { return false }
+    wl_call(w.toplevel, 13)
+    return true
+}
 pub fn platform_native_window_is_minimized(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_set_fullscreen(platform_native_handle_t h, bool fullscreen):bool { return false }
-pub fn platform_native_window_is_fullscreen(platform_native_handle_t h):bool { return false }
+pub fn platform_native_window_set_fullscreen(platform_native_handle_t h, bool fullscreen):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    if fullscreen { wl_call1(w.toplevel, 11, 0) } else { wl_call(w.toplevel, 12) }
+    return true
+}
+pub fn platform_native_window_is_fullscreen(platform_native_handle_t h):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    return w.fullscreen
+}
 pub fn platform_native_window_set_always_on_top(platform_native_handle_t h, bool top):bool { return false }
 pub fn platform_native_window_is_always_on_top(platform_native_handle_t h):bool { return false }
 pub fn platform_native_window_set_click_through(platform_native_handle_t h, bool through):bool { return false }
@@ -235,20 +362,42 @@ pub fn platform_native_window_titlebar_transparent(platform_native_handle_t h):b
 // The calls of View::frame and Runner::create beyond size and state (cursor, attention, badge,
 // window drag, title bar double click, window menu, attributes, appearance, screens, file
 // dialogs): no window here, so nothing to do, and no screens.
-pub fn platform_native_window_set_cursor(platform_native_handle_t h, int icon):bool { return false }
-pub fn platform_native_window_cursor(platform_native_handle_t h):int { return CURSOR_DEFAULT }
+pub fn platform_native_window_set_cursor(platform_native_handle_t h, int icon):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.cursor = icon
+    if g_wl_over == h.id as int - 1 { wl_cursor_show(icon) }
+    return true
+}
+pub fn platform_native_window_cursor(platform_native_handle_t h):int {
+    var w = wl_window_at(h)
+    if w == null { return CURSOR_DEFAULT }
+    return w.cursor
+}
 pub fn platform_native_test_reset_cursor_rects(platform_native_handle_t h):bool { return false }
 pub fn platform_native_test_cursor_is(platform_native_handle_t h, int icon):bool { return false }
 pub fn platform_native_request_attention(platform_native_handle_t h, bool has, int attention):bool { return false }
 pub fn platform_native_attention_calls():int { return 0 }
 pub fn platform_native_set_badge(bool has, string text, render.color_t fill, render.color_t ink):bool { return false }
 pub fn platform_native_badge():(bool, string) { return (false, '') }
-pub fn platform_native_window_drag(platform_native_handle_t h):bool { return false }
+pub fn platform_native_window_drag(platform_native_handle_t h):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    if g_wl_seat == 0 { return false }
+    wl_call2(w.toplevel, 5, g_wl_seat, g_wl_press_serial)
+    return true
+}
 pub fn platform_native_title_bar_double_click_action():int { return PLATFORM_DOUBLE_CLICK_ZOOM }
-pub fn platform_native_window_show_menu(platform_native_handle_t h, i32 x, i32 y):bool { return false }
+pub fn platform_native_window_show_menu(platform_native_handle_t h, i32 x, i32 y):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    if g_wl_seat == 0 { return false }
+    wl_call4(w.toplevel, 4, g_wl_seat, g_wl_press_serial, x as u32, y as u32)
+    return true
+}
 pub fn platform_native_window_title(platform_native_handle_t h):string { return '' }
 pub fn platform_native_window_outer_rect(platform_native_handle_t h):platform_native_window_info_t {
-    return platform_native_window_info_t{}
+    return platform_native_window_rect(h)
 }
 pub fn platform_native_window_center(platform_native_handle_t h):bool { return false }
 pub fn platform_native_window_set_transparent(platform_native_handle_t h, bool transparent):bool { return false }
@@ -260,11 +409,22 @@ pub fn platform_native_window_fullsize_content(platform_native_handle_t h):bool 
 pub fn platform_native_window_set_theme(platform_native_handle_t h, int appearance):bool { return false }
 pub fn platform_native_system_dark(platform_native_handle_t h):bool { return false }
 pub fn platform_native_text_scale(platform_native_handle_t h):f32 { return 1.0 }
-pub fn platform_native_window_scale(platform_native_handle_t h):f32 { return 0.0 }
-pub fn platform_native_window_has_focus(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_show_focused(platform_native_handle_t h, bool focused):bool { return false }
+pub fn platform_native_window_scale(platform_native_handle_t h):f32 {
+    var w = wl_window_at(h)
+    if w == null { return 0.0 }
+    return (w.scale as f32) / 120.0
+}
+pub fn platform_native_window_has_focus(platform_native_handle_t h):bool {
+    return wl_window_at(h) != null && g_wl_focus == h.id as int - 1
+}
+pub fn platform_native_window_show_focused(platform_native_handle_t h, bool focused):bool {
+    return platform_native_window_show(h)
+}
 pub fn platform_native_window_set_skip_taskbar(platform_native_handle_t h, bool skip):bool { return false }
-pub fn platform_native_set_app_id(string id):bool { return false }
+pub fn platform_native_set_app_id(string id):bool {
+    g_wl_app_id = id
+    return true
+}
 pub fn platform_native_window_set_icon(platform_native_handle_t h, bitmap_t icon):bool { return false }
 
 pub fn platform_native_monitors(platform_native_handle_t h):vec<platform_native_monitor_t> {

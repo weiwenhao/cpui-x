@@ -1310,6 +1310,10 @@ fn paint_runner_frame(ptr<render.renderer_software_t> rr, ptr<app_runner_t> runn
     var ri = 0
     for ri < count {
         var f = (*rr).frame_for_rect(ri)
+        if PLATFORM_NATIVE_DAMAGE && to.ok {
+            var part = (*rr).last_dirty_rects[ri]
+            platform_native_present_damage(handle, part.x0, part.y0, part.x1 - part.x0, part.y1 - part.y0)
+        }
         paint_ui_software_direct(&(*runner).ui, &f, src, use_based, &(*runner).app, true)
         if (*runner).ui.ctx.inspection.inspect {
             paint_inspect(&(*runner).ui, &f, src)
