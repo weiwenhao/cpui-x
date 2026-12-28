@@ -36,7 +36,7 @@ pub fn ah_shaper_new(ptr<ah_context_t> ctx, bool best_effort):ah_shaper_t {
 // condition set holds at `coords`, -1 for none.
 fn ah_feature_variation_index(font_sfnt_t f, int fv, font_coords_t coords):int {
     if fv == 0 || font_sfnt_u16(f.data, f.len, fv) != 1 { return -1 }
-    var count = font_sfnt_u32(f.data, f.len, fv + 4)
+    var count = ot_feature_variation_count(f, fv)
     var i = 0
     for i < count {
         var rel = font_sfnt_u32(f.data, f.len, fv + 8 + i * 8)
@@ -59,31 +59,21 @@ fn ah_feature_variation_index(font_sfnt_t f, int fv, font_coords_t coords):int {
     return -1
 }
 
-fn ah_sort_and_dedup(ptr<vec<int>> lookups) {
+// Adds lookup `index` to the lookups in order and once each. One of the `count` lookups of a font only: a feature with a
+// wrong length names any number of others.
+fn ah_add_lookup(ptr<vec<int>> lookups, int index, int count) {
+    if index >= count { return }
+    var n = lookups.len()
+    var at = n
+    for at > 0 && (*lookups)[at - 1] > index { at -= 1 }
+    if at > 0 && (*lookups)[at - 1] == index { return }
+    (*lookups).push(index)
     var v = *lookups
-    var n = v.len()
-    if n == 0 { return }
-    var i = 1
-    for i < n {
-        var x = v[i]
-        var j = i
-        for j > 0 && v[j - 1] > x {
-            v[j] = v[j - 1]
-            j -= 1
-        }
-        v[j] = x
-        i += 1
+    for n > at {
+        v[n] = v[n - 1]
+        n -= 1
     }
-    var w = 1
-    i = 1
-    for i < n {
-        if v[i] != v[w - 1] {
-            v[w] = v[i]
-            w += 1
-        }
-        i += 1
-    }
-    frame_vec_truncate_ot(lookups, w)
+    v[at] = index
 }
 
 // Shaper::lookup_indices: the lookups of feature `feature_ix`, with those
@@ -93,21 +83,19 @@ fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec
     var f = self.ctx.f
     var feature = ot_feature_offset(f, 0, feature_ix)
     if feature == 0 { return false }
+    var known = self.lookup_count()
     var n = ot_u16(f, feature + 2)
     var i = 0
     for i < n {
-        (*lookups).push(ot_u16(f, feature + 4 + 2 * i))
+        ah_add_lookup(lookups, ot_u16(f, feature + 4 + 2 * i), known)
         i += 1
     }
     var fv = ot_feature_variations_table(f, 0)
-    if fv == 0 {
-        ah_sort_and_dedup(lookups)
-        return true
-    }
+    if fv == 0 { return true }
     var selected = -1
     if !all_locations { selected = ah_feature_variation_index(f, fv, self.ctx.coords) }
     var budget = AH_MAX_FEATURE_VARIATION_WORK
-    var count = ot_u32(f, fv + 4)
+    var count = ot_feature_variation_count(f, fv)
     var index = 0
     for index < count {
         if all_locations || selected == index {
@@ -127,7 +115,7 @@ fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec
                     }
                     var k = 0
                     for k < m {
-                        (*lookups).push(ot_u16(f, alt + 4 + 2 * k))
+                        ah_add_lookup(lookups, ot_u16(f, alt + 4 + 2 * k), known)
                         k += 1
                     }
                 }
@@ -135,7 +123,6 @@ fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec
         }
         index += 1
     }
-    ah_sort_and_dedup(lookups)
     return true
 }
 

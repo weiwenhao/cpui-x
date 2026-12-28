@@ -112,8 +112,9 @@ fn text_bidi_char_len(u8 b):int {
     return 1
 }
 
+// The first byte starts one whatever it is.
 fn text_bidi_is_char_start(string text, int i):bool {
-    return ((text[i] as int) & 0xc0) != 0x80
+    return i == 0 || ((text[i] as int) & 0xc0) != 0x80
 }
 
 // get_base_direction: the direction of the first character of type L, R or AL

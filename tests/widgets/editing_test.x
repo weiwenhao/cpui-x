@@ -96,6 +96,14 @@ fn test_clamp_snaps_to_char_boundaries() {
     check(cursor.anchor == 6 && cursor.caret == 0, 'clamp snaps to char boundaries')
 }
 
+// Bytes that belong to no character stay with the letter before them, and every step goes on.
+fn test_broken_bytes_stay_with_the_letter_before() {
+    [u8; 6] bytes = [97, 128, 129, 98, 240, 159]
+    var text = string.alloc(&ac.heap, &bytes[0] as anyptr, 6)
+    check(core.edit_next_grapheme(text, 0) == 3 && core.edit_next_grapheme(text, 3) == 4 && core.edit_next_grapheme(text, 4) == 6, 'forward past broken bytes')
+    check(core.edit_prev_grapheme(text, 6) == 4 && core.edit_prev_grapheme(text, 4) == 3 && core.edit_prev_grapheme(text, 3) == 0, 'back past broken bytes')
+}
+
 // ---------------------------------------------------------------------------
 // The harness: frames 16 ms apart, clicks as press and release in frames of their own.
 // ---------------------------------------------------------------------------
@@ -755,6 +763,7 @@ fn main() {
     test_moving_with_extend_keeps_the_anchor()
     test_words_skip_spaces_and_punctuation()
     test_clamp_snaps_to_char_boundaries()
+    test_broken_bytes_stay_with_the_letter_before()
     test_select_all_then_typing_replaces_everything()
     test_keys_and_text_apply_in_the_order_they_arrived()
     test_input_beyond_the_passes_of_a_frame_waits_for_the_next()

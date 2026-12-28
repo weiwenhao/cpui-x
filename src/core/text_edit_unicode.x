@@ -102,7 +102,6 @@ pub fn text_edit_codepoint_before(string text, int pos_in):text_edit_cp_t {
     }
     var info = text_edit_decode_at(text, start)
     if info.valid && start + info.len == pos { return info }
-    if !info.valid { return text_edit_cp_t{cp: -1, len: 1, valid: false} }
     return text_edit_cp_t{cp: info.cp, len: pos - start, valid: false}
 }
 
@@ -174,6 +173,11 @@ pub fn text_edit_next_grapheme(string text, int pos_in):int {
     if info.len <= 0 { return pos + 1 }
     var end = pos + info.len
     for end < text.len() {
+        // Bytes that continue no character stay with the letter before them, where no caret stops.
+        if !text_edit_is_char_boundary(text, end) {
+            end += 1
+            continue
+        }
         if text_edit_grapheme_boundary_at(text, end) { break }
         var ci = text_edit_decode_at(text, end)
         if ci.len <= 0 { break }

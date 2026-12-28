@@ -164,7 +164,9 @@ pub fn ah_context_t.mappings(*self, ptr<vec<int>> chars, ptr<vec<int>> glyphs) {
     }
     if fmt == 12 || fmt == 13 {
         var groups = font_sfnt_u32(f.data, f.len, off + 12)
-        if groups <= 0 { return }
+        // no more than the file has room for, whatever number it says
+        var room = (f.len - off - 16) / 12
+        if groups > room { groups = room }
         var prev_end = 0
         var i = 0
         for i < groups {

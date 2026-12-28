@@ -159,6 +159,14 @@ fn ot_feature_variations_table(font_sfnt_t face, int t):int {
     return base + rel
 }
 
+// How many feature variations the table at `fv` has, no more than the file has room for: the number is of 32 bits.
+fn ot_feature_variation_count(font_sfnt_t face, int fv):int {
+    var count = ot_u32(face, fv + 4)
+    var room = (face.len - fv - 8) / 8
+    if count > room { return room }
+    return count
+}
+
 // ScriptList binary search by tag.
 fn ot_script_index_for_tag(font_sfnt_t face, int list, u32 tag):int {
     var count = ot_u16(face, list)
@@ -242,7 +250,7 @@ fn ot_feature_index(font_sfnt_t face, int t, u32 tag):int {
 fn ot_feature_substitution(font_sfnt_t face, int t, int variation_index, int feature_index):int {
     var fv = ot_feature_variations_table(face, t)
     if fv == 0 { return 0 }
-    var count = ot_u32(face, fv + 4)
+    var count = ot_feature_variation_count(face, fv)
     if variation_index < 0 || variation_index >= count { return 0 }
     var rel = ot_u32(face, fv + 8 + variation_index * 8 + 4)
     if rel <= 0 { return 0 }
@@ -317,7 +325,7 @@ fn ot_select_feature_variation(font_sfnt_t face, int t):int {
     var fv = ot_feature_variations_table(face, t)
     if fv == 0 || ot_u16(face, fv) != 1 { return -1 }
     var coords = ot_coords_of(face)
-    var count = ot_u32(face, fv + 4)
+    var count = ot_feature_variation_count(face, fv)
     var i = 0
     for i < count {
         var rel = ot_u32(face, fv + 8 + i * 8)
