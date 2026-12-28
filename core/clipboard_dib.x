@@ -172,7 +172,8 @@ pub fn clipboard_dib_rgba(anyptr dib, int len):clipboard_dib_result_t {
     var top_down = height < 0
     if width < 0 { return bad }
     if top_down { height = -height }
-    if width == 0 || height == 0 || width * height * 4 > 268435456 { return bad }
+    // At most 256 MB of pixels. The product of the two may be more than 63 bits hold.
+    if width == 0 || height == 0 || width > 67108864 / height { return bad }
     // Red, green, blue and alpha masks: from byte 40, in the header from its second version on,
     // else right after it.
     var masks_after = 0

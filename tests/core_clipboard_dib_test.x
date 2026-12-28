@@ -25,6 +25,9 @@ fn main() {
     check(dec.rgba[4] == 0 && dec.rgba[6] == 255 && dec.rgba[7] == 128, 'DIB roundtrip blue alpha')
     var empty = core.clipboard_dib_rgba(&dib[0] as anyptr, 10)
     check(!empty.ok, 'DIB short rejected')
+    // 2^31 - 1 by -2^31 pixels: their number and that of their bytes are more than 63 bits hold.
+    [u8; 40] vast = [40,0,0,0, 255,255,255,127, 0,0,0,128, 1,0, 24,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+    check(!core.clipboard_dib_rgba(&vast[0] as anyptr, 40).ok, 'DIB of too many pixels rejected')
     dec.rgba.deinit()
     dib.deinit()
     println('core_clipboard_dib tests:', g_pass, 'passed,', g_fail, 'failed')
