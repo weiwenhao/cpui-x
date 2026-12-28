@@ -183,3 +183,11 @@ pub fn outline_cache_bytes_limit():int { return 8388608 }
 pub fn outline_cache_max_lookups():int { return 256 }
 // Maximum characters whose system fallback font is remembered.
 pub fn outline_cache_max_system_chars():int { return 1024 }
+
+// The outline of `glyph` at `coords` in em, y down, from the table the font has it in: glyf before CFF2 and CFF, as
+// read-fonts has it, then hvgl.
+pub fn font_outline_at(font_sfnt_t f, u16 glyph, font_coords_t coords, f32 skew):outline_glyph_option_t {
+    if f.hvgl_off > 0 { return font_hvgl_outline(f, glyph, coords, skew) }
+    if (f.cff_off > 0 || f.cff2_off > 0) && (f.glyf_off <= 0 || f.loca_off <= 0) { return font_cff_outline_at(f, glyph, coords, skew) }
+    return font_var_outline(f, glyph, coords, skew)
+}

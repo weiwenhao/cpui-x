@@ -79,7 +79,7 @@ pub type font_sfnt_t = struct {
     int cff_len
     int cff2_off
     int cff2_len
-    // `hvgl` outlines (font_hvgl.x): offset 0 when absent, not readable or beside other outlines.
+    // `hvgl` outlines (font_hvgl_darwin.x): offset 0 when absent, not readable or beside other outlines.
     int hvgl_off
     int hvgl_len
     // AAT `morx` and `feat` (font_morx.x): offset 0 when absent.

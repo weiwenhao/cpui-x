@@ -408,14 +408,6 @@ pub fn system_font_families():vec<string> {
 // Whether installed fonts are CoreText's (font_list.rs list, font_path.rs resolve_name).
 pub fn system_fonts_apple():bool { return true }
 
-// candidates.rs user_languages (sys_locale::get_locales): the languages of the system's settings, best first, as tags such
-// as `zh-Hans-CN`. AppKit is opened with CoreFoundation: PingFang, the font for most of them, needs it next, and one after
-// the other they take a fifth longer.
-pub fn system_languages():vec<string> {
-    so_open()
-    return so_strings(cf.cf_locale_copy_preferred_languages())
-}
-
 // system_outline/apple/tests.rs SystemOutlines::advance: CoreText's advance of `glyph`, scaled
 // to 1 em = `em`.
 pub fn system_outline_advance(anyptr outlines, u16 glyph, f32 em):f32 {

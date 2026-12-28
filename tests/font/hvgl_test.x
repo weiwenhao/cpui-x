@@ -1,3 +1,5 @@
+#!target darwin
+
 import allocator as ac
 import cpui.src.font.{font_coords_t, font_outline_at, font_sfnt_t, OUTLINE_CMD_CLOSE, OUTLINE_CMD_LINE, OUTLINE_CMD_MOVE}
 import cpui.src.testkit as tk
