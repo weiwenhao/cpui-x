@@ -1,6 +1,8 @@
 import cpui.notify as notify
 import cpui.core as core
 import cpui.testkit as tk
+import objc
+import objc.foundation as ns
 import libc
 import allocator as ac
 
@@ -73,8 +75,8 @@ fn clicks_are_taken_once_in_order() {
 }
 
 fn clicker(anyptr key):anyptr {
-    notify.nm_click(key)
-    return 0 as anyptr
+    notify.nm_click(key as ns.ns_string_t)
+    return null
 }
 
 // shared/tests.rs: here the system's threads record clicks, which the application's thread takes
@@ -82,11 +84,7 @@ fn clicker(anyptr key):anyptr {
 fn clicks_from_other_threads_arrive() {
     var shared = counted()
     [u64; 4] threads = []
-    [u64; 4] keys = []
-    keys[0] = notify.nm_ns_string('task-0') as u64
-    keys[1] = notify.nm_ns_string('task-1') as u64
-    keys[2] = notify.nm_ns_string('task-2') as u64
-    keys[3] = notify.nm_ns_string('task-3') as u64
+    [ns.ns_string_t; 4] keys = [ns.text('task-0'), ns.text('task-1'), ns.text('task-2'), ns.text('task-3')]
     var i = 0
     for i < 4 {
         t_pthread_create(&threads[i] as anyptr, 0 as anyptr, libc.to_cfn(clicker as anyptr), keys[i] as anyptr)
@@ -127,17 +125,17 @@ fn a_permission_change_requests_one_frame() {
 
 // platform/apple/tests.rs
 fn the_delegate_answers_the_center() {
-    var delegate = notify.nm_delegate_new()
-    tk.check(delegate != (0 as anyptr), 'delegate: made')
-    tk.check(notify.nm_responds(delegate, 'userNotificationCenter:willPresentNotification:withCompletionHandler:'), 'the delegate answers willPresent')
-    tk.check(notify.nm_responds(delegate, 'userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:'), 'the delegate answers didReceive')
+    var delegate = notify.nm_delegate_new() as ns.ns_object_t
+    tk.check(delegate != null, 'delegate: made')
+    tk.check(delegate.responds_to_selector(objc.sel('userNotificationCenter:willPresentNotification:withCompletionHandler:')), 'the delegate answers willPresent')
+    tk.check(delegate.responds_to_selector(objc.sel('userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:')), 'the delegate answers didReceive')
 }
 
 fn a_request_carries_the_key_exactly() {
     var key = with_nul('task', '42\n')
     var request = notify.nm_request(key, notify.notification_new('Title').with_body('Body'))
-    tk.check(request != (0 as anyptr), 'request: made')
-    tk.check(notify.nm_request_key(request) == key, 'a request carries the key exactly')
+    tk.check(request != null, 'request: made')
+    tk.check(request.identifier().to_string_alloc(&ac.heap) == key, 'a request carries the key exactly')
 }
 
 fn strings_round_trip_through_foundation() {
@@ -149,11 +147,10 @@ fn strings_round_trip_through_foundation() {
     texts.push('')
     var i = 0
     for i < 4 {
-        var ns = notify.nm_ns_string(texts[i])
-        tk.check(ns != (0 as anyptr) && notify.nm_rust_string(ns) == texts[i], tk.cat('strings round trip: ', tk.itoa(i)))
+        tk.check(ns.text(texts[i]).to_string_alloc(&ac.heap) == texts[i], tk.cat('strings round trip: ', tk.itoa(i)))
         i += 1
     }
-    tk.check(notify.nm_rust_string(0 as anyptr) == '', 'strings: nil is empty')
+    tk.check((null as ns.ns_string_t).to_string_alloc(&ac.heap) == '', 'strings: nil is empty')
 }
 
 fn main() {

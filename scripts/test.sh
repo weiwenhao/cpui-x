@@ -13,6 +13,8 @@ elif [ -x "$ROOT/.toolchain/nax/bin/nax" ]; then
 else
     NAX="$(command -v nax)"
 fi
+# the windows of macOS are made through the package objc
+if [ "$(uname -s)" = Darwin ]; then PATH="$(dirname "$NAX"):$PATH" npkg sync; fi
 OUT=build/tests
 rm -rf "$OUT"
 mkdir -p "$OUT"

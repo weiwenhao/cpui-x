@@ -39,7 +39,7 @@ fn main() {
 | start to the first frame | 0.90 of its time | 0.39 |
 | peak memory | 1.00 | 0.81 |
 | size of the program | 3.05 MB for 3.40 | 4.33 MB for 5.06 |
-| building it from nothing | 0.85 s for 41.8 | 2.5 s for 79.5 |
+| building it from nothing | 1.2 s for 41.8 | 2.5 s for 79.5 |
 
 No screen is slower than in CPUI. On the M4 the frames that were compared have the same pixels; on Linux most differ from CPUI's, as the
 two pick other weights of a font there. Numbers and method are in [docs/bench](docs/bench).
@@ -69,7 +69,8 @@ nax build --ldflags "-s -no_exported_symbols -framework AppKit" -o program main.
 nax build --ldflags "-s" -o program main.x                                            # Linux, Windows
 ```
 
-`npkg` comes with nax. The examples in this repository need no `npkg sync`: `nax build -o counter examples/counter/main.x`.
+`npkg` comes with nax. The folder has to be called `cpui-x`. For the examples in it: `npkg sync` on macOS, elsewhere there is no need,
+then `nax build -o counter examples/counter/main.x`.
 
 `-s -no_exported_symbols` leaves the names of functions out of the program. `-framework AppKit` opens a window 0.5 to 0.8 ms sooner;
 a program without windows is better off without it.
@@ -77,7 +78,7 @@ a program without windows is better off without it.
 ## objc
 
 [objc](objc) is a package of its own in this repository: Objective-C and the frameworks of macOS for nax, called with their types. cpui-x
-does not need it.
+makes its windows on macOS with it; other systems do not need it, and no program needs Xcode for it.
 
 ## Tests
 

@@ -3,22 +3,18 @@ mod core
 import libc
 import allocator as ac
 import cpui.render as render
+import objc
+import objc.app_kit as ak
+import objc.core_foundation as cf
+import objc.core_graphics as cg
+import objc.foundation as ns
+import objc.io_surface as io
+import objc.quartz_core as ca
+import objc.uniform_type_identifiers as ut
 
-// macOS native-window backend (Nax darwin target variant).
-//
-// Uses only libSystem's dlopen/dlsym (linked by default; no --ldflags needed)
-// to load AppKit and reach the Objective-C runtime. Objective-C calls go
-// through objc_msgSend; Nax function values are {env, addr} closures, so a
-// resolved dlsym pointer is wrapped in that struct and cast to an fn type.
-// NSWindow is created hidden (not ordered on screen) unless `visible` is set.
+// The windows of macOS: AppKit, through the library objc. A window is made hidden unless `visible` is set.
 //
 // Frames are presented as present/apple.rs does: an IOSurface shown by a CALayer sublayer.
-
-#linkid dlopen
-fn mac_dlopen(anyptr path, i32 mode):anyptr
-
-#linkid dlsym
-fn mac_dlsym(anyptr handle, anyptr name):anyptr
 
 pub const PLATFORM_NATIVE_EVENT_NONE = 0
 pub const PLATFORM_NATIVE_EVENT_CLOSE = 1
@@ -100,13 +96,6 @@ pub type platform_native_surface_t = struct {
     i32 height
 }
 
-// A function value as nax lays it out (n_fn_t): the code address first, then
-// the captures, of which these calls have none.
-type mac_closure_t = struct {
-    anyptr addr
-    anyptr env
-}
-
 // The pixels of a frame of a window to be drawn, 0xAARRGGBB, `stride` a row: the memory of its surface `index`, which `kept`
 // what was drawn there last.
 pub type platform_native_canvas_t = struct {
@@ -117,60 +106,7 @@ pub type platform_native_canvas_t = struct {
     bool kept
 }
 
-type mac_rect_t = struct {
-    f64 x
-    f64 y
-    f64 w
-    f64 h
-}
-
-type mac_point_t = struct {
-    f64 x
-    f64 y
-}
-
-type mac_get_class_fn_t = fn(anyptr):anyptr
-type mac_sel_fn_t = fn(anyptr):anyptr
-type mac_send_obj_fn_t = fn(anyptr, anyptr):anyptr
-type mac_send_u64_fn_t = fn(anyptr, anyptr):u64
-type mac_send_void0_fn_t = fn(anyptr, anyptr):void
-type mac_send_obj1_fn_t = fn(anyptr, anyptr, anyptr):anyptr
-type mac_send_void1_fn_t = fn(anyptr, anyptr, anyptr):void
-type mac_send_init_fn_t = fn(anyptr, anyptr, f64, f64, f64, f64, u64, u64, i32):anyptr
-type mac_send_size_fn_t = fn(anyptr, anyptr, f64, f64):void
-type mac_send_rect_fn_t = fn(anyptr, anyptr):mac_rect_t
-type mac_send_bool_fn_t = fn(anyptr, anyptr, i32):void
-type mac_send_point_fn_t = fn(anyptr, anyptr):mac_point_t
-type mac_send_f64_fn_t = fn(anyptr, anyptr):f64
-type mac_send_index_fn_t = fn(anyptr, anyptr, u64):u64
-type mac_send_next_fn_t = fn(anyptr, anyptr, u64, anyptr, anyptr, i32):anyptr
-type mac_send_post_fn_t = fn(anyptr, anyptr, anyptr, i32):void
-type mac_send_mouse_fn_t = fn(anyptr, anyptr, u64, f64, f64, u64, f64, i64, anyptr, i64, i64, f32):anyptr
-type mac_send_key_fn_t = fn(anyptr, anyptr, u64, f64, f64, u64, f64, i64, anyptr, anyptr, anyptr, i32, i32):anyptr
-type mac_send_other_fn_t = fn(anyptr, anyptr, u64, f64, f64, u64, f64, i64, anyptr, i32, i64, i64):anyptr
-type mac_cg_key_fn_t = fn(anyptr, u16, i32):anyptr
-type mac_send_date_fn_t = fn(anyptr, anyptr, f64):anyptr
-type mac_send_obj2_bool_fn_t = fn(anyptr, anyptr, anyptr, anyptr):i32
-type mac_send_obj_index_void_fn_t = fn(anyptr, anyptr, anyptr, i64):void
-type mac_send_obj1_bool_fn_t = fn(anyptr, anyptr, anyptr):i32
-type mac_send_data_fn_t = fn(anyptr, anyptr, anyptr, u64):anyptr
-type mac_send_type_props_fn_t = fn(anyptr, anyptr, u64, anyptr):anyptr
-type mac_send_u64_void_fn_t = fn(anyptr, anyptr, u64):void
-type mac_send_size_get_fn_t = fn(anyptr, anyptr):mac_size_t
-
-type mac_size_t = struct {
-    f64 w
-    f64 h
-}
-
-u64 g_mac_appkit_raw = 0
-u64 g_mac_get_class_raw = 0
-u64 g_mac_sel_register_raw = 0
-u64 g_mac_msg_send_raw = 0
-u64 g_mac_cg_key_raw = 0
-int g_mac_init_state = 0
-
-u64 g_mac_nsapp_raw = 0
+ak.ns_application_t g_mac_app = null
 
 [u64; 32] g_mac_live_windows = []
 int g_mac_live_count = 0
@@ -191,186 +127,6 @@ int g_mac_q_tail = 0
 int g_mac_q_count = 0
 // The loop is in nextEventMatchingMask, waiting for an event of the system.
 bool g_mac_waiting = false
-
-fn mac_cstr(string s):anyptr {
-    var c = s.to_cstr()
-    return c as anyptr
-}
-
-fn mac_init():bool {
-    if g_mac_init_state == 1 { return true }
-    if g_mac_init_state == -1 { return false }
-    var appkit = mac_dlopen(mac_cstr('/System/Library/Frameworks/AppKit.framework/AppKit'), 2)
-    if appkit == (0 as anyptr) {
-        g_mac_init_state = -1
-        return false
-    }
-    g_mac_appkit_raw = appkit as u64
-    var gc = mac_dlsym(-2 as anyptr, mac_cstr('objc_getClass'))
-    var sr = mac_dlsym(-2 as anyptr, mac_cstr('sel_registerName'))
-    var ms = mac_dlsym(-2 as anyptr, mac_cstr('objc_msgSend'))
-    if gc == (0 as anyptr) || sr == (0 as anyptr) || ms == (0 as anyptr) {
-        g_mac_init_state = -1
-        return false
-    }
-    g_mac_get_class_raw = gc as u64
-    g_mac_sel_register_raw = sr as u64
-    g_mac_msg_send_raw = ms as u64
-    var cgk = mac_dlsym(-2 as anyptr, mac_cstr('CGEventCreateKeyboardEvent'))
-    if cgk != (0 as anyptr) { g_mac_cg_key_raw = cgk as u64 }
-    g_mac_init_state = 1
-    return true
-}
-
-fn mac_get_class(string name):anyptr {
-    var c = mac_closure_t{addr: g_mac_get_class_raw as anyptr}
-    var f = (&c as anyptr) as mac_get_class_fn_t
-    return f(mac_cstr(name))
-}
-
-fn mac_sel(string name):anyptr {
-    var c = mac_closure_t{addr: g_mac_sel_register_raw as anyptr}
-    var f = (&c as anyptr) as mac_sel_fn_t
-    return f(mac_cstr(name))
-}
-
-fn mac_send_obj(anyptr obj, anyptr sel):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_obj_fn_t
-    return f(obj, sel)
-}
-
-fn mac_send_u64(anyptr obj, anyptr sel):u64 {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_u64_fn_t
-    return f(obj, sel)
-}
-
-fn mac_send_void0(anyptr obj, anyptr sel):void {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_void0_fn_t
-    f(obj, sel)
-}
-
-fn mac_send_obj1(anyptr obj, anyptr sel, anyptr arg):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_obj1_fn_t
-    return f(obj, sel, arg)
-}
-
-fn mac_send_void1(anyptr obj, anyptr sel, anyptr arg):void {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_void1_fn_t
-    f(obj, sel, arg)
-}
-
-fn mac_send_init_window(anyptr obj, anyptr sel, f64 x, f64 y, f64 w, f64 h, u64 style, u64 backing, i32 deferred):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_init_fn_t
-    return f(obj, sel, x, y, w, h, style, backing, deferred)
-}
-
-fn mac_send_size_void(anyptr obj, anyptr sel, f64 w, f64 h):void {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_size_fn_t
-    f(obj, sel, w, h)
-}
-
-fn mac_send_rect(anyptr obj, anyptr sel):mac_rect_t {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_rect_fn_t
-    return f(obj, sel)
-}
-
-fn mac_send_bool_void(anyptr obj, anyptr sel, i32 value):void {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_bool_fn_t
-    f(obj, sel, value)
-}
-
-fn mac_send_point(anyptr obj, anyptr sel):mac_point_t {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_point_fn_t
-    return f(obj, sel)
-}
-
-fn mac_send_f64(anyptr obj, anyptr sel):f64 {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_f64_fn_t
-    return f(obj, sel)
-}
-
-fn mac_send_index_u64(anyptr obj, anyptr sel, u64 index):u64 {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_index_fn_t
-    return f(obj, sel, index)
-}
-
-fn mac_send_next_event(anyptr obj, anyptr sel, u64 mask, anyptr until_date, anyptr mode, i32 dequeue):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_next_fn_t
-    return f(obj, sel, mask, until_date, mode, dequeue)
-}
-
-fn mac_send_post_event(anyptr obj, anyptr sel, anyptr event, i32 at_start):void {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_post_fn_t
-    f(obj, sel, event, at_start)
-}
-
-fn mac_send_mouse_event(anyptr obj, anyptr sel, u64 kind, f64 x, f64 y, u64 flags, f64 time, i64 window_number, anyptr context, i64 event_number, i64 click_count, f32 pressure):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_mouse_fn_t
-    return f(obj, sel, kind, x, y, flags, time, window_number, context, event_number, click_count, pressure)
-}
-
-fn mac_send_key_event(anyptr obj, anyptr sel, u64 kind, f64 x, f64 y, u64 flags, f64 time, i64 window_number, anyptr context, anyptr chars, anyptr chars_ignoring, i32 is_repeat, i32 key_code):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_key_fn_t
-    return f(obj, sel, kind, x, y, flags, time, window_number, context, chars, chars_ignoring, is_repeat, key_code)
-}
-
-fn mac_send_date(anyptr obj, anyptr sel, f64 seconds):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_date_fn_t
-    return f(obj, sel, seconds)
-}
-
-fn mac_send_obj2_bool(anyptr obj, anyptr sel, anyptr a, anyptr b):i32 {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_obj2_bool_fn_t
-    return f(obj, sel, a, b)
-}
-
-fn mac_send_obj1_bool(anyptr obj, anyptr sel, anyptr a):i32 {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_obj1_bool_fn_t
-    return f(obj, sel, a)
-}
-
-fn mac_send_data(anyptr obj, anyptr sel, anyptr bytes, u64 length):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_data_fn_t
-    return f(obj, sel, bytes, length)
-}
-
-fn mac_send_type_props(anyptr obj, anyptr sel, u64 image_type, anyptr props):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_type_props_fn_t
-    return f(obj, sel, image_type, props)
-}
-
-fn mac_send_u64_void(anyptr obj, anyptr sel, u64 value):void {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_u64_void_fn_t
-    f(obj, sel, value)
-}
-
-fn mac_send_size_get(anyptr obj, anyptr sel):mac_size_t {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_size_get_fn_t
-    return f(obj, sel)
-}
 
 fn mac_register_window(u64 id):bool {
     var i = 0
@@ -415,42 +171,27 @@ fn mac_window_registered(u64 id):bool {
     return false
 }
 
-fn mac_nswindow(platform_native_handle_t h):anyptr {
-    if h.kind != PLATFORM_HANDLE_APPKIT_WINDOW || h.id == 0 { return 0 as anyptr }
-    if !mac_window_registered(h.id) { return 0 as anyptr }
-    return h.id as anyptr
+fn mac_nswindow(platform_native_handle_t h):ak.ns_window_t {
+    if h.kind != PLATFORM_HANDLE_APPKIT_WINDOW || !mac_window_registered(h.id) { return null }
+    return h.id as ak.ns_window_t
 }
 
-fn mac_main_screen_height():f64 {
-    var screen_cls = mac_get_class('NSScreen')
-    if screen_cls == (0 as anyptr) { return 0.0 }
-    var screen = mac_send_obj(screen_cls, mac_sel('mainScreen'))
-    if screen == (0 as anyptr) { return 0.0 }
-    var r = mac_send_rect(screen, mac_sel('frame'))
-    return r.h
+fn mac_main_screen_height():f64 { return ak.ns_screen_t.main_screen().frame().size.height }
+
+fn mac_shared_app():ak.ns_application_t {
+    if g_mac_app == null { g_mac_app = ak.ns_application_t.shared_application() }
+    return g_mac_app
 }
 
-fn mac_shared_app():anyptr {
-    if g_mac_nsapp_raw != 0 { return g_mac_nsapp_raw as anyptr }
-    if !mac_init() { return 0 as anyptr }
-    var cls = mac_get_class('NSApplication')
-    if cls == (0 as anyptr) { return 0 as anyptr }
-    var app = mac_send_obj(cls, mac_sel('sharedApplication'))
-    if app == (0 as anyptr) { return 0 as anyptr }
-    g_mac_nsapp_raw = app as u64
-    return app
-}
-
-fn mac_window_for_number(i64 number):anyptr {
-    if number == 0 { return 0 as anyptr }
+fn mac_window_for_number(int number):ak.ns_window_t {
+    if number == 0 { return null }
     var i = 0
     for i < g_mac_live_count {
-        var w = g_mac_live_windows[i] as anyptr
-        var n = mac_send_u64(w, mac_sel('windowNumber')) as i64
-        if n == number { return w }
+        var w = g_mac_live_windows[i] as ak.ns_window_t
+        if w.window_number() == number { return w }
         i += 1
     }
-    return 0 as anyptr
+    return null
 }
 
 fn mac_push_event(int kind, i32 a, i32 b, u64 wparam, i64 lparam):void {
@@ -473,10 +214,8 @@ fn mac_push_event(int kind, i32 a, i32 b, u64 wparam, i64 lparam):void {
 // What AppKit tells while the loop waits (text an input method gives by itself, a notification) is no event that ends the wait. As winit
 // does to wake its loop, an event that means nothing (NSEventTypeApplicationDefined) is posted.
 fn mac_end_wait():void {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var make = (&c as anyptr) as mac_send_other_fn_t
-    var ev = make(mac_get_class('NSEvent'), mac_sel('otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:'), 15, 0.0, 0.0, 0, 0.0, 0, 0 as anyptr, 0, 0, 0)
-    if ev != (0 as anyptr) { mac_send_post_event(mac_shared_app(), mac_sel('postEvent:atStart:'), ev, 0) }
+    var ev = ak.ns_event_t.other_event_with_type_location_modifier_flags_timestamp_window_number_context_subtype_data1_data2(ak.NS_EVENT_TYPE_APPLICATION_DEFINED, objc.point(0.0, 0.0), 0, 0.0, 0, null, 0, 0, 0)
+    mac_shared_app().post_event_at_start(ev, false)
 }
 
 // winit's keyboard.rs: the NamedKey of a macOS virtual key code, as view.rs named_key maps it to
@@ -521,29 +260,27 @@ fn mac_us_key_char(i64 code):int {
     return us[code as int] as int
 }
 
-// The modifiers of an NSEvent's modifierFlags: Shift (1 << 17), Control (1 << 18), Option (1 << 19)
-// and Command (1 << 20), as winit's ModifiersState and platform::mods read them.
-fn mac_mods(u64 flags):u64 {
+// The modifiers of an event, as winit's ModifiersState and platform::mods read them.
+fn mac_mods(ak.ns_event_modifier_flags_t flags):u64 {
     u64 m = PLATFORM_MOD_APPLE as u64
-    if (flags & 0x100000) != 0 { m = m | (PLATFORM_MOD_CMD as u64) }
-    if (flags & 0x40000) != 0 { m = m | (PLATFORM_MOD_CTRL as u64) }
-    if (flags & 0x80000) != 0 { m = m | (PLATFORM_MOD_ALT as u64) }
-    if (flags & 0x20000) != 0 { m = m | (PLATFORM_MOD_SHIFT as u64) }
+    if (flags & ak.NS_EVENT_MODIFIER_FLAG_COMMAND) != 0 { m = m | (PLATFORM_MOD_CMD as u64) }
+    if (flags & ak.NS_EVENT_MODIFIER_FLAG_CONTROL) != 0 { m = m | (PLATFORM_MOD_CTRL as u64) }
+    if (flags & ak.NS_EVENT_MODIFIER_FLAG_OPTION) != 0 { m = m | (PLATFORM_MOD_ALT as u64) }
+    if (flags & ak.NS_EVENT_MODIFIER_FLAG_SHIFT) != 0 { m = m | (PLATFORM_MOD_SHIFT as u64) }
     return m
 }
 
 // The first UTF-16 code unit of an NSString, 0 when it is empty (a dead key).
-fn mac_first_unit(anyptr ns):int {
-    if ns == (0 as anyptr) { return 0 }
-    if mac_send_u64(ns, mac_sel('length')) == 0 { return 0 }
-    return (mac_send_index_u64(ns, mac_sel('characterAtIndex:'), 0 as u64) & 0xFFFF) as int
+fn mac_first_unit(ns.ns_string_t s):int {
+    if s.length() == 0 { return 0 }
+    return s.character_at_index(0) as int
 }
 
 // view.rs key for a keyDown: a named key is a shortcut with the modifiers held; a character key
 // is one too, as its character without modifiers (platform::shortcut_key, lowercased), and types
 // its text unless Control or Command is held, the shortcut edits or pastes, or the text holds a
 // control character. AppKit's function-key characters (U+F700-U+F8FF) are no text.
-fn mac_key_down(anyptr ev, u64 flags):void {
+fn mac_key_down(ak.ns_event_t ev):void {
     // winit's keyDown: with the IME allowed the event goes to the input method first
     // (interpretKeyEvents); what it composes or commits is the IME's, not the key's.
     var inserted = ''
@@ -554,15 +291,15 @@ fn mac_key_down(anyptr ev, u64 flags):void {
         inserted = r.inserted
         has_inserted = r.has_inserted
     }
-    var mods = mac_mods(flags)
-    var kc = mac_send_u64(ev, mac_sel('keyCode')) as i64
+    var mods = mac_mods(ev.modifier_flags())
+    var kc = ev.key_code() as i64
     var named = mac_named_key(kc)
     if named >= 0 {
         mac_push_event(PLATFORM_NATIVE_EVENT_SHORTCUT, named as i32, 1, mods, 0 as i64)
         return
     }
     var command = (mods & ((PLATFORM_MOD_CMD | PLATFORM_MOD_CTRL) as u64)) != 0
-    var bare = mac_first_unit(mac_send_obj(ev, mac_sel('charactersIgnoringModifiers')))
+    var bare = mac_first_unit(ev.characters_ignoring_modifiers())
     var key = bare
     if key >= 65 && key <= 90 { key += 32 }
     if key >= 0xF700 && key <= 0xF8FF { key = 0 }
@@ -581,34 +318,21 @@ fn mac_key_down(anyptr ev, u64 flags):void {
     // Chinese punctuation or full-width letters) replaces the event's, unless it holds a control
     // character.
     if has_inserted && inserted.len() > 0 && !mac_has_control(inserted) {
-        mac_push_text_units(mac_ns(inserted))
+        mac_push_text_units(ns.text(inserted))
         return
     }
-    var chars = mac_send_obj(ev, mac_sel('characters'))
-    if chars == (0 as anyptr) { return }
-    var len = mac_send_u64(chars, mac_sel('length'))
-    u64 i = 0
+    var chars = ev.characters()
+    var len = chars.length()
+    uint i = 0
     for i < len {
-        var cu = (mac_send_index_u64(chars, mac_sel('characterAtIndex:'), i) & 0xFFFF) as i32
+        var cu = chars.character_at_index(i) as i32
         if cu < 32 || cu == 127 || (cu >= 0x80 && cu < 0xA0) || (cu >= 0xF700 && cu <= 0xF8FF) { return }
         i += 1
     }
-    i = 0
-    for i < len {
-        var cu2 = (mac_send_index_u64(chars, mac_sel('characterAtIndex:'), i) & 0xFFFF) as i32
-        mac_push_event(PLATFORM_NATIVE_EVENT_CHAR, cu2, 0, 0 as u64, 0 as i64)
-        i += 1
-    }
+    mac_push_text_units(chars)
 }
 
 // ---- The input method (winit appkit view.rs NSTextInputClient, platform/apple/inserted.rs) ----
-
-type mac_ns_range_t = struct {
-    u64 location
-    u64 length
-}
-
-u64 MAC_NS_NOT_FOUND = 0x7fffffffffffffff
 
 // Whether the window takes text (Window::set_ime_allowed), and where the text being composed is,
 // in logical pixels from the top left of the content (Window::set_ime_cursor_area).
@@ -620,7 +344,7 @@ f64 g_mac_ime_w = 0.0
 f64 g_mac_ime_h = 0.0
 // The marked (composed) text and its selection in UTF-16 units, as setMarkedText: gave them.
 bool g_mac_ime_marked = false
-u64 g_mac_ime_marked_units = 0
+uint g_mac_ime_marked_units = 0
 // What the input method did during the key event being handled.
 bool g_mac_ime_in_key = false
 bool g_mac_ime_composed = false
@@ -645,34 +369,28 @@ fn mac_has_control(string s):bool {
 }
 
 // Queues the UTF-16 code units of an NSString as CHAR events.
-fn mac_push_text_units(anyptr ns):void {
-    if ns == (0 as anyptr) { return }
-    var len = mac_send_u64(ns, mac_sel('length'))
-    u64 i = 0
+fn mac_push_text_units(ns.ns_string_t s):void {
+    var len = s.length()
+    uint i = 0
     for i < len {
-        var cu = (mac_send_index_u64(ns, mac_sel('characterAtIndex:'), i) & 0xFFFF) as i32
-        mac_push_event(PLATFORM_NATIVE_EVENT_CHAR, cu, 0, 0 as u64, 0 as i64)
+        mac_push_event(PLATFORM_NATIVE_EVENT_CHAR, s.character_at_index(i) as i32, 0, 0 as u64, 0 as i64)
         i += 1
     }
 }
 
 // The NSString of an NSString or NSAttributedString argument.
-fn mac_ime_plain(anyptr text):anyptr {
-    if text == (0 as anyptr) { return text }
-    var attributed_cls = mac_get_class('NSAttributedString')
-    if attributed_cls != (0 as anyptr) && mac_bool(mac_send_obj1_bool(text, mac_sel('isKindOfClass:'), attributed_cls)) {
-        return mac_send_obj(text, mac_sel('string'))
-    }
-    return text
+fn mac_ime_plain(anyptr text):ns.ns_string_t {
+    if (text as ns.ns_object_t).is_kind_of_class(ns.ns_attributed_string_t.class()) { return (text as ns.ns_attributed_string_t).string_() }
+    return text as ns.ns_string_t
 }
 
-// The UTF-8 byte offset of UTF-16 unit `units` of `ns`.
-fn mac_utf8_offset(anyptr ns, u64 units):int {
-    var len = mac_send_u64(ns, mac_sel('length'))
+// The UTF-8 byte offset of UTF-16 unit `units` of `s`.
+fn mac_utf8_offset(ns.ns_string_t s, uint units):int {
+    var len = s.length()
     var bytes = 0
-    u64 i = 0
+    uint i = 0
     for i < units && i < len {
-        var cu = (mac_send_index_u64(ns, mac_sel('characterAtIndex:'), i) & 0xFFFF) as int
+        var cu = s.character_at_index(i) as int
         if cu < 0x80 {
             bytes += 1
         } else if cu < 0x800 {
@@ -689,40 +407,29 @@ fn mac_utf8_offset(anyptr ns, u64 units):int {
     return bytes
 }
 
-fn mac_ime_has_marked_text(anyptr view, anyptr cmd):i8 {
-    if g_mac_ime_marked { return 1 as i8 }
-    return 0 as i8
+fn mac_ime_has_marked_text(anyptr view, objc.sel_t sel):bool { return g_mac_ime_marked }
+
+fn mac_ime_marked_range(anyptr view, objc.sel_t sel):objc.range_t {
+    if g_mac_ime_marked { return objc.range(0, g_mac_ime_marked_units) }
+    return objc.range(ns.NS_NOT_FOUND, 0)
 }
 
-fn mac_ime_marked_range(anyptr view, anyptr cmd):mac_ns_range_t {
-    if g_mac_ime_marked { return mac_ns_range_t{location: 0, length: g_mac_ime_marked_units} }
-    return mac_ns_range_t{location: MAC_NS_NOT_FOUND, length: 0}
-}
+fn mac_ime_selected_range(anyptr view, objc.sel_t sel):objc.range_t { return objc.range(ns.NS_NOT_FOUND, 0) }
 
-fn mac_ime_selected_range(anyptr view, anyptr cmd):mac_ns_range_t {
-    return mac_ns_range_t{location: MAC_NS_NOT_FOUND, length: 0}
-}
+// The events of a view's callbacks are for its window.
+fn mac_events_of_view(anyptr view):void { g_mac_event_window = (view as ak.ns_view_t).window() as u64 }
 
 // setMarkedText:selectedRange:replacementRange: Ime::Preedit, the selection made byte offsets;
 // empty text ends the composition (Ime::Preedit of nothing).
-// The events of a view's callbacks are for its window.
-fn mac_events_of_view(anyptr view):void {
-    if view == (0 as anyptr) { return }
-    g_mac_event_window = mac_send_obj(view, mac_sel('window')) as u64
-}
-
-fn mac_ime_set_marked_text(anyptr view, anyptr cmd, anyptr text, mac_ns_range_t selected, mac_ns_range_t replacement):void {
+fn mac_ime_set_marked_text(anyptr view, objc.sel_t sel, anyptr text, objc.range_t selected, objc.range_t replacement):void {
     mac_events_of_view(view)
     var plain = mac_ime_plain(text)
-    var units = 0 as u64
-    if plain != (0 as anyptr) { units = mac_send_u64(plain, mac_sel('length')) }
-    g_mac_ime_marked = units > 0
-    g_mac_ime_marked_units = units
+    g_mac_ime_marked_units = plain.length()
+    g_mac_ime_marked = g_mac_ime_marked_units > 0
     g_mac_ime_composed = true
-    g_mac_ime_preedit = mac_rust_string(plain)
-    g_mac_ime_preedit_cursor = false
-    if plain != (0 as anyptr) && selected.location != MAC_NS_NOT_FOUND {
-        g_mac_ime_preedit_cursor = true
+    g_mac_ime_preedit = plain.to_string_alloc(&ac.heap)
+    g_mac_ime_preedit_cursor = plain != null && selected.location != ns.NS_NOT_FOUND
+    if g_mac_ime_preedit_cursor {
         g_mac_ime_preedit_start = mac_utf8_offset(plain, selected.location)
         g_mac_ime_preedit_end = mac_utf8_offset(plain, selected.location + selected.length)
     }
@@ -730,7 +437,7 @@ fn mac_ime_set_marked_text(anyptr view, anyptr cmd, anyptr text, mac_ns_range_t 
 }
 
 // unmarkText: the composition is accepted as it stands (Ime::Commit of the marked text).
-fn mac_ime_unmark_text(anyptr view, anyptr cmd):void {
+fn mac_ime_unmark_text(anyptr view, objc.sel_t sel):void {
     mac_events_of_view(view)
     if !g_mac_ime_marked { return }
     g_mac_ime_marked = false
@@ -739,43 +446,29 @@ fn mac_ime_unmark_text(anyptr view, anyptr cmd):void {
     g_mac_ime_preedit = ''
     g_mac_ime_preedit_cursor = false
     mac_push_event(PLATFORM_NATIVE_EVENT_PREEDIT, 0, 0, 0 as u64, 0 as i64)
-    mac_push_text_units(mac_ns(text))
+    mac_push_text_units(ns.text(text))
 }
 
-fn mac_ime_valid_attributes(anyptr view, anyptr cmd):anyptr {
-    var cls = mac_get_class('NSArray')
-    if cls == (0 as anyptr) { return 0 as anyptr }
-    return mac_send_obj(cls, mac_sel('array'))
+fn mac_ime_valid_attributes(anyptr view, objc.sel_t sel):ns.ns_array_t { return ns.ns_array_t.array() }
+
+fn mac_ime_attributed_substring(anyptr view, objc.sel_t sel, objc.range_t range, ptr<objc.range_t> actual):ns.ns_attributed_string_t {
+    return null
 }
 
-fn mac_ime_attributed_substring(anyptr view, anyptr cmd, mac_ns_range_t range, anyptr actual):anyptr {
-    return 0 as anyptr
-}
-
-fn mac_ime_character_index(anyptr view, anyptr cmd, f64 x, f64 y):u64 {
-    return MAC_NS_NOT_FOUND
-}
-
-type mac_send_rect_rect_fn_t = fn(anyptr, anyptr, f64, f64, f64, f64):mac_rect_t
+fn mac_ime_character_index(anyptr view, objc.sel_t sel, objc.point_t point):uint { return ns.NS_NOT_FOUND }
 
 // firstRectForCharacterRange:actualRange: where the candidates go: the area set by
 // set_ime_cursor_area, in screen points (bottom-left origin).
-fn mac_ime_first_rect(anyptr view, anyptr cmd, mac_ns_range_t range, anyptr actual):mac_rect_t {
-    var win = mac_send_obj(view, mac_sel('window'))
-    if win == (0 as anyptr) { return mac_rect_t{} }
-    var bounds = mac_send_rect(view, mac_sel('bounds'))
-    var r = mac_rect_t{x: 0.0, y: bounds.h, w: 0.0, h: 0.0}
-    if g_mac_ime_has_area {
-        r = mac_rect_t{x: g_mac_ime_x, y: bounds.h - g_mac_ime_y - g_mac_ime_h, w: g_mac_ime_w, h: g_mac_ime_h}
-    }
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_rect_rect_fn_t
-    return f(win, mac_sel('convertRectToScreen:'), r.x, r.y, r.w, r.h)
+fn mac_ime_first_rect(anyptr view, objc.sel_t sel, objc.range_t range, ptr<objc.range_t> actual):objc.rect_t {
+    var height = (view as ak.ns_view_t).bounds().size.height
+    var r = objc.rect(0.0, height, 0.0, 0.0)
+    if g_mac_ime_has_area { r = objc.rect(g_mac_ime_x, height - g_mac_ime_y - g_mac_ime_h, g_mac_ime_w, g_mac_ime_h) }
+    return (view as ak.ns_view_t).window().convert_rect_to_screen(r)
 }
 
 // insertText:replacementRange: ending a composition, Ime::Commit; inserted without one during a
 // key press, the key's text (inserted.rs).
-fn mac_ime_insert_text(anyptr view, anyptr cmd, anyptr text, mac_ns_range_t replacement):void {
+fn mac_ime_insert_text(anyptr view, objc.sel_t sel, anyptr text, objc.range_t replacement):void {
     mac_events_of_view(view)
     var plain = mac_ime_plain(text)
     if g_mac_ime_marked || !g_mac_ime_in_key {
@@ -789,37 +482,26 @@ fn mac_ime_insert_text(anyptr view, anyptr cmd, anyptr text, mac_ns_range_t repl
         return
     }
     g_mac_ime_has_inserted = true
-    g_mac_ime_inserted = mac_rust_string(plain)
+    g_mac_ime_inserted = plain.to_string_alloc(&ac.heap)
 }
 
 // doCommandBySelector: the key's own action follows from its event (moveLeft:, insertNewline:);
 // NSResponder's would beep.
-fn mac_ime_do_command(anyptr view, anyptr cmd, anyptr selector):void {
-}
+fn mac_ime_do_command(anyptr view, objc.sel_t sel, objc.sel_t command):void {}
 
-fn mac_ime_add_methods(anyptr cls, mac_add_method_fn_t add_fn):void {
-    add_fn(cls, mac_sel('hasMarkedText'), libc.to_cfn(mac_ime_has_marked_text as anyptr), mac_cstr('c@:'))
-    add_fn(cls, mac_sel('markedRange'), libc.to_cfn(mac_ime_marked_range as anyptr), mac_cstr('{_NSRange=QQ}@:'))
-    add_fn(cls, mac_sel('selectedRange'), libc.to_cfn(mac_ime_selected_range as anyptr), mac_cstr('{_NSRange=QQ}@:'))
-    add_fn(cls, mac_sel('setMarkedText:selectedRange:replacementRange:'), libc.to_cfn(mac_ime_set_marked_text as anyptr), mac_cstr('v@:@{_NSRange=QQ}{_NSRange=QQ}'))
-    add_fn(cls, mac_sel('unmarkText'), libc.to_cfn(mac_ime_unmark_text as anyptr), mac_cstr('v@:'))
-    add_fn(cls, mac_sel('validAttributesForMarkedText'), libc.to_cfn(mac_ime_valid_attributes as anyptr), mac_cstr('@@:'))
-    add_fn(cls, mac_sel('attributedSubstringForProposedRange:actualRange:'), libc.to_cfn(mac_ime_attributed_substring as anyptr), mac_cstr('@@:{_NSRange=QQ}^{_NSRange=QQ}'))
-    add_fn(cls, mac_sel('insertText:replacementRange:'), libc.to_cfn(mac_ime_insert_text as anyptr), mac_cstr('v@:@{_NSRange=QQ}'))
-    add_fn(cls, mac_sel('characterIndexForPoint:'), libc.to_cfn(mac_ime_character_index as anyptr), mac_cstr('Q@:{CGPoint=dd}'))
-    add_fn(cls, mac_sel('firstRectForCharacterRange:actualRange:'), libc.to_cfn(mac_ime_first_rect as anyptr), mac_cstr('{CGRect={CGPoint=dd}{CGSize=dd}}@:{_NSRange=QQ}^{_NSRange=QQ}'))
-    add_fn(cls, mac_sel('doCommandBySelector:'), libc.to_cfn(mac_ime_do_command as anyptr), mac_cstr('v@::'))
-    add_fn(cls, mac_sel('acceptsFirstResponder'), libc.to_cfn(mac_yes as anyptr), mac_cstr('c@:'))
-    var get_protocol = mac_sym('objc_getProtocol')
-    var add_protocol = mac_sym('class_addProtocol')
-    if get_protocol == (0 as anyptr) || add_protocol == (0 as anyptr) { return }
-    var gp = mac_closure_t{addr: get_protocol}
-    var gp_fn = (&gp as anyptr) as mac_get_class_fn_t
-    var protocol = gp_fn(mac_cstr('NSTextInputClient'))
-    if protocol == (0 as anyptr) { return }
-    var ap = mac_closure_t{addr: add_protocol}
-    var ap_fn = (&ap as anyptr) as mac_send_obj2_bool_fn_t
-    ap_fn(cls, protocol, 0 as anyptr, 0 as anyptr)
+fn mac_ime_add_methods(objc.new_class_t c):void {
+    ak.ns_text_input_client_t.impl_has_marked_text(c, mac_ime_has_marked_text)
+    ak.ns_text_input_client_t.impl_marked_range(c, mac_ime_marked_range)
+    ak.ns_text_input_client_t.impl_selected_range(c, mac_ime_selected_range)
+    ak.ns_text_input_client_t.impl_set_marked_text_selected_range_replacement_range(c, mac_ime_set_marked_text)
+    ak.ns_text_input_client_t.impl_unmark_text(c, mac_ime_unmark_text)
+    ak.ns_text_input_client_t.impl_valid_attributes_for_marked_text(c, mac_ime_valid_attributes)
+    ak.ns_text_input_client_t.impl_attributed_substring_for_proposed_range_actual_range(c, mac_ime_attributed_substring)
+    ak.ns_text_input_client_t.impl_insert_text_replacement_range(c, mac_ime_insert_text)
+    ak.ns_text_input_client_t.impl_character_index_for_point(c, mac_ime_character_index)
+    ak.ns_text_input_client_t.impl_first_rect_for_character_range_actual_range(c, mac_ime_first_rect)
+    ak.ns_text_input_client_t.impl_do_command_by_selector(c, mac_ime_do_command)
+    c.method('acceptsFirstResponder', mac_yes)
 }
 
 type mac_ime_result_t = struct {
@@ -831,22 +513,15 @@ type mac_ime_result_t = struct {
 // winit's keyDown with the IME allowed: the key goes to the input context of the window's content
 // view (interpretKeyEvents). It is the IME's when it composed or committed text, or text was being
 // composed already; otherwise the key acts, with the text the IME inserted, if any.
-fn mac_ime_handle(anyptr ev):mac_ime_result_t {
+fn mac_ime_handle(ak.ns_event_t ev):mac_ime_result_t {
     var out = mac_ime_result_t{inserted: ''}
-    var app = mac_shared_app()
-    if app == (0 as anyptr) { return out }
-    var wn = mac_send_u64(ev, mac_sel('windowNumber')) as i64
-    var win = mac_window_for_number(wn)
-    if win == (0 as anyptr) { return out }
-    var view = mac_send_obj(win, mac_sel('contentView'))
-    if view == (0 as anyptr) { return out }
-    var context = mac_send_obj(view, mac_sel('inputContext'))
-    if context == (0 as anyptr) { return out }
+    var context = mac_window_for_number(ev.window_number()).content_view().input_context()
+    if context == null { return out }
     var was_marked = g_mac_ime_marked
     g_mac_ime_in_key = true
     g_mac_ime_composed = false
     g_mac_ime_has_inserted = false
-    mac_send_obj1_bool(context, mac_sel('handleEvent:'), ev)
+    context.handle_event(ev)
     g_mac_ime_in_key = false
     out.taken = was_marked || g_mac_ime_composed
     out.has_inserted = g_mac_ime_has_inserted
@@ -859,22 +534,15 @@ fn mac_ime_handle(anyptr ev):mac_ime_result_t {
 // (discardMarkedText).
 pub fn platform_native_set_ime(platform_native_handle_t h, bool allowed, bool has_area, render.rect_t area):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
+    if win == null { return false }
     if !allowed && g_mac_ime_allowed && g_mac_ime_marked {
-        var view = mac_send_obj(win, mac_sel('contentView'))
-        if view != (0 as anyptr) {
-            var context = mac_send_obj(view, mac_sel('inputContext'))
-            if context != (0 as anyptr) { mac_send_void0(context, mac_sel('discardMarkedText')) }
-        }
+        win.content_view().input_context().discard_marked_text()
         g_mac_ime_marked = false
         g_mac_ime_marked_units = 0
         g_mac_ime_preedit = ''
     }
-    if allowed && !g_mac_ime_allowed {
-        // The content view takes the keys, so that its input context is the active one.
-        var cv = mac_send_obj(win, mac_sel('contentView'))
-        if cv != (0 as anyptr) { mac_send_obj1(win, mac_sel('makeFirstResponder:'), cv) }
-    }
+    // The content view takes the keys, so that its input context is the active one.
+    if allowed && !g_mac_ime_allowed { win.make_first_responder(win.content_view() as ak.ns_responder_t) }
     g_mac_ime_allowed = allowed
     g_mac_ime_has_area = has_area
     if has_area {
@@ -896,162 +564,123 @@ pub fn platform_native_preedit():(string, bool, int, int) {
 // ([NSApp run] sends each), which activates the app and makes the window key on a click, keeps
 // currentEvent for performWindowDragWithEvent: and handles the system's own events. Key events
 // are not sent on: the view takes no keys, and the responder chain would beep for each.
-fn mac_take_ns_event(anyptr app, anyptr ev):void {
-    var t = mac_send_u64(ev, mac_sel('type'))
+fn mac_take_ns_event(ak.ns_application_t app, ak.ns_event_t ev):void {
+    var t = ev.type_()
     mac_handle_ns_event(ev)
-    if t != 10 && t != 11 && t != 12 { mac_send_void1(app, mac_sel('sendEvent:'), ev) }
+    if t != ak.NS_EVENT_TYPE_KEY_DOWN && t != ak.NS_EVENT_TYPE_KEY_UP && t != ak.NS_EVENT_TYPE_FLAGS_CHANGED { app.send_event(ev) }
 }
 
-fn mac_handle_ns_event(anyptr ev):void {
-    var t = mac_send_u64(ev, mac_sel('type')) as i64
-    var loc = mac_send_point(ev, mac_sel('locationInWindow'))
+fn mac_handle_ns_event(ak.ns_event_t ev):void {
+    var t = ev.type_()
+    var loc = ev.location_in_window()
     var lx = loc.x as i32
     var ly = loc.y as i32
-    var flags = mac_send_u64(ev, mac_sel('modifierFlags'))
-    var wn = mac_send_u64(ev, mac_sel('windowNumber')) as i64
-    g_mac_event_window = 0
-    if wn != 0 {
-        var w = mac_window_for_number(wn)
-        g_mac_event_window = w as u64
-        if w != (0 as anyptr) {
-            var cv = mac_send_obj(w, mac_sel('contentView'))
-            if cv != (0 as anyptr) {
-                var b = mac_send_rect(cv, mac_sel('bounds'))
-                ly = (b.h as i32) - ly
-            }
-        }
-    }
+    var flags = ev.modifier_flags()
+    var win = mac_window_for_number(ev.window_number())
+    g_mac_event_window = win as u64
+    if win != null { ly = (win.content_view().bounds().size.height as i32) - ly }
 
-    if t == 1 {
+    if t == ak.NS_EVENT_TYPE_LEFT_MOUSE_DOWN {
         mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_DOWN, lx, ly, 0 as u64, 0 as i64)
         return
     }
-    if t == 2 {
+    if t == ak.NS_EVENT_TYPE_LEFT_MOUSE_UP {
         mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_UP, lx, ly, 0 as u64, 0 as i64)
         return
     }
-    if t == 3 {
+    if t == ak.NS_EVENT_TYPE_RIGHT_MOUSE_DOWN {
         mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_DOWN, lx, ly, 0 as u64, 0 as i64)
         return
     }
-    if t == 4 {
+    if t == ak.NS_EVENT_TYPE_RIGHT_MOUSE_UP {
         mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_UP, lx, ly, 0 as u64, 0 as i64)
         return
     }
-    if t == 5 || t == 6 || t == 7 || t == 27 {
+    var dragged = t == ak.NS_EVENT_TYPE_LEFT_MOUSE_DRAGGED || t == ak.NS_EVENT_TYPE_RIGHT_MOUSE_DRAGGED || t == ak.NS_EVENT_TYPE_OTHER_MOUSE_DRAGGED
+    if dragged || t == ak.NS_EVENT_TYPE_MOUSE_MOVED || t == ak.NS_EVENT_TYPE_MOUSE_ENTERED {
         mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_MOVE, lx, ly, 0 as u64, 0 as i64)
         return
     }
-    if t == 8 {
-        mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_MOVE, lx, ly, 0 as u64, 0 as i64)
-        return
-    }
-    if t == 9 {
+    if t == ak.NS_EVENT_TYPE_MOUSE_EXITED {
         mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_LEAVE, 0, 0, 0 as u64, 0 as i64)
         return
     }
-    if t == 10 {
-        mac_key_down(ev, flags)
-        return
-    }
     // view.rs: releases are not acted on (only Pressed reaches View::key).
-    if t == 11 { return }
-    if t == 12 {
-        var shift_down = false
-        if (flags & 0x20000) != 0 { shift_down = true }
-        if shift_down {
-            mac_push_event(PLATFORM_NATIVE_EVENT_KEY_DOWN, 16, 0, 0 as u64, 0 as i64)
-        } else {
-            mac_push_event(PLATFORM_NATIVE_EVENT_KEY_UP, 16, 0, 0 as u64, 0 as i64)
-        }
-        var cmd_down = false
-        if (flags & 0x100000) != 0 { cmd_down = true }
-        if cmd_down {
-            mac_push_event(PLATFORM_NATIVE_EVENT_KEY_DOWN, 17, 0, 0 as u64, 0 as i64)
-        } else {
-            mac_push_event(PLATFORM_NATIVE_EVENT_KEY_UP, 17, 0, 0 as u64, 0 as i64)
-        }
+    if t == ak.NS_EVENT_TYPE_KEY_DOWN {
+        mac_key_down(ev)
         return
     }
-    if t == 22 {
-        var precise = false
-        if mac_send_u64(ev, mac_sel('hasPreciseScrollingDeltas')) != 0 { precise = true }
-        var dy = mac_send_f64(ev, mac_sel('scrollingDeltaY'))
-        var dx = mac_send_f64(ev, mac_sel('scrollingDeltaX'))
-        i32 ay = 0
-        i32 ax = 0
-        if precise {
-            ay = (dy * 2.0) as i32
-            // WHEEL_X carries a as WM_MOUSEHWHEEL does: right is positive, against winit's x.
-            ax = (-dx * 2.0) as i32
-        } else {
-            var ldy = mac_send_f64(ev, mac_sel('deltaY'))
-            var ldx = mac_send_f64(ev, mac_sel('deltaX'))
-            ay = (ldy * 120.0) as i32
-            ax = (-ldx * 120.0) as i32
-        }
-        u64 wp = 0
-        if (flags & 0x40000) != 0 { wp = 8 }
-        // A trackpad's pixels (MouseScrollDelta::PixelDelta) are no wheel notches.
-        if precise { wp = wp | 16 }
-        // winit's TouchPhase of the event: its momentum phase, else its own (NSEventPhase:
-        // Began 1, Ended 8, Cancelled 16, MayBegin 32).
-        var phase = mac_send_u64(ev, mac_sel('momentumPhase'))
-        if phase == 0 { phase = mac_send_u64(ev, mac_sel('phase')) }
-        if (phase & 33) != 0 {
-            wp = wp | (PLATFORM_WHEEL_STARTED as u64)
-        } else if (phase & 8) != 0 {
-            wp = wp | (PLATFORM_WHEEL_ENDED as u64)
-        } else if (phase & 16) != 0 {
-            wp = wp | (PLATFORM_WHEEL_CANCELLED as u64)
-        }
-        // One MouseWheel event: the vertical part carries its phase, even with no movement.
-        if ay != 0 || ax == 0 { mac_push_event(PLATFORM_NATIVE_EVENT_WHEEL, ay, 0, wp, 0 as i64) }
-        if ax != 0 {
-            var wpx = wp
-            if ay != 0 { wpx = wp & (24 as u64) }
-            mac_push_event(PLATFORM_NATIVE_EVENT_WHEEL_X, ax, 0, wpx, 0 as i64)
-        }
+    if t == ak.NS_EVENT_TYPE_FLAGS_CHANGED {
+        mac_push_modifier((flags & ak.NS_EVENT_MODIFIER_FLAG_SHIFT) != 0, 16)
+        mac_push_modifier((flags & ak.NS_EVENT_MODIFIER_FLAG_COMMAND) != 0, 17)
         return
     }
-    // NSEventTypeMagnify: winit's PinchGesture, its delta the event's magnification.
-    if t == 30 {
-        var delta = mac_send_f64(ev, mac_sel('magnification'))
+    if t == ak.NS_EVENT_TYPE_SCROLL_WHEEL {
+        mac_scroll(ev)
+        return
+    }
+    // winit's PinchGesture, its delta the event's magnification.
+    if t == ak.NS_EVENT_TYPE_MAGNIFY {
+        var delta = ev.magnification()
         var bits = *(&delta as anyptr as ptr<i64>)
         mac_push_event(PLATFORM_NATIVE_EVENT_PINCH, 0, 0, 0 as u64, bits)
         return
     }
-    if t == 25 {
-        var bn = mac_send_u64(ev, mac_sel('buttonNumber')) as i64
-        if bn == 3 {
-            mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_BACK, lx, ly, 0 as u64, 0 as i64)
-        } else if bn == 4 {
-            mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_FORWARD, lx, ly, 0 as u64, 0 as i64)
-        } else {
-            mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_DOWN, lx, ly, 0 as u64, 0 as i64)
-        }
+    if t == ak.NS_EVENT_TYPE_OTHER_MOUSE_DOWN {
+        var kind = PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_DOWN
+        if ev.button_number() == 3 { kind = PLATFORM_NATIVE_EVENT_MOUSE_BACK }
+        if ev.button_number() == 4 { kind = PLATFORM_NATIVE_EVENT_MOUSE_FORWARD }
+        mac_push_event(kind, lx, ly, 0 as u64, 0 as i64)
         return
     }
-    if t == 26 {
-        var bn2 = mac_send_u64(ev, mac_sel('buttonNumber')) as i64
-        if bn2 == 2 {
-            mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_UP, lx, ly, 0 as u64, 0 as i64)
-        }
-        return
+    if t == ak.NS_EVENT_TYPE_OTHER_MOUSE_UP && ev.button_number() == 2 {
+        mac_push_event(PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_UP, lx, ly, 0 as u64, 0 as i64)
     }
 }
 
-pub fn platform_native_available():bool { return mac_init() }
+fn mac_push_modifier(bool down, i32 key):void {
+    var kind = PLATFORM_NATIVE_EVENT_KEY_UP
+    if down { kind = PLATFORM_NATIVE_EVENT_KEY_DOWN }
+    mac_push_event(kind, key, 0, 0 as u64, 0 as i64)
+}
+
+fn mac_scroll(ak.ns_event_t ev):void {
+    // WHEEL_X carries a as WM_MOUSEHWHEEL does: right is positive, against winit's x.
+    var ay = (ev.delta_y() * 120.0) as i32
+    var ax = (-ev.delta_x() * 120.0) as i32
+    u64 wp = 0
+    if (ev.modifier_flags() & ak.NS_EVENT_MODIFIER_FLAG_CONTROL) != 0 { wp = 8 }
+    // A trackpad's pixels (MouseScrollDelta::PixelDelta) are no wheel notches.
+    if ev.has_precise_scrolling_deltas() {
+        ay = (ev.scrolling_delta_y() * 2.0) as i32
+        ax = (-ev.scrolling_delta_x() * 2.0) as i32
+        wp = wp | 16
+    }
+    // winit's TouchPhase of the event: its momentum phase, else its own.
+    var phase = ev.momentum_phase()
+    if phase == ak.NS_EVENT_PHASE_NONE { phase = ev.phase() }
+    if (phase & (ak.NS_EVENT_PHASE_BEGAN | ak.NS_EVENT_PHASE_MAY_BEGIN)) != 0 {
+        wp = wp | (PLATFORM_WHEEL_STARTED as u64)
+    } else if (phase & ak.NS_EVENT_PHASE_ENDED) != 0 {
+        wp = wp | (PLATFORM_WHEEL_ENDED as u64)
+    } else if (phase & ak.NS_EVENT_PHASE_CANCELLED) != 0 {
+        wp = wp | (PLATFORM_WHEEL_CANCELLED as u64)
+    }
+    // One MouseWheel event: the vertical part carries its phase, even with no movement.
+    if ay != 0 || ax == 0 { mac_push_event(PLATFORM_NATIVE_EVENT_WHEEL, ay, 0, wp, 0 as i64) }
+    if ax != 0 {
+        if ay != 0 { wp = wp & (24 as u64) }
+        mac_push_event(PLATFORM_NATIVE_EVENT_WHEEL_X, ax, 0, wp, 0 as i64)
+    }
+}
+
+pub fn platform_native_available():bool { return true }
 pub fn platform_native_backend_name():string { return 'appkit-dynamic' }
 
 // The phase bits of a WHEEL event's wparam, above Win32's key-state bits: winit's TouchPhase Started, Ended and Cancelled.
 pub const PLATFORM_WHEEL_STARTED = 0x100000000
 pub const PLATFORM_WHEEL_ENDED = 0x200000000
 pub const PLATFORM_WHEEL_CANCELLED = 0x400000000
-
-type mac_cg_source_create_fn_t = fn(i32):anyptr
-type mac_cg_pixels_per_line_fn_t = fn(anyptr):f64
-type mac_cf_release_fn_t = fn(anyptr):void
 
 f32 g_mac_wheel_line = 0.0
 
@@ -1060,21 +689,10 @@ f32 g_mac_wheel_line = 0.0
 pub fn platform_wheel_line():f32 {
     if g_mac_wheel_line > 0.0 { return g_mac_wheel_line }
     g_mac_wheel_line = 10.0
-    var create = mac_dlsym(-2 as anyptr, mac_cstr('CGEventSourceCreate'))
-    var per_line = mac_dlsym(-2 as anyptr, mac_cstr('CGEventSourceGetPixelsPerLine'))
-    var release = mac_dlsym(-2 as anyptr, mac_cstr('CFRelease'))
-    if create == (0 as anyptr) || per_line == (0 as anyptr) || release == (0 as anyptr) { return g_mac_wheel_line }
-    var cc = mac_closure_t{addr: create}
-    var create_fn = (&cc as anyptr) as mac_cg_source_create_fn_t
-    // kCGEventSourceStateHIDSystemState
-    var source = create_fn(1)
-    if source == (0 as anyptr) { return g_mac_wheel_line }
-    var pc = mac_closure_t{addr: per_line}
-    var per_line_fn = (&pc as anyptr) as mac_cg_pixels_per_line_fn_t
-    var line = per_line_fn(source)
-    var rc = mac_closure_t{addr: release}
-    var release_fn = (&rc as anyptr) as mac_cf_release_fn_t
-    release_fn(source)
+    var source = cg.cg_event_source_create(cg.CG_EVENT_SOURCE_STATE_HID_SYSTEM_STATE)
+    if source == null { return g_mac_wheel_line }
+    var line = cg.cg_event_source_get_pixels_per_line(source)
+    cf.cf_release(source as anyptr)
     if line > 0.0 { g_mac_wheel_line = line as f32 }
     return g_mac_wheel_line
 }
@@ -1094,150 +712,108 @@ pub fn platform_native_window_create(i32 width, i32 height, bool visible):platfo
     return platform_native_window_create_styled(width, height, visible, true, true)
 }
 
+const MAC_STYLE_DECORATED = ak.NS_WINDOW_STYLE_MASK_TITLED | ak.NS_WINDOW_STYLE_MASK_CLOSABLE | ak.NS_WINDOW_STYLE_MASK_MINIATURIZABLE
+
 // Made with its style, as winit's window is: a title bar with its buttons takes AppKit 15 ms or more,
 // also when it is taken away right after.
 pub fn platform_native_window_create_styled(i32 width, i32 height, bool visible, bool decorations, bool resizable):platform_native_window_t {
-    var result = platform_native_window_t{status: PLATFORM_NATIVE_UNAVAILABLE, handle: platform_native_handle_none()}
-    if !mac_init() { return result }
-    var app_cls = mac_get_class('NSApplication')
-    if app_cls != (0 as anyptr) {
-        mac_send_obj(app_cls, mac_sel('sharedApplication'))
-    }
-    var cls = mac_window_class()
-    if cls == (0 as anyptr) { return result }
-    var win = mac_send_obj(cls, mac_sel('alloc'))
-    if win == (0 as anyptr) { return result }
-    u64 style = 0
-    if decorations { style = 7 }
-    if resizable { style = style | (8 as u64) }
-    var created = mac_send_init_window(win, mac_sel('initWithContentRect:styleMask:backing:defer:'), 100.0, 100.0, width as f64, height as f64, style, 2 as u64, 0)
-    if created == (0 as anyptr) { return result }
-    mac_track_mouse(created)
+    mac_shared_app()
+    ak.ns_window_style_mask_t style = ak.NS_WINDOW_STYLE_MASK_BORDERLESS
+    if decorations { style = MAC_STYLE_DECORATED }
+    if resizable { style = style | ak.NS_WINDOW_STYLE_MASK_RESIZABLE }
+    var win = objc.msg0<ak.ns_window_t>(mac_window_class(), objc.sel('alloc'))
+        .init_with_content_rect_style_mask_backing_defer(objc.rect(100.0, 100.0, width as f64, height as f64), style, ak.NS_BACKING_STORE_BUFFERED, false)
+    if win == null { return platform_native_window_t{status: PLATFORM_NATIVE_UNAVAILABLE, handle: platform_native_handle_none()} }
+    mac_track_mouse(win)
     // winit's window delegate: the close button asks, and resizes, moves and visibility are told.
-    var delegate = mac_window_delegate()
-    if delegate != (0 as anyptr) { mac_send_void1(created, mac_sel('setDelegate:'), delegate) }
+    win.set_delegate(mac_window_delegate())
     // winit's view: the content view takes the keyboard and is the input method's client.
-    mac_install_view_class(created)
+    mac_install_view_class(win)
     if visible {
         mac_launch_app()
-        mac_send_void1(created, mac_sel('orderFront:'), 0 as anyptr)
+        win.order_front(null)
     }
-    mac_register_window(created as u64)
-    result.status = PLATFORM_NATIVE_OK
-    result.handle = platform_native_handle_t{kind: PLATFORM_HANDLE_APPKIT_WINDOW, id: created as u64}
-    return result
+    mac_register_window(win as u64)
+    return platform_native_window_t{status: PLATFORM_NATIVE_OK, handle: platform_native_handle_t{kind: PLATFORM_HANDLE_APPKIT_WINDOW, id: win as u64}}
 }
-
-type mac_send_tracking_fn_t = fn(anyptr, anyptr, f64, f64, f64, f64, u64, anyptr, anyptr):anyptr
 
 // winit's window and view: the window reports the pointer moving over it (CursorMoved without a
 // button held: setAcceptsMouseMovedEvents), and a tracking area over the content view, kept to its
-// visible rect, reports it entering and leaving (CursorEntered, CursorLeft): MouseEnteredAndExited
-// (0x1) | ActiveAlways (0x80) | InVisibleRect (0x200).
-fn mac_track_mouse(anyptr win):void {
-    mac_send_bool_void(win, mac_sel('setAcceptsMouseMovedEvents:'), 1)
-    var cv = mac_send_obj(win, mac_sel('contentView'))
-    if cv == (0 as anyptr) { return }
-    var cls = mac_get_class('NSTrackingArea')
-    if cls == (0 as anyptr) { return }
-    var area = mac_send_obj(cls, mac_sel('alloc'))
-    if area == (0 as anyptr) { return }
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_tracking_fn_t
-    area = f(area, mac_sel('initWithRect:options:owner:userInfo:'), 0.0, 0.0, 0.0, 0.0, 0x281 as u64, cv, 0 as anyptr)
-    if area == (0 as anyptr) { return }
-    mac_send_void1(cv, mac_sel('addTrackingArea:'), area)
+// visible rect, reports it entering and leaving (CursorEntered, CursorLeft).
+fn mac_track_mouse(ak.ns_window_t win):void {
+    win.set_accepts_mouse_moved_events(true)
+    var view = win.content_view()
+    ak.ns_tracking_area_options_t options = ak.NS_TRACKING_MOUSE_ENTERED_AND_EXITED | ak.NS_TRACKING_ACTIVE_ALWAYS | ak.NS_TRACKING_IN_VISIBLE_RECT
+    view.add_tracking_area(ak.ns_tracking_area_t.alloc().init_with_rect_options_owner_user_info(objc.rect_t{}, options, view as anyptr, null))
 }
 
 pub fn platform_native_window_destroy(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
+    if win == null { return false }
     mac_presenter_forget(h.id)
-    mac_send_void0(win, mac_sel('close'))
+    win.close()
     mac_unregister_window(h.id)
     mac_forget_cursor(h.id)
     return true
 }
 
-pub fn platform_native_window_valid(platform_native_handle_t h):bool {
-    if h.kind != PLATFORM_HANDLE_APPKIT_WINDOW { return false }
-    if mac_window_registered(h.id) { return true }
-    return false
-}
+pub fn platform_native_window_valid(platform_native_handle_t h):bool { return mac_nswindow(h) != null }
 
 pub fn platform_native_window_show(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
+    if win == null { return false }
     mac_launch_app()
-    mac_send_void1(win, mac_sel('orderFront:'), 0 as anyptr)
+    win.order_front(null)
     return true
 }
 
 pub fn platform_native_window_hide(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    mac_send_void1(win, mac_sel('orderOut:'), 0 as anyptr)
+    if win == null { return false }
+    win.order_out(null)
     return true
 }
 
 pub fn platform_native_window_set_title(platform_native_handle_t h, string title):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var str_cls = mac_get_class('NSString')
-    if str_cls == (0 as anyptr) { return false }
-    var nsstr = mac_send_obj1(str_cls, mac_sel('stringWithUTF8String:'), mac_cstr(title))
-    if nsstr == (0 as anyptr) { return false }
-    mac_send_void1(win, mac_sel('setTitle:'), nsstr)
+    if win == null { return false }
+    win.set_title(ns.text(title))
     return true
 }
 
 pub fn platform_native_window_set_position(platform_native_handle_t h, i32 x, i32 y):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var fr = mac_send_rect(win, mac_sel('frame'))
-    f64 top = y as f64
-    var screen_h = mac_main_screen_height()
-    if screen_h > 0.0 { top = screen_h - (y as f64) - fr.h }
-    mac_send_size_void(win, mac_sel('setFrameOrigin:'), x as f64, top)
+    if win == null { return false }
+    win.set_frame_origin(objc.point(x as f64, mac_flipped(y as f64, win.frame().size.height)))
     return true
+}
+
+// Between a place measured from the top of the main screen and AppKit's, from its bottom: the y of a thing `height` tall.
+fn mac_flipped(f64 y, f64 height):f64 {
+    var screen = mac_main_screen_height()
+    if screen <= 0.0 { return y }
+    return screen - y - height
 }
 
 pub fn platform_native_window_resize(platform_native_handle_t h, i32 width, i32 height):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    mac_send_size_void(win, mac_sel('setContentSize:'), width as f64, height as f64)
+    if win == null { return false }
+    win.set_content_size(objc.size(width as f64, height as f64))
     return true
 }
 
 pub fn platform_native_window_invalidate(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var cv = mac_send_obj(win, mac_sel('contentView'))
-    if cv == (0 as anyptr) { return false }
-    mac_send_bool_void(cv, mac_sel('setNeedsDisplay:'), 1)
+    if win == null { return false }
+    win.content_view().set_needs_display(true)
     return true
 }
 
 pub fn platform_native_window_rect(platform_native_handle_t h):platform_native_window_info_t {
-    var out = platform_native_window_info_t{}
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return out }
-    var vis = mac_send_u64(win, mac_sel('isVisible'))
-    var visible = false
-    if vis != 0 { visible = true }
-    out.visible = visible
-    var cv = mac_send_obj(win, mac_sel('contentView'))
-    if cv != (0 as anyptr) {
-        var b = mac_send_rect(cv, mac_sel('bounds'))
-        out.width = b.w as i32
-        out.height = b.h as i32
-    }
-    var fr = mac_send_rect(win, mac_sel('frame'))
-    var screen_h = mac_main_screen_height()
-    out.x = fr.x as i32
-    f64 top_y = fr.y
-    if screen_h > 0.0 { top_y = screen_h - (fr.y + fr.h) }
-    out.y = top_y as i32
+    var out = platform_native_window_outer_rect(h)
+    var size = mac_nswindow(h).content_view().bounds().size
+    out.width = size.width as i32
+    out.height = size.height as i32
     return out
 }
 
@@ -1270,26 +846,16 @@ pub fn platform_native_poll_event():platform_native_event_t {
 // distantPast, default run-loop mode) and map each event into the normalized
 // event queue. Returns how many NSEvents were dequeued.
 pub fn platform_native_pump():int {
-    if !mac_init() { return 0 }
+    // Events, and what is asked of them, are lent until the pool is closed.
+    var pool = objc.pool_open()
+    defer objc.pool_close(pool)
     var app = mac_shared_app()
-    if app == (0 as anyptr) { return 0 }
     mac_file_dialog_pump()
-    var date_cls = mac_get_class('NSDate')
-    if date_cls == (0 as anyptr) { return 0 }
-    var past = mac_send_obj(date_cls, mac_sel('distantPast'))
-    if past == (0 as anyptr) { return 0 }
-    var str_cls = mac_get_class('NSString')
-    if str_cls == (0 as anyptr) { return 0 }
-    // NSDefaultRunLoopMode's value: a mode named after the constant has no sources, and the window
-    // server never gets the windows.
-    var mode = mac_send_obj1(str_cls, mac_sel('stringWithUTF8String:'), mac_cstr('kCFRunLoopDefaultMode'))
-    if mode == (0 as anyptr) { return 0 }
-    u64 mask = 0
-    mask = mask - 1
+    var past = ns.ns_date_t.distant_past()
     var count = 0
     for count < 256 {
-        var ev = mac_send_next_event(app, mac_sel('nextEventMatchingMask:untilDate:inMode:dequeue:'), mask, past, mode, 1)
-        if ev == (0 as anyptr) { break }
+        var ev = app.next_event_matching_mask_until_date_in_mode_dequeue(ak.NS_EVENT_MASK_ANY, past, ns.ns_default_run_loop_mode(), true)
+        if ev == null { break }
         mac_take_ns_event(app, ev)
         count += 1
     }
@@ -1314,35 +880,9 @@ const MAC_PIXEL_FORMAT_BGRA = 0x42475241
 const MAC_MAX_SURFACES = 3
 const MAC_MAX_PRESENTERS = 16
 
-type mac_ios_create_fn_t = fn(anyptr):anyptr
-type mac_ios_lock_fn_t = fn(anyptr, u32, anyptr):i32
-type mac_ios_ptr_fn_t = fn(anyptr):anyptr
-type mac_ios_u64_fn_t = fn(anyptr):u64
-type mac_ios_set_value_fn_t = fn(anyptr, anyptr, anyptr):void
-type mac_ios_purge_fn_t = fn(anyptr, u32, ptr<u32>):i32
-type mac_send_i32_obj_fn_t = fn(anyptr, anyptr, i32):anyptr
-type mac_send_dict_fn_t = fn(anyptr, anyptr, anyptr, anyptr, u64):anyptr
-type mac_send_frame_fn_t = fn(anyptr, anyptr, f64, f64, f64, f64):void
-type mac_send_f64_void_fn_t = fn(anyptr, anyptr, f64):void
-
 #linkid usleep
 fn mac_usleep(u32 micros):i32
 
-int g_mac_ios_state = 0
-u64 g_mac_ios_create = 0
-u64 g_mac_ios_lock = 0
-u64 g_mac_ios_unlock = 0
-u64 g_mac_ios_base = 0
-u64 g_mac_ios_row_bytes = 0
-u64 g_mac_ios_in_use = 0
-u64 g_mac_ios_set_value = 0
-u64 g_mac_cf_release = 0
-u64 g_mac_ios_set_purgeable = 0
-
-// IOSurfacePurgeabilityState: NonVolatile, Volatile, Empty.
-const MAC_PURGEABLE_NON_VOLATILE = 0
-const MAC_PURGEABLE_VOLATILE = 1
-const MAC_PURGEABLE_EMPTY = 2
 // PURGEABLE_IDLE: idle time before surfaces off screen become purgeable, longer than a frame and
 // shorter than the caret blink. In Rust the spare has two seconds (SPARE_IDLE), because one that was purged costs a
 // frame drawn in full. Only a system short of memory purges, and then one such frame for each blink is little.
@@ -1350,7 +890,7 @@ const MAC_PURGEABLE_IDLE = 0.1
 
 // Presenter per window: Presenter { layer, surfaces, next, width, height, shown, spare, serial }.
 [u64; 16] g_mac_pr_win = []
-[u64; 16] g_mac_pr_layer = []
+[ca.ca_layer_t; 16] g_mac_pr_layer = []
 [i32; 16] g_mac_pr_width = []
 [i32; 16] g_mac_pr_height = []
 [f64; 16] g_mac_pr_scale = []
@@ -1368,102 +908,28 @@ const MAC_PURGEABLE_IDLE = 0.1
 [bool; 16] g_mac_pr_unseen = []
 int g_mac_pr_n = 0
 // Surface k of presenter p at p * MAC_MAX_SURFACES + k: Surface { surface, stride, drawn }.
-[u64; 48] g_mac_sf_ref = []
+[io.io_surface_t; 48] g_mac_sf_ref = []
 [int; 48] g_mac_sf_stride = []
 [u64; 48] g_mac_sf_drawn = []
 // Whether it holds what was drawn into it last.
 [bool; 48] g_mac_sf_kept = []
 [bool; 48] g_mac_sf_purgeable = []
 
-fn mac_ios_init():bool {
-    if g_mac_ios_state == 1 { return true }
-    if g_mac_ios_state == -1 { return false }
-    g_mac_ios_state = -1
-    if !mac_init() { return false }
-    mac_dlopen(mac_cstr('/System/Library/Frameworks/IOSurface.framework/IOSurface'), 2)
-    mac_dlopen(mac_cstr('/System/Library/Frameworks/QuartzCore.framework/QuartzCore'), 2)
-    g_mac_ios_create = mac_sym('IOSurfaceCreate') as u64
-    g_mac_ios_lock = mac_sym('IOSurfaceLock') as u64
-    g_mac_ios_unlock = mac_sym('IOSurfaceUnlock') as u64
-    g_mac_ios_base = mac_sym('IOSurfaceGetBaseAddress') as u64
-    g_mac_ios_row_bytes = mac_sym('IOSurfaceGetBytesPerRow') as u64
-    g_mac_ios_in_use = mac_sym('IOSurfaceIsInUse') as u64
-    g_mac_ios_set_value = mac_sym('IOSurfaceSetValue') as u64
-    g_mac_cf_release = mac_sym('CFRelease') as u64
-    g_mac_ios_set_purgeable = mac_sym('IOSurfaceSetPurgeable') as u64
-    if g_mac_ios_create == 0 || g_mac_ios_lock == 0 || g_mac_ios_unlock == 0 || g_mac_ios_base == 0 { return false }
-    if g_mac_ios_row_bytes == 0 || g_mac_ios_in_use == 0 || g_mac_ios_set_value == 0 || g_mac_cf_release == 0 { return false }
-    if g_mac_ios_set_purgeable == 0 { return false }
-    g_mac_ios_state = 1
-    return true
-}
-
-// A framework's constant object (a CFStringRef global); null when missing.
-fn mac_const(string name):anyptr {
-    var at = mac_sym(name)
-    if at == (0 as anyptr) { return 0 as anyptr }
-    return *(at as ptr<anyptr>)
-}
-
-fn mac_cf_release(anyptr obj):void {
-    if obj == (0 as anyptr) { return }
-    var c = mac_closure_t{addr: g_mac_cf_release as anyptr}
-    var f = (&c as anyptr) as mac_cf_release_fn_t
-    f(obj)
-}
-
-fn mac_ios_in_use(anyptr s):bool {
-    var c = mac_closure_t{addr: g_mac_ios_in_use as anyptr}
-    var f = (&c as anyptr) as mac_ios_u64_fn_t
-    return (f(s) & 0xff) != 0
-}
-
-fn mac_ios_lock_call(u64 at, anyptr s):i32 {
-    var c = mac_closure_t{addr: at as anyptr}
-    var f = (&c as anyptr) as mac_ios_lock_fn_t
-    return f(s, 0 as u32, 0 as anyptr)
-}
-
 // Surface::new: width, height, 4 bytes per element and BGRA, tagged sRGB or wide-gamut displays
 // oversaturate it; null if the system cannot allocate it.
-fn mac_surface_new(i32 width, i32 height):anyptr {
-    var num = mac_get_class('NSNumber')
-    var dict_cls = mac_get_class('NSDictionary')
-    if num == (0 as anyptr) || dict_cls == (0 as anyptr) { return 0 as anyptr }
-    var nc = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var number = (&nc as anyptr) as mac_send_i32_obj_fn_t
-    [u64; 4] keys = []
-    [u64; 4] values = []
-    keys[0] = mac_const('kIOSurfaceWidth') as u64
-    keys[1] = mac_const('kIOSurfaceHeight') as u64
-    keys[2] = mac_const('kIOSurfaceBytesPerElement') as u64
-    keys[3] = mac_const('kIOSurfacePixelFormat') as u64
-    var sel = mac_sel('numberWithInt:')
-    values[0] = number(num, sel, width) as u64
-    values[1] = number(num, sel, height) as u64
-    values[2] = number(num, sel, 4) as u64
-    values[3] = number(num, sel, MAC_PIXEL_FORMAT_BGRA as i32) as u64
-    var i = 0
-    for i < 4 {
-        if keys[i] == 0 || values[i] == 0 { return 0 as anyptr }
-        i += 1
-    }
-    var dc = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var dict_fn = (&dc as anyptr) as mac_send_dict_fn_t
-    var props = dict_fn(dict_cls, mac_sel('dictionaryWithObjects:forKeys:count:'), &values[0] as anyptr, &keys[0] as anyptr, 4 as u64)
-    if props == (0 as anyptr) { return 0 as anyptr }
-    var cc = mac_closure_t{addr: g_mac_ios_create as anyptr}
-    var create = (&cc as anyptr) as mac_ios_create_fn_t
-    var surface = create(props)
-    if surface == (0 as anyptr) { return 0 as anyptr }
-    var space_key = mac_const('kIOSurfaceColorSpace')
-    var srgb = mac_const('kCGColorSpaceSRGB')
-    if space_key != (0 as anyptr) && srgb != (0 as anyptr) {
-        var vc = mac_closure_t{addr: g_mac_ios_set_value as anyptr}
-        var set_value = (&vc as anyptr) as mac_ios_set_value_fn_t
-        set_value(surface, space_key, srgb)
-    }
+fn mac_surface_new(i32 width, i32 height):io.io_surface_t {
+    var properties = ns.ns_mutable_dictionary_t.dictionary_with_capacity(5)
+    mac_set_number(properties, io.io_surface_width(), width)
+    mac_set_number(properties, io.io_surface_height(), height)
+    mac_set_number(properties, io.io_surface_bytes_per_element(), 4)
+    mac_set_number(properties, io.io_surface_pixel_format(), MAC_PIXEL_FORMAT_BGRA)
+    var surface = io.io_surface_create(properties as cf.cf_dictionary_t)
+    if surface != null { io.io_surface_set_value(surface, io.io_surface_color_space(), cg.cg_color_space_srgb() as anyptr) }
     return surface
+}
+
+fn mac_set_number(ns.ns_mutable_dictionary_t to, cf.cf_string_t key, i32 value):void {
+    to.set_object_for_key(ns.ns_number_t.number_with_int(value) as anyptr, key as anyptr)
 }
 
 fn mac_presenter_find(u64 win):int {
@@ -1476,39 +942,27 @@ fn mac_presenter_find(u64 win):int {
 }
 
 fn mac_transaction_begin():void {
-    var cls = mac_get_class('CATransaction')
-    mac_send_void0(cls, mac_sel('begin'))
+    ca.ca_transaction_t.begin()
     // Disable implicit animations.
-    mac_send_bool_void(cls, mac_sel('setDisableActions:'), 1)
-}
-
-fn mac_transaction_commit():void {
-    mac_send_void0(mac_get_class('CATransaction'), mac_sel('commit'))
+    ca.ca_transaction_t.set_disable_actions(true)
 }
 
 // Presenter::new: a dedicated sublayer of the view's layer, anchored at the origin, flipped (macOS
 // layers have a bottom-left origin), its contents at the top left, opaque unless the window is not.
-fn mac_presenter_new(anyptr win):int {
+fn mac_presenter_new(ak.ns_window_t win):int {
     if g_mac_pr_n >= MAC_MAX_PRESENTERS { return -1 }
-    var cv = mac_send_obj(win, mac_sel('contentView'))
-    if cv == (0 as anyptr) { return -1 }
-    mac_send_bool_void(cv, mac_sel('setWantsLayer:'), 1)
-    var root = mac_send_obj(cv, mac_sel('layer'))
-    if root == (0 as anyptr) { return -1 }
-    var layer_cls = mac_get_class('CALayer')
-    if layer_cls == (0 as anyptr) { return -1 }
-    var layer = mac_send_obj(mac_send_obj(layer_cls, mac_sel('alloc')), mac_sel('init'))
-    if layer == (0 as anyptr) { return -1 }
-    mac_send_size_void(layer, mac_sel('setAnchorPoint:'), 0.0, 0.0)
-    mac_send_bool_void(layer, mac_sel('setGeometryFlipped:'), 1)
-    var gravity = mac_const('kCAGravityTopLeft')
-    if gravity != (0 as anyptr) { mac_send_void1(layer, mac_sel('setContentsGravity:'), gravity) }
-    mac_send_bool_void(layer, mac_sel('setOpaque:'), mac_send_u64(win, mac_sel('isOpaque')) as i32 & 0xff)
-    mac_send_void1(root, mac_sel('addSublayer:'), layer)
+    var view = win.content_view()
+    view.set_wants_layer(true)
+    var layer = ca.ca_layer_t.new()
+    layer.set_anchor_point(objc.point(0.0, 0.0))
+    layer.set_geometry_flipped(true)
+    layer.set_contents_gravity(ca.ca_gravity_top_left())
+    layer.set_opaque(win.is_opaque())
+    view.layer().add_sublayer(layer)
     var p = g_mac_pr_n
     g_mac_pr_n += 1
     g_mac_pr_win[p] = win as u64
-    g_mac_pr_layer[p] = layer as u64
+    g_mac_pr_layer[p] = layer
     g_mac_pr_width[p] = 0
     g_mac_pr_height[p] = 0
     g_mac_pr_scale[p] = 0.0
@@ -1530,14 +984,12 @@ fn mac_now_s():f64 {
 // Surface::set_purgeable: returns whether the content was lost when becoming non-purgeable.
 fn mac_surface_set_purgeable(int at, bool purgeable):bool {
     if g_mac_sf_purgeable[at] == purgeable { return false }
-    u32 state = MAC_PURGEABLE_NON_VOLATILE as u32
-    if purgeable { state = MAC_PURGEABLE_VOLATILE as u32 }
-    u32 old = 0
-    var c = mac_closure_t{addr: g_mac_ios_set_purgeable as anyptr}
-    var f = (&c as anyptr) as mac_ios_purge_fn_t
-    f(g_mac_sf_ref[at] as anyptr, state, &old)
+    io.io_surface_purgeability_state_t state = io.IO_SURFACE_PURGEABLE_NON_VOLATILE
+    if purgeable { state = io.IO_SURFACE_PURGEABLE_VOLATILE }
+    io.io_surface_purgeability_state_t old = 0
+    g_mac_sf_ref[at].set_purgeable_old_state(state, &old)
     g_mac_sf_purgeable[at] = purgeable
-    var lost = !purgeable && old == (MAC_PURGEABLE_EMPTY as u32)
+    var lost = !purgeable && old == io.IO_SURFACE_PURGEABLE_EMPTY
     if lost { g_mac_sf_kept[at] = false }
     return lost
 }
@@ -1545,8 +997,8 @@ fn mac_surface_set_purgeable(int at, bool purgeable):bool {
 fn mac_presenter_clear_surfaces(int p):void {
     var k = 0
     for k < g_mac_pr_count[p] {
-        mac_cf_release(g_mac_sf_ref[p * MAC_MAX_SURFACES + k] as anyptr)
-        g_mac_sf_ref[p * MAC_MAX_SURFACES + k] = 0
+        objc.release(g_mac_sf_ref[p * MAC_MAX_SURFACES + k] as anyptr)
+        g_mac_sf_ref[p * MAC_MAX_SURFACES + k] = null
         k += 1
     }
     g_mac_pr_count[p] = 0
@@ -1557,24 +1009,16 @@ fn mac_presenter_clear_surfaces(int p):void {
 
 // Presenter::resize: matches the sublayer to the root; a new size discards the surfaces.
 fn mac_presenter_resize(int p, i32 width, i32 height, f64 scale):void {
-    var layer = g_mac_pr_layer[p] as anyptr
+    var layer = g_mac_pr_layer[p]
     var w = width
     var h = height
     if w < 1 { w = 1 }
     if h < 1 { h = 1 }
     if w == g_mac_pr_width[p] && h == g_mac_pr_height[p] && scale == g_mac_pr_scale[p] { return }
     mac_transaction_begin()
-    var root = mac_send_obj(layer, mac_sel('superlayer'))
-    if root != (0 as anyptr) {
-        var bounds = mac_send_rect(root, mac_sel('bounds'))
-        var fc = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-        var set_frame = (&fc as anyptr) as mac_send_frame_fn_t
-        set_frame(layer, mac_sel('setFrame:'), 0.0, 0.0, bounds.w, bounds.h)
-    }
-    var sc = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var set_scale = (&sc as anyptr) as mac_send_f64_void_fn_t
-    set_scale(layer, mac_sel('setContentsScale:'), scale)
-    mac_transaction_commit()
+    layer.set_frame(objc.rect_t{size: layer.superlayer().bounds().size})
+    layer.set_contents_scale(scale)
+    ca.ca_transaction_t.commit()
     g_mac_pr_scale[p] = scale
     if w != g_mac_pr_width[p] || h != g_mac_pr_height[p] {
         g_mac_pr_width[p] = w
@@ -1585,7 +1029,7 @@ fn mac_presenter_resize(int p, i32 width, i32 height, f64 scale):void {
 
 // Presenter::is_free.
 fn mac_presenter_is_free(int p, int k):bool {
-    return (g_mac_pr_unseen[p] && g_mac_pr_shown[p] != k) || !mac_ios_in_use(g_mac_sf_ref[p * MAC_MAX_SURFACES + k] as anyptr)
+    return (g_mac_pr_unseen[p] && g_mac_pr_shown[p] != k) || !g_mac_sf_ref[p * MAC_MAX_SURFACES + k].is_in_use()
 }
 
 fn mac_presenter_all_in_use(int p):bool {
@@ -1613,12 +1057,10 @@ fn mac_presenter_acquire(int p):int {
         if g_mac_pr_count[p] < MAC_MAX_SURFACES {
             // If allocation fails, wait for an existing surface.
             var s = mac_surface_new(g_mac_pr_width[p], g_mac_pr_height[p])
-            if s != (0 as anyptr) {
+            if s != null {
                 var at = p * MAC_MAX_SURFACES + g_mac_pr_count[p]
-                g_mac_sf_ref[at] = s as u64
-                var rc = mac_closure_t{addr: g_mac_ios_row_bytes as anyptr}
-                var row_bytes = (&rc as anyptr) as mac_ios_u64_fn_t
-                g_mac_sf_stride[at] = (row_bytes(s) / 4) as int
+                g_mac_sf_ref[at] = s
+                g_mac_sf_stride[at] = s.bytes_per_row() / 4
                 g_mac_sf_drawn[at] = 0
                 g_mac_sf_kept[at] = false
                 g_mac_sf_purgeable[at] = false
@@ -1656,7 +1098,7 @@ fn mac_presenter_acquire(int p):int {
 // A surface whose base address is unusable is dropped; shown and spare follow the indices.
 fn mac_presenter_remove(int p, int index):void {
     var base = p * MAC_MAX_SURFACES
-    mac_cf_release(g_mac_sf_ref[base + index] as anyptr)
+    objc.release(g_mac_sf_ref[base + index] as anyptr)
     var k = index
     for k + 1 < g_mac_pr_count[p] {
         g_mac_sf_ref[base + k] = g_mac_sf_ref[base + k + 1]
@@ -1684,28 +1126,25 @@ fn mac_presenter_open(int p):platform_native_canvas_t {
     var at = p * MAC_MAX_SURFACES + index
     var lost = mac_surface_set_purgeable(at, false)
     if lost { g_mac_pr_reclaimed[p] += 1 }
-    var surface = g_mac_sf_ref[at] as anyptr
+    var surface = g_mac_sf_ref[at]
     // From <mach/kern_return.h>: KERN_SUCCESS is 0.
-    if mac_ios_lock_call(g_mac_ios_lock, surface) != 0 {
+    if surface.lock_with_options_seed(0, null) != 0 {
         mac_presenter_remove(p, index)
         return platform_native_canvas_t{}
     }
-    var bc = mac_closure_t{addr: g_mac_ios_base as anyptr}
-    var base_fn = (&bc as anyptr) as mac_ios_ptr_fn_t
-    return platform_native_canvas_t{ok: true, index: index, base: base_fn(surface), stride: g_mac_sf_stride[at], kept: g_mac_sf_kept[at]}
+    return platform_native_canvas_t{ok: true, index: index, base: surface.base_address(), stride: g_mac_sf_stride[at], kept: g_mac_sf_kept[at]}
 }
 
 // The rest of Presenter::frame: shows the surface that mac_presenter_open gave.
 fn mac_presenter_show(int p, int index):void {
     var at = p * MAC_MAX_SURFACES + index
-    var surface = g_mac_sf_ref[at] as anyptr
-    mac_ios_lock_call(g_mac_ios_unlock, surface)
+    var surface = g_mac_sf_ref[at]
+    surface.unlock_with_options_seed(0, null)
     mac_transaction_begin()
     // Setting the same contents object does not refresh, so clear it first.
-    var layer = g_mac_pr_layer[p] as anyptr
-    mac_send_void1(layer, mac_sel('setContents:'), 0 as anyptr)
-    mac_send_void1(layer, mac_sel('setContents:'), surface)
-    mac_transaction_commit()
+    g_mac_pr_layer[p].set_contents(null)
+    g_mac_pr_layer[p].set_contents(surface as anyptr)
+    ca.ca_transaction_t.commit()
     g_mac_pr_serial[p] += 1
     g_mac_sf_drawn[at] = g_mac_pr_serial[p]
     var shown = g_mac_pr_shown[p]
@@ -1771,7 +1210,7 @@ fn mac_presenter_make_idle_purgeable(int p):void {
     for k < g_mac_pr_count[p] {
         if mac_presenter_pending(p, k) {
             var at = p * MAC_MAX_SURFACES + k
-            if mac_ios_in_use(g_mac_sf_ref[at] as anyptr) {
+            if g_mac_sf_ref[at].is_in_use() {
                 g_mac_pr_has_idle[p] = true
                 g_mac_pr_idle[p] = now
             } else {
@@ -1785,10 +1224,7 @@ fn mac_presenter_make_idle_purgeable(int p):void {
 // Presenter::set_transparent: shows the alpha of the frames or covers what is behind the layer.
 fn mac_presenter_set_opaque(u64 win, bool opaque):void {
     var p = mac_presenter_find(win)
-    if p < 0 { return }
-    i32 flag = 0
-    if opaque { flag = 1 }
-    mac_send_bool_void(g_mac_pr_layer[p] as anyptr, mac_sel('setOpaque:'), flag)
+    if p >= 0 { g_mac_pr_layer[p].set_opaque(opaque) }
 }
 
 // Dropping the Presenter with its window: the surfaces and the sublayer go.
@@ -1796,9 +1232,8 @@ fn mac_presenter_forget(u64 win):void {
     var p = mac_presenter_find(win)
     if p < 0 { return }
     mac_presenter_clear_surfaces(p)
-    var layer = g_mac_pr_layer[p] as anyptr
-    mac_send_void0(layer, mac_sel('removeFromSuperlayer'))
-    mac_send_void0(layer, mac_sel('release'))
+    g_mac_pr_layer[p].remove_from_superlayer()
+    objc.release(g_mac_pr_layer[p] as anyptr)
     var last = g_mac_pr_n - 1
     if p != last {
         g_mac_pr_win[p] = g_mac_pr_win[last]
@@ -1831,11 +1266,11 @@ fn mac_presenter_forget(u64 win):void {
 // The window's presenter for frames of that size; -1 without one.
 fn mac_presenter_for(platform_native_handle_t h, i32 width, i32 height):int {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) || width <= 0 || height <= 0 || !mac_ios_init() { return -1 }
+    if win == null || width <= 0 || height <= 0 { return -1 }
     var p = mac_presenter_find(win as u64)
     if p < 0 { p = mac_presenter_new(win) }
     if p < 0 { return -1 }
-    var scale = mac_send_f64(win, mac_sel('backingScaleFactor'))
+    var scale = win.backing_scale_factor()
     if scale <= 0.0 { scale = 1.0 }
     mac_presenter_resize(p, width, height, scale)
     return p
@@ -1862,7 +1297,7 @@ pub fn platform_native_present_end(platform_native_handle_t h, int index):bool {
 
 // Presents pixels of the renderer's own (0xAARRGGBB words, BGRA bytes) through the window's presenter.
 pub fn platform_native_surface_present_bgra(platform_native_handle_t h, anyptr bgra, i32 width, i32 height):bool {
-    if bgra == (0 as anyptr) { return false }
+    if bgra == null { return false }
     var p = mac_presenter_for(h, width, height)
     if p < 0 { return false }
     var to = mac_presenter_open(p)
@@ -1879,7 +1314,7 @@ pub fn platform_native_surface_present_bgra(platform_native_handle_t h, anyptr b
 
 fn mac_presenter_of(platform_native_handle_t h):int {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return -1 }
+    if win == null { return -1 }
     return mac_presenter_find(win as u64)
 }
 
@@ -1926,14 +1361,10 @@ pub fn platform_native_surface_read_pixel(platform_native_handle_t h, i32 x, i32
     var p = mac_presenter_of(h)
     if p < 0 || g_mac_pr_shown[p] < 0 || x < 0 || y < 0 || x >= g_mac_pr_width[p] || y >= g_mac_pr_height[p] { return 0 as u32 }
     var at = p * MAC_MAX_SURFACES + g_mac_pr_shown[p]
-    var surface = g_mac_sf_ref[at] as anyptr
-    if mac_ios_lock_call(g_mac_ios_lock, surface) != 0 { return 0 as u32 }
-    var bc = mac_closure_t{addr: g_mac_ios_base as anyptr}
-    var base_fn = (&bc as anyptr) as mac_ios_ptr_fn_t
-    var base = base_fn(surface)
-    u32 color = 0
-    if base != (0 as anyptr) { color = *((base as int + ((y as int) * g_mac_sf_stride[at] + (x as int)) * 4) as anyptr as ptr<u32>) }
-    mac_ios_lock_call(g_mac_ios_unlock, surface)
+    var surface = g_mac_sf_ref[at]
+    if surface.lock_with_options_seed(0, null) != 0 { return 0 as u32 }
+    var color = *((surface.base_address() as int + ((y as int) * g_mac_sf_stride[at] + (x as int)) * 4) as anyptr as ptr<u32>)
+    surface.unlock_with_options_seed(0, null)
     return color
 }
 
@@ -1944,124 +1375,54 @@ pub fn platform_native_surface_present_memory_bgra(platform_native_handle_t h, a
 // Headless test hook (macOS): synthesize a mouse-moved NSEvent and post it to
 // the application's event queue with atStart. No window is shown.
 pub fn platform_native_test_post_mouse_move(i32 x, i32 y):bool {
-    if !mac_init() { return false }
-    var app = mac_shared_app()
-    if app == (0 as anyptr) { return false }
-    var ev_cls = mac_get_class('NSEvent')
-    if ev_cls == (0 as anyptr) { return false }
-    var ev = mac_send_mouse_event(ev_cls, mac_sel('mouseEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:clickCount:pressure:'), 5 as u64, x as f64, y as f64, 0 as u64, 0.0, 0, 0 as anyptr, 0, 0, 0.0 as f32)
-    if ev == (0 as anyptr) { return false }
-    mac_send_post_event(app, mac_sel('postEvent:atStart:'), ev, 1)
+    return mac_post_front(ak.ns_event_t.mouse_event_with_type_location_modifier_flags_timestamp_window_number_context_event_number_click_count_pressure(ak.NS_EVENT_TYPE_MOUSE_MOVED, objc.point(x as f64, y as f64), 0, 0.0, 0, null, 0, 0, 0.0))
+}
+
+fn mac_post_front(ak.ns_event_t ev):bool {
+    if ev == null { return false }
+    mac_shared_app().post_event_at_start(ev, true)
     return true
 }
 
 // Headless test hook (macOS): synthesize a keyDown NSEvent with the given
 // keyCode/characters and post it at the front of the application queue.
 pub fn platform_native_test_post_key(i32 keycode, i32 flags, string chars):bool {
-    if !mac_init() { return false }
-    var app = mac_shared_app()
-    if app == (0 as anyptr) { return false }
-    var ev_cls = mac_get_class('NSEvent')
-    if ev_cls == (0 as anyptr) { return false }
-    var str_cls = mac_get_class('NSString')
-    if str_cls == (0 as anyptr) { return false }
-    var ns = mac_send_obj1(str_cls, mac_sel('stringWithUTF8String:'), mac_cstr(chars))
-    if ns == (0 as anyptr) { return false }
-    var ev = mac_send_key_event(ev_cls, mac_sel('keyEventWithType:location:modifierFlags:timestamp:windowNumber:context:characters:charactersIgnoringModifiers:isARepeat:keyCode:'), 10 as u64, 0.0, 0.0, flags as u64, 0.0, 0, 0 as anyptr, ns, ns, 0, keycode)
-    if ev == (0 as anyptr) { return false }
-    mac_send_post_event(app, mac_sel('postEvent:atStart:'), ev, 1)
-    return true
+    var text = ns.text(chars)
+    return mac_post_front(ak.ns_event_t.key_event_with_type_location_modifier_flags_timestamp_window_number_context_characters_characters_ignoring_modifiers_is_a_repeat_key_code(ak.NS_EVENT_TYPE_KEY_DOWN, objc.point(0.0, 0.0), flags as ak.ns_event_modifier_flags_t, 0.0, 0, null, text, text, false, keycode as u16))
 }
 
 // Headless test hook (macOS): synthesize a keyDown/keyUp NSEvent through
 // CoreGraphics CGEventCreateKeyboardEvent so the real keyCode is preserved.
 pub fn platform_native_test_post_keycode(i32 keycode, i32 key_down):bool {
-    if !mac_init() { return false }
-    if g_mac_cg_key_raw == 0 { return false }
-    var app = mac_shared_app()
-    if app == (0 as anyptr) { return false }
-    var c = mac_closure_t{addr: g_mac_cg_key_raw as anyptr}
-    var cgf = (&c as anyptr) as mac_cg_key_fn_t
-    var cg = cgf(0 as anyptr, keycode as u16, key_down)
-    if cg == (0 as anyptr) { return false }
-    var ev_cls = mac_get_class('NSEvent')
-    if ev_cls == (0 as anyptr) { return false }
-    var ev = mac_send_obj1(ev_cls, mac_sel('eventWithCGEvent:'), cg)
-    if ev == (0 as anyptr) { return false }
-    mac_send_post_event(app, mac_sel('postEvent:atStart:'), ev, 1)
-    return true
+    var event = cg.cg_event_create_keyboard_event(null, keycode as u16, key_down != 0)
+    var posted = mac_post_front(ak.ns_event_t.event_with_cg_event(event))
+    cf.cf_release(event as anyptr)
+    return posted
 }
 
-// Block up to timeout_ms for one NSEvent (nextEventMatchingMask with
-// NSDate.dateWithTimeIntervalSinceNow:), dequeue and map it. Returns 1 when an
-// event was handled, 0 on timeout / already-normalized events pending, -1 when
-// the event loop is unavailable.
+// Waits up to timeout_ms for one event and maps it. Returns 1 when an event was handled, 0 on timeout
+// or with normalized events pending.
 pub fn platform_native_wait_events(i32 timeout_ms):int {
     if g_mac_q_count > 0 { return 0 }
-    if !mac_init() { return -1 }
+    var pool = objc.pool_open()
+    defer objc.pool_close(pool)
     var app = mac_shared_app()
-    if app == (0 as anyptr) { return -1 }
-    var date_cls = mac_get_class('NSDate')
-    if date_cls == (0 as anyptr) { return -1 }
-    var until = 0 as anyptr
-    if timeout_ms <= 0 {
-        until = mac_send_obj(date_cls, mac_sel('distantPast'))
-    } else {
-        var seconds = (timeout_ms as f64) / 1000.0
-        until = mac_send_date(date_cls, mac_sel('dateWithTimeIntervalSinceNow:'), seconds)
-    }
-    if until == (0 as anyptr) { return -1 }
-    var str_cls = mac_get_class('NSString')
-    if str_cls == (0 as anyptr) { return -1 }
-    // NSDefaultRunLoopMode's value: a mode named after the constant has no sources, and the window
-    // server never gets the windows.
-    var mode = mac_send_obj1(str_cls, mac_sel('stringWithUTF8String:'), mac_cstr('kCFRunLoopDefaultMode'))
-    if mode == (0 as anyptr) { return -1 }
-    u64 mask = 0
-    mask = mask - 1
+    var until = ns.ns_date_t.distant_past()
+    if timeout_ms > 0 { until = ns.ns_date_t.date_with_time_interval_since_now((timeout_ms as f64) / 1000.0) }
     g_mac_waiting = true
-    var ev = mac_send_next_event(app, mac_sel('nextEventMatchingMask:untilDate:inMode:dequeue:'), mask, until, mode, 1)
+    var ev = app.next_event_matching_mask_until_date_in_mode_dequeue(ak.NS_EVENT_MASK_ANY, until, ns.ns_default_run_loop_mode(), true)
     g_mac_waiting = false
-    if ev == (0 as anyptr) {
-        mac_check_window()
-        return 0
-    }
-    mac_take_ns_event(app, ev)
+    if ev != null { mac_take_ns_event(app, ev) }
     mac_check_window()
+    if ev == null { return 0 }
     return 1
-}
-
-fn mac_cstr_len(anyptr p):int {
-    var n = 0
-    for n < 1073741824 {
-        var b = *((p as int + n) as anyptr as ptr<u8>)
-        if b == 0 { break }
-        n += 1
-    }
-    return n
-}
-
-fn mac_pasteboard_type(string name):anyptr {
-    var sym = mac_dlsym(g_mac_appkit_raw as anyptr, mac_cstr(name))
-    if sym == (0 as anyptr) { return 0 as anyptr }
-    return *((sym as int) as anyptr as ptr<anyptr>)
 }
 
 // NSPasteboard text via NSPasteboardTypeString, newlines normalized to \n.
 pub fn platform_native_clipboard_text():(bool, string) {
-    if !mac_init() { return (false, '') }
-    var pb_cls = mac_get_class('NSPasteboard')
-    if pb_cls == (0 as anyptr) { return (false, '') }
-    var board = mac_send_obj(pb_cls, mac_sel('generalPasteboard'))
-    if board == (0 as anyptr) { return (false, '') }
-    var typ = mac_pasteboard_type('NSPasteboardTypeString')
-    if typ == (0 as anyptr) { return (false, '') }
-    var ns = mac_send_obj1(board, mac_sel('stringForType:'), typ)
-    if ns == (0 as anyptr) { return (false, '') }
-    var utf8 = mac_send_obj(ns, mac_sel('UTF8String'))
-    if utf8 == (0 as anyptr) { return (true, '') }
-    var n = mac_cstr_len(utf8)
-    var s = string.alloc(&ac.heap, utf8, n)
+    var text = ak.ns_pasteboard_t.general_pasteboard().string_for_type(ak.ns_pasteboard_type_string())
+    if text == null { return (false, '') }
+    var s = text.to_string_alloc(&ac.heap)
     var norm = platform_unix_newlines(s)
     if norm.ref() != s.ref() { s.deinit() }
     return (true, norm)
@@ -2070,71 +1431,34 @@ pub fn platform_native_clipboard_text():(bool, string) {
 // NSPasteboard text via NSPasteboardTypeString (clearContents then
 // setString:forType:).
 pub fn platform_native_set_clipboard_text(string text):bool {
-    if !mac_init() { return false }
-    var pb_cls = mac_get_class('NSPasteboard')
-    if pb_cls == (0 as anyptr) { return false }
-    var board = mac_send_obj(pb_cls, mac_sel('generalPasteboard'))
-    if board == (0 as anyptr) { return false }
-    var typ = mac_pasteboard_type('NSPasteboardTypeString')
-    if typ == (0 as anyptr) { return false }
-    var str_cls = mac_get_class('NSString')
-    if str_cls == (0 as anyptr) { return false }
-    var ns = mac_send_obj1(str_cls, mac_sel('stringWithUTF8String:'), mac_cstr(text))
-    if ns == (0 as anyptr) { return false }
-    mac_send_u64(board, mac_sel('clearContents'))
-    var ok = false
-    if mac_send_obj2_bool(board, mac_sel('setString:forType:'), ns, typ) != 0 { ok = true }
-    return ok
+    var board = ak.ns_pasteboard_t.general_pasteboard()
+    var s = ns.text(text)
+    if s == null { return false }
+    board.clear_contents()
+    return board.set_string_for_type(s, ak.ns_pasteboard_type_string())
 }
 
-fn mac_nsdata_to_clipboard_image(anyptr nsdata):clipboard_image_result_t {
-    var none = clipboard_image_result_t{image: clipboard_image_empty()}
-    if nsdata == (0 as anyptr) { return none }
-    var length = mac_send_u64(nsdata, mac_sel('length'))
-    var bytes = mac_send_obj(nsdata, mac_sel('bytes'))
-    if bytes == (0 as anyptr) || length == 0 { return none }
-    var data = vec<u8>.alloc(&ac.heap, 0, length as int)
-    libc.memmove(&data[0] as anyptr, bytes, length)
+fn mac_nsdata_to_clipboard_image(ns.ns_data_t from):clipboard_image_result_t {
+    var length = from.length() as int
+    if length == 0 { return clipboard_image_result_t{image: clipboard_image_empty()} }
+    var data = vec<u8>.alloc(&ac.heap, 0, length)
+    libc.memmove(&data[0] as anyptr, from.bytes(), length as u64)
     return clipboard_image_from_png(data)
 }
 
 // The pasteboard's image data, PNG: as is, or the TIFF made PNG; null without one.
-fn mac_clipboard_image_data():anyptr {
-    if !mac_init() { return 0 as anyptr }
-    var pb_cls = mac_get_class('NSPasteboard')
-    if pb_cls == (0 as anyptr) { return 0 as anyptr }
-    var board = mac_send_obj(pb_cls, mac_sel('generalPasteboard'))
-    if board == (0 as anyptr) { return 0 as anyptr }
-    var png_type = mac_pasteboard_type('NSPasteboardTypePNG')
-    if png_type != (0 as anyptr) {
-        var png = mac_send_obj1(board, mac_sel('dataForType:'), png_type)
-        if png != (0 as anyptr) { return png }
-    }
-    var tiff_type = mac_pasteboard_type('NSPasteboardTypeTIFF')
-    if tiff_type == (0 as anyptr) { return 0 as anyptr }
-    var file_type = mac_pasteboard_type('NSPasteboardTypeFileURL')
-    if file_type != (0 as anyptr) {
-        var types = mac_send_obj(board, mac_sel('types'))
-        if types != (0 as anyptr) {
-            if mac_send_obj1_bool(types, mac_sel('containsObject:'), file_type) != 0 { return 0 as anyptr }
-        }
-    }
-    var tiff = mac_send_obj1(board, mac_sel('dataForType:'), tiff_type)
-    if tiff == (0 as anyptr) { return 0 as anyptr }
-    var rep_cls = mac_get_class('NSBitmapImageRep')
-    if rep_cls == (0 as anyptr) { return 0 as anyptr }
-    var rep = mac_send_obj1(rep_cls, mac_sel('imageRepWithData:'), tiff)
-    if rep == (0 as anyptr) { return 0 as anyptr }
-    var dict_cls = mac_get_class('NSDictionary')
-    if dict_cls == (0 as anyptr) { return 0 as anyptr }
-    var dict = mac_send_obj(dict_cls, mac_sel('dictionary'))
-    return mac_send_type_props(rep, mac_sel('representationUsingType:properties:'), 4 as u64, dict)
+fn mac_clipboard_image_data():ns.ns_data_t {
+    var board = ak.ns_pasteboard_t.general_pasteboard()
+    var png = board.data_for_type(ak.ns_pasteboard_type_png())
+    if png != null { return png }
+    if board.types().contains_object(ak.ns_pasteboard_type_file_url() as anyptr) { return null }
+    var tiff = board.data_for_type(ak.ns_pasteboard_type_tiff())
+    if tiff == null { return null }
+    return ak.ns_bitmap_image_rep_t.image_rep_with_data(tiff).representation_using_type_properties(ak.NS_BITMAP_IMAGE_FILE_TYPE_PNG, ns.ns_dictionary_t.dictionary())
 }
 
 // NSPasteboard image as CPUI apple/clipboard.rs: PNG data as is, else TIFF
 // (unless the pasteboard carries a file URL) -> NSBitmapImageRep -> PNG.
-// Split in two: the frozen compiler's register allocator asserted ("has no interval") on the
-// single function returning the result struct from many places (see align_rest/progress.md).
 pub fn platform_native_clipboard_image():clipboard_image_result_t {
     return mac_nsdata_to_clipboard_image(mac_clipboard_image_data())
 }
@@ -2143,231 +1467,132 @@ pub fn platform_native_clipboard_image():clipboard_image_result_t {
 // general pasteboard, like CPUI apple/clipboard.rs set_image.
 pub fn platform_native_set_clipboard_image(clipboard_image_t image):bool {
     if image.png_data.len() == 0 { return false }
-    if !mac_init() { return false }
-    var pb_cls = mac_get_class('NSPasteboard')
-    if pb_cls == (0 as anyptr) { return false }
-    var board = mac_send_obj(pb_cls, mac_sel('generalPasteboard'))
-    if board == (0 as anyptr) { return false }
-    var png_type = mac_pasteboard_type('NSPasteboardTypePNG')
-    if png_type == (0 as anyptr) { return false }
-    var data_cls = mac_get_class('NSData')
-    if data_cls == (0 as anyptr) { return false }
-    var data = mac_send_data(data_cls, mac_sel('dataWithBytes:length:'), &image.png_data[0] as anyptr, image.png_data.len() as u64)
-    if data == (0 as anyptr) { return false }
-    mac_send_u64(board, mac_sel('clearContents'))
-    var ok = false
-    if mac_send_obj2_bool(board, mac_sel('setData:forType:'), data, png_type) != 0 { ok = true }
-    var rep_cls = mac_get_class('NSBitmapImageRep')
-    if rep_cls != (0 as anyptr) {
-        var rep = mac_send_obj1(rep_cls, mac_sel('imageRepWithData:'), data)
-        if rep != (0 as anyptr) {
-            var tiff = mac_send_obj(rep, mac_sel('TIFFRepresentation'))
-            if tiff != (0 as anyptr) {
-                var tiff_type = mac_pasteboard_type('NSPasteboardTypeTIFF')
-                if tiff_type != (0 as anyptr) {
-                    if mac_send_obj2_bool(board, mac_sel('setData:forType:'), tiff, tiff_type) != 0 { ok = true }
-                }
-            }
-        }
-    }
+    var board = ak.ns_pasteboard_t.general_pasteboard()
+    var png = ns.ns_data_t.data_with_bytes_length(&image.png_data[0] as anyptr, image.png_data.len() as uint)
+    board.clear_contents()
+    var ok = board.set_data_for_type(png, ak.ns_pasteboard_type_png())
+    var tiff = ak.ns_bitmap_image_rep_t.image_rep_with_data(png).tiff_representation()
+    if tiff != null && board.set_data_for_type(tiff, ak.ns_pasteboard_type_tiff()) { ok = true }
     return ok
 }
 
-fn mac_style_mask(anyptr win):u64 {
-    return mac_send_u64(win, mac_sel('styleMask'))
-}
-
-fn mac_set_style_mask(anyptr win, u64 style):void {
-    mac_send_u64_void(win, mac_sel('setStyleMask:'), style)
-}
-
-pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool resizable):bool {
+// Sets or clears bits of the window's style.
+fn mac_style(platform_native_handle_t h, ak.ns_window_style_mask_t bits, bool on):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var style = mac_style_mask(win)
-    if resizable {
-        style = style | (8 as u64)
-    } else {
-        if (style & (8 as u64)) != 0 { style = style ^ (8 as u64) }
-    }
-    mac_set_style_mask(win, style)
+    if win == null { return false }
+    if on { win.set_style_mask(win.style_mask() | bits) } else { win.set_style_mask(win.style_mask() & ~bits) }
     return true
 }
 
-pub fn platform_native_window_set_decorations(platform_native_handle_t h, bool decorations):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var style = mac_style_mask(win)
-    if decorations {
-        style = style | (7 as u64)
-    } else {
-        if (style & (7 as u64)) != 0 { style = style ^ (style & (7 as u64)) }
-    }
-    mac_set_style_mask(win, style)
-    return true
-}
+fn mac_has_style(platform_native_handle_t h, ak.ns_window_style_mask_t bits):bool { return (mac_nswindow(h).style_mask() & bits) != 0 }
+
+pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool resizable):bool { return mac_style(h, ak.NS_WINDOW_STYLE_MASK_RESIZABLE, resizable) }
+
+pub fn platform_native_window_set_decorations(platform_native_handle_t h, bool decorations):bool { return mac_style(h, MAC_STYLE_DECORATED, decorations) }
 
 pub fn platform_native_window_flags(platform_native_handle_t h):int {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return 0 }
-    var style = mac_style_mask(win)
     var flags = 0
-    if (style & (8 as u64)) != 0 { flags = flags | 1 }
-    if (style & (1 as u64)) != 0 { flags = flags | 2 }
+    if mac_has_style(h, ak.NS_WINDOW_STYLE_MASK_RESIZABLE) { flags = flags | 1 }
+    if mac_has_style(h, ak.NS_WINDOW_STYLE_MASK_TITLED) { flags = flags | 2 }
     return flags
 }
 
 pub fn platform_native_window_set_min_size(platform_native_handle_t h, i32 width, i32 height):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) || width < 0 || height < 0 { return false }
-    mac_send_size_void(win, mac_sel('setContentMinSize:'), width as f64, height as f64)
+    if win == null || width < 0 || height < 0 { return false }
+    win.set_content_min_size(objc.size(width as f64, height as f64))
     return true
 }
 
 pub fn platform_native_window_set_max_size(platform_native_handle_t h, i32 width, i32 height):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) || width < 0 || height < 0 { return false }
+    if win == null || width < 0 || height < 0 { return false }
     f64 mw = width as f64
     f64 mh = height as f64
     if width <= 0 { mw = 1000000000.0 }
     if height <= 0 { mh = 1000000000.0 }
-    mac_send_size_void(win, mac_sel('setContentMaxSize:'), mw, mh)
+    win.set_content_max_size(objc.size(mw, mh))
     return true
 }
 
 pub fn platform_native_window_size_limits(platform_native_handle_t h):(i32, i32, i32, i32) {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return (0, 0, 0, 0) }
-    var mn = mac_send_size_get(win, mac_sel('contentMinSize'))
-    var mx = mac_send_size_get(win, mac_sel('contentMaxSize'))
-    var mw = mx.w as i32
-    var mh = mx.h as i32
-    if mx.w > 1000000000.0 { mw = 0 }
-    if mx.h > 1000000000.0 { mh = 0 }
-    return (mn.w as i32, mn.h as i32, mw, mh)
+    if win == null { return (0, 0, 0, 0) }
+    var mn = win.content_min_size()
+    var mx = win.content_max_size()
+    var mw = mx.width as i32
+    var mh = mx.height as i32
+    if mx.width > 1000000000.0 { mw = 0 }
+    if mx.height > 1000000000.0 { mh = 0 }
+    return (mn.width as i32, mn.height as i32, mw, mh)
 }
 
 pub fn platform_native_window_set_maximized(platform_native_handle_t h, bool maximized):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var zoomed = mac_send_u64(win, mac_sel('isZoomed'))
-    if maximized {
-        if zoomed == 0 { mac_send_void1(win, mac_sel('zoom:'), 0 as anyptr) }
-    } else {
-        if zoomed != 0 { mac_send_void1(win, mac_sel('zoom:'), 0 as anyptr) }
-    }
+    if win == null { return false }
+    if win.is_zoomed() != maximized { win.zoom(null) }
     return true
 }
 
-pub fn platform_native_window_is_maximized(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    if mac_send_u64(win, mac_sel('isZoomed')) != 0 { return true }
-    return false
-}
+pub fn platform_native_window_is_maximized(platform_native_handle_t h):bool { return mac_nswindow(h).is_zoomed() }
 
 pub fn platform_native_window_set_minimized(platform_native_handle_t h, bool minimized):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var mini = mac_send_u64(win, mac_sel('isMiniaturized'))
-    if minimized {
-        if mini == 0 { mac_send_void1(win, mac_sel('miniaturize:'), 0 as anyptr) }
-    } else {
-        if mini != 0 { mac_send_void1(win, mac_sel('deminiaturize:'), 0 as anyptr) }
-    }
+    if win == null { return false }
+    if win.is_miniaturized() == minimized { return true }
+    if minimized { win.miniaturize(null) } else { win.deminiaturize(null) }
     return true
 }
 
-pub fn platform_native_window_is_minimized(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    if mac_send_u64(win, mac_sel('isMiniaturized')) != 0 { return true }
-    return false
-}
+pub fn platform_native_window_is_minimized(platform_native_handle_t h):bool { return mac_nswindow(h).is_miniaturized() }
 
 pub fn platform_native_window_set_fullscreen(platform_native_handle_t h, bool fullscreen):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var style = mac_style_mask(win)
-    var is_fs = false
-    if (style & (16384 as u64)) != 0 { is_fs = true }
-    if fullscreen != is_fs {
-        mac_send_void1(win, mac_sel('toggleFullScreen:'), 0 as anyptr)
-    }
+    if win == null { return false }
+    if platform_native_window_is_fullscreen(h) != fullscreen { win.toggle_full_screen(null) }
     return true
 }
 
-pub fn platform_native_window_is_fullscreen(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var style = mac_style_mask(win)
-    if (style & (16384 as u64)) != 0 { return true }
-    return false
-}
+pub fn platform_native_window_is_fullscreen(platform_native_handle_t h):bool { return mac_has_style(h, ak.NS_WINDOW_STYLE_MASK_FULL_SCREEN) }
 
 pub fn platform_native_window_set_always_on_top(platform_native_handle_t h, bool top):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    u64 level = 0
-    if top { level = 3 }
-    mac_send_u64_void(win, mac_sel('setLevel:'), level)
+    if win == null { return false }
+    if top { win.set_level(ak.NS_FLOATING_WINDOW_LEVEL) } else { win.set_level(ak.NS_NORMAL_WINDOW_LEVEL) }
     return true
 }
 
-pub fn platform_native_window_is_always_on_top(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    if mac_send_u64(win, mac_sel('level')) != 0 { return true }
-    return false
-}
+pub fn platform_native_window_is_always_on_top(platform_native_handle_t h):bool { return mac_nswindow(h).level() != ak.NS_NORMAL_WINDOW_LEVEL }
 
 pub fn platform_native_window_set_click_through(platform_native_handle_t h, bool through):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    i32 flag = 0
-    if through { flag = 1 }
-    mac_send_bool_void(win, mac_sel('setIgnoresMouseEvents:'), flag)
+    if win == null { return false }
+    win.set_ignores_mouse_events(through)
     return true
 }
 
-pub fn platform_native_window_is_click_through(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    if mac_send_u64(win, mac_sel('ignoresMouseEvents')) != 0 { return true }
-    return false
-}
+pub fn platform_native_window_is_click_through(platform_native_handle_t h):bool { return mac_nswindow(h).ignores_mouse_events() }
 
 pub fn platform_native_window_set_title_visible(platform_native_handle_t h, bool visible):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    u64 value = 1
-    if visible { value = 0 }
-    mac_send_u64_void(win, mac_sel('setTitleVisibility:'), value)
+    if win == null { return false }
+    if visible { win.set_title_visibility(ak.NS_WINDOW_TITLE_VISIBLE) } else { win.set_title_visibility(ak.NS_WINDOW_TITLE_HIDDEN) }
     return true
 }
 
 pub fn platform_native_window_title_visible(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    if mac_send_u64(win, mac_sel('titleVisibility')) == 0 { return true }
-    return false
+    return win != null && win.title_visibility() == ak.NS_WINDOW_TITLE_VISIBLE
 }
 
 pub fn platform_native_window_set_titlebar_transparent(platform_native_handle_t h, bool transparent):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    i32 flag = 0
-    if transparent { flag = 1 }
-    mac_send_bool_void(win, mac_sel('setTitlebarAppearsTransparent:'), flag)
+    if win == null { return false }
+    win.set_titlebar_appears_transparent(transparent)
     return true
 }
 
-pub fn platform_native_window_titlebar_transparent(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    if mac_send_u64(win, mac_sel('titlebarAppearsTransparent')) != 0 { return true }
-    return false
-}
+pub fn platform_native_window_titlebar_transparent(platform_native_handle_t h):bool { return mac_nswindow(h).titlebar_appears_transparent() }
 
 // ---------------------------------------------------------------------------
 // What View::frame and Runner::create ask of the window beyond its size and state
@@ -2376,72 +1601,18 @@ pub fn platform_native_window_titlebar_transparent(platform_native_handle_t h):b
 // window drag, the title bar's double click, the screens, the appearance and file dialogs.
 // ---------------------------------------------------------------------------
 
-type mac_send_rect_obj_fn_t = fn(anyptr, anyptr, f64, f64, f64, f64, anyptr):void
-type mac_send_init_cursor_fn_t = fn(anyptr, anyptr, anyptr, f64, f64):anyptr
-type mac_send_url_fn_t = fn(anyptr, anyptr, anyptr, i32):anyptr
-type mac_send_index_obj_fn_t = fn(anyptr, anyptr, u64):anyptr
-type mac_alloc_class_fn_t = fn(anyptr, anyptr, u64):anyptr
-type mac_add_method_fn_t = fn(anyptr, anyptr, anyptr, anyptr):i32
-type mac_obj_fn_t = fn(anyptr):anyptr
-type mac_set_class_fn_t = fn(anyptr, anyptr):anyptr
-type mac_void_obj_fn_t = fn(anyptr):void
-type mac_display_list_fn_t = fn(u32, anyptr, anyptr):i32
-type mac_display_bounds_fn_t = fn(u32):mac_rect_t
-type mac_main_display_fn_t = fn():u32
-type mac_now_fn_t = fn():f64
-type mac_timer_create_fn_t = fn(anyptr, f64, f64, u64, i64, anyptr, anyptr):anyptr
-type mac_add_timer_fn_t = fn(anyptr, anyptr, anyptr):void
-type mac_run_loop_fn_t = fn():anyptr
-type mac_run_in_mode_fn_t = fn(anyptr, f64, u8):i32
-
-fn mac_sym(string name):anyptr {
-    if !mac_init() { return 0 as anyptr }
-    return mac_dlsym(-2 as anyptr, mac_cstr(name))
-}
-
-fn mac_bool(i32 v):bool {
-    return (v & 255) != 0
-}
-
-fn mac_ns(string s):anyptr {
-    var str_cls = mac_get_class('NSString')
-    if str_cls == (0 as anyptr) { return 0 as anyptr }
-    return mac_send_obj1(str_cls, mac_sel('stringWithUTF8String:'), mac_cstr(s))
-}
-
-// apple.rs rust_string: an NSString's text; empty for nil.
-fn mac_rust_string(anyptr ns):string {
-    if ns == (0 as anyptr) { return '' }
-    var utf8 = mac_send_obj(ns, mac_sel('UTF8String'))
-    if utf8 == (0 as anyptr) { return '' }
-    var n = mac_cstr_len(utf8)
-    return string.alloc(&ac.heap, utf8, n)
-}
-
-fn mac_send_rect_obj(anyptr obj, anyptr sel, mac_rect_t r, anyptr arg):void {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_rect_obj_fn_t
-    f(obj, sel, r.x, r.y, r.w, r.h, arg)
-}
-
-fn mac_send_index_obj(anyptr obj, anyptr sel, u64 index):anyptr {
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_index_obj_fn_t
-    return f(obj, sel, index)
-}
-
 // ---- The cursor (winit appkit cursor.rs, view.rs resetCursorRects, window_delegate set_cursor) ----
 
 // The cursor each window's view shows over its bounds, by window; the content view's
 // resetCursorRects adds it, as winit's view does.
 [u64; 32] g_mac_cursor_window = []
-[u64; 32] g_mac_cursor_object = []
+[ak.ns_cursor_t; 32] g_mac_cursor_object = []
 [int; 32] g_mac_cursor_icon = []
 int g_mac_cursor_count = 0
 int g_mac_cursor_rects = 0
-u64 g_mac_view_class = 0
-u64 g_mac_move_cursor = 0
-u64 g_mac_cell_cursor = 0
+anyptr g_mac_view_class = null
+ak.ns_cursor_t g_mac_move_cursor = null
+ak.ns_cursor_t g_mac_cell_cursor = null
 
 fn mac_cursor_slot(u64 window, bool create):int {
     var i = 0
@@ -2452,7 +1623,7 @@ fn mac_cursor_slot(u64 window, bool create):int {
     if !create || g_mac_cursor_count >= 32 { return -1 }
     var slot = g_mac_cursor_count
     g_mac_cursor_window[slot] = window
-    g_mac_cursor_object[slot] = 0
+    g_mac_cursor_object[slot] = null
     g_mac_cursor_icon[slot] = CURSOR_DEFAULT
     g_mac_cursor_count += 1
     return slot
@@ -2476,68 +1647,40 @@ fn mac_forget_cursor(u64 window):void {
     }
 }
 
-fn mac_default_cursor():anyptr {
-    return mac_send_obj(mac_get_class('NSCursor'), mac_sel('arrowCursor'))
-}
-
-fn mac_cursor_named(string name):anyptr {
-    return mac_send_obj(mac_get_class('NSCursor'), mac_sel(name))
-}
-
 // cursor.rs try_cursor_from_selector: an undocumented NSCursor class method, or the arrow.
-fn mac_undocumented_cursor(string name):anyptr {
-    var cls = mac_get_class('NSCursor')
-    var sel = mac_sel(name)
-    if mac_bool(mac_send_obj1_bool(cls, mac_sel('respondsToSelector:'), sel)) {
-        var cursor = mac_send_obj1(cls, mac_sel('performSelector:'), sel)
-        if cursor != (0 as anyptr) { return cursor }
-    }
-    return mac_default_cursor()
+fn mac_undocumented_cursor(string name):ak.ns_cursor_t {
+    var cls = ak.ns_cursor_t.class() as ns.ns_object_t
+    var sel = objc.sel(name)
+    if cls.responds_to_selector(sel) { return cls.perform_selector(sel) as ak.ns_cursor_t }
+    return ak.ns_cursor_t.arrow_cursor()
 }
 
 // cursor.rs load_webkit_cursor: a cursor from WebKit's, which fit the style of the native ones.
 // The hot spot's y reads "hotx" too, as winit's does.
-fn mac_webkit_cursor(string name):anyptr {
-    var root = mac_ns('/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/HIServices.framework/Versions/A/Resources/cursors')
-    if root == (0 as anyptr) { return mac_default_cursor() }
-    var path = mac_send_obj1(root, mac_sel('stringByAppendingPathComponent:'), mac_ns(name))
-    var pdf = mac_send_obj1(path, mac_sel('stringByAppendingPathComponent:'), mac_ns('cursor.pdf'))
-    var image = mac_send_obj1(mac_send_obj(mac_get_class('NSImage'), mac_sel('alloc')), mac_sel('initByReferencingFile:'), pdf)
-    if image == (0 as anyptr) { return mac_default_cursor() }
-    var info_path = mac_send_obj1(path, mac_sel('stringByAppendingPathComponent:'), mac_ns('info.plist'))
-    var info = mac_send_obj1(mac_get_class('NSDictionary'), mac_sel('dictionaryWithContentsOfFile:'), info_path)
-    f64 x = 0.0
-    f64 y = 0.0
-    if info != (0 as anyptr) {
-        var number_cls = mac_get_class('NSNumber')
-        var hotx = mac_send_obj1(info, mac_sel('objectForKey:'), mac_ns('hotx'))
-        if hotx != (0 as anyptr) && mac_bool(mac_send_obj1_bool(hotx, mac_sel('isKindOfClass:'), number_cls)) {
-            x = mac_send_f64(hotx, mac_sel('doubleValue'))
-            y = x
-        }
-    }
-    var cursor = mac_send_obj(mac_get_class('NSCursor'), mac_sel('alloc'))
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_send_init_cursor_fn_t
-    var made = f(cursor, mac_sel('initWithImage:hotSpot:'), image, x, y)
-    if made == (0 as anyptr) { return mac_default_cursor() }
-    return made
+fn mac_webkit_cursor(string name):ak.ns_cursor_t {
+    var path = ns.text('/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/HIServices.framework/Versions/A/Resources/cursors')
+        .string_by_appending_path_component(ns.text(name))
+    var image = ak.ns_image_t.alloc().init_by_referencing_file(path.string_by_appending_path_component(ns.text('cursor.pdf')))
+    if image == null { return ak.ns_cursor_t.arrow_cursor() }
+    var info = ns.ns_dictionary_t.dictionary_with_contents_of_file(path.string_by_appending_path_component(ns.text('info.plist')))
+    var at = (info.object_for_key(ns.text('hotx') as anyptr) as ns.ns_number_t).double_value()
+    return ak.ns_cursor_t.alloc().init_with_image_hot_spot(image, objc.point(at, at))
 }
 
 // cursor.rs cursor_from_icon.
-fn mac_cursor_for(int icon):anyptr {
-    if icon == CURSOR_POINTER { return mac_cursor_named('pointingHandCursor') }
-    if icon == CURSOR_GRAB { return mac_cursor_named('openHandCursor') }
-    if icon == CURSOR_GRABBING { return mac_cursor_named('closedHandCursor') }
-    if icon == CURSOR_TEXT { return mac_cursor_named('IBeamCursor') }
-    if icon == CURSOR_VERTICAL_TEXT { return mac_cursor_named('IBeamCursorForVerticalLayout') }
-    if icon == CURSOR_COPY { return mac_cursor_named('dragCopyCursor') }
-    if icon == CURSOR_ALIAS { return mac_cursor_named('dragLinkCursor') }
-    if icon == CURSOR_NOT_ALLOWED { return mac_cursor_named('operationNotAllowedCursor') }
-    if icon == CURSOR_CONTEXT_MENU { return mac_cursor_named('contextualMenuCursor') }
-    if icon == CURSOR_CROSSHAIR { return mac_cursor_named('crosshairCursor') }
-    if icon == CURSOR_RESIZE_HORIZONTAL || icon == CURSOR_RESIZE_COLUMN { return mac_cursor_named('resizeLeftRightCursor') }
-    if icon == CURSOR_RESIZE_VERTICAL || icon == CURSOR_RESIZE_ROW { return mac_cursor_named('resizeUpDownCursor') }
+fn mac_cursor_for(int icon):ak.ns_cursor_t {
+    if icon == CURSOR_POINTER { return ak.ns_cursor_t.pointing_hand_cursor() }
+    if icon == CURSOR_GRAB { return ak.ns_cursor_t.open_hand_cursor() }
+    if icon == CURSOR_GRABBING { return ak.ns_cursor_t.closed_hand_cursor() }
+    if icon == CURSOR_TEXT { return ak.ns_cursor_t.i_beam_cursor() }
+    if icon == CURSOR_VERTICAL_TEXT { return ak.ns_cursor_t.i_beam_cursor_for_vertical_layout() }
+    if icon == CURSOR_COPY { return ak.ns_cursor_t.drag_copy_cursor() }
+    if icon == CURSOR_ALIAS { return ak.ns_cursor_t.drag_link_cursor() }
+    if icon == CURSOR_NOT_ALLOWED { return ak.ns_cursor_t.operation_not_allowed_cursor() }
+    if icon == CURSOR_CONTEXT_MENU { return ak.ns_cursor_t.contextual_menu_cursor() }
+    if icon == CURSOR_CROSSHAIR { return ak.ns_cursor_t.crosshair_cursor() }
+    if icon == CURSOR_RESIZE_HORIZONTAL || icon == CURSOR_RESIZE_COLUMN { return ak.ns_cursor_t.resize_left_right_cursor() }
+    if icon == CURSOR_RESIZE_VERTICAL || icon == CURSOR_RESIZE_ROW { return ak.ns_cursor_t.resize_up_down_cursor() }
     if icon == CURSOR_HELP { return mac_undocumented_cursor('_helpCursor') }
     if icon == CURSOR_ZOOM_IN { return mac_undocumented_cursor('_zoomInCursor') }
     if icon == CURSOR_ZOOM_OUT { return mac_undocumented_cursor('_zoomOutCursor') }
@@ -2547,63 +1690,42 @@ fn mac_cursor_for(int icon):anyptr {
     if icon == CURSOR_WAIT || icon == CURSOR_PROGRESS { return mac_undocumented_cursor('busyButClickableCursor') }
     // Loaded once: each load makes a new cursor, and the view keeps the one it shows.
     if icon == CURSOR_MOVE || icon == CURSOR_ALL_SCROLL {
-        if g_mac_move_cursor == 0 { g_mac_move_cursor = mac_webkit_cursor('move') as u64 }
-        return g_mac_move_cursor as anyptr
+        if g_mac_move_cursor == null { g_mac_move_cursor = mac_webkit_cursor('move') }
+        return g_mac_move_cursor
     }
     if icon == CURSOR_CELL {
-        if g_mac_cell_cursor == 0 { g_mac_cell_cursor = mac_webkit_cursor('cell') as u64 }
-        return g_mac_cell_cursor as anyptr
+        if g_mac_cell_cursor == null { g_mac_cell_cursor = mac_webkit_cursor('cell') }
+        return g_mac_cell_cursor
     }
-    return mac_default_cursor()
+    return ak.ns_cursor_t.arrow_cursor()
 }
 
 // winit view.rs resetCursorRects: the view's bounds show its window's cursor.
-fn mac_reset_cursor_rects(anyptr view, anyptr cmd):void {
-    var win = mac_send_obj(view, mac_sel('window'))
-    var cursor = 0 as anyptr
-    var slot = mac_cursor_slot(win as u64, false)
-    if slot >= 0 { cursor = g_mac_cursor_object[slot] as anyptr }
-    if cursor == (0 as anyptr) { cursor = mac_default_cursor() }
-    var bounds = mac_send_rect(view, mac_sel('bounds'))
-    mac_send_rect_obj(view, mac_sel('addCursorRect:cursor:'), bounds, cursor)
+fn mac_reset_cursor_rects(anyptr self, objc.sel_t sel):void {
+    var view = self as ak.ns_view_t
+    var cursor = ak.ns_cursor_t.arrow_cursor()
+    var slot = mac_cursor_slot(view.window() as u64, false)
+    if slot >= 0 && g_mac_cursor_object[slot] != null { cursor = g_mac_cursor_object[slot] }
+    view.add_cursor_rect_cursor(view.bounds(), cursor)
     g_mac_cursor_rects += 1
 }
 
-u64 g_mac_window_class = 0
+anyptr g_mac_window_class = null
 bool g_mac_launched = false
 
-fn mac_yes(anyptr obj, anyptr cmd):i8 {
-    return 1 as i8
-}
+fn mac_yes(anyptr self, objc.sel_t sel):bool { return true }
 
 // winit's WinitWindow: an NSWindow that can become key and main even without a title bar, so that
 // a window without decorations takes the keyboard. A subclass made once; windows are made of it
 // (changing the class of a made window breaks the title bar's observers).
 fn mac_window_class():anyptr {
-    if g_mac_window_class != 0 { return g_mac_window_class as anyptr }
-    var base = mac_get_class('NSWindow')
-    var existing = mac_get_class('CPUIWindow')
-    if existing != (0 as anyptr) {
-        g_mac_window_class = existing as u64
-        return existing
+    if g_mac_window_class == null {
+        var c = objc.new_class('CPUIWindow', ak.ns_window_t.class())
+        c.method('canBecomeKeyWindow', mac_yes)
+        c.method('canBecomeMainWindow', mac_yes)
+        g_mac_window_class = c.done()
     }
-    var alloc_pair = mac_sym('objc_allocateClassPair')
-    var add_method = mac_sym('class_addMethod')
-    var register = mac_sym('objc_registerClassPair')
-    if alloc_pair == (0 as anyptr) || add_method == (0 as anyptr) || register == (0 as anyptr) { return base }
-    var ac_c = mac_closure_t{addr: alloc_pair}
-    var alloc_fn = (&ac_c as anyptr) as mac_alloc_class_fn_t
-    var cls = alloc_fn(base, mac_cstr('CPUIWindow'), 0 as u64)
-    if cls == (0 as anyptr) { return base }
-    var am = mac_closure_t{addr: add_method}
-    var add_fn = (&am as anyptr) as mac_add_method_fn_t
-    add_fn(cls, mac_sel('canBecomeKeyWindow'), libc.to_cfn(mac_yes as anyptr), mac_cstr('c@:'))
-    add_fn(cls, mac_sel('canBecomeMainWindow'), libc.to_cfn(mac_yes as anyptr), mac_cstr('c@:'))
-    var rc = mac_closure_t{addr: register}
-    var register_fn = (&rc as anyptr) as mac_void_obj_fn_t
-    register_fn(cls)
-    g_mac_window_class = cls as u64
-    return cls
+    return g_mac_window_class
 }
 
 // winit's application launch, once, when a window first shows: a regular app (in the Dock, with
@@ -2612,73 +1734,37 @@ fn mac_launch_app():void {
     if g_mac_launched { return }
     g_mac_launched = true
     var app = mac_shared_app()
-    if app == (0 as anyptr) { return }
-    mac_send_u64_void(app, mac_sel('setActivationPolicy:'), 0 as u64)
-    mac_send_void0(app, mac_sel('finishLaunching'))
+    app.set_activation_policy(ak.NS_APPLICATION_ACTIVATION_POLICY_REGULAR)
+    app.finish_launching()
     // dock.rs activate: `activate` replaces activateIgnoringOtherApps: from macOS 14.
-    if mac_bool(mac_send_obj1_bool(app, mac_sel('respondsToSelector:'), mac_sel('activate'))) {
-        mac_send_void0(app, mac_sel('activate'))
-    } else {
-        mac_send_bool_void(app, mac_sel('activateIgnoringOtherApps:'), 1)
-    }
+    if (app as ns.ns_object_t).responds_to_selector(objc.sel('activate')) { app.activate() } else { app.activate_ignoring_other_apps(true) }
 }
 
 // Gives the content view of `win` winit's resetCursorRects: a subclass of its class, made once,
 // with that one method, set as the view's class.
-fn mac_install_view_class(anyptr win):bool {
-    var cv = mac_send_obj(win, mac_sel('contentView'))
-    if cv == (0 as anyptr) { return false }
-    var get_class = mac_sym('object_getClass')
-    var set_class = mac_sym('object_setClass')
-    if get_class == (0 as anyptr) || set_class == (0 as anyptr) { return false }
-    var gc = mac_closure_t{addr: get_class}
-    var get_fn = (&gc as anyptr) as mac_obj_fn_t
-    var current = get_fn(cv)
-    if current == (g_mac_view_class as anyptr) { return true }
-    if g_mac_view_class == 0 {
-        var alloc_pair = mac_sym('objc_allocateClassPair')
-        var add_method = mac_sym('class_addMethod')
-        var register = mac_sym('objc_registerClassPair')
-        if alloc_pair == (0 as anyptr) || add_method == (0 as anyptr) || register == (0 as anyptr) { return false }
-        var existing = mac_get_class('CPUIContentView')
-        if existing != (0 as anyptr) {
-            g_mac_view_class = existing as u64
-        } else {
-            var ac_c = mac_closure_t{addr: alloc_pair}
-            var alloc_fn = (&ac_c as anyptr) as mac_alloc_class_fn_t
-            var cls = alloc_fn(current, mac_cstr('CPUIContentView'), 0 as u64)
-            if cls == (0 as anyptr) { return false }
-            var am = mac_closure_t{addr: add_method}
-            var add_fn = (&am as anyptr) as mac_add_method_fn_t
-            add_fn(cls, mac_sel('resetCursorRects'), libc.to_cfn(mac_reset_cursor_rects as anyptr), mac_cstr('v@:'))
-            mac_ime_add_methods(cls, add_fn)
-            var rc = mac_closure_t{addr: register}
-            var register_fn = (&rc as anyptr) as mac_void_obj_fn_t
-            register_fn(cls)
-            g_mac_view_class = cls as u64
-        }
+fn mac_install_view_class(ak.ns_window_t win):void {
+    var view = win.content_view() as anyptr
+    if g_mac_view_class == null {
+        var c = objc.new_class('CPUIContentView', objc.class_of(view))
+        c.method('resetCursorRects', mac_reset_cursor_rects)
+        mac_ime_add_methods(c)
+        g_mac_view_class = c.done()
     }
-    var sc = mac_closure_t{addr: set_class}
-    var set_fn = (&sc as anyptr) as mac_set_class_fn_t
-    set_fn(cv, g_mac_view_class as anyptr)
-    return true
+    if objc.class_of(view) != g_mac_view_class { objc.set_class_of(view, g_mac_view_class) }
 }
 
 // Window::set_cursor (winit window_delegate.rs): the view's cursor, if it changed, and its cursor
 // rects again.
 pub fn platform_native_window_set_cursor(platform_native_handle_t h, int icon):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
+    if win == null { return false }
     var cursor = mac_cursor_for(icon)
-    if cursor == (0 as anyptr) { return false }
     var slot = mac_cursor_slot(h.id, true)
     if slot < 0 { return false }
-    if g_mac_cursor_object[slot] == cursor as u64 { return true }
-    g_mac_cursor_object[slot] = cursor as u64
+    if g_mac_cursor_object[slot] == cursor { return true }
+    g_mac_cursor_object[slot] = cursor
     g_mac_cursor_icon[slot] = icon
-    if !mac_install_view_class(win) { return false }
-    var cv = mac_send_obj(win, mac_sel('contentView'))
-    mac_send_void1(win, mac_sel('invalidateCursorRectsForView:'), cv)
+    win.invalidate_cursor_rects_for_view(win.content_view())
     return true
 }
 
@@ -2692,12 +1778,8 @@ pub fn platform_native_window_cursor(platform_native_handle_t h):int {
 // Test hook: runs the content view's resetCursorRects, as AppKit does when the cursor rects were
 // invalidated, and returns whether it added the window's cursor over the view.
 pub fn platform_native_test_reset_cursor_rects(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var cv = mac_send_obj(win, mac_sel('contentView'))
-    if cv == (0 as anyptr) { return false }
     var before = g_mac_cursor_rects
-    mac_send_void0(cv, mac_sel('resetCursorRects'))
+    mac_nswindow(h).content_view().reset_cursor_rects()
     return g_mac_cursor_rects == before + 1
 }
 
@@ -2705,32 +1787,27 @@ pub fn platform_native_test_reset_cursor_rects(platform_native_handle_t h):bool 
 pub fn platform_native_test_cursor_is(platform_native_handle_t h, int icon):bool {
     var slot = mac_cursor_slot(h.id, false)
     if slot < 0 { return false }
-    return g_mac_cursor_object[slot] == mac_cursor_for(icon) as u64
+    return g_mac_cursor_object[slot] == mac_cursor_for(icon)
 }
 
 // ---- Attention and the badge (platform/apple/dock.rs) ----
 
 // The pending attention request, to cancel it.
-i64 g_mac_attention_request = 0
+int g_mac_attention_request = 0
 int g_mac_attention_calls = 0
 
 // dock.rs request_attention: bounces the Dock icon, or stops; a new request replaces the pending
 // one. `has` false stops.
 pub fn platform_native_request_attention(platform_native_handle_t h, bool has, int attention):bool {
     var app = mac_shared_app()
-    if app == (0 as anyptr) { return false }
     g_mac_attention_calls += 1
-    if g_mac_attention_request != 0 {
-        mac_send_u64_void(app, mac_sel('cancelUserAttentionRequest:'), g_mac_attention_request as u64)
-        g_mac_attention_request = 0
-    }
+    if g_mac_attention_request != 0 { app.cancel_user_attention_request(g_mac_attention_request) }
+    g_mac_attention_request = 0
     if !has { return true }
-    // NSRequestUserAttentionType: NSCriticalRequest 0, NSInformationalRequest 10.
-    u64 kind = 10
-    if attention == ATTENTION_CRITICAL { kind = 0 }
-    var request = mac_send_index_u64(app, mac_sel('requestUserAttention:'), kind) as i64
+    ak.ns_request_user_attention_type_t kind = ak.NS_INFORMATIONAL_REQUEST
+    if attention == ATTENTION_CRITICAL { kind = ak.NS_CRITICAL_REQUEST }
     // Zero while the application is active: nothing to cancel.
-    if request != 0 { g_mac_attention_request = request }
+    g_mac_attention_request = app.request_user_attention(kind)
     return true
 }
 
@@ -2742,25 +1819,16 @@ pub fn platform_native_attention_calls():int {
 // dock.rs set_badge: shows `text` on the Dock icon, or with `has` false removes the badge. The
 // colors are for systems where CPUI draws the badge (Windows).
 pub fn platform_native_set_badge(bool has, string text, render.color_t fill, render.color_t ink):bool {
-    var app = mac_shared_app()
-    if app == (0 as anyptr) { return false }
-    var tile = mac_send_obj(app, mac_sel('dockTile'))
-    if tile == (0 as anyptr) { return false }
-    var label = 0 as anyptr
-    if has { label = mac_ns(text) }
-    mac_send_void1(tile, mac_sel('setBadgeLabel:'), label)
+    ns.ns_string_t label = null
+    if has { label = ns.text(text) }
+    mac_shared_app().dock_tile().set_badge_label(label)
     return true
 }
 
 // The badge on the Dock icon, read back: (shown, text).
 pub fn platform_native_badge():(bool, string) {
-    var app = mac_shared_app()
-    if app == (0 as anyptr) { return (false, '') }
-    var tile = mac_send_obj(app, mac_sel('dockTile'))
-    if tile == (0 as anyptr) { return (false, '') }
-    var label = mac_send_obj(tile, mac_sel('badgeLabel'))
-    if label == (0 as anyptr) { return (false, '') }
-    return (true, mac_rust_string(label))
+    var label = mac_shared_app().dock_tile().badge_label()
+    return (label != null, label.to_string_alloc(&ac.heap))
 }
 
 // ---- Moving the window, its title bar and its menu ----
@@ -2769,24 +1837,16 @@ pub fn platform_native_badge():(bool, string) {
 // being handled; ignored without one.
 pub fn platform_native_window_drag(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var app = mac_shared_app()
-    if app == (0 as anyptr) { return false }
-    var event = mac_send_obj(app, mac_sel('currentEvent'))
-    if event == (0 as anyptr) { return false }
-    mac_send_void1(win, mac_sel('performWindowDragWithEvent:'), event)
+    var event = mac_shared_app().current_event()
+    if win == null || event == null { return false }
+    win.perform_window_drag_with_event(event)
     return true
 }
 
 // apple/title_bar.rs double_click: what System Settings choose for a double click on a title bar.
 pub fn platform_native_title_bar_double_click_action():int {
-    if !mac_init() { return PLATFORM_DOUBLE_CLICK_ZOOM }
-    var defaults = mac_send_obj(mac_get_class('NSUserDefaults'), mac_sel('standardUserDefaults'))
-    if defaults == (0 as anyptr) { return PLATFORM_DOUBLE_CLICK_ZOOM }
-    var key = mac_ns('AppleActionOnDoubleClick')
-    if key == (0 as anyptr) { return PLATFORM_DOUBLE_CLICK_ZOOM }
-    var action = mac_send_obj1(defaults, mac_sel('stringForKey:'), key)
-    return platform_double_click_of(mac_rust_string(action))
+    var action = ns.ns_user_defaults_t.standard_user_defaults().string_for_key(ns.text('AppleActionOnDoubleClick'))
+    return platform_double_click_of(action.to_string_alloc(&ac.heap))
 }
 
 // platform::show_window_menu: winit shows the window menu only on Windows.
@@ -2797,35 +1857,28 @@ pub fn platform_native_window_show_menu(platform_native_handle_t h, i32 x, i32 y
 // ---- Window attributes (View::attributes, winit appkit window creation) ----
 
 // The window's title, read back.
-pub fn platform_native_window_title(platform_native_handle_t h):string {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return '' }
-    return mac_rust_string(mac_send_obj(win, mac_sel('title')))
-}
+pub fn platform_native_window_title(platform_native_handle_t h):string { return mac_nswindow(h).title().to_string_alloc(&ac.heap) }
 
 // The window's frame, with its title bar and border: x and y of its top left corner on the
 // screen, and its size, in logical pixels.
 pub fn platform_native_window_outer_rect(platform_native_handle_t h):platform_native_window_info_t {
     var out = platform_native_window_info_t{}
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return out }
-    var fr = mac_send_rect(win, mac_sel('frame'))
-    out.x = fr.x as i32
-    f64 top_y = fr.y
-    var screen_h = mac_main_screen_height()
-    if screen_h > 0.0 { top_y = screen_h - (fr.y + fr.h) }
-    out.y = top_y as i32
-    out.width = fr.w as i32
-    out.height = fr.h as i32
-    if mac_send_u64(win, mac_sel('isVisible')) != 0 { out.visible = true }
+    if win == null { return out }
+    var frame = win.frame()
+    out.x = frame.origin.x as i32
+    out.y = mac_flipped(frame.origin.y, frame.size.height) as i32
+    out.width = frame.size.width as i32
+    out.height = frame.size.height as i32
+    out.visible = win.is_visible()
     return out
 }
 
 // NSWindow center, where winit places a window created without a position.
 pub fn platform_native_window_center(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    mac_send_void0(win, mac_sel('center'))
+    if win == null { return false }
+    win.center()
     return true
 }
 
@@ -2833,121 +1886,63 @@ pub fn platform_native_window_center(platform_native_handle_t h):bool {
 // shows where the content keeps alpha.
 pub fn platform_native_window_set_transparent(platform_native_handle_t h, bool transparent):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    i32 opaque = 1
-    if transparent { opaque = 0 }
-    mac_send_bool_void(win, mac_sel('setOpaque:'), opaque)
+    if win == null { return false }
+    win.set_opaque(!transparent)
     mac_presenter_set_opaque(h.id, !transparent)
-    var color_cls = mac_get_class('NSColor')
-    var color = 0 as anyptr
-    if transparent {
-        color = mac_send_obj(color_cls, mac_sel('clearColor'))
-    } else {
-        color = mac_send_obj(color_cls, mac_sel('windowBackgroundColor'))
-    }
-    mac_send_void1(win, mac_sel('setBackgroundColor:'), color)
+    if transparent { win.set_background_color(ak.ns_color_t.clear_color()) } else { win.set_background_color(ak.ns_color_t.window_background_color()) }
     return true
 }
 
 pub fn platform_native_window_is_opaque(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return true }
-    return mac_bool(mac_send_u64(win, mac_sel('isOpaque')) as i32)
+    return win == null || win.is_opaque()
 }
 
 // WindowAttributesExtMacOS::with_has_shadow.
 pub fn platform_native_window_set_has_shadow(platform_native_handle_t h, bool shadow):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    i32 flag = 0
-    if shadow { flag = 1 }
-    mac_send_bool_void(win, mac_sel('setHasShadow:'), flag)
+    if win == null { return false }
+    win.set_has_shadow(shadow)
     return true
 }
 
 // NSWindow windowNumber: the window server's number for the window (a CGWindowID), 0 without one.
-pub fn platform_native_window_number(platform_native_handle_t h):u64 {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return 0 as u64 }
-    return mac_send_u64(win, mac_sel('windowNumber'))
-}
+pub fn platform_native_window_number(platform_native_handle_t h):u64 { return mac_nswindow(h).window_number() as u64 }
 
-pub fn platform_native_window_has_shadow(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    return mac_bool(mac_send_u64(win, mac_sel('hasShadow')) as i32)
-}
+pub fn platform_native_window_has_shadow(platform_native_handle_t h):bool { return mac_nswindow(h).has_shadow() }
 
 // WindowAttributesExtMacOS::with_fullsize_content_view: the content under the title bar
 // (NSWindowStyleMaskFullSizeContentView).
-pub fn platform_native_window_set_fullsize_content(platform_native_handle_t h, bool fullsize):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var style = mac_style_mask(win)
-    u64 bit = 32768
-    if fullsize {
-        style = style | bit
-    } else if (style & bit) != 0 {
-        style = style ^ bit
-    }
-    mac_set_style_mask(win, style)
-    return true
-}
+pub fn platform_native_window_set_fullsize_content(platform_native_handle_t h, bool fullsize):bool { return mac_style(h, ak.NS_WINDOW_STYLE_MASK_FULL_SIZE_CONTENT_VIEW, fullsize) }
 
-pub fn platform_native_window_fullsize_content(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    return (mac_style_mask(win) & (32768 as u64)) != 0
-}
-
-fn mac_appearance_named(string name):anyptr {
-    var constant = mac_pasteboard_type(name)
-    if constant == (0 as anyptr) { return 0 as anyptr }
-    return mac_send_obj1(mac_get_class('NSAppearance'), mac_sel('appearanceNamed:'), constant)
-}
+pub fn platform_native_window_fullsize_content(platform_native_handle_t h):bool { return mac_has_style(h, ak.NS_WINDOW_STYLE_MASK_FULL_SIZE_CONTENT_VIEW) }
 
 // Window::set_theme (winit theme_to_appearance): the window's appearance, Aqua or Dark Aqua, or
 // none to follow the application's. APPEARANCE_SYSTEM is none (view.rs window_theme: macOS knows
 // the system's).
 pub fn platform_native_window_set_theme(platform_native_handle_t h, int appearance):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var named = 0 as anyptr
-    if appearance == APPEARANCE_LIGHT { named = mac_appearance_named('NSAppearanceNameAqua') }
-    if appearance == APPEARANCE_DARK { named = mac_appearance_named('NSAppearanceNameDarkAqua') }
-    mac_send_void1(win, mac_sel('setAppearance:'), named)
+    if win == null { return false }
+    ak.ns_appearance_t named = null
+    if appearance == APPEARANCE_LIGHT { named = ak.ns_appearance_t.appearance_named(ak.ns_appearance_name_aqua()) }
+    if appearance == APPEARANCE_DARK { named = ak.ns_appearance_t.appearance_named(ak.ns_appearance_name_dark_aqua()) }
+    (win as ak.ns_appearance_customization_t).set_appearance(named)
     return true
 }
 
 // winit appearance_to_theme: whether an appearance is closer to Dark Aqua than to Aqua.
-fn mac_appearance_dark(anyptr appearance):bool {
-    var aqua = mac_pasteboard_type('NSAppearanceNameAqua')
-    var dark = mac_pasteboard_type('NSAppearanceNameDarkAqua')
-    if aqua == (0 as anyptr) || dark == (0 as anyptr) { return false }
-    var names = vec<u64>.alloc(&ac.heap, 0, 0)
-    names.push(aqua as u64)
-    names.push(dark as u64)
-    var array = mac_send_data(mac_get_class('NSArray'), mac_sel('arrayWithObjects:count:'), &names[0] as anyptr, 2 as u64)
-    if array == (0 as anyptr) { return false }
-    var best = mac_send_obj1(appearance, mac_sel('bestMatchFromAppearancesWithNames:'), array)
-    if best == (0 as anyptr) { return false }
-    return mac_bool(mac_send_obj1_bool(best, mac_sel('isEqualToString:'), dark))
+fn mac_appearance_dark(ak.ns_appearance_t appearance):bool {
+    [anyptr; 2] names = [ak.ns_appearance_name_aqua() as anyptr, ak.ns_appearance_name_dark_aqua() as anyptr]
+    var best = appearance.best_match_from_appearances_with_names(ns.ns_array_t.array_with_objects_count(&names[0], 2))
+    return best.is_equal_to_string(ak.ns_appearance_name_dark_aqua())
 }
 
 // platform::system_dark on macOS: winit's Window::theme() is Dark: the window's appearance if it
 // has one, else the application's effective appearance.
 pub fn platform_native_system_dark(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win != (0 as anyptr) {
-        var own = mac_send_obj(win, mac_sel('appearance'))
-        if own != (0 as anyptr) { return mac_appearance_dark(own) }
-    }
-    var app = mac_shared_app()
-    if app == (0 as anyptr) { return false }
-    if !mac_bool(mac_send_obj1_bool(app, mac_sel('respondsToSelector:'), mac_sel('effectiveAppearance'))) { return false }
-    var effective = mac_send_obj(app, mac_sel('effectiveAppearance'))
-    if effective == (0 as anyptr) { return false }
-    return mac_appearance_dark(effective)
+    var own = (mac_nswindow(h) as ak.ns_appearance_customization_t).appearance()
+    if own == null { own = mac_shared_app().effective_appearance() }
+    return mac_appearance_dark(own)
 }
 
 // platform::text_scale: macOS has no text size setting.
@@ -2956,11 +1951,7 @@ pub fn platform_native_text_scale(platform_native_handle_t h):f32 {
 }
 
 // Window::scale_factor: the backing store's pixels per point, 0 if there is no window.
-pub fn platform_native_window_scale(platform_native_handle_t h):f32 {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return 0.0 }
-    return mac_send_f64(win, mac_sel('backingScaleFactor')) as f32
-}
+pub fn platform_native_window_scale(platform_native_handle_t h):f32 { return mac_nswindow(h).backing_scale_factor() as f32 }
 
 // What the runner was last told of the window: one that moves to a screen of another scale gets
 // DPI_CHANGED (a = 96 dots per inch at 1), as viewDidChangeBackingProperties tells Rust's view,
@@ -2997,26 +1988,22 @@ fn mac_check_window():void {
 }
 
 // Window::has_focus: the key window.
-pub fn platform_native_window_has_focus(platform_native_handle_t h):bool {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    return mac_bool(mac_send_u64(win, mac_sel('isKeyWindow')) as i32)
-}
+pub fn platform_native_window_has_focus(platform_native_handle_t h):bool { return mac_nswindow(h).is_key_window() }
 
 // platform::show_window on macOS: a window that takes the keyboard shows as winit's set_visible
 // does (makeKeyAndOrderFront), one that does not comes to the front without becoming key.
 pub fn platform_native_window_show_focused(platform_native_handle_t h, bool focused):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
+    if win == null { return false }
     mac_launch_app()
     if focused {
-        mac_send_void1(win, mac_sel('makeKeyAndOrderFront:'), 0 as anyptr)
+        win.make_key_and_order_front(null)
     } else {
-        mac_send_void1(win, mac_sel('orderFront:'), 0 as anyptr)
+        win.order_front(null)
     }
     // AppKit keeps the window back until its next look for events. One that has its frame goes to
     // the screen now, with it.
-    if mac_presenter_find(win as u64) >= 0 { mac_send_void0(mac_get_class('CATransaction'), mac_sel('flush')) }
+    if mac_presenter_find(win as u64) >= 0 { ca.ca_transaction_t.flush() }
     return true
 }
 
@@ -3038,53 +2025,37 @@ pub fn platform_native_window_set_icon(platform_native_handle_t h, bitmap_t icon
 
 // ---- Screens (winit appkit monitor.rs, platform/apple.rs work_area) ----
 
-fn mac_screen_number(anyptr screen):u32 {
-    var device = mac_send_obj(screen, mac_sel('deviceDescription'))
-    if device == (0 as anyptr) { return 0 as u32 }
-    var number = mac_send_obj1(device, mac_sel('objectForKey:'), mac_ns('NSScreenNumber'))
-    if number == (0 as anyptr) { return 0 as u32 }
-    return (mac_send_u64(number, mac_sel('unsignedIntValue')) & 0xFFFFFFFF) as u32
+fn mac_screen_number(ak.ns_screen_t screen):u32 {
+    return (screen.device_description().object_for_key(ns.text('NSScreenNumber') as anyptr) as ns.ns_number_t).unsigned_int_value()
 }
 
 // winit's MonitorHandle::ns_screen: the NSScreen of a display.
-fn mac_screen_of(u32 display):anyptr {
-    var screens = mac_send_obj(mac_get_class('NSScreen'), mac_sel('screens'))
-    if screens == (0 as anyptr) { return 0 as anyptr }
-    var count = mac_send_u64(screens, mac_sel('count'))
-    u64 i = 0
-    for i < count {
-        var screen = mac_send_index_obj(screens, mac_sel('objectAtIndex:'), i)
-        if screen != (0 as anyptr) && mac_screen_number(screen) == display { return screen }
+fn mac_screen_of(u32 display):ak.ns_screen_t {
+    var screens = ak.ns_screen_t.screens()
+    uint i = 0
+    for i < screens.count() {
+        var screen = screens.object_at_index(i) as ak.ns_screen_t
+        if mac_screen_number(screen) == display { return screen }
         i += 1
     }
-    return 0 as anyptr
+    return null
 }
 
 // One display as winit's MonitorHandle gives it: CGDisplayBounds in points times the screen's
 // backing scale, with the work area of apple.rs work_area.
-fn mac_monitor(u32 display, u32 main):platform_native_monitor_t {
-    var out = platform_native_monitor_t{scale: 1.0}
-    var bounds_sym = mac_sym('CGDisplayBounds')
-    if bounds_sym == (0 as anyptr) { return out }
-    var bc = mac_closure_t{addr: bounds_sym}
-    var bounds_fn = (&bc as anyptr) as mac_display_bounds_fn_t
-    var b = bounds_fn(display)
+fn mac_monitor(u32 display):platform_native_monitor_t {
+    var b = cg.cg_display_bounds(display)
     var screen = mac_screen_of(display)
-    f64 scale = 1.0
-    if screen != (0 as anyptr) {
-        scale = mac_send_f64(screen, mac_sel('backingScaleFactor'))
-        if scale <= 0.0 { scale = 1.0 }
-    }
-    out.scale = scale as f32
-    out.primary = display == main
-    out.physical = render.rect_new(libc.round(b.x * scale) as f32, libc.round(b.y * scale) as f32, libc.round(b.w * scale) as f32, libc.round(b.h * scale) as f32)
-    if screen != (0 as anyptr) {
-        var frame = mac_send_rect(screen, mac_sel('frame'))
-        var visible = mac_send_rect(screen, mac_sel('visibleFrame'))
+    var scale = screen.backing_scale_factor()
+    if scale <= 0.0 { scale = 1.0 }
+    var out = platform_native_monitor_t{scale: scale as f32}
+    out.primary = display == cg.cg_main_display_id()
+    out.physical = render.rect_new(libc.round(b.origin.x * scale) as f32, libc.round(b.origin.y * scale) as f32, libc.round(b.size.width * scale) as f32, libc.round(b.size.height * scale) as f32)
+    if screen != null {
         out.has_work = true
         out.work = platform_apple_work_area(platform_work_area_args_t{
-            frame: render.rect_new(frame.x as f32, frame.y as f32, frame.w as f32, frame.h as f32),
-            visible: render.rect_new(visible.x as f32, visible.y as f32, visible.w as f32, visible.h as f32),
+            frame: mac_rect(screen.frame()),
+            visible: mac_rect(screen.visible_frame()),
             monitor: out.physical,
             scale: scale as f32,
         })
@@ -3092,30 +2063,19 @@ fn mac_monitor(u32 display, u32 main):platform_native_monitor_t {
     return out
 }
 
-fn mac_main_display():u32 {
-    var main_sym = mac_sym('CGMainDisplayID')
-    if main_sym == (0 as anyptr) { return 0 as u32 }
-    var mc = mac_closure_t{addr: main_sym}
-    var main_fn = (&mc as anyptr) as mac_main_display_fn_t
-    return main_fn()
-}
+fn mac_rect(objc.rect_t r):render.rect_t { return render.rect_new(r.origin.x as f32, r.origin.y as f32, r.size.width as f32, r.size.height as f32) }
 
 // Window::available_monitors (winit monitor.rs): the active displays in CGGetActiveDisplayList's
 // order, each with its scale and work area. None without a window.
 pub fn platform_native_monitors(platform_native_handle_t h):vec<platform_native_monitor_t> {
     var out = vec<platform_native_monitor_t>.alloc(&ac.heap, platform_native_monitor_t{}, 0)
-    if mac_nswindow(h) == (0 as anyptr) { return out }
-    var list_sym = mac_sym('CGGetActiveDisplayList')
-    if list_sym == (0 as anyptr) { return out }
-    var lc = mac_closure_t{addr: list_sym}
-    var list_fn = (&lc as anyptr) as mac_display_list_fn_t
-    var displays = vec<u32>.alloc(&ac.heap, 0, 32)
+    if mac_nswindow(h) == null { return out }
+    [u32; 32] displays = []
     u32 count = 0
-    if list_fn(32 as u32, &displays[0] as anyptr, &count as anyptr) != 0 { return out }
-    var main = mac_main_display()
+    if cg.cg_get_active_display_list(32, &displays[0], &count) != 0 { return out }
     var i = 0
     for i < (count as int) {
-        out.push(mac_monitor(displays[i], main))
+        out.push(mac_monitor(displays[i]))
         i += 1
     }
     return out
@@ -3124,14 +2084,9 @@ pub fn platform_native_monitors(platform_native_handle_t h):vec<platform_native_
 // Window::current_monitor (winit window_delegate.rs): the display of the window's screen, by its
 // bounds in physical pixels (screens::bounds). False off every screen.
 pub fn platform_native_window_current_monitor(platform_native_handle_t h):(bool, render.rect_t) {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return (false, render.rect_t{}) }
-    var screen = mac_send_obj(win, mac_sel('screen'))
-    if screen == (0 as anyptr) { return (false, render.rect_t{}) }
-    var display = mac_screen_number(screen)
+    var display = mac_screen_number(mac_nswindow(h).screen())
     if display == 0 { return (false, render.rect_t{}) }
-    var monitor = mac_monitor(display, mac_main_display())
-    return (true, monitor.physical)
+    return (true, mac_monitor(display).physical)
 }
 
 // ---- File dialogs (platform/apple/file_dialog.rs) ----
@@ -3158,101 +2113,60 @@ fn mac_empty_paths():vec<string> {
 }
 
 // The panel of present, set as `dialog` asks: an NSSavePanel or NSOpenPanel.
-fn mac_file_dialog_panel(file_dialog_t dialog):anyptr {
-    var save = dialog.kind == FILE_DIALOG_SAVE_FILE
-    var panel = 0 as anyptr
-    if save {
-        panel = mac_send_obj(mac_get_class('NSSavePanel'), mac_sel('savePanel'))
+fn mac_file_dialog_panel(file_dialog_t dialog):ak.ns_save_panel_t {
+    var panel = ak.ns_open_panel_t.open_panel() as ak.ns_save_panel_t
+    if dialog.kind == FILE_DIALOG_SAVE_FILE {
+        panel = ak.ns_save_panel_t.save_panel()
+        panel.set_can_create_directories(true)
+        if dialog.has_file_name { panel.set_name_field_string_value(ns.text(dialog.file_name)) }
     } else {
-        panel = mac_send_obj(mac_get_class('NSOpenPanel'), mac_sel('openPanel'))
+        var open = panel as ak.ns_open_panel_t
+        open.set_can_choose_files(dialog.kind != FILE_DIALOG_OPEN_FOLDER)
+        open.set_can_choose_directories(dialog.kind == FILE_DIALOG_OPEN_FOLDER)
+        open.set_allows_multiple_selection(dialog.kind == FILE_DIALOG_OPEN_FILES)
     }
-    if panel == (0 as anyptr) { return panel }
-    if save {
-        mac_send_bool_void(panel, mac_sel('setCanCreateDirectories:'), 1)
-        if dialog.has_file_name {
-            var name = mac_ns(dialog.file_name)
-            if name != (0 as anyptr) { mac_send_void1(panel, mac_sel('setNameFieldStringValue:'), name) }
-        }
-    } else {
-        var folder = dialog.kind == FILE_DIALOG_OPEN_FOLDER
-        var many = dialog.kind == FILE_DIALOG_OPEN_FILES
-        i32 files = 1
-        if folder { files = 0 }
-        i32 dirs = 0
-        if folder { dirs = 1 }
-        i32 multiple = 0
-        if many { multiple = 1 }
-        mac_send_bool_void(panel, mac_sel('setCanChooseFiles:'), files)
-        mac_send_bool_void(panel, mac_sel('setCanChooseDirectories:'), dirs)
-        mac_send_bool_void(panel, mac_sel('setAllowsMultipleSelection:'), multiple)
-    }
-    if dialog.has_title {
-        var title = mac_ns(dialog.title)
-        if title != (0 as anyptr) { mac_send_void1(panel, mac_sel('setMessage:'), title) }
-    }
-    if dialog.has_directory {
-        var directory = mac_ns(dialog.directory)
-        if directory != (0 as anyptr) {
-            var uc = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-            var url_fn = (&uc as anyptr) as mac_send_url_fn_t
-            var url = url_fn(mac_get_class('NSURL'), mac_sel('fileURLWithPath:isDirectory:'), directory, 1)
-            if url != (0 as anyptr) { mac_send_void1(panel, mac_sel('setDirectoryURL:'), url) }
-        }
-    }
+    if dialog.has_title { panel.set_message(ns.text(dialog.title)) }
+    if dialog.has_directory { panel.set_directory_url(ns.ns_url_t.file_url_with_path_is_directory(ns.text(dialog.directory), true)) }
     if dialog.filters.len() > 0 {
-        // Linked by the framework so that UTType exists.
-        mac_dlopen(mac_cstr('/System/Library/Frameworks/UniformTypeIdentifiers.framework/UniformTypeIdentifiers'), 2)
-        var uttype = mac_get_class('UTType')
-        var types = mac_send_obj(mac_get_class('NSMutableArray'), mac_sel('array'))
-        if uttype != (0 as anyptr) && types != (0 as anyptr) {
-            var i = 0
-            for i < dialog.filters.len() {
-                var j = 0
-                for j < dialog.filters[i].extensions.len() {
-                    var extension = mac_ns(dialog.filters[i].extensions[j])
-                    if extension != (0 as anyptr) {
-                        var kind = mac_send_obj1(uttype, mac_sel('typeWithFilenameExtension:'), extension)
-                        if kind != (0 as anyptr) { mac_send_void1(types, mac_sel('addObject:'), kind) }
-                    }
-                    j += 1
-                }
-                i += 1
+        var types = ns.ns_mutable_array_t.array_with_capacity(4)
+        for filter in dialog.filters {
+            for extension in filter.extensions {
+                var kind = ut.ut_type_t.type_with_filename_extension(ns.text(extension))
+                if kind != null { types.add_object(kind as anyptr) }
             }
-            mac_send_void1(panel, mac_sel('setAllowedContentTypes:'), types)
         }
+        panel.set_allowed_content_types(types as ns.ns_array_t)
     }
     return panel
 }
 
-fn mac_url_path(anyptr url):string {
-    return mac_rust_string(mac_send_obj(url, mac_sel('path')))
+fn mac_url_path(anyptr url):string { return (url as ns.ns_url_t).path().to_string_alloc(&ac.heap) }
+
+// The paths of a list of URLs.
+fn mac_url_paths(ns.ns_array_t urls):vec<string> {
+    var paths = mac_empty_paths()
+    uint i = 0
+    for i < urls.count() {
+        paths.push(mac_url_path(urls.object_at_index(i)))
+        i += 1
+    }
+    return paths
 }
 
 // file_dialog.rs present: runs the dialog; (true, paths) once chosen, (false, _) if cancelled.
 fn mac_file_dialog_present(file_dialog_t dialog):(bool, vec<string>) {
     var panel = mac_file_dialog_panel(dialog)
-    if panel == (0 as anyptr) { return (false, mac_empty_paths()) }
     if g_mac_dialog.has_answer {
         // Test hook: the user's answer, in place of running the panel.
         g_mac_dialog.has_answer = false
         return (g_mac_dialog.answer_ok && g_mac_dialog.answer.len() > 0, g_mac_dialog.answer)
     }
-    var response = mac_send_u64(panel, mac_sel('runModal')) as i64
-    if response != 1 { return (false, mac_empty_paths()) }
     var paths = mac_empty_paths()
+    if panel.run_modal() != ak.NS_MODAL_RESPONSE_OK { return (false, paths) }
     if dialog.kind == FILE_DIALOG_SAVE_FILE {
-        var url = mac_send_obj(panel, mac_sel('URL'))
-        if url == (0 as anyptr) { return (false, paths) }
-        paths.push(mac_url_path(url))
-        return (true, paths)
-    }
-    var urls = mac_send_obj(panel, mac_sel('URLs'))
-    if urls == (0 as anyptr) { return (false, paths) }
-    var count = mac_send_u64(urls, mac_sel('count'))
-    u64 i = 0
-    for i < count {
-        paths.push(mac_url_path(mac_send_index_obj(urls, mac_sel('objectAtIndex:'), i)))
-        i += 1
+        paths.push(mac_url_path(panel.url() as anyptr))
+    } else {
+        paths = mac_url_paths((panel as ak.ns_open_panel_t).urls())
     }
     return (paths.len() > 0, paths)
 }
@@ -3270,7 +2184,7 @@ fn mac_file_dialog_done(u64 request, bool shown, vec<string> paths):void {
 
 // file_dialog.rs run: the timer fired; runs the dialog and hands over what was chosen, empty if
 // cancelled.
-fn mac_file_dialog_fire(anyptr timer, anyptr info):void {
+fn mac_file_dialog_fire(cf.cf_run_loop_timer_t timer, anyptr info):void {
     if !g_mac_dialog.pending { return }
     g_mac_dialog.pending = false
     var outcome = mac_file_dialog_present(g_mac_dialog.dialog)
@@ -3284,52 +2198,23 @@ fn mac_file_dialog_fire(anyptr timer, anyptr info):void {
 // that cannot be made answers at once that the dialog could not be shown.
 pub fn platform_native_show_file_dialog(platform_native_handle_t h, u64 request, file_dialog_t dialog):bool {
     g_mac_dialog.window = h.id
-    var now_sym = mac_sym('CFAbsoluteTimeGetCurrent')
-    var create_sym = mac_sym('CFRunLoopTimerCreate')
-    var main_sym = mac_sym('CFRunLoopGetMain')
-    var add_sym = mac_sym('CFRunLoopAddTimer')
-    var release_sym = mac_sym('CFRelease')
-    var mode_sym = mac_sym('kCFRunLoopDefaultMode')
-    if now_sym == (0 as anyptr) || create_sym == (0 as anyptr) || main_sym == (0 as anyptr) || add_sym == (0 as anyptr) || release_sym == (0 as anyptr) || mode_sym == (0 as anyptr) {
+    g_mac_dialog.request = request
+    g_mac_dialog.dialog = dialog
+    var timer = cf.cf_run_loop_timer_create(null, cf.cf_absolute_time_get_current(), 0.0, 0, 0, libc.to_cfn(mac_file_dialog_fire as anyptr), null)
+    if timer == null {
         mac_file_dialog_done(request, false, mac_empty_paths())
         return false
     }
     g_mac_dialog.pending = true
-    g_mac_dialog.request = request
-    g_mac_dialog.dialog = dialog
-    var nc = mac_closure_t{addr: now_sym}
-    var now_fn = (&nc as anyptr) as mac_now_fn_t
-    var tc = mac_closure_t{addr: create_sym}
-    var create_fn = (&tc as anyptr) as mac_timer_create_fn_t
-    var timer = create_fn(0 as anyptr, now_fn(), 0.0, 0 as u64, 0 as i64, libc.to_cfn(mac_file_dialog_fire as anyptr), 0 as anyptr)
-    if timer == (0 as anyptr) {
-        g_mac_dialog.pending = false
-        mac_file_dialog_done(request, false, mac_empty_paths())
-        return false
-    }
-    var mc = mac_closure_t{addr: main_sym}
-    var main_fn = (&mc as anyptr) as mac_run_loop_fn_t
-    var ac_c = mac_closure_t{addr: add_sym}
-    var add_fn = (&ac_c as anyptr) as mac_add_timer_fn_t
-    var mode = *((mode_sym as int) as anyptr as ptr<anyptr>)
-    add_fn(main_fn(), timer, mode)
-    var rc = mac_closure_t{addr: release_sym}
-    var release_fn = (&rc as anyptr) as mac_cf_release_fn_t
-    release_fn(timer)
+    cf.cf_run_loop_add_timer(cf.cf_run_loop_get_main(), timer, cf.cf_run_loop_default_mode())
+    cf.cf_release(timer as anyptr)
     return true
 }
 
 // A pump that does not wait leaves the main run loop's timers due: the dialog's timer fires here,
 // as it would in the event loop's wait.
 fn mac_file_dialog_pump():void {
-    if !g_mac_dialog.pending { return }
-    var run_sym = mac_sym('CFRunLoopRunInMode')
-    var mode_sym = mac_sym('kCFRunLoopDefaultMode')
-    if run_sym == (0 as anyptr) || mode_sym == (0 as anyptr) { return }
-    var c = mac_closure_t{addr: run_sym}
-    var run_fn = (&c as anyptr) as mac_run_in_mode_fn_t
-    var mode = *((mode_sym as int) as anyptr as ptr<anyptr>)
-    run_fn(mode, 0.0, 1 as u8)
+    if g_mac_dialog.pending { cf.cf_run_loop_run_in_mode(cf.cf_run_loop_default_mode(), 0.0, true) }
 }
 
 // The paths of the dialog that answered `request`, taken.
@@ -3349,36 +2234,29 @@ pub fn platform_native_test_file_dialog_answer(bool ok, vec<string> paths):void 
 
 // Test hook: what present sets the panel of `dialog` to, read back without running it.
 pub fn platform_native_test_file_dialog_panel(file_dialog_t dialog):platform_native_panel_info_t {
-    var out = platform_native_panel_info_t{}
-    if !mac_init() { return out }
+    var out = platform_native_panel_info_t{ok: true}
     var panel = mac_file_dialog_panel(dialog)
-    if panel == (0 as anyptr) { return out }
-    out.ok = true
     out.save = dialog.kind == FILE_DIALOG_SAVE_FILE
     if !out.save {
-        out.can_choose_files = mac_bool(mac_send_u64(panel, mac_sel('canChooseFiles')) as i32)
-        out.can_choose_directories = mac_bool(mac_send_u64(panel, mac_sel('canChooseDirectories')) as i32)
-        out.multiple = mac_bool(mac_send_u64(panel, mac_sel('allowsMultipleSelection')) as i32)
+        var open = panel as ak.ns_open_panel_t
+        out.can_choose_files = open.can_choose_files()
+        out.can_choose_directories = open.can_choose_directories()
+        out.multiple = open.allows_multiple_selection()
     }
-    out.can_create_directories = mac_bool(mac_send_u64(panel, mac_sel('canCreateDirectories')) as i32)
-    out.message = mac_rust_string(mac_send_obj(panel, mac_sel('message')))
-    out.name = mac_rust_string(mac_send_obj(panel, mac_sel('nameFieldStringValue')))
-    var url = mac_send_obj(panel, mac_sel('directoryURL'))
-    if url != (0 as anyptr) { out.directory = mac_url_path(url) }
-    var types = mac_send_obj(panel, mac_sel('allowedContentTypes'))
-    if types != (0 as anyptr) { out.content_types = mac_send_u64(types, mac_sel('count')) as int }
+    out.can_create_directories = panel.can_create_directories()
+    out.message = panel.message().to_string_alloc(&ac.heap)
+    out.name = panel.name_field_string_value().to_string_alloc(&ac.heap)
+    out.directory = mac_url_path(panel.directory_url() as anyptr)
+    out.content_types = panel.allowed_content_types().count() as int
     return out
 }
 
 // ---- Watching the screens (platform/apple/delegate.rs watch_screens) ----
 
-type mac_add_observer_fn_t = fn(anyptr, anyptr, anyptr, anyptr, anyptr, anyptr):void
-type mac_post_note_fn_t = fn(anyptr, anyptr, anyptr, anyptr):void
-
-u64 g_mac_screen_observer = 0
+anyptr g_mac_screen_observer = null
 
 // applicationDidChangeScreenParameters: the screens changed.
-fn mac_screens_changed(anyptr observer, anyptr cmd, anyptr note):void {
+fn mac_screens_changed(anyptr self, objc.sel_t sel, anyptr note):void {
     g_mac_event_window = 0
     mac_push_event(PLATFORM_NATIVE_EVENT_SCREENS, 0, 0, 0 as u64, 0 as i64)
 }
@@ -3387,47 +2265,19 @@ fn mac_screens_changed(anyptr observer, anyptr cmd, anyptr note):void {
 // or their work areas change. Rust adds the method to winit's application delegate; this backend
 // has none, so an object of its own observes the same notification. Once.
 pub fn platform_native_watch_screens():bool {
-    if g_mac_screen_observer != 0 { return true }
-    if !mac_init() { return false }
-    var alloc_pair = mac_sym('objc_allocateClassPair')
-    var add_method = mac_sym('class_addMethod')
-    var register = mac_sym('objc_registerClassPair')
-    if alloc_pair == (0 as anyptr) || add_method == (0 as anyptr) || register == (0 as anyptr) { return false }
-    var cls = mac_get_class('CPUIScreenObserver')
-    if cls == (0 as anyptr) {
-        var ac_c = mac_closure_t{addr: alloc_pair}
-        var alloc_fn = (&ac_c as anyptr) as mac_alloc_class_fn_t
-        cls = alloc_fn(mac_get_class('NSObject'), mac_cstr('CPUIScreenObserver'), 0 as u64)
-        if cls == (0 as anyptr) { return false }
-        var am = mac_closure_t{addr: add_method}
-        var add_fn = (&am as anyptr) as mac_add_method_fn_t
-        add_fn(cls, mac_sel('screensChanged:'), libc.to_cfn(mac_screens_changed as anyptr), mac_cstr('v@:@'))
-        var rc = mac_closure_t{addr: register}
-        var register_fn = (&rc as anyptr) as mac_void_obj_fn_t
-        register_fn(cls)
-    }
-    var observer = mac_send_obj(mac_send_obj(cls, mac_sel('alloc')), mac_sel('init'))
-    if observer == (0 as anyptr) { return false }
-    var name = mac_pasteboard_type('NSApplicationDidChangeScreenParametersNotification')
-    var center = mac_send_obj(mac_get_class('NSNotificationCenter'), mac_sel('defaultCenter'))
-    if name == (0 as anyptr) || center == (0 as anyptr) { return false }
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_add_observer_fn_t
-    f(center, mac_sel('addObserver:selector:name:object:'), observer, mac_sel('screensChanged:'), name, 0 as anyptr)
-    g_mac_screen_observer = observer as u64
+    if g_mac_screen_observer != null { return true }
+    var c = objc.new_class('CPUIScreenObserver', ns.ns_object_t.class())
+    c.action('screensChanged:', mac_screens_changed)
+    g_mac_screen_observer = objc.msg0<anyptr>(c.done(), objc.sel('new'))
+    ns.ns_notification_center_t.default_center().add_observer_selector_name_object(g_mac_screen_observer, objc.sel('screensChanged:'),
+        ak.ns_application_did_change_screen_parameters_notification(), null)
     return true
 }
 
 // Test hook: posts the notification AppKit posts when the screens change.
 pub fn platform_native_test_post_screens_changed():bool {
-    if g_mac_screen_observer == 0 { return false }
-    var name = mac_pasteboard_type('NSApplicationDidChangeScreenParametersNotification')
-    var center = mac_send_obj(mac_get_class('NSNotificationCenter'), mac_sel('defaultCenter'))
-    if name == (0 as anyptr) || center == (0 as anyptr) { return false }
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&c as anyptr) as mac_post_note_fn_t
-    f(center, mac_sel('postNotificationName:object:'), name, 0 as anyptr)
-    return true
+    ns.ns_notification_center_t.default_center().post_notification_name_object(ak.ns_application_did_change_screen_parameters_notification(), null)
+    return g_mac_screen_observer != null
 }
 
 // ---- What other programs drag over a window (platform/apple/drop.rs) ----
@@ -3435,16 +2285,6 @@ pub fn platform_native_test_post_screens_changed():bool {
 // Files, text and links, through the drag destination of the window's view, which also reports
 // where the pointer is. The view is registered for them, and its class given the destination
 // methods where it has none.
-
-// NSDragOperationNone, Copy and Generic: what the window answers, as it takes a copy of what is
-// dragged and never moves it away from its source.
-const MAC_DRAG_NONE = 0
-const MAC_DRAG_COPY = 1
-const MAC_DRAG_GENERIC = 4
-
-type mac_send_obj2_fn_t = fn(anyptr, anyptr, anyptr, anyptr):anyptr
-type mac_send_convert_fn_t = fn(anyptr, anyptr, f64, f64, anyptr):mac_point_t
-type mac_send_bool_obj_fn_t = fn(anyptr, anyptr, i32):anyptr
 
 // TARGETS: the drop target of each view that has one, by the view's address.
 [u64; 32] g_mac_drop_views = []
@@ -3469,8 +2309,7 @@ fn mac_drop_slot(u64 view):int {
 }
 
 // register: makes `view` take what it is sent: files, text and links.
-fn mac_drop_register(anyptr view):bool {
-    if view == (0 as anyptr) { return false }
+fn mac_drop_register(ak.ns_view_t view):bool {
     if !g_mac_drop_ready {
         g_mac_drop_table.states = vec<platform_drop_state_t>.alloc(&ac.heap, platform_drop_state_t{}, 0)
         g_mac_drop_ready = true
@@ -3487,19 +2326,18 @@ fn mac_drop_register(anyptr view):bool {
             g_mac_drop_table.states.push(platform_drop_state_new())
         }
     }
+    var types = ns.ns_mutable_array_t.array_with_capacity(4)
+    types.add_object(ak.ns_pasteboard_type_file_url() as anyptr)
     // The older name of files too, which some programs still write.
-    var types = mac_send_obj(mac_get_class('NSMutableArray'), mac_sel('array'))
-    if types == (0 as anyptr) { return false }
-    mac_send_void1(types, mac_sel('addObject:'), mac_pasteboard_type('NSPasteboardTypeFileURL'))
-    mac_send_void1(types, mac_sel('addObject:'), mac_ns('NSFilenamesPboardType'))
-    mac_send_void1(types, mac_sel('addObject:'), mac_pasteboard_type('NSPasteboardTypeString'))
-    mac_send_void1(types, mac_sel('addObject:'), mac_pasteboard_type('NSPasteboardTypeURL'))
-    mac_send_void1(view, mac_sel('registerForDraggedTypes:'), types)
+    types.add_object(ns.text('NSFilenamesPboardType') as anyptr)
+    types.add_object(ak.ns_pasteboard_type_string() as anyptr)
+    types.add_object(ak.ns_pasteboard_type_url() as anyptr)
+    view.register_for_dragged_types(types as ns.ns_array_t)
     return true
 }
 
 // DropTarget::drop: forgets the view's target and unregisters it.
-fn mac_drop_forget(anyptr view):void {
+fn mac_drop_forget(ak.ns_view_t view):void {
     var slot = mac_drop_slot(view as u64)
     if slot < 0 { return }
     var last = g_mac_drop_count - 1
@@ -3507,78 +2345,50 @@ fn mac_drop_forget(anyptr view):void {
     g_mac_drop_table.states[slot] = g_mac_drop_table.states[last]
     g_mac_drop_views[last] = 0
     g_mac_drop_count = last
-    mac_send_void0(view, mac_sel('unregisterDraggedTypes'))
+    view.unregister_dragged_types()
 }
 
 // add_methods: the drag destination methods on `cls`, the view's. class_addMethod adds only where
 // the class has no such method itself, so a class gets them once and NSView is unchanged.
-fn mac_drop_add_methods(anyptr cls):bool {
-    var add_method = mac_sym('class_addMethod')
-    if add_method == (0 as anyptr) || cls == (0 as anyptr) { return false }
-    var am = mac_closure_t{addr: add_method}
-    var add_fn = (&am as anyptr) as mac_add_method_fn_t
-    var entered = libc.to_cfn(mac_drop_dragging as anyptr)
-    add_fn(cls, mac_sel('draggingEntered:'), entered, mac_cstr('Q@:@'))
-    add_fn(cls, mac_sel('draggingUpdated:'), entered, mac_cstr('Q@:@'))
-    add_fn(cls, mac_sel('draggingExited:'), libc.to_cfn(mac_drop_dragging_exited as anyptr), mac_cstr('v@:@'))
-    add_fn(cls, mac_sel('performDragOperation:'), libc.to_cfn(mac_drop_perform_drag as anyptr), mac_cstr('B@:@'))
-    return true
+fn mac_drop_add_methods(anyptr cls):void {
+    var c = objc.open_class(cls)
+    ak.ns_dragging_destination_t.impl_dragging_entered(c, mac_drop_dragging)
+    ak.ns_dragging_destination_t.impl_dragging_updated(c, mac_drop_dragging)
+    ak.ns_dragging_destination_t.impl_dragging_exited(c, mac_drop_dragging_exited)
+    ak.ns_dragging_destination_t.impl_perform_drag_operation(c, mac_drop_perform_drag)
 }
 
 // file_query: the classes a pasteboard is read as to get files: NSURL, of file URLs only. It reads
 // what is written as file URLs and as the older list of paths alike.
-fn mac_drop_file_query():(anyptr, anyptr) {
-    var classes = mac_send_obj1(mac_get_class('NSArray'), mac_sel('arrayWithObject:'), mac_get_class('NSURL'))
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var number = (&c as anyptr) as mac_send_bool_obj_fn_t
-    var yes = number(mac_get_class('NSNumber'), mac_sel('numberWithBool:'), 1)
-    var key = mac_pasteboard_type('NSPasteboardURLReadingFileURLsOnlyKey')
-    var two = (&c as anyptr) as mac_send_obj2_fn_t
-    var options = two(mac_get_class('NSDictionary'), mac_sel('dictionaryWithObject:forKey:'), yes, key)
-    return (classes, options)
+fn mac_drop_file_query():(ns.ns_array_t, ns.ns_dictionary_t) {
+    var yes = ns.ns_number_t.number_with_bool(true) as anyptr
+    return (ns.ns_array_t.array_with_object(ns.ns_url_t.class()), ns.ns_dictionary_t.dictionary_with_object_for_key(yes, ak.ns_pasteboard_url_reading_file_urls_only_key() as anyptr))
 }
 
-fn mac_drop_has_type(anyptr board, anyptr name):bool {
-    if name == (0 as anyptr) { return false }
-    var types = mac_send_obj1(mac_get_class('NSArray'), mac_sel('arrayWithObject:'), name)
-    var found = mac_send_obj1(board, mac_sel('availableTypeFromArray:'), types)
-    return found != (0 as anyptr)
+fn mac_drop_has_type(ak.ns_pasteboard_t board, ns.ns_string_t name):bool {
+    return board.available_type_from_array(ns.ns_array_t.array_with_object(name as anyptr)) != null
 }
 
 // kinds: what a drag carries that the window takes. A drag of files may carry their names as text
 // too, which is not text to insert: files are not also text.
-fn mac_drop_kinds(anyptr board):platform_drop_kinds_t {
+fn mac_drop_kinds(ak.ns_pasteboard_t board):platform_drop_kinds_t {
     var query = mac_drop_file_query()
-    var files = mac_bool(mac_send_obj2_bool(board, mac_sel('canReadObjectForClasses:options:'), query[0], query[1]))
-    var text = mac_drop_has_type(board, mac_pasteboard_type('NSPasteboardTypeString')) || mac_drop_has_type(board, mac_pasteboard_type('NSPasteboardTypeURL'))
+    var files = board.can_read_object_for_classes_options(query[0], query[1])
+    var text = mac_drop_has_type(board, ak.ns_pasteboard_type_string()) || mac_drop_has_type(board, ak.ns_pasteboard_type_url())
     return platform_drop_kinds_new(files, text && !files)
 }
 
 // files: the files of a drag, by their paths.
-fn mac_drop_files(anyptr board):vec<string> {
-    var paths = vec<string>.alloc(&ac.heap, '', 0)
+fn mac_drop_files(ak.ns_pasteboard_t board):vec<string> {
     var query = mac_drop_file_query()
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var two = (&c as anyptr) as mac_send_obj2_fn_t
-    var list = two(board, mac_sel('readObjectsForClasses:options:'), query[0], query[1])
-    if list == (0 as anyptr) { return paths }
-    var count = mac_send_u64(list, mac_sel('count'))
-    u64 i = 0
-    for i < count {
-        var url = mac_send_index_obj(list, mac_sel('objectAtIndex:'), i)
-        paths.push(mac_url_path(url))
-        i += 1
-    }
-    return paths
+    return mac_url_paths(board.read_objects_for_classes_options(query[0], query[1]))
 }
 
 // text: the text of a drag, or the address of a link, with \n for line breaks; (false, _) for none.
-fn mac_drop_text(anyptr board):(bool, string) {
-    var text = mac_send_obj1(board, mac_sel('stringForType:'), mac_pasteboard_type('NSPasteboardTypeString'))
-    if text == (0 as anyptr) {
-        text = mac_send_obj1(board, mac_sel('stringForType:'), mac_pasteboard_type('NSPasteboardTypeURL'))
-    }
-    var s = mac_drop_crlf(mac_rust_string(text))
+fn mac_drop_text(ak.ns_pasteboard_t board):(bool, string) {
+    var text = board.string_for_type(ak.ns_pasteboard_type_string())
+    if text == null { text = board.string_for_type(ak.ns_pasteboard_type_url()) }
+    var s = mac_drop_crlf(text.to_string_alloc(&ac.heap))
     return (s.len() > 0, s)
 }
 
@@ -3600,59 +2410,54 @@ fn mac_drop_crlf(string s):string {
 }
 
 // place: where the drag is in `view`, in logical pixels from its top left.
-fn mac_drop_place(anyptr view, anyptr info):(f32, f32) {
-    var in_window = mac_send_point(info, mac_sel('draggingLocation'))
-    var c = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var convert = (&c as anyptr) as mac_send_convert_fn_t
-    var at = convert(view, mac_sel('convertPoint:fromView:'), in_window.x, in_window.y, 0 as anyptr)
-    var y = at.y
-    if !mac_bool(mac_send_u64(view, mac_sel('isFlipped')) as i32) {
-        var bounds = mac_send_rect(view, mac_sel('bounds'))
-        y = bounds.h - at.y
-    }
-    return (at.x as f32, y as f32)
+fn mac_drop_place(ak.ns_view_t view, ak.ns_dragging_info_t info):(f32, f32) {
+    var at = view.convert_point_from_view(info.dragging_location(), null)
+    if !view.is_flipped() { at.y = view.bounds().size.height - at.y }
+    return (at.x as f32, at.y as f32)
 }
 
 // operation: what the window answers a drag whose source allows `mask`: a copy, or what the
 // source leaves to the destination. Moving or linking is left to the source's other destinations.
-fn mac_drop_operation(anyptr info):u64 {
-    var mask = mac_send_u64(info, mac_sel('draggingSourceOperationMask'))
-    if (mask & (MAC_DRAG_COPY as u64)) != 0 { return MAC_DRAG_COPY as u64 }
-    if (mask & (MAC_DRAG_GENERIC as u64)) != 0 { return MAC_DRAG_GENERIC as u64 }
-    return MAC_DRAG_NONE as u64
+fn mac_drop_operation(ak.ns_dragging_info_t info):ak.ns_drag_operation_t {
+    var mask = info.dragging_source_operation_mask()
+    if (mask & ak.NS_DRAG_OPERATION_COPY) != 0 { return ak.NS_DRAG_OPERATION_COPY }
+    return mask & ak.NS_DRAG_OPERATION_GENERIC
 }
 
 // dragging: the drag in `info` has entered the view or moved in it.
-fn mac_drop_dragging(anyptr view, anyptr cmd, anyptr info):u64 {
+fn mac_drop_dragging(anyptr self, objc.sel_t sel, anyptr sender):ak.ns_drag_operation_t {
+    var view = self as ak.ns_view_t
+    var info = sender as ak.ns_dragging_info_t
     var slot = mac_drop_slot(view as u64)
-    if slot < 0 { return MAC_DRAG_NONE as u64 }
-    var board = mac_send_obj(info, mac_sel('draggingPasteboard'))
-    var kinds = mac_drop_kinds(board)
+    if slot < 0 { return ak.NS_DRAG_OPERATION_NONE }
+    var kinds = mac_drop_kinds(info.dragging_pasteboard())
     var operation = mac_drop_operation(info)
-    if !platform_drop_kinds_any(kinds) || operation == (MAC_DRAG_NONE as u64) {
+    if platform_drop_kinds_any(kinds) && operation != ak.NS_DRAG_OPERATION_NONE {
+        var at = mac_drop_place(view, info)
+        mac_drop_state(slot).over(kinds, at[0], at[1])
+    } else {
+        operation = ak.NS_DRAG_OPERATION_NONE
         mac_drop_state(slot).left()
-        mac_drop_redraw(view)
-        return MAC_DRAG_NONE as u64
     }
-    var at = mac_drop_place(view, info)
-    mac_drop_state(slot).over(kinds, at[0], at[1])
     mac_drop_redraw(view)
     return operation
 }
 
-fn mac_drop_dragging_exited(anyptr view, anyptr cmd, anyptr info):void {
-    var slot = mac_drop_slot(view as u64)
+fn mac_drop_dragging_exited(anyptr self, objc.sel_t sel, anyptr sender):void {
+    var slot = mac_drop_slot(self as u64)
     if slot < 0 { return }
     mac_drop_state(slot).left()
-    mac_drop_redraw(view)
+    mac_drop_redraw(self as ak.ns_view_t)
 }
 
-fn mac_drop_perform_drag(anyptr view, anyptr cmd, anyptr info):i32 {
+fn mac_drop_perform_drag(anyptr self, objc.sel_t sel, anyptr sender):bool {
+    var view = self as ak.ns_view_t
+    var info = sender as ak.ns_dragging_info_t
     var slot = mac_drop_slot(view as u64)
-    if slot < 0 { return 0 }
-    var board = mac_send_obj(info, mac_sel('draggingPasteboard'))
+    if slot < 0 { return false }
+    var board = info.dragging_pasteboard()
     var kinds = mac_drop_kinds(board)
-    var files = vec<string>.alloc(&ac.heap, '', 0)
+    var files = mac_empty_paths()
     if kinds.files { files = mac_drop_files(board) }
     var text = (false, '')
     if kinds.text { text = mac_drop_text(board) }
@@ -3664,14 +2469,13 @@ fn mac_drop_perform_drag(anyptr view, anyptr cmd, anyptr info):i32 {
         mac_drop_state(slot).left()
     }
     mac_drop_redraw(view)
-    if taken { return 1 }
-    return 0
+    return taken
 }
 
 // Shared::redraw: asks the window for a frame (request_redraw).
-fn mac_drop_redraw(anyptr view):void {
-    var win = mac_send_obj(view, mac_sel('window'))
-    if win == (0 as anyptr) { return }
+fn mac_drop_redraw(ak.ns_view_t view):void {
+    var win = view.window()
+    if win == null { return }
     g_mac_event_window = win as u64
     mac_push_event(PLATFORM_NATIVE_EVENT_PAINT, 0, 0, 0 as u64, 0 as i64)
 }
@@ -3679,43 +2483,32 @@ fn mac_drop_redraw(anyptr view):void {
 // DropTarget::attach: the window's view takes drops; false where the window has no view.
 pub fn platform_native_attach_drops(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    var view = mac_send_obj(win, mac_sel('contentView'))
-    if view == (0 as anyptr) { return false }
-    var gc = mac_closure_t{addr: mac_sym('object_getClass')}
-    if gc.addr == (0 as anyptr) { return false }
-    var get_fn = (&gc as anyptr) as mac_obj_fn_t
-    mac_drop_add_methods(get_fn(view))
+    if win == null { return false }
+    var view = win.content_view()
+    mac_drop_add_methods(objc.class_of(view as anyptr))
     return mac_drop_register(view)
 }
 
 // DropTarget::take: what was dragged over the window or dropped on it since the last call.
 pub fn platform_native_take_drops(platform_native_handle_t h):(bool, platform_drops_t) {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return (false, platform_drops_new()) }
-    return platform_native_drop_take(mac_send_obj(win, mac_sel('contentView')))
+    if win == null { return (false, platform_drops_new()) }
+    return platform_native_drop_take(win.content_view() as anyptr)
 }
 
 // DropTarget's Drop: the view takes no more drops.
 pub fn platform_native_detach_drops(platform_native_handle_t h):void {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return }
-    mac_drop_forget(mac_send_obj(win, mac_sel('contentView')))
+    if win == null { return }
+    mac_drop_forget(win.content_view())
 }
 
 // For tests, as drop/tests.rs reaches them: register, the destination methods called as the
 // system calls them, and the view's state.
-pub fn platform_native_drop_register(anyptr view):bool {
-    if !mac_init() { return false }
-    return mac_drop_register(view)
-}
-pub fn platform_native_drop_forget(anyptr view):void { mac_drop_forget(view) }
-pub fn platform_native_drop_dragging(anyptr view, anyptr info):u64 {
-    return mac_drop_dragging(view, mac_sel('draggingEntered:'), info)
-}
-pub fn platform_native_drop_perform(anyptr view, anyptr info):bool {
-    return mac_drop_perform_drag(view, mac_sel('performDragOperation:'), info) != 0
-}
+pub fn platform_native_drop_register(anyptr view):bool { return mac_drop_register(view as ak.ns_view_t) }
+pub fn platform_native_drop_forget(anyptr view):void { mac_drop_forget(view as ak.ns_view_t) }
+pub fn platform_native_drop_dragging(anyptr view, anyptr info):u64 { return mac_drop_dragging(view, null, info) as u64 }
+pub fn platform_native_drop_perform(anyptr view, anyptr info):bool { return mac_drop_perform_drag(view, null, info) }
 pub fn platform_native_drop_take(anyptr view):(bool, platform_drops_t) {
     var slot = mac_drop_slot(view as u64)
     if slot < 0 { return (false, platform_drops_new()) }
@@ -3728,93 +2521,58 @@ pub fn platform_native_drop_take(anyptr view):(bool, platform_drops_t) {
 // stays open until the runner closes it; a resize, a move and a change of visibility are told to
 // the window's runner (Resized, Moved, Occluded).
 
-u64 g_mac_window_delegate = 0
+anyptr g_mac_window_delegate = null
 
-fn mac_delegate_should_close(anyptr delegate, anyptr cmd, anyptr sender):i8 {
-    g_mac_event_window = sender as u64
-    mac_push_event(PLATFORM_NATIVE_EVENT_CLOSE, 0, 0, 0 as u64, 0 as i64)
-    g_mac_event_window = 0
-    return 0 as i8
+fn mac_delegate_should_close(anyptr self, objc.sel_t sel, ak.ns_window_t win):bool {
+    mac_push_for(win, PLATFORM_NATIVE_EVENT_CLOSE, 0, 0)
+    return false
 }
 
-fn mac_note_window(anyptr note):anyptr {
-    if note == (0 as anyptr) { return 0 as anyptr }
-    var win = mac_send_obj(note, mac_sel('object'))
-    if !mac_window_registered(win as u64) { return 0 as anyptr }
-    return win
+// Tells the runner of a window something of it.
+fn mac_push_for(ak.ns_window_t win, int kind, i32 a, i32 b):void {
+    g_mac_event_window = win as u64
+    mac_push_event(kind, a, b, 0 as u64, 0 as i64)
+    g_mac_event_window = 0
+}
+
+// The window a notification is of, null for one that is not ours.
+fn mac_note_window(ns.ns_notification_t note):ak.ns_window_t {
+    if !mac_window_registered(note.object() as u64) { return null }
+    return note.object() as ak.ns_window_t
 }
 
 // windowDidResize: Resized, the content's new size in logical pixels.
-fn mac_delegate_did_resize(anyptr delegate, anyptr cmd, anyptr note):void {
+fn mac_delegate_did_resize(anyptr self, objc.sel_t sel, ns.ns_notification_t note):void {
     var win = mac_note_window(note)
-    if win == (0 as anyptr) { return }
-    var cv = mac_send_obj(win, mac_sel('contentView'))
-    if cv == (0 as anyptr) { return }
-    var b = mac_send_rect(cv, mac_sel('bounds'))
-    g_mac_event_window = win as u64
-    mac_push_event(PLATFORM_NATIVE_EVENT_RESIZE, b.w as i32, b.h as i32, 0 as u64, 0 as i64)
-    g_mac_event_window = 0
+    if win == null { return }
+    var size = win.content_view().bounds().size
+    mac_push_for(win, PLATFORM_NATIVE_EVENT_RESIZE, size.width as i32, size.height as i32)
 }
 
-fn mac_delegate_did_move(anyptr delegate, anyptr cmd, anyptr note):void {
+fn mac_delegate_did_move(anyptr self, objc.sel_t sel, ns.ns_notification_t note):void {
     var win = mac_note_window(note)
-    if win == (0 as anyptr) { return }
-    g_mac_event_window = win as u64
-    mac_push_event(PLATFORM_NATIVE_EVENT_MOVED, 0, 0, 0 as u64, 0 as i64)
-    g_mac_event_window = 0
+    if win != null { mac_push_for(win, PLATFORM_NATIVE_EVENT_MOVED, 0, 0) }
 }
 
-// windowDidChangeOcclusionState: Occluded, when no part of the window is visible
-// (NSWindowOcclusionStateVisible is 1 << 1).
-fn mac_delegate_did_change_occlusion(anyptr delegate, anyptr cmd, anyptr note):void {
+// windowDidChangeOcclusionState: Occluded, when no part of the window is visible.
+fn mac_delegate_did_change_occlusion(anyptr self, objc.sel_t sel, ns.ns_notification_t note):void {
     var win = mac_note_window(note)
-    if win == (0 as anyptr) { return }
-    var state = mac_send_u64(win, mac_sel('occlusionState'))
+    if win == null { return }
     i32 occluded = 1
-    if (state & 2) != 0 { occluded = 0 }
-    g_mac_event_window = win as u64
-    mac_push_event(PLATFORM_NATIVE_EVENT_OCCLUDED, occluded, 0, 0 as u64, 0 as i64)
-    g_mac_event_window = 0
-}
-
-// A class of NSObject named `name` with no methods yet, made once; null if it cannot be.
-fn mac_object_class(string name):anyptr {
-    var existing = mac_get_class(name)
-    if existing != (0 as anyptr) { return existing }
-    var alloc_pair = mac_sym('objc_allocateClassPair')
-    if alloc_pair == (0 as anyptr) { return 0 as anyptr }
-    var ac_c = mac_closure_t{addr: alloc_pair}
-    var alloc_fn = (&ac_c as anyptr) as mac_alloc_class_fn_t
-    return alloc_fn(mac_get_class('NSObject'), mac_cstr(name), 0 as u64)
-}
-
-fn mac_register_class(anyptr cls):void {
-    var register = mac_sym('objc_registerClassPair')
-    if register == (0 as anyptr) { return }
-    var rc = mac_closure_t{addr: register}
-    var register_fn = (&rc as anyptr) as mac_void_obj_fn_t
-    register_fn(cls)
+    if (win.occlusion_state() & ak.NS_WINDOW_OCCLUSION_STATE_VISIBLE) != 0 { occluded = 0 }
+    mac_push_for(win, PLATFORM_NATIVE_EVENT_OCCLUDED, occluded, 0)
 }
 
 fn mac_window_delegate():anyptr {
-    if g_mac_window_delegate != 0 { return g_mac_window_delegate as anyptr }
-    var made = mac_get_class('CPUIWindowDelegate') != (0 as anyptr)
-    var cls = mac_object_class('CPUIWindowDelegate')
-    if cls == (0 as anyptr) { return 0 as anyptr }
-    if !made {
-        var add_method = mac_sym('class_addMethod')
-        if add_method == (0 as anyptr) { return 0 as anyptr }
-        var am = mac_closure_t{addr: add_method}
-        var add_fn = (&am as anyptr) as mac_add_method_fn_t
-        add_fn(cls, mac_sel('windowShouldClose:'), libc.to_cfn(mac_delegate_should_close as anyptr), mac_cstr('c@:@'))
-        add_fn(cls, mac_sel('windowDidResize:'), libc.to_cfn(mac_delegate_did_resize as anyptr), mac_cstr('v@:@'))
-        add_fn(cls, mac_sel('windowDidMove:'), libc.to_cfn(mac_delegate_did_move as anyptr), mac_cstr('v@:@'))
-        add_fn(cls, mac_sel('windowDidChangeOcclusionState:'), libc.to_cfn(mac_delegate_did_change_occlusion as anyptr), mac_cstr('v@:@'))
-        mac_register_class(cls)
+    if g_mac_window_delegate == null {
+        var c = objc.new_class('CPUIWindowDelegate', ns.ns_object_t.class())
+        ak.ns_window_delegate_t.impl_window_should_close(c, mac_delegate_should_close)
+        ak.ns_window_delegate_t.impl_window_did_resize(c, mac_delegate_did_resize)
+        ak.ns_window_delegate_t.impl_window_did_move(c, mac_delegate_did_move)
+        ak.ns_window_delegate_t.impl_window_did_change_occlusion_state(c, mac_delegate_did_change_occlusion)
+        g_mac_window_delegate = objc.msg0<anyptr>(c.done(), objc.sel('new'))
     }
-    var delegate = mac_send_obj(mac_send_obj(cls, mac_sel('alloc')), mac_sel('init'))
-    g_mac_window_delegate = delegate as u64
-    return delegate
+    return g_mac_window_delegate
 }
 
 // ---- Child windows (platform/apple.rs add_child, remove_from_parent) ----
@@ -3823,36 +2581,26 @@ fn mac_window_delegate():anyptr {
 pub fn platform_native_window_add_child(platform_native_handle_t parent, platform_native_handle_t child):bool {
     var p = mac_nswindow(parent)
     var c = mac_nswindow(child)
-    if p == (0 as anyptr) || c == (0 as anyptr) { return false }
-    var cc = mac_closure_t{addr: g_mac_msg_send_raw as anyptr}
-    var f = (&cc as anyptr) as mac_send_obj_index_void_fn_t
-    f(p, mac_sel('addChildWindow:ordered:'), c, 1 as i64)
+    if p == null || c == null { return false }
+    p.add_child_window_ordered(c, ak.NS_WINDOW_ABOVE)
     return true
 }
 
 // remove_from_parent: a child window leaves its parent, so that it stays hidden when the parent is
 // ordered in.
 pub fn platform_native_window_remove_from_parent(platform_native_handle_t h):void {
-    var c = mac_nswindow(h)
-    if c == (0 as anyptr) { return }
-    var parent = mac_send_obj(c, mac_sel('parentWindow'))
-    if parent != (0 as anyptr) { mac_send_void1(parent, mac_sel('removeChildWindow:'), c) }
+    var win = mac_nswindow(h)
+    win.parent_window().remove_child_window(win)
 }
 
-// platform::parent_attributes: a window over another has no minimize button, as it minimizes with
-// it (NSWindowStyleMaskMiniaturizable is 1 << 2).
-pub fn platform_native_window_without_minimize(platform_native_handle_t h):void {
-    var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return }
-    mac_set_style_mask(win, mac_style_mask(win) & ~(4 as u64))
-}
+// platform::parent_attributes: a window over another has no minimize button, as it minimizes with it.
+pub fn platform_native_window_without_minimize(platform_native_handle_t h):void { mac_style(h, ak.NS_WINDOW_STYLE_MASK_MINIATURIZABLE, false) }
 
 // platform::minimize: minimizes the window unless it minimizes only with its parent.
 pub fn platform_native_window_minimize(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    if (mac_style_mask(win) & (4 as u64)) == 0 { return true }
-    mac_send_void1(win, mac_sel('miniaturize:'), 0 as anyptr)
+    if win == null { return false }
+    if mac_has_style(h, ak.NS_WINDOW_STYLE_MASK_MINIATURIZABLE) { win.miniaturize(null) }
     return true
 }
 
@@ -3863,24 +2611,17 @@ pub fn platform_native_window_minimize(platform_native_handle_t h):bool {
 // for no one. Opening the running application again pushes REOPEN.
 
 bool g_mac_app_events = false
-u64 g_mac_app_delegate = 0
 
 // The kAEQuitReason of the quit event being handled: logging out, restarting or shutting down.
 fn mac_quit_reason():u32 {
-    var manager = mac_send_obj(mac_get_class('NSAppleEventManager'), mac_sel('sharedAppleEventManager'))
-    if manager == (0 as anyptr) { return 0 as u32 }
-    var event = mac_send_obj(manager, mac_sel('currentAppleEvent'))
-    if event == (0 as anyptr) { return 0 as u32 }
-    var class = (mac_send_u64(event, mac_sel('eventClass')) & 0xffffffff) as u32
-    var id = (mac_send_u64(event, mac_sel('eventID')) & 0xffffffff) as u32
+    var event = ns.ns_apple_event_manager_t.shared_apple_event_manager().current_apple_event()
     // 'aevt' 'quit'
-    if class != (0x61657674 as u32) || id != (0x71756974 as u32) { return 0 as u32 }
+    if event.event_class() != 0x61657674 || event.event_id() != 0x71756974 { return 0 }
     // 'why?'
-    var reason = mac_send_index_obj(event, mac_sel('attributeDescriptorForKeyword:'), 0x7768793f as u64)
-    if reason == (0 as anyptr) { reason = mac_send_index_obj(event, mac_sel('paramDescriptorForKeyword:'), 0x7768793f as u64) }
-    if reason == (0 as anyptr) { return 0 as u32 }
-    var code = (mac_send_u64(reason, mac_sel('typeCodeValue')) & 0xffffffff) as u32
-    if code == 0 { code = (mac_send_u64(reason, mac_sel('enumCodeValue')) & 0xffffffff) as u32 }
+    var reason = event.attribute_descriptor_for_keyword(0x7768793f)
+    if reason == null { reason = event.param_descriptor_for_keyword(0x7768793f) }
+    var code = reason.type_code_value()
+    if code == 0 { code = reason.enum_code_value() }
     return code
 }
 
@@ -3895,17 +2636,17 @@ fn mac_session_ends(u32 reason):bool {
     return false
 }
 
-fn mac_app_should_terminate(anyptr delegate, anyptr cmd, anyptr sender):u64 {
-    if mac_session_ends(mac_quit_reason()) { return 1 as u64 }
+fn mac_app_should_terminate(anyptr self, objc.sel_t sel, ak.ns_application_t app):ak.ns_application_terminate_reply_t {
+    if mac_session_ends(mac_quit_reason()) { return ak.NS_TERMINATE_NOW }
     g_mac_event_window = 0
     mac_push_event(PLATFORM_NATIVE_EVENT_QUIT, 0, 0, 0 as u64, 0 as i64)
-    return 0 as u64
+    return ak.NS_TERMINATE_CANCEL
 }
 
-fn mac_app_should_reopen(anyptr delegate, anyptr cmd, anyptr sender, i8 visible):i8 {
+fn mac_app_should_reopen(anyptr self, objc.sel_t sel, ak.ns_application_t app, bool visible):bool {
     g_mac_event_window = 0
     mac_push_event(PLATFORM_NATIVE_EVENT_REOPEN, 0, 0, 0 as u64, 0 as i64)
-    return 1 as i8
+    return true
 }
 
 // platform::handle_app_events: from now on QUIT and REOPEN are pushed. The application's delegate
@@ -3914,44 +2655,27 @@ pub fn platform_native_handle_app_events():void {
     if g_mac_app_events { return }
     g_mac_app_events = true
     var app = mac_shared_app()
-    if app == (0 as anyptr) { return }
-    var delegate = mac_send_obj(app, mac_sel('delegate'))
-    var cls = 0 as anyptr
-    if delegate == (0 as anyptr) {
-        cls = mac_object_class('CPUIAppDelegate')
-        if cls == (0 as anyptr) { return }
-    } else {
-        var get_class = mac_sym('object_getClass')
-        if get_class == (0 as anyptr) { return }
-        var gc = mac_closure_t{addr: get_class}
-        var get_fn = (&gc as anyptr) as mac_obj_fn_t
-        cls = get_fn(delegate)
+    if app.delegate() != null {
+        mac_app_add_methods(objc.open_class(objc.class_of(app.delegate())))
+        return
     }
-    var add_method = mac_sym('class_addMethod')
-    if add_method == (0 as anyptr) { return }
-    var am = mac_closure_t{addr: add_method}
-    var add_fn = (&am as anyptr) as mac_add_method_fn_t
-    add_fn(cls, mac_sel('applicationShouldTerminate:'), libc.to_cfn(mac_app_should_terminate as anyptr), mac_cstr('Q@:@'))
-    add_fn(cls, mac_sel('applicationShouldHandleReopen:hasVisibleWindows:'), libc.to_cfn(mac_app_should_reopen as anyptr), mac_cstr('c@:@c'))
-    if delegate == (0 as anyptr) {
-        mac_register_class(cls)
-        delegate = mac_send_obj(mac_send_obj(cls, mac_sel('alloc')), mac_sel('init'))
-        g_mac_app_delegate = delegate as u64
-        mac_send_void1(app, mac_sel('setDelegate:'), delegate)
-    }
+    var c = objc.new_class('CPUIAppDelegate', ns.ns_object_t.class())
+    mac_app_add_methods(c)
+    app.set_delegate(objc.msg0<anyptr>(c.done(), objc.sel('new')))
+}
+
+fn mac_app_add_methods(objc.new_class_t c):void {
+    ak.ns_application_delegate_t.impl_application_should_terminate(c, mac_app_should_terminate)
+    ak.ns_application_delegate_t.impl_application_should_handle_reopen_has_visible_windows(c, mac_app_should_reopen)
 }
 
 // Test hooks: what the application delegate does when the user quits or opens the app again.
-pub fn platform_native_test_quit_requested():bool {
-    return mac_app_should_terminate(0 as anyptr, 0 as anyptr, 0 as anyptr) == 0
-}
-pub fn platform_native_test_reopen():void {
-    mac_app_should_reopen(0 as anyptr, 0 as anyptr, 0 as anyptr, 1 as i8)
-}
+pub fn platform_native_test_quit_requested():bool { return mac_app_should_terminate(null, null, null) == ak.NS_TERMINATE_CANCEL }
+pub fn platform_native_test_reopen():void { mac_app_should_reopen(null, null, null, true) }
 // Test hook: the close button of the window pressed (performClose: asks the delegate).
 pub fn platform_native_test_close_button(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
-    if win == (0 as anyptr) { return false }
-    mac_send_void1(win, mac_sel('performClose:'), 0 as anyptr)
+    if win == null { return false }
+    win.perform_close(null)
     return true
 }
