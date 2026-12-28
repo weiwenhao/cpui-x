@@ -310,6 +310,8 @@ type surface_run_t = struct {
     u64 lo
     u64 hi
     u32 color
+    // The color is blended with what is there (veil).
+    bool over
 }
 
 // The next `rows` rows of `run`: the columns lo, hi of them, or none, take `color`, of which the pixels x0..x1 are
@@ -524,6 +526,41 @@ pub fn surface_t.cover_round(*self, irect_t v, irect_t area, ptr<i32> radii, u32
     self.cover_rows(irect_t{x0: v.x0, y0: y1, x1: v.x1, y1: v.y1}, x0, x1)
 }
 
+// Queues the translucent `color` over the rows of `v`, which is as wide as the frame. Only where something was drawn is it
+// blended: elsewhere a row takes what the color gives over its own, and owes that instead.
+fn surface_t.veil(*self, irect_t v, u32 color):void {
+    self.drawn += v.pixels()
+    self.touched = irect_t{}
+    self.note(v, 0, 0)
+    if self.owed.y0 >= self.owed.y1 { self.owed = v } else { self.owed = self.owed.union_rect(v) }
+    var all = surface_mask(0, self.columns)
+    var weight = color >> 24
+    var run = surface_run_t{over: true}
+    // What the color gave over the last row, and over what.
+    u32 under = 0
+    u32 mixed = 0
+    var i = self.first + (v.y0 as int)
+    if i >= self.ring { i -= self.ring }
+    var y = v.y0 as int
+    for y < (v.y1 as int) {
+        var row = (self.rows as anyptr as int + i * @sizeof(surface_row_t)) as anyptr as ptr<surface_row_t>
+        if row.known != 0 {
+            if row.color != under || mixed == 0 {
+                under = row.color
+                mixed = mix_pixel(under, color, weight)
+            }
+            row.color = mixed
+            row.owed_lo = all.lo & ~row.lo
+            row.owed_hi = all.hi & ~row.hi
+        }
+        self.next_rows(&run, 0, y, 1, row.lo, row.hi, color, 0, self.width)
+        i += 1
+        if i == self.ring { i = 0 }
+        y += 1
+    }
+    self.end_run(&run, 0, self.width)
+}
+
 // The columns a..b lie in, but for those that lie between x0 and x1 as a whole: on the left and on the right, and
 // where the first of them starts and the last ends.
 type surface_edges_t = struct {
@@ -681,7 +718,12 @@ fn surface_t.fill_bits(*self, ptr<surface_run_t> run, u64 bits, int base, int x0
         var b = (at + many) << self.shift
         if a < x0 { a = x0 }
         if b > x1 { b = x1 }
-        if a < b { self.put(run.line, run.y, run.rows, a, b, run.color) }
+        if a < b && run.over {
+            var queue = self.queue as ptr<frame_pending_t>
+            queue.blend(irect_t{x0: a as i32, y0: run.y as i32, x1: b as i32, y1: (run.y + run.rows) as i32}, run.color)
+        } else if a < b {
+            self.put(run.line, run.y, run.rows, a, b, run.color)
+        }
         if many >= 64 { return }
         rest = rest >> (many as u64)
         at += many

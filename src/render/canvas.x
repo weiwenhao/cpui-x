@@ -1059,6 +1059,11 @@ fn canvas_t.over_flat(*self, irect_t v, u32 color):u32 {
     return mix_pixel(under, color, a)
 }
 
+// Whether surface_t.veil can take a translucent color over `v`.
+fn canvas_t.can_veil(*self, irect_t v):bool {
+    return self.surface != null && !self.alpha && v.x0 == 0 && v.x1 == self.surface.width as i32
+}
+
 // Whether the opaque `color` goes over pixels of `v` that are all of one opaque color: that is `under`. A mask is blended
 // without reading them then (mix_over_flat), and what is owed there need not be written.
 fn canvas_t.over_one(*self, irect_t v, u32 color, ptr<u32> under):bool {

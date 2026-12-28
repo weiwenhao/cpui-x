@@ -180,6 +180,10 @@ fn frame_flush_band(anyptr ctx, int index):void {
             fill_rows(band.span(seen.y0, seen.x0, seen.x1) as anyptr, seen.width(), op.color, seen.height(), band.stride * 4)
             continue
         }
+        if format == GLYPH_FORMAT_BLEND {
+            band.fill_block(seen.y0, seen.y1, span_t{a: seen.x0, b: seen.x1}, op.color)
+            continue
+        }
         if format == GLYPH_FORMAT_SHAPE {
             var shape = &batch.shapes[op.data as int]
             band.rounded_over(op.area, &shape.radii[0], op.color, shape.solid, op.clip, shape.covered)
@@ -361,6 +365,13 @@ fn frame_pending_t.fill(*self, irect_t area, u32 color):void {
     self.batch.ops.push(glyph_op_t{data: null, area: area, clip: area, color: color, format: GLYPH_FORMAT_FILL as i32})
 }
 
+// The same, blended with what is there.
+fn frame_pending_t.blend(*self, irect_t area, u32 color):void {
+    self.reach(area)
+    self.batch.work += area.pixels() * FRAME_BLEND
+    self.batch.ops.push(glyph_op_t{data: null, area: area, clip: area, color: color, format: GLYPH_FORMAT_BLEND as i32})
+}
+
 // A frame starts to queue.
 fn frame_pending_t.begin(*self):void {
     self.eager = self.launched
@@ -426,6 +437,13 @@ fn frame_pending_t.push_shape(*self, ptr<canvas_t> canvas, irect_t area, ptr<f32
     }
     var solid = color
     if corner_masks_fit(area, &rs[0] as anyptr as ptr<f32>) { solid = canvas.over_flat(seen, color) }
+    if (solid >> 24) != 0xff && !covered.has && rs[0] + rs[1] + rs[2] + rs[3] == 0.0 && canvas.can_veil(seen) {
+        canvas.surface.queue = self as anyptr
+        canvas.surface.veil(seen, color)
+        canvas.surface.queue = null
+        self.queued()
+        return
+    }
     if canvas.surface != null {
         canvas.surface.queue = self as anyptr
         canvas.tell_rounded(seen, area, radii, solid, covered)

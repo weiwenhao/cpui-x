@@ -75,6 +75,8 @@ const GLYPH_FORMAT_KEEP = 89
 const GLYPH_FORMAT_PUT_BACK = 88
 // 87 to 85 are in line_mask.x.
 const GLYPH_FORMAT_FADE = 84
+// A translucent color over all pixels of an area.
+const GLYPH_FORMAT_BLEND = 83
 
 pub type line_strips_t = struct {
     // Made for the first line: a window without text needs none.
