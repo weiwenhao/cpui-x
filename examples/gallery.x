@@ -408,9 +408,14 @@ fn gallery_t.overlays(*self, ptr<core.ui_core_t> ui):void {
 fn gallery_t.shortcuts(*self, ptr<core.ui_core_t> ui):void {
     block(ui, 'Shortcuts', 'ui.kbd', fn(ptr<core.ui_core_t> ui) {
         [string; 4] names = ['Search', 'Copy', 'Paste', 'Undo']
-        [string; 4] keys = ['⌘K', '⌘C', '⌘V', '⌘Z']
+        [int; 4] keys = [107, 99, 118, 122]
         for i in 0..4 {
-            labelled(ui, names[i], fn(ptr<core.ui_core_t> ui) { ui.kbd(keys[i]).show() })
+            labelled(ui, names[i], fn(ptr<core.ui_core_t> ui) {
+                var is_apple = ui.ctx.input.is_apple
+                var keys_text = core.access_shortcut_string(core.shortcut_command(core.keycode_char(keys[i]), is_apple), is_apple)
+                ui.kbd(keys_text).show()
+                keys_text.deinit()
+            })
         }
     })
 }
