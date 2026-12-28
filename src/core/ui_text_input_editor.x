@@ -38,9 +38,12 @@ ui_text_input_dots_t g_ui_text_input_dots = ui_text_input_dots_t{}
 fn ui_text_input_masked(ptr<vec_t> header, string value):(string, bool) {
     var len = ui_text_input_count_chars(value.ref(), value.len()) * UI_TEXT_INPUT_DOT_LEN
     if len > UI_TEXT_INPUT_KEPT {
-        [u8; 1] zero = [0]
-        var made = string.alloc(&ac.heap, &zero[0] as anyptr, len)
+        var made = ''
+        edit_string_reserve(&made, len)
         ui_text_input_fill_dots(made.ref(), len)
+        var owned = &made as anyptr as ptr<vec_t>
+        owned.length = len
+        *((owned.data as int + len) as anyptr as ptr<u8>) = 0
         return (made, true)
     }
     var kept = &g_ui_text_input_dots.dots

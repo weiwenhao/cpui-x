@@ -1,3 +1,4 @@
+import allocator as ac
 import cpui.src.core
 
 int g_pass = 0
@@ -25,6 +26,19 @@ fn test_text_after_a_key_waits_for_a_later_pass() {
     input.end_frame()
     input.release_held()
     check(input.text == 'y' && keys_are(input, -1, -1), 'text after a key waits: then the text after it')
+}
+
+// A megabyte pasted: more than there is of the stack above the program.
+fn test_long_text_is_added() {
+    var input = core.input_frame_new()
+    var bytes = vec<u8>.alloc(&ac.heap, 120 as u8, 1048576)
+    var long = string.alloc(&ac.heap, &bytes[0] as anyptr, bytes.len())
+    input.push_text('a')
+    input.push_text(long)
+    check(input.text.len() == 1048577 && input.text[0] == 97 && input.text[1048576] == 120, 'long text is added')
+    input.clear_text()
+    long.deinit()
+    bytes.deinit()
 }
 
 // input/tests.rs keys_after_tab_wait_and_keep_their_place
@@ -96,6 +110,7 @@ fn test_held_input_carries_into_the_next_frame() {
 }
 
 fn main() {
+    test_long_text_is_added()
     test_text_after_a_key_waits_for_a_later_pass()
     test_keys_after_tab_wait_and_keep_their_place()
     test_a_typed_space_stays_with_its_text()

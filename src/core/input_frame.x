@@ -1,7 +1,6 @@
 mod core
 
 import allocator as ac
-import libc
 
 // Partial port of crates/cpui/src/input.rs Input frame state: pointer/buttons,
 // scroll, pinch, modifiers, keys/shortcuts vectors, push_key/push_shortcut,
@@ -178,17 +177,11 @@ pub fn input_frame_t.end_frame(*self):void {
     self.clear_text()
 }
 
-// String::push_str on `text`: a new string with old + `n` bytes at `data`; the old one is freed.
+// String::push_str.
 fn input_frame_append(ptr<string> text, anyptr data, int n):void {
     if n <= 0 { return }
-    var old = *text
-    var len = old.len()
-    [u8; 1] zero = [0]
-    var out = string.alloc(&ac.heap, &zero[0] as anyptr, len + n)
-    if len > 0 { libc.memmove(out.ref(), old.ref(), len as u64) }
-    libc.memmove((out.ref() as int + len) as anyptr, data, n as u64)
-    old.deinit()
-    *text = out
+    var len = (*text).len()
+    edit_string_splice(text, len, len, data, n)
 }
 
 pub fn input_frame_t.push_text(*self, string suffix):void {
