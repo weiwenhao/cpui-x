@@ -161,6 +161,7 @@ fn wl_ready():bool {
         for g_wl_sync != 0 { wl_read(-1) }
         if g_wl_compositor == 0 || g_wl_shm == 0 || g_wl_wm == 0 { wl_fail('the Wayland compositor lacks wl_compositor 4, wl_shm or xdg_wm_base') }
         g_wl_state = WL_CONNECTED
+        wl_clipboard_start()
     }
     return g_wl_state == WL_CONNECTED
 }
@@ -195,6 +196,7 @@ fn wl_global(int at):void {
     var name = at + 4
     if wl_is(name, 'wl_subcompositor') { g_wl_subcompositor = wl_bind(at, 'wl_subcompositor', 1) }
     if wl_is(name, 'wl_compositor') { g_wl_compositor = wl_bind(at, 'wl_compositor', 4) }
+    if wl_is(name, 'wl_data_device_manager') { g_wl_data_manager = wl_bind(at, 'wl_data_device_manager', 3) }
     if wl_is(name, 'wl_shm') { g_wl_shm = wl_bind(at, 'wl_shm', 1) }
     if wl_is(name, 'xdg_wm_base') { g_wl_wm = wl_bind(at, 'xdg_wm_base', 1) }
     if wl_is(name, 'wl_seat') && g_wl_seat == 0 { g_wl_seat = wl_bind(at, 'wl_seat', 5) }
@@ -239,6 +241,19 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
     }
     if object == g_wl_keyboard {
         wl_keyboard_event(opcode, at)
+        return
+    }
+    if object == g_wl_data_device && object != 0 {
+        wl_data_event(opcode, at)
+        return
+    }
+    if object == g_wl_source && object != 0 {
+        wl_source_event(opcode, at)
+        return
+    }
+    var offer = wl_offer_at(object)
+    if offer != null {
+        wl_offer_event(offer, opcode, at)
         return
     }
     var i = 0

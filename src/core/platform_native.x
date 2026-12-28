@@ -276,10 +276,10 @@ pub fn platform_native_wait_events(i32 timeout_ms):int {
 }
 
 pub fn platform_native_clipboard_text():(bool, string) {
-    return (false, '')
+    return wl_clipboard_read()
 }
 
-pub fn platform_native_set_clipboard_text(string text):bool { return false }
+pub fn platform_native_set_clipboard_text(string text):bool { return wl_clipboard_write(text) }
 
 pub fn platform_native_clipboard_image():clipboard_image_result_t {
     return clipboard_image_result_t{image: clipboard_image_empty()}
