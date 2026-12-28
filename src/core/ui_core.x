@@ -677,56 +677,58 @@ fn ui_core_empty_text():string {
 }
 
 pub fn ui_core_new(theme_t theme_in):ui_core_t {
-    var u = ui_core_t{}
-    u.tree = layout_tree_new()
-    u.theme = theme_in
-    u.ctx = context_core_new()
-    u.elements = vec<ui_core_content_t>.alloc(&ac.heap, ui_core_content_t{}, 0)
-    u.images = vec<ui_core_image_content_t>.alloc(&ac.heap, ui_core_image_content_t{}, 0)
-    u.riches = vec<ui_core_rich_content_t>.alloc(&ac.heap, ui_core_rich_content_t{}, 0)
-    u.draw_cmds = vec<ui_draw_cmd_t>.alloc(&ac.heap, ui_draw_cmd_t{}, 0)
-    u.draw_paths = render.path_list_new()
-    u.image_cache = context_images_new()
-    u.strings = ui_core_empty_text()
-    u.parent = id_root()
-    u.widgets = vec<ui_core_widget_t>.alloc(&ac.heap, ui_core_widget_t{}, 0)
-    u.subtree_totals = vec<f32>.alloc(&ac.heap, 0.0 as f32, 0)
-    u.passive = vec<int>.alloc(&ac.heap, 0, 0)
-    u.focusables = vec<ui_core_widget_t>.alloc(&ac.heap, ui_core_widget_t{}, 0)
-    u.tab_skipped = vec<u64>.alloc(&ac.heap, 0 as u64, 0)
-    u.keys = vec<u64>.alloc(&ac.heap, 0 as u64, 0)
-    u.warned = vec<u64>.alloc(&ac.heap, 0 as u64, 0)
-    u.locals = vec<ui_core_local_t>.alloc(&ac.heap, ui_core_local_t{drop: ui_core_local_no_drop}, 0)
-    u.local_index = id_index_new()
-    u.scopes = vec<ui_core_scope_t>.alloc(&ac.heap, ui_core_scope_t{}, 0)
-    u.published = ui_core_published_new()
-    u.scroll_areas = vec<ui_core_scroll_area_t>.alloc(&ac.heap, ui_core_scroll_area_t{}, 0)
-    u.followers = vec<ui_core_widget_t>.alloc(&ac.heap, ui_core_widget_t{}, 0)
-    u.layout_clips = vec<render.rect_t>.alloc(&ac.heap, render.rect_t{}, 0)
-    u.layout_clips_px = vec<render.irect_t>.alloc(&ac.heap, render.irect_t{}, 0)
-    u.layout_scale = 1.0 as f32
-    u.focus_held = vec<u64>.alloc(&ac.heap, 0 as u64, 0)
-    u.anims = vec<ui_core_anim_t>.alloc(&ac.heap, ui_core_anim_t{}, 0)
-    u.anim_index = id_index_new()
-    u.text_lines = vec<ui_core_range_t>.alloc(&ac.heap, ui_core_range_t{}, 0)
-    u.runs = vec<rich_run_t>.alloc(&ac.heap, rich_run_t{}, 0)
-    u.links = vec<rich_link_t>.alloc(&ac.heap, rich_link_t{}, 0)
-    u.pieces = vec<rich_piece_t>.alloc(&ac.heap, rich_piece_t{}, 0)
-    u.line_order = vec<rich_order_t>.alloc(&ac.heap, rich_order_t{}, 0)
-    u.before = ui_core_before_new()
-    u.aside = ui_core_before_new()
-    u.painted_offsets = vec<i32>.alloc(&ac.heap, 0 as i32, 0)
-    u.spans = vec<paint_span_t>.alloc(&ac.heap, paint_span_t{}, 0)
-    u.labels = label_cache_new()
-    u.cuts = label_cache_new()
-    u.locale = locale_en()
-    u.edits = vec<ui_core_edit_t>.alloc(&ac.heap, ui_core_edit_t{}, 0)
-    u.popup = ui_popup_state_new()
-    u.element_sets = vec<ui_element_set_t>.alloc(&ac.heap, ui_element_set_t{}, 0)
-    u.looks = vec<look_t>.alloc(&ac.heap, look_t{}, 0)
-    u.theme_scopes = vec<context_theme_scope_t>.alloc(&ac.heap, context_theme_scope_t{}, 0)
-    u.node_scopes = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
-    u.springs = vec<ui_spring_value_t>.alloc(&ac.heap, ui_spring_value_t{}, 0)
+    // One literal: the defaults of the fields it gives are not written first.
+    var u = ui_core_t{
+        tree: layout_tree_new(),
+        theme: theme_in,
+        ctx: context_core_new(),
+        elements: vec<ui_core_content_t>.alloc(&ac.heap, ui_core_content_t{}, 0),
+        images: vec<ui_core_image_content_t>.alloc(&ac.heap, ui_core_image_content_t{}, 0),
+        riches: vec<ui_core_rich_content_t>.alloc(&ac.heap, ui_core_rich_content_t{}, 0),
+        draw_cmds: vec<ui_draw_cmd_t>.alloc(&ac.heap, ui_draw_cmd_t{}, 0),
+        draw_paths: render.path_list_new(),
+        image_cache: context_images_new(),
+        strings: ui_core_empty_text(),
+        parent: id_root(),
+        widgets: vec<ui_core_widget_t>.alloc(&ac.heap, ui_core_widget_t{}, 0),
+        subtree_totals: vec<f32>.alloc(&ac.heap, 0.0 as f32, 0),
+        passive: vec<int>.alloc(&ac.heap, 0, 0),
+        focusables: vec<ui_core_widget_t>.alloc(&ac.heap, ui_core_widget_t{}, 0),
+        tab_skipped: vec<u64>.alloc(&ac.heap, 0 as u64, 0),
+        keys: vec<u64>.alloc(&ac.heap, 0 as u64, 0),
+        warned: vec<u64>.alloc(&ac.heap, 0 as u64, 0),
+        locals: vec<ui_core_local_t>.alloc(&ac.heap, ui_core_local_t{drop: ui_core_local_no_drop}, 0),
+        local_index: id_index_new(),
+        scopes: vec<ui_core_scope_t>.alloc(&ac.heap, ui_core_scope_t{}, 0),
+        published: ui_core_published_new(),
+        scroll_areas: vec<ui_core_scroll_area_t>.alloc(&ac.heap, ui_core_scroll_area_t{}, 0),
+        followers: vec<ui_core_widget_t>.alloc(&ac.heap, ui_core_widget_t{}, 0),
+        layout_clips: vec<render.rect_t>.alloc(&ac.heap, render.rect_t{}, 0),
+        layout_clips_px: vec<render.irect_t>.alloc(&ac.heap, render.irect_t{}, 0),
+        layout_scale: 1.0 as f32,
+        focus_held: vec<u64>.alloc(&ac.heap, 0 as u64, 0),
+        anims: vec<ui_core_anim_t>.alloc(&ac.heap, ui_core_anim_t{}, 0),
+        anim_index: id_index_new(),
+        text_lines: vec<ui_core_range_t>.alloc(&ac.heap, ui_core_range_t{}, 0),
+        runs: vec<rich_run_t>.alloc(&ac.heap, rich_run_t{}, 0),
+        links: vec<rich_link_t>.alloc(&ac.heap, rich_link_t{}, 0),
+        pieces: vec<rich_piece_t>.alloc(&ac.heap, rich_piece_t{}, 0),
+        line_order: vec<rich_order_t>.alloc(&ac.heap, rich_order_t{}, 0),
+        before: ui_core_before_new(),
+        aside: ui_core_before_new(),
+        painted_offsets: vec<i32>.alloc(&ac.heap, 0 as i32, 0),
+        spans: vec<paint_span_t>.alloc(&ac.heap, paint_span_t{}, 0),
+        labels: label_cache_new(),
+        cuts: label_cache_new(),
+        locale: locale_en(),
+        edits: vec<ui_core_edit_t>.alloc(&ac.heap, ui_core_edit_t{}, 0),
+        popup: ui_popup_state_new(),
+        element_sets: vec<ui_element_set_t>.alloc(&ac.heap, ui_element_set_t{}, 0),
+        looks: vec<look_t>.alloc(&ac.heap, look_t{}, 0),
+        theme_scopes: vec<context_theme_scope_t>.alloc(&ac.heap, context_theme_scope_t{}, 0),
+        node_scopes: vec<u32>.alloc(&ac.heap, 0 as u32, 0),
+        springs: vec<ui_spring_value_t>.alloc(&ac.heap, ui_spring_value_t{}, 0),
+    }
     // Context::new: the theme kept at a text scale of 1, for both appearances.
     u.ctx.settings = context_theme_state_new(theme_in)
     u.theme = u.ctx.settings.theme
