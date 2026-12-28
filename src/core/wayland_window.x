@@ -73,6 +73,8 @@ type wl_window_t = struct {
     i32 max_height
     int cursor
     // Whether it takes text now, and where: core/wayland_text_input.x.
+    bool ime
+    [i32; 4] ime_area
     [wl_buffer_t; 3] buffers
 }
 
@@ -162,6 +164,7 @@ fn wl_ready():bool {
         if g_wl_compositor == 0 || g_wl_shm == 0 || g_wl_wm == 0 { wl_fail('the Wayland compositor lacks wl_compositor 4, wl_shm or xdg_wm_base') }
         g_wl_state = WL_CONNECTED
         wl_clipboard_start()
+        wl_text_start()
     }
     return g_wl_state == WL_CONNECTED
 }
@@ -197,6 +200,7 @@ fn wl_global(int at):void {
     if wl_is(name, 'wl_subcompositor') { g_wl_subcompositor = wl_bind(at, 'wl_subcompositor', 1) }
     if wl_is(name, 'wl_compositor') { g_wl_compositor = wl_bind(at, 'wl_compositor', 4) }
     if wl_is(name, 'wl_data_device_manager') { g_wl_data_manager = wl_bind(at, 'wl_data_device_manager', 3) }
+    if wl_is(name, 'zwp_text_input_manager_v3') { g_wl_text_manager = wl_bind(at, 'zwp_text_input_manager_v3', 1) }
     if wl_is(name, 'wl_shm') { g_wl_shm = wl_bind(at, 'wl_shm', 1) }
     if wl_is(name, 'xdg_wm_base') { g_wl_wm = wl_bind(at, 'xdg_wm_base', 1) }
     if wl_is(name, 'wl_seat') && g_wl_seat == 0 { g_wl_seat = wl_bind(at, 'wl_seat', 5) }
@@ -249,6 +253,10 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
     }
     if object == g_wl_source && object != 0 {
         wl_source_event(opcode, at)
+        return
+    }
+    if object == g_wl_text_input && object != 0 {
+        wl_text_event(opcode, at)
         return
     }
     var offer = wl_offer_at(object)
@@ -546,12 +554,7 @@ fn wl_key(int code):void {
     if plain > 127 && g_wl_syms[code * 8] < 128 { plain = g_wl_syms[code * 8] }
     wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_SHORTCUT, plain as i32, 0, mods as u64)
     if (mods & (PLATFORM_MOD_CTRL | PLATFORM_MOD_ALT | PLATFORM_MOD_CMD)) != 0 { return }
-    if symbol > 0xFFFF {
-        var rest = symbol - 0x10000
-        wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_CHAR, (0xD800 + (rest >> 10)) as i32, 1, 0)
-        symbol = 0xDC00 + (rest & 0x3FF)
-    }
-    wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_CHAR, symbol as i32, 1, 0)
+    wl_type_char(g_wl_focus, symbol)
 }
 
 // The held key again, when it is due.
@@ -669,6 +672,7 @@ fn wl_window_close(int i):void {
     *w = wl_window_t{}
     if g_wl_over == i { g_wl_over = -1 }
     if g_wl_focus == i { g_wl_focus = -1 }
+    if g_wl_text_window == i { g_wl_text_window = -1 }
 }
 
 // A pool over the shared memory `fd`, which goes to the compositor and is closed here.

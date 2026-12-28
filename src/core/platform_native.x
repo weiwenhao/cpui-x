@@ -474,10 +474,15 @@ pub fn platform_native_attach_drops(platform_native_handle_t h):bool { return fa
 pub fn platform_native_take_drops(platform_native_handle_t h):(bool, platform_drops_t) { return (false, platform_drops_new()) }
 pub fn platform_native_detach_drops(platform_native_handle_t h):void {}
 
-// Window::set_ime_allowed and set_ime_cursor_area; the macOS backend implements them.
-pub fn platform_native_set_ime(platform_native_handle_t h, bool allowed, bool has_area, render.rect_t area):bool { return false }
-// The input method's composition (Ime::Preedit); none here.
-pub fn platform_native_preedit():(string, bool, int, int) { return ('', false, 0, 0) }
+// Window::set_ime_allowed and set_ime_cursor_area.
+pub fn platform_native_set_ime(platform_native_handle_t h, bool allowed, bool has_area, render.rect_t area):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    wl_text_allow(w, allowed, has_area, area)
+    return true
+}
+// The input method's composition (Ime::Preedit).
+pub fn platform_native_preedit():(string, bool, int, int) { return (g_wl_preedit, g_wl_preedit_begin >= 0, g_wl_preedit_begin, g_wl_preedit_end) }
 
 // Renderer purgeability: Apple platforms only.
 pub fn platform_native_present_purgeable_at(platform_native_handle_t h):(bool, f64) { return (false, 0.0) }
