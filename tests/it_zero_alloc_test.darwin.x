@@ -3,12 +3,31 @@ import cpui.render as r
 import cpui.icons as icons
 import cpui.testkit as tk
 import allocator as ac
+import libc
 
-// tests/zero_alloc.rs: a settled frame allocates nothing. Rust counts with a global allocator; nax
-// counts what the heap gives out (allocator.allocations). Context::frame on an Offscreen is the
+// tests/zero_alloc.rs: a settled frame allocates nothing. Rust counts with a global allocator; here
+// the malloc of macOS says what it gives out, to the library and to the system alike. Context::frame on an Offscreen is the
 // harness's frame; Offscreen::new(w, h, scale) with Theme::light() is a harness of that size and
 // scale with motion, with `motion: 0.0` one without. Formatted text (format_args!) is written with
 // text_mark and write_*, which allocate nothing, as format_args does not.
+
+#linkid dlsym
+fn dlsym(anyptr library, libc.cstr name):anyptr
+
+const RTLD_DEFAULT = -2
+const STACK_LOGGING_TYPE_ALLOC = 2
+
+int g_allocations = 0
+
+// What malloc calls for each block it gives out or takes back, when malloc_logger is set.
+fn on_malloc(u32 kind, u64 zone, u64 size, u64 old, u64 block, u32 frames) {
+    if (kind & STACK_LOGGING_TYPE_ALLOC) != 0 { g_allocations += 1 }
+}
+
+fn count_allocations() {
+    var logger = dlsym(RTLD_DEFAULT as anyptr, 'malloc_logger'.to_cstr()) as ptr<anyptr>
+    *logger = libc.to_cfn(on_malloc as anyptr)
+}
 
 // cpui::actions! { enum Command { Save = "save", Rescan = "rescan" } }
 fn save():u64 {
@@ -335,13 +354,13 @@ fn steady_frames_do_not_allocate() {
     }
 
     // Check that the counter counts.
-    var before = ac.allocations
+    var before = g_allocations
     ac.new(1 as u64)
-    tk.check(ac.allocations - before == 1, 'zero alloc: the counter counts')
+    tk.check(g_allocations - before == 1, 'zero alloc: the counter counts')
 
     [(f32, f32); 4] points = [center(app.input), (400.0 as f32, 500.0 as f32), (60.0 as f32, 90.0 as f32), (10.0 as f32, 10.0 as f32)]
     var outputs = vec<core.frame_output_t>.alloc(&ac.heap, core.frame_output_t{}, 16)
-    var start = ac.allocations
+    var start = g_allocations
     var i = 0
     for i < 16 {
         point_at(&h, points[i % 4])
@@ -351,7 +370,7 @@ fn steady_frames_do_not_allocate() {
         outputs[i] = h.frame()
         i += 1
     }
-    var allocations = ac.allocations - start
+    var allocations = g_allocations - start
 
     var drawn = true
     var ime = true
@@ -397,13 +416,13 @@ fn drawing_more_lines_than_are_kept_shaped_does_not_allocate() {
         h.frame()
         k += 1
     }
-    var start = ac.allocations
+    var start = g_allocations
     k = 0
     for k < 8 {
         h.frame()
         k += 1
     }
-    var allocations = ac.allocations - start
+    var allocations = g_allocations - start
     tk.check(allocations == 0, tk.cat3('drawing more lines than are kept shaped does not allocate: ', tk.itoa(allocations), ' allocations in 8 frames'))
 }
 
@@ -448,14 +467,14 @@ fn an_open_combobox_filtering_by_a_query_does_not_allocate() {
     // Over the options, and off the list.
     var below = app.field.y + app.field.h
     [(f32, f32); 3] points = [(60.0 as f32, below + 20.0), (60.0 as f32, below + 50.0), (380.0 as f32, 280.0 as f32)]
-    var start = ac.allocations
+    var start = g_allocations
     var i = 0
     for i < 12 {
         point_at(&h, points[i % 3])
         h.frame()
         i += 1
     }
-    var allocations = ac.allocations - start
+    var allocations = g_allocations - start
     tk.check(options(&h).len() == 2, 'open combobox: still open')
     tk.check(allocations == 0, tk.cat3('an open combobox filtering by a query does not allocate: ', tk.itoa(allocations), ' allocations in 12 frames after settling'))
 }
@@ -482,14 +501,14 @@ fn translated_text_does_not_allocate() {
         h.frame()
         k += 1
     }
-    var start = ac.allocations
+    var start = g_allocations
     var i = 0
     for i < 12 {
         point_at(&h, points[i % 3])
         h.frame()
         i += 1
     }
-    var allocations = ac.allocations - start
+    var allocations = g_allocations - start
     tk.check(allocations == 0, tk.cat3('translated text does not allocate: ', tk.itoa(allocations), ' allocations in 12 frames'))
 }
 
@@ -537,14 +556,14 @@ fn an_open_submenu_does_not_allocate() {
         h.frame()
         k += 1
     }
-    var start = ac.allocations
+    var start = g_allocations
     var i = 0
     for i < 12 {
         if i % 2 == 0 { point_at(&h, item_a) } else { point_at(&h, item_b) }
         h.frame()
         i += 1
     }
-    var allocations = ac.allocations - start
+    var allocations = g_allocations - start
     tk.check(allocations == 0, tk.cat3('an open submenu does not allocate: ', tk.itoa(allocations), ' allocations in 12 frames with open submenu'))
 }
 
@@ -589,14 +608,14 @@ fn active_drag_motion_does_not_allocate() {
         h.frame()
         k += 1
     }
-    var start = ac.allocations
+    var start = g_allocations
     var i = 0
     for i < 12 {
         point_at(&h, (dst[0] + ((i % 3) as f32) * 4.0, dst[1]))
         h.frame()
         i += 1
     }
-    var allocations = ac.allocations - start
+    var allocations = g_allocations - start
     tk.check(allocations == 0, tk.cat3('active drag motion does not allocate: ', tk.itoa(allocations), ' allocations in 12 frames while dragging'))
 }
 
@@ -631,18 +650,19 @@ fn a_transformed_subtree_does_not_allocate() {
         h.frame()
         k += 1
     }
-    var start = ac.allocations
+    var start = g_allocations
     var i = 0
     for i < 12 {
         point_at(&h, points[i % 2])
         h.frame()
         i += 1
     }
-    var allocations = ac.allocations - start
+    var allocations = g_allocations - start
     tk.check(allocations == 0, tk.cat3('a transformed subtree does not allocate: ', tk.itoa(allocations), ' allocations in 12 frames with transformed subtree'))
 }
 
 fn main() {
+    count_allocations()
     translations()
     steady_frames_do_not_allocate()
     drawing_more_lines_than_are_kept_shaped_does_not_allocate()

@@ -140,14 +140,16 @@ fn text_layout_cache_find(ptr<text_kept_t> lines, u64 hash, int mode, u64 font_i
     return null
 }
 
-// LineCache::rotate: the new generation becomes the old one, and that one is dropped two frames later.
+// LineCache::rotate: the new generation becomes the old one, and that one is dropped two frames later. The one dropped before
+// it gives its memory to the next: more lines in a frame than a generation holds make a rotation in every frame.
 fn text_layout_cache_rotate():void {
     var c = &g_text_layout_cache
-    c.retired.free()
+    var next = c.retired
+    next.empty()
     c.retired = c.old
     c.retired_frames = 2
     c.old = c.lines
-    c.lines = text_kept_t{}
+    c.lines = next
     g_text_layout_cache_clears += 1
 }
 
@@ -159,7 +161,10 @@ pub fn text_layout_cache_new_frame():void {
     var c = &g_text_layout_cache
     if c.retired_frames > 0 {
         c.retired_frames -= 1
-        if c.retired_frames == 0 { c.retired.free() }
+        if c.retired_frames == 0 {
+            c.retired.free()
+            c.lines.free_spare()
+        }
     }
     if c.lines.count > text_line_entries() || c.lines.bytes > TEXT_LINE_BYTES { text_layout_cache_rotate() }
 }

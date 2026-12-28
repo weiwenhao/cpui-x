@@ -49,9 +49,8 @@ pub type ui_core_before_t = struct {
     ui_core_range_t selection
     // Parts of it were built under another theme (ui_theme.x).
     bool scoped
-    // With tree_reused: the pins the tree was painted with, and the scroll offsets of its scroll areas and followers.
+    // With tree_reused: the pins the tree was painted with.
     vec<ui_core_moved_pin_t> pins
-    vec<i32> offsets
     // The nodes that only look different (ui_tree_slots.x).
     vec<ui_core_look_t> looks
     // How many of them moved.
@@ -75,7 +74,6 @@ fn ui_core_before_new():ui_core_before_t {
         draw_cmds: vec<ui_draw_cmd_t>.alloc(&ac.heap, ui_draw_cmd_t{}, 0),
         strings: ui_core_empty_text(),
         pins: vec<ui_core_moved_pin_t>.alloc(&ac.heap, ui_core_moved_pin_t{}, 0),
-        offsets: vec<i32>.alloc(&ac.heap, 0 as i32, 0),
         looks: vec<ui_core_look_t>.alloc(&ac.heap, ui_core_look_t{}, 0),
     }
 }
@@ -96,7 +94,6 @@ fn ui_core_before_t.deinit(*self):void {
     self.draw_cmds.deinit()
     self.strings.deinit()
     self.pins.deinit()
-    self.offsets.deinit()
     self.looks.deinit()
 }
 
@@ -241,7 +238,7 @@ fn ui_core_t.scrolled_since(*self):bool {
     var i = 0
     for i < before.scrolling_len() {
         var node = &self.tree.nodes[before.scrolling_node(i)]
-        if node.scroll_x != before.offsets[i * 2] || node.scroll_y != before.offsets[i * 2 + 1] { return true }
+        if node.scroll_x != self.painted_offsets[i * 2] || node.scroll_y != self.painted_offsets[i * 2 + 1] { return true }
         i += 1
     }
     return false
@@ -252,7 +249,7 @@ fn ui_core_t.followers_scrolled(*self):bool {
     var before = &self.before
     var i = before.scroll_areas.len()
     for i < before.scrolling_len() {
-        if self.tree.nodes[before.scrolling_node(i)].scroll_x != before.offsets[i * 2] { return true }
+        if self.tree.nodes[before.scrolling_node(i)].scroll_x != self.painted_offsets[i * 2] { return true }
         i += 1
     }
     return false
@@ -333,8 +330,8 @@ fn ui_core_t.restore_places(*self):void {
     i = 0
     for i < before.scrolling_len() {
         var node = &self.tree.nodes[before.scrolling_node(i)]
-        node.scroll_x = before.offsets[i * 2]
-        node.scroll_y = before.offsets[i * 2 + 1]
+        node.scroll_x = self.painted_offsets[i * 2]
+        node.scroll_y = self.painted_offsets[i * 2 + 1]
         i += 1
     }
     self.tree.place(self.layout_scale)
@@ -456,7 +453,7 @@ fn ui_core_t.shift_places(*self, f32 scale):bool {
         var column = node.style.direction == DIRECTION_COLUMN
         if !column && (node.style.direction != DIRECTION_ROW || node.style.wrap) { return false }
         // Offsets are drawn in blocks of 65536 pixels and the rest.
-        if node.scroll_x >> 16 != before.offsets[i * 2] >> 16 || node.scroll_y >> 16 != before.offsets[i * 2 + 1] >> 16 { return false }
+        if node.scroll_x >> 16 != self.painted_offsets[i * 2] >> 16 || node.scroll_y >> 16 != self.painted_offsets[i * 2 + 1] >> 16 { return false }
         i += 1
     }
     libc.memmove(frame_vec_overwrite(&self.tree.drawn, n), &before.drawn[0] as anyptr, (n * @sizeof(layout_drawn_t)) as u64)
@@ -465,8 +462,8 @@ fn ui_core_t.shift_places(*self, f32 scale):bool {
     for i < before.scrolling_len() {
         var at = before.scrolling_node(i) as u32
         var node = &self.tree.nodes[at as int]
-        var by_x = before.offsets[i * 2] - node.scroll_x
-        var by_y = before.offsets[i * 2 + 1] - node.scroll_y
+        var by_x = self.painted_offsets[i * 2] - node.scroll_x
+        var by_y = self.painted_offsets[i * 2 + 1] - node.scroll_y
         i += 1
         if by_x == 0 && by_y == 0 { continue }
         // An area that scrolls both ways is there once for each.
@@ -519,12 +516,12 @@ fn ui_core_t.reuse_layout(*self, f32 scale):bool {
         before.nodes[node].pin = self.tree.nodes[node].pin
         i += 1
     }
-    frame_vec_clear(&before.offsets)
+    frame_vec_clear(&self.painted_offsets)
     i = 0
     for i < before.scrolling_len() {
         var node = &before.nodes[before.scrolling_node(i)]
-        before.offsets.push(node.scroll_x)
-        before.offsets.push(node.scroll_y)
+        self.painted_offsets.push(node.scroll_x)
+        self.painted_offsets.push(node.scroll_y)
         i += 1
     }
     self.swap_laid_out()

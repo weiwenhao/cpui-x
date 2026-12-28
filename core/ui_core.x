@@ -626,6 +626,8 @@ pub type ui_core_t = struct {
     ui_core_before_t before
     // While a pass is compared with the one before it in the frame: the tree painted last. Else only its room is kept.
     ui_core_before_t aside
+    // With tree_reused: the scroll offsets the tree was painted with, of the scroll areas and followers of `before`.
+    vec<i32> painted_offsets
     bool painted_aside
     u64 painted_serial
     bool tree_painted
@@ -709,6 +711,7 @@ pub fn ui_core_new(theme_t theme_in):ui_core_t {
     u.line_order = vec<rich_order_t>.alloc(&ac.heap, rich_order_t{}, 0)
     u.before = ui_core_before_new()
     u.aside = ui_core_before_new()
+    u.painted_offsets = vec<i32>.alloc(&ac.heap, 0 as i32, 0)
     u.spans = vec<paint_span_t>.alloc(&ac.heap, paint_span_t{}, 0)
     u.labels = label_cache_new()
     u.cuts = label_cache_new()
@@ -797,6 +800,7 @@ pub fn ui_core_t.deinit(*self):void {
     self.line_order.deinit()
     self.before.deinit()
     self.aside.deinit()
+    self.painted_offsets.deinit()
     self.spans.deinit()
     self.labels.deinit()
     self.cuts.deinit()
