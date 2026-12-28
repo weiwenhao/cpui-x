@@ -1307,6 +1307,11 @@ fn paint_runner_frame(ptr<render.renderer_software_t> rr, ptr<app_runner_t> runn
     }
     var count = (*rr).begin_planned()
     var use_based = !rr.state.transparent
+    // What a scroll moved has changed too, though it is not drawn again.
+    if PLATFORM_NATIVE_DAMAGE && to.ok && (*rr).last_had_move {
+        var part = (*rr).last_move.rect
+        platform_native_present_damage(handle, part.x0, part.y0, part.x1 - part.x0, part.y1 - part.y0)
+    }
     var ri = 0
     for ri < count {
         var f = (*rr).frame_for_rect(ri)

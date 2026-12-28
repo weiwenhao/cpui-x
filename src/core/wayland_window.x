@@ -187,20 +187,7 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
         return
     }
     if object == g_wl_seat {
-        if opcode != 0 { return }
-        var has = wl_word(at)
-        if (has & 1) != 0 && g_wl_pointer == 0 {
-            g_wl_pointer = wl_new_id()
-            wl_call1(g_wl_seat, 0, g_wl_pointer)
-            if g_wl_cursors != 0 {
-                g_wl_cursor = wl_new_id()
-                wl_call2(g_wl_cursors, 1, g_wl_cursor, g_wl_pointer)
-            }
-        }
-        if (has & 2) != 0 && g_wl_keyboard == 0 {
-            g_wl_keyboard = wl_new_id()
-            wl_call1(g_wl_seat, 1, g_wl_keyboard)
-        }
+        if opcode == 0 { wl_seat_has(wl_word(at)) }
         return
     }
     if object == g_wl_pointer {
@@ -216,6 +203,46 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
         if g_wl_windows[i].surface != 0 && wl_window_event(i, &g_wl_windows[i], object, opcode, at) { return }
         i += 1
     }
+}
+
+// wl_seat.capabilities: a mouse or a keyboard may come and go.
+fn wl_seat_has(u32 has):void {
+    var pointer = (has & 1) != 0
+    var keyboard = (has & 2) != 0
+    if pointer && g_wl_pointer == 0 {
+        g_wl_pointer = wl_new_id()
+        wl_call1(g_wl_seat, 0, g_wl_pointer)
+        if g_wl_cursors != 0 {
+            g_wl_cursor = wl_new_id()
+            wl_call2(g_wl_cursors, 1, g_wl_cursor, g_wl_pointer)
+        }
+    } else if !pointer && g_wl_pointer != 0 {
+        wl_pointer_left()
+        if g_wl_cursor != 0 { wl_call(g_wl_cursor, 0) }
+        wl_call(g_wl_pointer, 1)
+        g_wl_cursor = 0
+        g_wl_pointer = 0
+    }
+    if keyboard && g_wl_keyboard == 0 {
+        g_wl_keyboard = wl_new_id()
+        wl_call1(g_wl_seat, 1, g_wl_keyboard)
+    } else if !keyboard && g_wl_keyboard != 0 {
+        wl_keyboard_left()
+        wl_call(g_wl_keyboard, 0)
+        g_wl_keyboard = 0
+    }
+}
+
+fn wl_pointer_left():void {
+    if g_wl_over >= 0 { wl_push(g_wl_over, PLATFORM_NATIVE_EVENT_MOUSE_LEAVE, 0, 0, 0) }
+    g_wl_over = -1
+}
+
+fn wl_keyboard_left():void {
+    wl_mods(0)
+    if g_wl_focus >= 0 { wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_BLUR, 0, 0, 0) }
+    g_wl_focus = -1
+    g_wl_repeat_key = -1
 }
 
 fn wl_window_of(u32 surface):int {
@@ -311,8 +338,7 @@ fn wl_pointer_event(int opcode, int at):void {
     }
     if g_wl_over < 0 { return }
     if opcode == 1 {
-        wl_push(g_wl_over, PLATFORM_NATIVE_EVENT_MOUSE_LEAVE, 0, 0, 0)
-        g_wl_over = -1
+        wl_pointer_left()
     } else if opcode == 2 {
         wl_move(at + 4)
     } else if opcode == 3 {
@@ -377,10 +403,7 @@ fn wl_keyboard_event(int opcode, int at):void {
         g_wl_focus = wl_window_of(wl_word(at + 4))
         if g_wl_focus >= 0 { wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_FOCUS, 0, 0, 0) }
     } else if opcode == 2 {
-        wl_mods(0)
-        if g_wl_focus >= 0 { wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_BLUR, 0, 0, 0) }
-        g_wl_focus = -1
-        g_wl_repeat_key = -1
+        wl_keyboard_left()
     } else if opcode == 3 {
         var code = wl_word(at + 8) as int + 8
         if wl_word(at + 12) == 1 {
