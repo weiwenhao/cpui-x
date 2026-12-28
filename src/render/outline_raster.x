@@ -454,7 +454,7 @@ fn outline_rasterize_fill_analytic_scaled(outline_glyph_t glyph, outline_raster_
     var data = vec<u8>.alloc(&ac.heap, 0 as u8, width * height)
     // zeno Origin::BottomLeft: points y up from the bottom edge, rows
     // flipped as they are written.
-    zeno_fill_path_mask_with(&scratch.raster, scratch.path, 1.0 as f32, ((0.0 as f32) - (left as f32)) + dx, (0.0 as f32) - (bottom as f32), width, height, ZENO_FILL_NON_ZERO, &data[0], true)
+    scratch.raster.fill_inside(&scratch.path, ((0.0 as f32) - (left as f32)) + dx, (0.0 as f32) - (bottom as f32), width, height, &data[0])
     return outline_raster_mask_t{width: width, height: height, left: left, top: top, data: data}
 }
 

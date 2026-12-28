@@ -147,7 +147,7 @@ fn zeno_raster_t.draw(*self, ptr<canvas_t> canvas, irect_t rect, int fill, u32 c
             *at = 0
             if path_bits(bits) >= busy {
                 if first - 1 > line.to { line.run(first - 1, zeno_coverage(fill, cover * (512 as i32))) }
-                cover = path_word((sums + first * 8) as anyptr, (line.coverage + first - 1) as anyptr, cover)
+                cover = path_word((sums + first * 8) as anyptr, (line.coverage + first - 1) as anyptr, cover, 4)
                 line.to = first + 63
                 if line.to > w { line.to = w }
                 continue

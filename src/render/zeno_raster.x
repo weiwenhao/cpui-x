@@ -70,6 +70,9 @@ pub type zeno_raster_t = struct {
     vec<u64> seen
     // draw: the coverage of a row where it changes from pixel to pixel.
     vec<u8> line
+    // Not 0 while a small mask is filled (zeno_small.x): the grid, in `sums`, and the bytes of one of its rows.
+    int grid
+    int grid_row
 }
 
 // A rasterizer with empty buffers, kept and reset for each mask as zeno::Scratch keeps its
@@ -161,6 +164,10 @@ fn zeno_raster_t.set_cell(*self, i32 x, i32 y) {
 }
 
 fn zeno_raster_t.move_to_fixed(*self, i32 x, i32 y) {
+    if self.grid != 0 {
+        self.grid_move(x, y)
+        return
+    }
     self.set_cell(zeno_trunc(x), zeno_trunc(y))
     self.px = x
     self.py = y
@@ -316,6 +323,10 @@ fn zeno_raster_t.cross(*self, i32 from_x, i32 from_y, i32 from_fx, i32 from_fy, 
 }
 
 fn zeno_raster_t.line_to_fixed(*self, i32 to_x, i32 to_y) {
+    if self.grid != 0 {
+        self.grid_line(to_x, to_y)
+        return
+    }
     var ey1 = zeno_trunc(self.py)
     var ey2 = zeno_trunc(to_y)
     if (ey1 >= self.ymax && ey2 >= self.ymax) || (ey1 < self.ymin && ey2 < self.ymin) {

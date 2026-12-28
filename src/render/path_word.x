@@ -69,14 +69,14 @@ macro PATH_SPLAT(reg d, reg x) -> quote { u32x4 $d = simd.VDUP4S $x }
 #target amd64
 macro PATH_SPLAT(reg d, reg x) -> quote { u32x4 $d = simd.VSPLAT $x }
 
-// Writes the coverage of 64 columns, whose cover and area lie at `sums` (path_sum_t), to `out`, and makes those 0. `cover`
-// is what the columns before them add up to; returns that with theirs.
+// Writes the coverage of `times` 16 columns, whose cover and area lie at `sums` (path_sum_t), to `out`, and makes those 0.
+// `cover` is what the columns before them add up to; returns that with theirs.
 #target arm64, amd64
-asm path_word(anyptr sums, anyptr out, i32 cover):i32 {
+asm path_word(anyptr sums, anyptr out, i32 cover, int times):i32 {
     u32 none = 0
     u32x4 zero = simd.VINS4S none
     @PATH_SPLAT(carry, cover)
-    i64 left = 4
+    i64 left = MOV times
 next:
     @PATH_FOUR(a, sums, 0, 16, carry, zero)
     @PATH_FOUR(b, sums, 32, 48, carry, zero)
@@ -101,9 +101,9 @@ next:
 }
 
 #target riscv64
-fn path_word(anyptr sums, anyptr out, i32 cover):i32 {
+fn path_word(anyptr sums, anyptr out, i32 cover, int times):i32 {
     var i = 0
-    for i < 64 {
+    for i < times * 16 {
         var sum = (sums as int + i * 8) as anyptr as ptr<path_sum_t>
         cover += sum.cover
         zeno_byte_set(out as ptr<u8>, i, zeno_coverage(ZENO_FILL_NON_ZERO, cover * (512 as i32) - sum.area))
