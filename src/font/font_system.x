@@ -1060,10 +1060,6 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
         if prefix.len() == 0 { return none }
         dir = font_weight_parent(entry.path)
         if dir.len() == 0 { return none }
-        if font_system_siblings != null {
-            var list = font_system_siblings as font_system_siblings_fn_t
-            list(listed, catalog_ptr, dir, prefix)
-        }
     }
     var attributes = font_system_attrs(font)
     var own = attributes.weight
@@ -1075,12 +1071,29 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
         high = own
     }
     var best = none
+    // What the catalog has, then the file that is named after the weight, then all files of the directory: until one has
+    // just that weight.
     var pass = 0
-    for pass < 2 {
+    for pass < 3 && !(best.at >= 0 && best.reached == shift) {
         var catalog = *catalog_ptr
-        if pass == 1 { catalog = *listed }
+        if pass > 0 {
+            if embedded || font_system_siblings == null { break }
+            if pass == 1 {
+                var named = font_weight_named_file(entry.path, wanted)
+                if named.len() == 0 {
+                    pass += 1
+                } else if font_catalog_find_path(catalog, named) < 0 {
+                    listed.load_file(named)
+                }
+            }
+            if pass == 2 {
+                var list = font_system_siblings as font_system_siblings_fn_t
+                list(listed, catalog_ptr, dir, prefix)
+            }
+            catalog = *listed
+        }
         var k = 0
-        for k < catalog.entries.len() && !(pass == 1 && embedded) {
+        for k < catalog.entries.len() {
             var other_entry = catalog.entries[k]
             var other = other_entry.sfnt
             var candidate = false
@@ -1102,7 +1115,7 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
                         var postscript = font_sfnt_postscript_name(other)
                         var name = ''
                         if postscript.has { name = postscript.value }
-                        best = font_system_sibling_t{at: k, listed: pass == 1, postscript: name, reached: weight - own}
+                        best = font_system_sibling_t{at: k, listed: pass > 0, postscript: name, reached: weight - own}
                     }
                 }
             }

@@ -99,3 +99,32 @@ pub fn font_weight_sibling_named(string name, string prefix):bool {
     }
     return true
 }
+
+const FONT_WEIGHT_NAMES = 9
+
+// The file beside `path` that has `weight`, when both go by the usual names ('Sans-Regular.ttf', 'Sans-SemiBold.ttf');
+// '' when they do not. It need not be there.
+pub fn font_weight_named_file(string path, f32 weight):string {
+    [string; 9] names = ['Thin', 'ExtraLight', 'Light', 'Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold', 'Black']
+    var dash = -1
+    var dot = -1
+    var i = 0
+    for i < path.len() {
+        if path[i] == 47 || path[i] == 92 { dash = -1 }
+        if path[i] == 45 { dash = i }
+        if path[i] == 46 { dot = i }
+        i += 1
+    }
+    if dash < 0 || dot < dash { return '' }
+    var own = font_str_slice(path, dash + 1, dot)
+    var step = -1
+    var known = false
+    i = 0
+    for i < FONT_WEIGHT_NAMES {
+        if names[i] == own { known = true }
+        if weight == ((i + 1) * 100) as f32 { step = i }
+        i += 1
+    }
+    if !known || step < 0 { return '' }
+    return font_str_concat3(font_str_slice(path, 0, dash + 1), names[step], font_str_slice(path, dot, path.len()))
+}
