@@ -43,6 +43,9 @@ pub fn ot_script_iso(int s):u32 {
     return ot_tag(a, b, c, d)
 }
 
+// A frame that shows some numbers does not look for how the font moves them beside others; one that counts on does.
+const SHAPES_ALONE_ASKS = 100
+
 type ot_cached_plan_t = struct {
     anyptr data
     int face_offset
@@ -55,7 +58,8 @@ type ot_cached_plan_t = struct {
     font_coords_t coords
     vec<ot_kept_t> kept
     // Of the characters up to '?' a bit for each asked about by shapes_alone, and for each of those that no lookup of the
-    // plan starts at. `beside` are the glyphs of them all.
+    // plan starts at. `beside` are the glyphs of them all, and `asks` counts until it is worth the time to find out.
+    int asks
     u64 asked
     u64 alone
     font_digest_t beside
@@ -74,7 +78,7 @@ fn ot_plan_t.leaves(*self, font_sfnt_t face, int glyph, font_digest_t beside):bo
             var lookup = font_lookup_get(face, table == 0, (*lookups)[i].index, &scratch)
             if lookup == null || lookup.count == 0 { continue }
             if lookup.subtables.len() == 0 { return false }
-            if !lookup.digest.may_have(glyph) || !lookup.seconds.intersects(beside) { continue }
+            if !lookup.digest.may_have(glyph) || !lookup.seconds_of(face).intersects(beside) { continue }
             for k in 0..lookup.count {
                 var sub = &lookup.subtables[k]
                 if sub.kind != 0 && sub.digest.may_have(glyph) && sub.index(face.data, lookup.limit, glyph) >= 0 { return false }
@@ -216,6 +220,10 @@ pub fn font_system_t.shapes_alone(*self, shaper_settings_t settings, ptr<text_si
     sfnt.layout = &self.slots[sid].layout
     var entry = self.shaper[0].plan_of(sfnt, settings)
     if entry == null { return false }
+    if entry.asks < SHAPES_ALONE_ASKS {
+        entry.asks += 1
+        return false
+    }
     for i in 0..count {
         var own = text_simple_at(chars, i)
         var bit = (1 as u64) << (own.c as u64)

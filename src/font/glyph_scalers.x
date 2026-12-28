@@ -120,6 +120,8 @@ pub fn glyph_scalers_t.get(*self, font_sfnt_t f, font_coords_t coords, u8 slot, 
             self.entries[k] = self.entries[k + 1]
             k += 1
         }
+        // The slot, which holds the layout, may have moved.
+        found.font.layout = f.layout
         self.entries[n - 1] = found
         return &self.entries[n - 1]
     }

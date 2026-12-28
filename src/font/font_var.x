@@ -1,6 +1,7 @@
 mod font
 
 import allocator as ac
+import libc
 
 // Variable font instancing, as read-fonts (0.47) does it for cpui's skrifa
 // faces: user axis values become normalized coordinates (fvar + avar), and an
@@ -334,6 +335,47 @@ fn fv_region_scalar(font_sfnt_t f, int list, int region, font_coords_t coords):i
     return scalar
 }
 
+// How far the regions of a store are in effect at coordinates, which every glyph moved there asks for. FONT_REGIONS places:
+// a font has a store for its advances and another for its kerning, and is drawn at the coordinates of a few sizes.
+type font_regions_t = struct {
+    [font_regions_at_t; 8] places
+    int next
+}
+
+type font_regions_at_t = struct {
+    int list
+    font_coords_t coords
+    // -1 for one not asked for yet.
+    vec<i32> scalars
+}
+
+const FONT_REGIONS = 8
+
+fn font_regions_t.release(*self) {
+    for i in 0..FONT_REGIONS {
+        if self.places[i].list != 0 { self.places[i].scalars.deinit() }
+    }
+    ac.free(self)
+}
+
+// The place for the regions of the list at `list`; null for a font without a layout.
+fn fv_regions_at(font_sfnt_t f, int list, ptr<font_coords_t> coords):ptr<font_regions_at_t> {
+    if f.layout == null { return null }
+    if f.layout.regions == null { f.layout.regions = ac.new(font_regions_t{}) }
+    var all = f.layout.regions
+    for i in 0..FONT_REGIONS {
+        var p = &all.places[i]
+        if p.list == list && libc.memcmp(&p.coords as anyptr, coords as anyptr, @sizeof(font_coords_t) as u64) == 0 { return p }
+    }
+    var p = &all.places[all.next]
+    all.next = (all.next + 1) % FONT_REGIONS
+    if p.list != 0 { p.scalars.deinit() }
+    p.list = list
+    p.coords = *coords
+    p.scalars = vec<i32>.alloc(&ac.heap, -1 as i32, fv_u16(f, list + 2) & 0x7FFF)
+    return p
+}
+
 // ItemVariationStore::compute_delta: the 48.16 delta of (outer, inner) for
 // the store at `store`; 0 at the default location.
 pub fn font_var_store_delta(font_sfnt_t f, int store, int outer, int inner, font_coords_t coords):int {
@@ -364,6 +406,7 @@ pub fn font_var_store_delta(font_sfnt_t f, int store, int outer, int inner, font
     var row = indexes + region_count * 2 + inner * row_len
     var accum = 0
     var pos = row
+    var known = fv_regions_at(f, list, &coords)
     var r = 0
     for r < region_count {
         var delta = 0
@@ -376,7 +419,14 @@ pub fn font_var_store_delta(font_sfnt_t f, int store, int outer, int inner, font
         }
         if delta != 0 {
             var region = fv_u16(f, indexes + r * 2)
-            accum += fv_region_scalar(f, list, region, coords) * delta
+            var scalar = -1
+            var keeps = known != null && region < known.scalars.len()
+            if keeps { scalar = known.scalars[region] as int }
+            if scalar < 0 {
+                scalar = fv_region_scalar(f, list, region, coords)
+                if keeps { known.scalars[region] = scalar as i32 }
+            }
+            accum += scalar * delta
         }
         r += 1
     }

@@ -168,7 +168,9 @@ type font_lookup_t = struct {
     bool subst
     bool reverse
     font_digest_t digest
+    // Read from the font when first asked for (seconds_of) where they are pairs, thousands of them.
     font_digest_t seconds
+    bool pairs
     vec<font_subtable_t> subtables
 }
 
@@ -185,6 +187,10 @@ pub type font_layout_t = struct {
     int gdef_limit
     int data_len
     vec<u16> properties
+    // tth_is_hint_reliant of the font: 0 before it was asked, 1 no, 2 yes.
+    u8 reliant
+    // fv_regions_at, null until the font is drawn at coordinates.
+    ptr<font_regions_t> regions
 }
 
 fn font_layout_t.charge(*self, int visits, int bytes):bool {
@@ -254,6 +260,7 @@ pub fn font_layout_t.deinit(*self):void {
     if self.gsub.len() > 0 { self.gsub.deinit() }
     if self.gpos.len() > 0 { self.gpos.deinit() }
     if self.properties.len() > 0 { self.properties.deinit() }
+    if self.regions != null { self.regions.release() }
     *self = font_layout_t{}
 }
 
@@ -285,12 +292,27 @@ fn font_lookup_t.prepare(*self, anyptr data, ptr<font_layout_t> layout):void {
         sub.coverage.add_digest(data, self.limit, &sub.digest)
         self.digest.merge(sub.digest)
         self.subtables[position] = sub
-        if !self.subtables[position].collect_seconds(data, self.limit, self.subst, &self.seconds, layout) {
+        if !self.subst && sub.kind == 2 && sub.format == 1 {
+            self.pairs = true
+        } else if !self.subtables[position].collect_seconds(data, self.limit, self.subst, &self.seconds, layout) {
             self.clear()
             return
         }
         position += 1
     }
+}
+
+// The glyphs that may come second where the lookup applies.
+fn font_lookup_t.seconds_of(*self, font_sfnt_t face):ptr<font_digest_t> {
+    if self.pairs {
+        self.pairs = false
+        for i in 0..self.count {
+            var sub = &self.subtables[i]
+            if sub.kind != 2 || sub.format != 1 { continue }
+            if face.layout == null || !sub.collect_pairs(face.data, self.limit, &self.seconds, face.layout) { self.seconds.fill() }
+        }
+    }
+    return &self.seconds
 }
 
 fn font_lookup_get(font_sfnt_t face, bool subst, int index, ptr<font_lookup_t> scratch):ptr<font_lookup_t> {

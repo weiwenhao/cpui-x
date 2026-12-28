@@ -8,7 +8,13 @@ import allocator as ac
 
 pub fn tth_is_hint_reliant(font_sfnt_t f):bool {
     if !f.ok || f.glyf_off <= 0 { return false }
-    return tth_hint_reliant_name(f) || tth_hint_reliant_id(f)
+    if f.layout != null && f.layout.reliant != 0 { return f.layout.reliant == 2 }
+    var reliant = tth_hint_reliant_name(f) || tth_hint_reliant_id(f)
+    if f.layout != null {
+        f.layout.reliant = 1
+        if reliant { f.layout.reliant = 2 }
+    }
+    return reliant
 }
 
 fn tth_hint_reliant_name(font_sfnt_t f):bool {
