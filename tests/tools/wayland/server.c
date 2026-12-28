@@ -1,124 +1,375 @@
-// A compositor for tests, on libwayland-server: no screen. Checks the protocol, plays input, saves the surface as PPM.
+// A Wayland compositor for the tests of windows on Linux: it has no screen, plays the input it is given, and says ERROR where a
+// program breaks the protocol or shows something it did not report. scripts/test-wayland.sh builds and runs it.
+//   server <socket> <step>...
+// Steps: enter,X,Y (the window) part,N,X,Y (its Nth subsurface) leave move,X,Y click down up rclick wheel,N focus blur key,N
+// hold,N,MS release,N mods,N layout,N size,W,H,STATE... wait,MS save,FILE close clip,TEXT fill,N (a clipboard of N letters) unclip paste
+// drop (asks for the copied text and does not read it) preedit,TEXT,BEGIN,END
+// commit,TEXT scale,120THS
+// HIDE=a,b leaves out these globals; KEYMAP is a file with an XKB keymap; SCALE the scale in 120ths; DECORATION=1 answers that
+// windows draw their own title bars.
 #define _GNU_SOURCE
+#include <fcntl.h>
+#include <poll.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 #include <sys/mman.h>
 #include <time.h>
+#include <unistd.h>
 #include <wayland-server.h>
-#include "xdg.h"
-#include "deco.h"
-#include "frac.h"
-#include "view.h"
-static struct wl_display *D; static struct wl_event_loop *L;
-static struct wl_resource *surf,*buf,*cb,*xs,*top,*ptr,*kbd,*frac; static int scale120=120;
-static uint32_t *shot; static int sw,sh,commits,damages,mapped,acked=0,sent=0,vw,vh; static long dmgpx; static double t0;
-static double ms(){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec*1e3+t.tv_nsec/1e6;}
-static uint32_t ser(){return wl_display_next_serial(D);}
-static void nop_destroy(struct wl_client*c,struct wl_resource*r){wl_resource_destroy(r);}
-static void save(const char*n){char p[200];sprintf(p,"%s.ppm",n);FILE*f=fopen(p,"wb");fprintf(f,"P6 %d %d 255\n",sw,sh);for(int i=0;i<sw*sh;i++){uint32_t v=shot[i];unsigned char b[3]={v>>16,v>>8,v};fwrite(b,3,1,f);}fclose(f);printf("%7.1f saved %s %dx%d commits %d damage-rects %d damaged-px %ld viewport %dx%d\n",ms()-t0,n,sw,sh,commits,damages,dmgpx,vw,vh);damages=0;dmgpx=0;}
-static void s_attach(struct wl_client*c,struct wl_resource*r,struct wl_resource*b,int x,int y){buf=b;}
-static int fx0=1e9,fy0,fx1,fy1; static struct{int x,y,w,h;}dr[64];static int dn;
-static void s_damage(struct wl_client*c,struct wl_resource*r,int x,int y,int w,int h){}
-static void s_damageb(struct wl_client*c,struct wl_resource*r,int x,int y,int w,int h){damages++;dmgpx+=(long)w*h;if(dn<64){dr[dn].x=x;dr[dn].y=y;dr[dn].w=w;dr[dn].h=h;dn++;}}
-static void s_frame(struct wl_client*c,struct wl_resource*r,uint32_t id){cb=wl_resource_create(c,&wl_callback_interface,1,id);}
-static void s_region(struct wl_client*c,struct wl_resource*r,struct wl_resource*g){}
-static void s_i(struct wl_client*c,struct wl_resource*r,int v){}
-static void configure(int w,int h){struct wl_array a;wl_array_init(&a);*(uint32_t*)wl_array_add(&a,4)=4;xdg_toplevel_send_configure(top,w,h,&a);sent=ser();xdg_surface_send_configure(xs,sent);wl_array_release(&a);}
-static int tick(void*d){if(cb){wl_callback_send_done(cb,ms());wl_resource_destroy(cb);cb=0;}return 0;}
-static struct wl_event_source*tt; static void script_start();
-static void s_commit(struct wl_client*c,struct wl_resource*r){commits++;
- if(!mapped&&!buf){if(frac&&scale120!=120)wp_fractional_scale_v1_send_preferred_scale(frac,scale120);configure(0,0);return;}
- if(!buf)return;
- if(!acked){printf("ERROR buffer before ack\n");}
- struct wl_shm_buffer*b=wl_shm_buffer_get(buf);int w=wl_shm_buffer_get_width(b),h=wl_shm_buffer_get_height(b);
- int full=w!=sw||h!=sh; if(full){free(shot);shot=calloc(w*h,4);sw=w;sh=h;}
- wl_shm_buffer_begin_access(b);uint32_t*p=wl_shm_buffer_get_data(b);
- // Only what is told as damaged is taken over, so wrong damage shows in the picture.
- long wrong=0;
- for(int i=0;i<dn;i++)for(int y=dr[i].y;y<dr[i].y+dr[i].h;y++)for(int x=dr[i].x;x<dr[i].x+dr[i].w;x++)if(x>=0&&y>=0&&x<w&&y<h)shot[y*w+x]=p[y*w+x];
- for(int i=0;i<w*h;i++)if(shot[i]!=p[i])wrong++;
- if(wrong)printf("ERROR %ld changed pixels not in the damage\n",wrong);
- wl_shm_buffer_end_access(b);dn=0;wl_buffer_send_release(buf);buf=0;
- wl_event_source_timer_update(tt,16);
- if(!mapped){mapped=1;printf("%7.1f first frame %dx%d\n",ms()-t0,w,h);script_start();}}
-static const struct wl_surface_interface SI={nop_destroy,s_attach,s_damage,s_frame,s_region,s_region,s_commit,s_i,s_i,s_damageb};
-static void gone(struct wl_resource*r){surf=0;}
-static void c_surface(struct wl_client*c,struct wl_resource*r,uint32_t id){surf=wl_resource_create(c,&wl_surface_interface,wl_resource_get_version(r),id);wl_resource_set_implementation(surf,&SI,0,gone);}
-static const struct wl_compositor_interface CI={c_surface,0};
-static void t_title(struct wl_client*c,struct wl_resource*r,const char*s){printf("title %s\n",s);}
-static void t_appid(struct wl_client*c,struct wl_resource*r,const char*s){printf("app id %s\n",s);}
-static void t_par(struct wl_client*c,struct wl_resource*r,struct wl_resource*p){}
-static void t_menu(struct wl_client*c,struct wl_resource*r,struct wl_resource*s,uint32_t n,int x,int y){}
-static void t_move(struct wl_client*c,struct wl_resource*r,struct wl_resource*s,uint32_t n){printf("move\n");}
-static void t_rs(struct wl_client*c,struct wl_resource*r,struct wl_resource*s,uint32_t n,uint32_t e){}
-static void t_max(struct wl_client*c,struct wl_resource*r,int w,int h){}
-static void t0f(struct wl_client*c,struct wl_resource*r){}
-static void t_fs(struct wl_client*c,struct wl_resource*r,struct wl_resource*o){}
-static const struct xdg_toplevel_interface TI={nop_destroy,t_par,t_title,t_appid,t_menu,t_move,t_rs,t_max,t_max,t0f,t0f,t_fs,t0f,t0f};
-static void x_top(struct wl_client*c,struct wl_resource*r,uint32_t id){top=wl_resource_create(c,&xdg_toplevel_interface,1,id);wl_resource_set_implementation(top,&TI,0,0);}
-static void x_ack(struct wl_client*c,struct wl_resource*r,uint32_t s){acked=1;if((int)s!=sent)printf("ack %u of %d\n",s,sent);}
-static void x_geo(struct wl_client*c,struct wl_resource*r,int x,int y,int w,int h){}
-static const struct xdg_surface_interface XI={nop_destroy,x_top,0,x_geo,x_ack};
-static void w_get(struct wl_client*c,struct wl_resource*r,uint32_t id,struct wl_resource*s){xs=wl_resource_create(c,&xdg_surface_interface,1,id);wl_resource_set_implementation(xs,&XI,0,0);}
-static void w_pong(struct wl_client*c,struct wl_resource*r,uint32_t s){printf("pong\n");}
-static const struct xdg_wm_base_interface WI={nop_destroy,0,w_get,w_pong};
-static void d_mode(struct wl_client*c,struct wl_resource*r,uint32_t m){printf("decoration mode %u\n",m);zxdg_toplevel_decoration_v1_send_configure(r,m);}
-static const struct zxdg_toplevel_decoration_v1_interface DDI={nop_destroy,d_mode,t0f};
-static void d_get(struct wl_client*c,struct wl_resource*r,uint32_t id,struct wl_resource*t){struct wl_resource*n=wl_resource_create(c,&zxdg_toplevel_decoration_v1_interface,1,id);wl_resource_set_implementation(n,&DDI,0,0);}
-static const struct zxdg_decoration_manager_v1_interface DI={nop_destroy,d_get};
-static const struct wp_fractional_scale_v1_interface FSI={nop_destroy};
-static void f_get(struct wl_client*c,struct wl_resource*r,uint32_t id,struct wl_resource*s){frac=wl_resource_create(c,&wp_fractional_scale_v1_interface,1,id);wl_resource_set_implementation(frac,&FSI,0,0);}
-static const struct wp_fractional_scale_manager_v1_interface FI={nop_destroy,f_get};
-static void v_src(struct wl_client*c,struct wl_resource*r,wl_fixed_t a,wl_fixed_t b,wl_fixed_t d,wl_fixed_t e){}
-static void v_dst(struct wl_client*c,struct wl_resource*r,int w,int h){vw=w;vh=h;}
-static const struct wp_viewport_interface VVI={nop_destroy,v_src,v_dst};
-static void v_get(struct wl_client*c,struct wl_resource*r,uint32_t id,struct wl_resource*s){struct wl_resource*n=wl_resource_create(c,&wp_viewport_interface,1,id);wl_resource_set_implementation(n,&VVI,0,0);}
-static const struct wp_viewporter_interface VI={nop_destroy,v_get};
-static void p_cur(struct wl_client*c,struct wl_resource*r,uint32_t s,struct wl_resource*f,int x,int y){}
-static const struct wl_pointer_interface PI={p_cur,nop_destroy};
-static const struct wl_keyboard_interface KI={nop_destroy};
-static void e_ptr(struct wl_client*c,struct wl_resource*r,uint32_t id){ptr=wl_resource_create(c,&wl_pointer_interface,wl_resource_get_version(r),id);wl_resource_set_implementation(ptr,&PI,0,0);}
-static char*KM;
-static void e_kbd(struct wl_client*c,struct wl_resource*r,uint32_t id){kbd=wl_resource_create(c,&wl_keyboard_interface,wl_resource_get_version(r),id);wl_resource_set_implementation(kbd,&KI,0,0);
- int n=strlen(KM)+1,fd=memfd_create("k",1);write(fd,KM,n);wl_keyboard_send_keymap(kbd,1,fd,n);close(fd);wl_keyboard_send_repeat_info(kbd,25,300);}
-static const struct wl_seat_interface EI={e_ptr,e_kbd,0,nop_destroy};
-#define B(n,I,imp) static void b_##n(struct wl_client*c,void*d,uint32_t v,uint32_t id){struct wl_resource*r=wl_resource_create(c,&I,v,id);wl_resource_set_implementation(r,&imp,0,0);
-B(comp,wl_compositor_interface,CI)} B(wm,xdg_wm_base_interface,WI) xdg_wm_base_send_ping(r,7);} B(deco,zxdg_decoration_manager_v1_interface,DI)}
-B(frac,wp_fractional_scale_manager_v1_interface,FI)} B(view,wp_viewporter_interface,VI)} B(seat,wl_seat_interface,EI) wl_seat_send_capabilities(r,3);}
-static void fr(){wl_pointer_send_frame(ptr);}
-static void mv(int x,int y){wl_pointer_send_motion(ptr,ms(),wl_fixed_from_int(x),wl_fixed_from_int(y));fr();}
-static void bt(int s){wl_pointer_send_button(ptr,ser(),ms(),0x110,s);fr();}
-static void key(int k){wl_keyboard_send_key(kbd,ser(),ms(),k,1);wl_keyboard_send_key(kbd,ser(),ms(),k,0);}
-static void mods(int m){wl_keyboard_send_modifiers(kbd,ser(),m,0,0,0);}
-static int step; static struct wl_event_source*st; static char**A;static int An;
-static int run(void*d){ if(step>=An){wl_display_terminate(D);return 0;}
- char*a=A[step++];int wait=60,x,y; char n[100];
- if(sscanf(a,"enter,%d,%d",&x,&y)==2){wl_pointer_send_enter(ptr,ser(),surf,wl_fixed_from_int(x),wl_fixed_from_int(y));fr();}
- else if(sscanf(a,"move,%d,%d",&x,&y)==2)mv(x,y);
- else if(!strcmp(a,"click")){bt(1);bt(0);} else if(!strcmp(a,"down"))bt(1); else if(!strcmp(a,"up"))bt(0);
- else if(!strcmp(a,"focus")){struct wl_array k;wl_array_init(&k);wl_keyboard_send_enter(kbd,ser(),surf,&k);mods(0);}
- else if(sscanf(a,"key,%d",&x)==1)key(x);
- else if(sscanf(a,"hold,%d,%d",&x,&y)==2){wl_keyboard_send_key(kbd,ser(),ms(),x,1);wait=y;}
- else if(sscanf(a,"release,%d",&x)==1)wl_keyboard_send_key(kbd,ser(),ms(),x,0);
- else if(sscanf(a,"mods,%d",&x)==1)mods(x);
- else if(sscanf(a,"wheel,%d",&x)==1){wl_pointer_send_axis_source(ptr,0);wl_pointer_send_axis_discrete(ptr,0,x);wl_pointer_send_axis(ptr,ms(),0,wl_fixed_from_int(15*x));fr();}
- else if(sscanf(a,"size,%d,%d",&x,&y)==2)configure(x,y);
- else if(sscanf(a,"wait,%d",&x)==1)wait=x;
- else if(sscanf(a,"save,%90s",n)==1){save(n);wait=1;}
- else if(!strcmp(a,"close")){xdg_toplevel_send_close(top);wait=300;}
- else printf("?? %s\n",a);
- wl_event_source_timer_update(st,wait);return 0;}
-static void script_start(){wl_event_source_timer_update(st,100);}
-static void client_gone(struct wl_listener*l,void*d){printf("%7.1f client gone\n",ms()-t0);wl_display_terminate(D);}
-static struct wl_listener gl={.notify=client_gone};
-static void client_new(struct wl_listener*l,void*d){t0=ms();printf("client connected\n");wl_client_add_destroy_listener(d,&gl);}
-static struct wl_listener nl={.notify=client_new};
-int main(int c,char**v){setvbuf(stdout,0,_IOLBF,0);if(getenv("SCALE"))scale120=atoi(getenv("SCALE"));
- FILE*f=fopen(getenv("KEYMAP"),"rb");KM=calloc(1,1<<20);fread(KM,1,(1<<20)-1,f);fclose(f);
- D=wl_display_create();L=wl_display_get_event_loop(D);if(wl_display_add_socket(D,v[1]))return 1;A=v+2;An=c-2;
- wl_display_init_shm(D);wl_global_create(D,&wl_compositor_interface,4,0,b_comp);wl_global_create(D,&xdg_wm_base_interface,1,0,b_wm);wl_global_create(D,&wl_seat_interface,5,0,b_seat);
- if(!getenv("BARE")){wl_global_create(D,&zxdg_decoration_manager_v1_interface,1,0,b_deco);wl_global_create(D,&wp_fractional_scale_manager_v1_interface,1,0,b_frac);wl_global_create(D,&wp_viewporter_interface,1,0,b_view);}
- st=wl_event_loop_add_timer(L,run,0);tt=wl_event_loop_add_timer(L,tick,0);wl_display_add_client_created_listener(D,&nl);
- alarm(20);wl_display_run(D);wl_display_destroy_clients(D);return 0;}
+#include "cursor-shape-v1.h"
+#include "fractional-scale-v1.h"
+#include "tablet-v2.h"
+#include "text-input-unstable-v3.h"
+#include "viewporter.h"
+#include "xdg-decoration-unstable-v1.h"
+#include "xdg-shell.h"
+
+typedef struct wl_client Client;
+typedef struct wl_resource Res;
+typedef uint32_t u32;
+
+typedef struct Surface {
+    Res *res, *next_buffer, *callback, *viewport;
+    int attached, x, y, next_x, next_y, part, width, height, view_width, view_height, commits;
+    int in_x, in_y, in_width, in_height;
+    u32 *pixels;
+    struct { int x, y, width, height; } damage[256];
+    int damages;
+} Surface;
+
+static struct wl_display *display;
+static Surface *window, *parts[64];
+static int part_count, scale = 120, decoration = 2, acked, sent, mapped, step, steps, geometry[4];
+static char **script, *keymap, *copied;
+static Res *xdg_surface, *toplevel, *pointer, *keyboard, *data_device, *source, *text_input, *fraction, *seat_res;
+static struct wl_event_source *step_timer, *frame_timer;
+static double began;
+
+static double now() { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
+static u32 serial() { return wl_display_next_serial(display); }
+static void say(const char *what, ...) { va_list a; va_start(a, what); vprintf(what, a); va_end(a); putchar('\n'); }
+static void destroy(Client *c, Res *r) { wl_resource_destroy(r); }
+static Res *make(Client *c, const struct wl_interface *i, int version, u32 id, const void *calls, void *data) {
+    Res *r = wl_resource_create(c, i, version, id);
+    wl_resource_set_implementation(r, calls, data, 0);
+    return r;
+}
+static void nothing() {}
+
+// Surfaces.
+static void configure(int width, int height, int count, u32 *states) {
+    struct wl_array a;
+    wl_array_init(&a);
+    for (int i = 0; i < count; i++) *(u32 *)wl_array_add(&a, 4) = states[i];
+    xdg_toplevel_send_configure(toplevel, width, height, &a);
+    sent = serial();
+    xdg_surface_send_configure(xdg_surface, sent);
+    wl_array_release(&a);
+}
+static void surface_attach(Client *c, Res *r, Res *b, int x, int y) { Surface *s = wl_resource_get_user_data(r); s->next_buffer = b; s->attached = 1; }
+static void surface_damage(Client *c, Res *r, int x, int y, int width, int height) {
+    Surface *s = wl_resource_get_user_data(r);
+    if (s->damages == 256) return;
+    s->damage[s->damages].x = x; s->damage[s->damages].y = y; s->damage[s->damages].width = width; s->damage[s->damages++].height = height;
+}
+static void surface_frame(Client *c, Res *r, u32 id) { Surface *s = wl_resource_get_user_data(r); s->callback = wl_resource_create(c, &wl_callback_interface, 1, id); }
+static void surface_input(Client *c, Res *r, Res *region) { Surface *s = wl_resource_get_user_data(r); if (region) memcpy(&s->in_x, wl_resource_get_user_data(region), 16); }
+static void surface_scale(Client *c, Res *r, int n) { say("buffer scale %d", n); }
+static int frame_shown(void *d) { if (window && window->callback) { wl_callback_send_done(window->callback, now()); wl_resource_destroy(window->callback); window->callback = 0; } return 0; }
+static void surface_commit(Client *c, Res *r) {
+    Surface *s = wl_resource_get_user_data(r);
+    s->commits++;
+    if (s == window && !mapped && !(s->attached && s->next_buffer)) {
+        if (fraction && scale != 120) wp_fractional_scale_v1_send_preferred_scale(fraction, scale);
+        configure(0, 0, 1, (u32[]){4});
+        return;
+    }
+    if (!s->attached) return;
+    s->attached = 0;
+    if (!s->next_buffer) { free(s->pixels); s->pixels = 0; s->width = s->height = 0; return; }
+    if (s == window && !acked) say("ERROR a buffer before the first ack_configure");
+    struct wl_shm_buffer *b = wl_shm_buffer_get(s->next_buffer);
+    int width = wl_shm_buffer_get_width(b), height = wl_shm_buffer_get_height(b), stride = wl_shm_buffer_get_stride(b) / 4;
+    if (width != s->width || height != s->height) { free(s->pixels); s->pixels = calloc(width * height, 4); s->width = width; s->height = height; }
+    wl_shm_buffer_begin_access(b);
+    u32 *from = wl_shm_buffer_get_data(b);
+    // Only what is reported as damaged is taken over, so that a wrong report shows.
+    for (int i = 0; i < s->damages; i++)
+        for (long y = s->damage[i].y; y < (long)s->damage[i].y + s->damage[i].height && y < height; y++)
+            for (long x = s->damage[i].x; x < (long)s->damage[i].x + s->damage[i].width && x < width; x++)
+                if (x >= 0 && y >= 0) s->pixels[y * width + x] = from[y * stride + x];
+    long wrong = 0;
+    for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) wrong += s->pixels[y * width + x] != from[y * stride + x];
+    if (wrong) say("ERROR %ld pixels changed outside of the damage", wrong);
+    wl_shm_buffer_end_access(b);
+    s->damages = 0;
+    wl_buffer_send_release(s->next_buffer);
+    if (s != window) return;
+    wl_event_source_timer_update(frame_timer, 16);
+    if (!mapped) { mapped = 1; say("first frame %dx%d", width, height); fprintf(stderr, "first frame after %.1f ms\n", now() - began); wl_event_source_timer_update(step_timer, 100); }
+}
+static const struct wl_surface_interface surface_calls = {destroy, surface_attach, (void *)nothing, surface_frame, (void *)nothing, surface_input, surface_commit, (void *)nothing, surface_scale, surface_damage};
+static void surface_gone(Res *r) { Surface *s = wl_resource_get_user_data(r); if (s == window) window = 0; for (int i = 0; i < part_count; i++) if (parts[i] == s) parts[i] = parts[--part_count]; }
+static void create_surface(Client *c, Res *r, u32 id) {
+    Surface *s = calloc(1, sizeof *s);
+    s->in_width = s->in_height = 1 << 30;
+    s->res = make(c, &wl_surface_interface, wl_resource_get_version(r), id, &surface_calls, s);
+    wl_resource_set_destructor(s->res, surface_gone);
+}
+static void region_add(Client *c, Res *r, int x, int y, int width, int height) { int v[4] = {x, y, width, height}; memcpy(wl_resource_get_user_data(r), v, 16); }
+static const struct wl_region_interface region_calls = {destroy, region_add, (void *)nothing};
+static void create_region(Client *c, Res *r, u32 id) { make(c, &wl_region_interface, 1, id, &region_calls, calloc(1, 16)); }
+static const struct wl_compositor_interface compositor_calls = {create_surface, create_region};
+static void subsurface_position(Client *c, Res *r, int x, int y) { Surface *s = wl_resource_get_user_data(r); s->x = x; s->y = y; }
+static const struct wl_subsurface_interface subsurface_calls = {destroy, subsurface_position, (void *)nothing, (void *)nothing, (void *)nothing, (void *)nothing};
+static void get_subsurface(Client *c, Res *r, u32 id, Res *s, Res *parent) { Surface *p = wl_resource_get_user_data(s); parts[part_count++] = p; make(c, &wl_subsurface_interface, 1, id, &subsurface_calls, p); }
+static const struct wl_subcompositor_interface subcompositor_calls = {destroy, get_subsurface};
+static void view_size(Client *c, Res *r, int width, int height) { Surface *s = wl_resource_get_user_data(r); s->view_width = width; s->view_height = height; }
+static const struct wp_viewport_interface viewport_calls = {destroy, (void *)nothing, view_size};
+static void get_viewport(Client *c, Res *r, u32 id, Res *s) { make(c, &wp_viewport_interface, 1, id, &viewport_calls, wl_resource_get_user_data(s)); }
+static const struct wp_viewporter_interface viewporter_calls = {destroy, get_viewport};
+static const struct wp_fractional_scale_v1_interface fraction_calls = {destroy};
+static void get_fraction(Client *c, Res *r, u32 id, Res *s) { fraction = make(c, &wp_fractional_scale_v1_interface, 1, id, &fraction_calls, 0); }
+static const struct wp_fractional_scale_manager_v1_interface fractions_calls = {destroy, get_fraction};
+
+// The window, over a grey ground, at one pixel a point.
+static void blend(u32 *to, u32 from) { u32 a = 255 - (from >> 24), v = 0; for (int k = 0; k < 24; k += 8) v |= (((from >> k) & 255) + ((*to >> k) & 255) * a / 255) << k; *to = v; }
+static void save(const char *name) {
+    int left = 60, top = 100, wide = window->view_width ? window->view_width : window->width, high = window->view_height ? window->view_height : window->height;
+    int width = wide + 120, height = high + 160;
+    u32 *all = malloc(width * height * 4);
+    for (int i = 0; i < width * height; i++) all[i] = 0xB0C0D0;
+    for (int i = -1; i < part_count; i++) {
+        Surface *s = i < 0 ? window : parts[i];
+        int w = s->view_width ? s->view_width : s->width, h = s->view_height ? s->view_height : s->height;
+        if (!s->pixels) continue;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int tx = left + s->x + x, ty = top + s->y + y;
+            if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
+            u32 v = s->pixels[y * s->height / h * s->width + x * s->width / w];
+            blend(&all[ty * width + tx], s == window ? v | 0xFF000000 : v);
+        }
+    }
+    FILE *f = fopen(name, "wb");
+    fprintf(f, "P6 %d %d 255\n", width, height);
+    for (int i = 0; i < width * height; i++) { unsigned char b[3] = {all[i] >> 16, all[i] >> 8, all[i]}; fwrite(b, 3, 1, f); }
+    fclose(f);
+    free(all);
+    say("window %dx%d in %dx%d geometry %d %d %d %d", window->width, window->height, wide, high, geometry[0], geometry[1], geometry[2], geometry[3]);
+}
+
+// xdg-shell and the decorations.
+static void set_title(Client *c, Res *r, const char *s) { say("title %s", s); }
+static void set_app_id(Client *c, Res *r, const char *s) { say("app id %s", s); }
+static void show_menu(Client *c, Res *r, Res *s, u32 n, int x, int y) { say("window menu %d %d", x, y); }
+static void start_move(Client *c, Res *r, Res *s, u32 n) { say("move"); }
+static void start_resize(Client *c, Res *r, Res *s, u32 n, u32 edges) { say("resize %u", edges); }
+static void set_max(Client *c, Res *r, int width, int height) { say("largest %dx%d", width, height); }
+static void set_min(Client *c, Res *r, int width, int height) { say("smallest %dx%d", width, height); }
+static void maximize(Client *c, Res *r) { say("maximize"); configure(900, 700, 2, (u32[]){1, 4}); }
+static void unmaximize(Client *c, Res *r) { say("unmaximize"); configure(0, 0, 1, (u32[]){4}); }
+static void fullscreen(Client *c, Res *r, Res *o) { say("fullscreen"); configure(1000, 800, 2, (u32[]){2, 4}); }
+static void unfullscreen(Client *c, Res *r) { say("unfullscreen"); configure(0, 0, 1, (u32[]){4}); }
+static void minimize(Client *c, Res *r) { say("minimize"); }
+static const struct xdg_toplevel_interface toplevel_calls = {destroy, (void *)nothing, set_title, set_app_id, show_menu, start_move, start_resize, set_max, set_min, maximize, unmaximize, fullscreen, unfullscreen, minimize};
+static void get_toplevel(Client *c, Res *r, u32 id) { toplevel = make(c, &xdg_toplevel_interface, wl_resource_get_version(r), id, &toplevel_calls, 0); }
+static void ack(Client *c, Res *r, u32 n) { acked = 1; if ((int)n > sent) say("ERROR ack_configure of %u after %d", n, sent); }
+static void set_geometry(Client *c, Res *r, int x, int y, int width, int height) { int v[4] = {x, y, width, height}; if (width <= 0 || height <= 0) say("ERROR geometry %dx%d", width, height); memcpy(geometry, v, 16); }
+static const struct xdg_surface_interface xdg_surface_calls = {destroy, get_toplevel, (void *)nothing, set_geometry, ack};
+static void get_xdg_surface(Client *c, Res *r, u32 id, Res *s) { window = wl_resource_get_user_data(s); xdg_surface = make(c, &xdg_surface_interface, wl_resource_get_version(r), id, &xdg_surface_calls, 0); }
+static const struct xdg_wm_base_interface wm_calls = {destroy, (void *)nothing, get_xdg_surface, (void *)nothing};
+static void set_mode(Client *c, Res *r, u32 mode) { zxdg_toplevel_decoration_v1_send_configure(r, decoration == 1 ? 1 : mode); }
+static const struct zxdg_toplevel_decoration_v1_interface decoration_calls = {destroy, set_mode, (void *)nothing};
+static void get_decoration(Client *c, Res *r, u32 id, Res *t) { make(c, &zxdg_toplevel_decoration_v1_interface, 1, id, &decoration_calls, 0); }
+static const struct zxdg_decoration_manager_v1_interface decorations_calls = {destroy, get_decoration};
+
+// The seat, the shapes of the pointer, the clipboard and the input method.
+static void set_cursor(Client *c, Res *r, u32 n, Res *s, int x, int y) { say("cursor image %d %d", x, y); }
+static const struct wl_pointer_interface pointer_calls = {set_cursor, destroy};
+static const struct wl_keyboard_interface keyboard_calls = {destroy};
+static void get_pointer(Client *c, Res *r, u32 id) { pointer = make(c, &wl_pointer_interface, wl_resource_get_version(r), id, &pointer_calls, 0); }
+static void get_keyboard(Client *c, Res *r, u32 id) {
+    keyboard = make(c, &wl_keyboard_interface, wl_resource_get_version(r), id, &keyboard_calls, 0);
+    int n = strlen(keymap) + 1, fd = memfd_create("keymap", 1);
+    write(fd, keymap, n);
+    wl_keyboard_send_keymap(keyboard, 1, fd, n);
+    close(fd);
+    wl_keyboard_send_repeat_info(keyboard, 25, 300);
+}
+static const struct wl_seat_interface seat_calls = {get_pointer, get_keyboard, (void *)nothing, destroy};
+static void set_shape(Client *c, Res *r, u32 n, u32 shape) { say("cursor %u", shape); }
+static const struct wp_cursor_shape_device_v1_interface shape_calls = {destroy, set_shape};
+static void get_shape(Client *c, Res *r, u32 id, Res *p) { make(c, &wp_cursor_shape_device_v1_interface, 1, id, &shape_calls, 0); }
+static const struct wp_cursor_shape_manager_v1_interface shapes_calls = {destroy, get_shape, (void *)nothing};
+static void source_offer(Client *c, Res *r, const char *type) { say("offers %s", type); }
+static void source_destroy(Client *c, Res *r) { if (source == r) source = 0; wl_resource_destroy(r); }
+static const struct wl_data_source_interface source_calls = {source_offer, source_destroy, (void *)nothing};
+static void create_source(Client *c, Res *r, u32 id) { make(c, &wl_data_source_interface, 3, id, &source_calls, 0); }
+static void set_selection(Client *c, Res *r, Res *s, u32 n) { source = s; say("copied"); }
+static const struct wl_data_device_interface device_calls = {(void *)nothing, set_selection, destroy};
+static void get_device(Client *c, Res *r, u32 id, Res *s) { data_device = make(c, &wl_data_device_interface, 3, id, &device_calls, 0); }
+static const struct wl_data_device_manager_interface data_calls = {create_source, get_device};
+static void offer_receive(Client *c, Res *r, const char *type, int fd) { 
+    long all = strlen(copied), at = 0, put;
+    say("asked for %s", type);
+    wl_client_flush(c);
+    while (at < all && (put = write(fd, copied + at, all - at)) > 0) at += put;
+    close(fd);
+}
+static void offer_destroy(Client *c, Res *r) { say("offer given back"); wl_resource_destroy(r); }
+static const struct wl_data_offer_interface offer_calls = {(void *)nothing, offer_receive, offer_destroy, (void *)nothing, (void *)nothing};
+static void text_enable(Client *c, Res *r) { say("text on"); }
+static void text_disable(Client *c, Res *r) { say("text off"); }
+static void text_area(Client *c, Res *r, int x, int y, int width, int height) { say("text at %d %d %d %d", x, y, width, height); }
+static const struct zwp_text_input_v3_interface text_calls = {destroy, text_enable, text_disable, (void *)nothing, (void *)nothing, (void *)nothing, text_area, (void *)nothing};
+static void get_text(Client *c, Res *r, u32 id, Res *s) { text_input = make(c, &zwp_text_input_v3_interface, 1, id, &text_calls, 0); }
+static const struct zwp_text_input_manager_v3_interface texts_calls = {destroy, get_text};
+
+static struct { const char *name; const struct wl_interface *interface; int version; const void *calls; } globals[] = {
+    {"wl_compositor", &wl_compositor_interface, 4, &compositor_calls},
+    {"wl_subcompositor", &wl_subcompositor_interface, 1, &subcompositor_calls},
+    {"xdg_wm_base", &xdg_wm_base_interface, 6, &wm_calls},
+    {"wl_seat", &wl_seat_interface, 5, &seat_calls},
+    {"wl_data_device_manager", &wl_data_device_manager_interface, 3, &data_calls},
+    {"wp_viewporter", &wp_viewporter_interface, 1, &viewporter_calls},
+    {"wp_fractional_scale_manager_v1", &wp_fractional_scale_manager_v1_interface, 1, &fractions_calls},
+    {"zxdg_decoration_manager_v1", &zxdg_decoration_manager_v1_interface, 1, &decorations_calls},
+    {"wp_cursor_shape_manager_v1", &wp_cursor_shape_manager_v1_interface, 1, &shapes_calls},
+    {"zwp_text_input_manager_v3", &zwp_text_input_manager_v3_interface, 1, &texts_calls},
+};
+static void bind_global(Client *c, void *d, u32 version, u32 id) {
+    long i = (long)d;
+    Res *r = make(c, globals[i].interface, version, id, globals[i].calls, 0);
+    if (globals[i].interface == &wl_seat_interface) { seat_res = r; wl_seat_send_capabilities(r, 3); }
+    if (globals[i].interface == &xdg_wm_base_interface) xdg_wm_base_send_ping(r, 7);
+}
+
+static void pointer_frame() { wl_pointer_send_frame(pointer); }
+static void button(int which, int down) { wl_pointer_send_button(pointer, serial(), now(), which, down); pointer_frame(); }
+static Surface *pointed;
+static void enter(Surface *s, int x, int y) {
+    pointed = s;
+    if (x < s->in_x || y < s->in_y || x >= s->in_x + s->in_width || y >= s->in_y + s->in_height) say("no input at %d %d", x, y);
+    else { wl_pointer_send_enter(pointer, serial(), s->res, wl_fixed_from_int(x), wl_fixed_from_int(y)); pointer_frame(); }
+}
+static int play(void *d) {
+    if (step >= steps) { wl_display_terminate(display); return 0; }
+    char *a = script[step++], *rest = strchr(a, ',');
+    int wait = 50, x = 0, y = 0, n = 0;
+    rest = rest ? rest + 1 : a + strlen(a);
+    #define IS(word) (!strncmp(a, word, strlen(word)) && (a[strlen(word)] == ',' || !a[strlen(word)]))
+    if (IS("enter") && sscanf(rest, "%d,%d", &x, &y) == 2) enter(window, x, y);
+    else if (IS("part") && sscanf(rest, "%d,%d,%d", &n, &x, &y) == 3) { if (n < part_count) enter(parts[n], x, y); else say("ERROR no part %d", n); }
+    else if (IS("leave")) { if (pointed) wl_pointer_send_leave(pointer, serial(), pointed->res); pointer_frame(); }
+    else if (IS("move") && sscanf(rest, "%d,%d", &x, &y) == 2) { wl_pointer_send_motion(pointer, now(), wl_fixed_from_int(x), wl_fixed_from_int(y)); pointer_frame(); }
+    else if (IS("click")) { button(0x110, 1); button(0x110, 0); }
+    else if (IS("rclick")) { button(0x111, 1); button(0x111, 0); }
+    else if (IS("down")) button(0x110, 1);
+    else if (IS("up")) button(0x110, 0);
+    else if (IS("wheel")) { n = atoi(rest); wl_pointer_send_axis_source(pointer, 0); wl_pointer_send_axis_discrete(pointer, 0, n); wl_pointer_send_axis(pointer, now(), 0, wl_fixed_from_int(15 * n)); pointer_frame(); }
+    else if (IS("focus")) {
+        struct wl_array k;
+        wl_array_init(&k);
+        wl_keyboard_send_enter(keyboard, serial(), window->res, &k);
+        wl_keyboard_send_modifiers(keyboard, serial(), 0, 0, 0, 0);
+        if (text_input) zwp_text_input_v3_send_enter(text_input, window->res);
+    }
+    else if (IS("blur")) { wl_keyboard_send_leave(keyboard, serial(), window->res); if (text_input) zwp_text_input_v3_send_leave(text_input, window->res); }
+    else if (IS("key")) { n = atoi(rest); wl_keyboard_send_key(keyboard, serial(), now(), n, 1); wl_keyboard_send_key(keyboard, serial(), now(), n, 0); wait = 20; }
+    else if (IS("hold") && sscanf(rest, "%d,%d", &n, &wait) == 2) wl_keyboard_send_key(keyboard, serial(), now(), n, 1);
+    else if (IS("release")) wl_keyboard_send_key(keyboard, serial(), now(), atoi(rest), 0);
+    else if (IS("mods")) { wl_keyboard_send_modifiers(keyboard, serial(), atoi(rest), 0, 0, 0); wait = 20; }
+    else if (IS("layout")) wl_keyboard_send_modifiers(keyboard, serial(), 0, 0, 0, atoi(rest));
+    else if (IS("size") && sscanf(rest, "%d,%d%n", &x, &y, &n) == 2) {
+        u32 states[8];
+        int count = 0;
+        for (char *p = rest + n; *p == ',' && count < 8; ) states[count++] = strtol(p + 1, &p, 10);
+        configure(x, y, count, states);
+    }
+    else if (IS("scale")) { scale = atoi(rest); wp_fractional_scale_v1_send_preferred_scale(fraction, scale); }
+    else if (IS("clip") || IS("fill")) {
+        copied = rest;
+        if (IS("fill")) { n = atoi(rest); copied = memset(calloc(1, n + 1), 'x', n); }
+        if (source) wl_data_source_send_cancelled(source);
+        source = 0;
+        Res *offer = make(wl_resource_get_client(data_device), &wl_data_offer_interface, 3, 0, &offer_calls, 0);
+        wl_data_device_send_data_offer(data_device, offer);
+        wl_data_offer_send_offer(offer, "text/html");
+        wl_data_offer_send_offer(offer, "text/plain");
+        wl_data_offer_send_offer(offer, "text/plain;charset=utf-8");
+        wl_data_device_send_selection(data_device, offer);
+    }
+    else if (IS("unclip")) wl_data_device_send_selection(data_device, 0);
+    else if (IS("drop")) {
+        int fds[2];
+        pipe(fds);
+        if (source) wl_data_source_send_send(source, "text/plain;charset=utf-8", fds[1]);
+        else say("nothing copied");
+        close(fds[0]);
+        close(fds[1]);
+    }
+    else if (IS("paste")) {
+        int fds[2];
+        char text[65536];
+        long all = 0, got;
+        if (!source) say("nothing copied");
+        else {
+            pipe(fds);
+            wl_data_source_send_send(source, "text/plain;charset=utf-8", fds[1]);
+            wl_client_flush(wl_resource_get_client(source));
+            close(fds[1]);
+            for (;;) { struct pollfd p = {fds[0], POLLIN}; if (poll(&p, 1, 2000) <= 0) { say("ERROR no answer"); break; } got = read(fds[0], text + (all < 65000 ? all : 0), 500); if (got <= 0) break; all += got; }
+            close(fds[0]);
+            text[all < 65000 ? all : 0] = 0;
+            say("pasted %ld bytes: %.60s", all, text);
+        }
+    }
+    else if (IS("preedit")) {
+        char *begin = strchr(rest, ',');
+        *begin++ = 0;
+        sscanf(begin, "%d,%d", &x, &y);
+        zwp_text_input_v3_send_preedit_string(text_input, *rest ? rest : 0, x, y);
+        zwp_text_input_v3_send_done(text_input, 1);
+    }
+    else if (IS("commit")) { zwp_text_input_v3_send_commit_string(text_input, rest); zwp_text_input_v3_send_done(text_input, 1); }
+    else if (IS("wait")) wait = atoi(rest);
+    else if (IS("save")) { save(rest); wait = 1; }
+    else if (IS("close")) { xdg_toplevel_send_close(toplevel); wait = 300; }
+    else say("ERROR unknown step %s", a);
+    wl_event_source_timer_update(step_timer, wait);
+    return 0;
+}
+
+static void client_gone(struct wl_listener *l, void *d) { say("program ended"); wl_display_terminate(display); }
+static struct wl_listener gone = {.notify = client_gone};
+static void client_came(struct wl_listener *l, void *d) { began = now(); wl_client_add_destroy_listener(d, &gone); }
+static struct wl_listener came = {.notify = client_came};
+
+int main(int count, char **args) {
+    setvbuf(stdout, 0, _IOLBF, 0);
+    if (getenv("SCALE")) scale = atoi(getenv("SCALE"));
+    if (getenv("DECORATION")) decoration = atoi(getenv("DECORATION"));
+    keymap = calloc(1, 1 << 20);
+    FILE *f = fopen(getenv("KEYMAP"), "rb");
+    if (!f) { say("ERROR no keymap"); return 1; }
+    fread(keymap, 1, (1 << 20) - 1, f);
+    fclose(f);
+    display = wl_display_create();
+    if (wl_display_add_socket(display, args[1])) return 1;
+    script = args + 2;
+    steps = count - 2;
+    wl_display_init_shm(display);
+    const char *hide = getenv("HIDE") ? getenv("HIDE") : "";
+    for (long i = 0; i < (long)(sizeof globals / sizeof *globals); i++)
+        if (!strstr(hide, globals[i].name)) wl_global_create(display, globals[i].interface, globals[i].version, (void *)i, bind_global);
+    struct wl_event_loop *loop = wl_display_get_event_loop(display);
+    step_timer = wl_event_loop_add_timer(loop, play, 0);
+    frame_timer = wl_event_loop_add_timer(loop, frame_shown, 0);
+    wl_display_add_client_created_listener(display, &came);
+    alarm(60);
+    wl_display_run(display);
+    wl_display_destroy_clients(display);
+    return 0;
+}

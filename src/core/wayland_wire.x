@@ -105,9 +105,9 @@ fn wl_connect():bool {
     return true
 }
 
+// The compositor closed the connection, or can not be understood.
 fn wl_lost():void {
-    if g_wl_fd >= 0 { libc.close(g_wl_fd) }
-    g_wl_fd = -1
+    wl_fail('lost the connection to the Wayland compositor')
 }
 
 // Sends what is written, with a file beside it if `file` is one.

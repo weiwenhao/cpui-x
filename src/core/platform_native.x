@@ -172,6 +172,9 @@ pub fn platform_native_window_set_title(platform_native_handle_t h, string title
     var w = wl_window_at(h)
     if w == null { return false }
     wl_call_string(w.toplevel, 2, title)
+    if w.title.len() > 0 { w.title.deinit() }
+    w.title = string.alloc(&ac.heap, title.ref(), title.len())
+    wl_frame_changed(w)
     return true
 }
 pub fn platform_native_window_set_position(platform_native_handle_t h, i32 x, i32 y):bool { return false }
@@ -182,6 +185,8 @@ pub fn platform_native_window_resize(platform_native_handle_t h, i32 width, i32 
     w.height = height
     w.free_width = width
     w.free_height = height
+    if w.own_frame != null { w.own_frame.stale = true }
+    if !w.resizable { wl_limits(w) }
     return true
 }
 pub fn platform_native_window_invalidate(platform_native_handle_t h):bool { return false }
@@ -207,6 +212,7 @@ pub fn platform_native_poll_event():platform_native_event_t {
     var ev = g_wl_events[g_wl_events_from]
     g_wl_events_from = (g_wl_events_from + 1) % WL_EVENTS
     g_wl_events_len -= 1
+    if g_wl_events_len == 0 { g_wl_events_from = 0 }
     return ev
 }
 
@@ -284,20 +290,15 @@ pub fn platform_native_set_clipboard_image(clipboard_image_t image):bool { retur
 pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool resizable):bool {
     var w = wl_window_at(h)
     if w == null { return false }
-    if resizable {
-        wl_call2(w.toplevel, 8, w.min_width as u32, w.min_height as u32)
-        wl_call2(w.toplevel, 7, w.max_width as u32, w.max_height as u32)
-    } else {
-        wl_call2(w.toplevel, 8, w.width as u32, w.height as u32)
-        wl_call2(w.toplevel, 7, w.width as u32, w.height as u32)
-    }
+    w.resizable = resizable
+    wl_limits(w)
     return true
 }
 pub fn platform_native_window_set_decorations(platform_native_handle_t h, bool decorations):bool {
     var w = wl_window_at(h)
     if w == null { return false }
     wl_decorate(w, decorations)
-    return w.decoration != 0
+    return true
 }
 pub fn platform_native_window_flags(platform_native_handle_t h):int { return 0 }
 pub fn platform_native_window_set_min_size(platform_native_handle_t h, i32 width, i32 height):bool {
@@ -305,7 +306,7 @@ pub fn platform_native_window_set_min_size(platform_native_handle_t h, i32 width
     if w == null { return false }
     w.min_width = width
     w.min_height = height
-    wl_call2(w.toplevel, 8, width as u32, height as u32)
+    wl_limits(w)
     return true
 }
 pub fn platform_native_window_set_max_size(platform_native_handle_t h, i32 width, i32 height):bool {
@@ -313,7 +314,7 @@ pub fn platform_native_window_set_max_size(platform_native_handle_t h, i32 width
     if w == null { return false }
     w.max_width = width
     w.max_height = height
-    wl_call2(w.toplevel, 7, width as u32, height as u32)
+    wl_limits(w)
     return true
 }
 pub fn platform_native_window_size_limits(platform_native_handle_t h):(i32, i32, i32, i32) {
@@ -387,7 +388,7 @@ pub fn platform_native_window_drag(platform_native_handle_t h):bool {
     var w = wl_window_at(h)
     if w == null { return false }
     if g_wl_seat == 0 { return false }
-    wl_call2(w.toplevel, 5, g_wl_seat, g_wl_press_serial)
+    wl_call2(w.toplevel, 5, g_wl_seat, g_wl_input_serial)
     return true
 }
 pub fn platform_native_title_bar_double_click_action():int { return PLATFORM_DOUBLE_CLICK_ZOOM }
@@ -395,12 +396,22 @@ pub fn platform_native_window_show_menu(platform_native_handle_t h, i32 x, i32 y
     var w = wl_window_at(h)
     if w == null { return false }
     if g_wl_seat == 0 { return false }
-    wl_call4(w.toplevel, 4, g_wl_seat, g_wl_press_serial, x as u32, y as u32)
+    // From the title bar's corner, in logical pixels.
+    var left = (x as int) * 120 / (w.scale as int)
+    var top = (y as int) * 120 / (w.scale as int) + wl_header_height(w) as int
+    wl_call4(w.toplevel, 4, g_wl_seat, g_wl_input_serial, left as u32, top as u32)
     return true
 }
-pub fn platform_native_window_title(platform_native_handle_t h):string { return '' }
+pub fn platform_native_window_title(platform_native_handle_t h):string {
+    var w = wl_window_at(h)
+    if w == null { return '' }
+    return w.title
+}
 pub fn platform_native_window_outer_rect(platform_native_handle_t h):platform_native_window_info_t {
-    return platform_native_window_rect(h)
+    var rect = platform_native_window_rect(h)
+    var w = wl_window_at(h)
+    if w != null { rect.height += wl_header_height(w) }
+    return rect
 }
 pub fn platform_native_window_center(platform_native_handle_t h):bool { return false }
 pub fn platform_native_window_set_transparent(platform_native_handle_t h, bool transparent):bool { return false }
@@ -409,7 +420,13 @@ pub fn platform_native_window_set_has_shadow(platform_native_handle_t h, bool sh
 pub fn platform_native_window_has_shadow(platform_native_handle_t h):bool { return false }
 pub fn platform_native_window_set_fullsize_content(platform_native_handle_t h, bool fullsize):bool { return false }
 pub fn platform_native_window_fullsize_content(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_set_theme(platform_native_handle_t h, int appearance):bool { return false }
+pub fn platform_native_window_set_theme(platform_native_handle_t h, int appearance):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.appearance = appearance
+    wl_frame_changed(w)
+    return true
+}
 pub fn platform_native_system_dark(platform_native_handle_t h):bool { return false }
 pub fn platform_native_text_scale(platform_native_handle_t h):f32 { return 1.0 }
 pub fn platform_native_window_scale(platform_native_handle_t h):f32 {
@@ -478,7 +495,10 @@ pub fn platform_native_window_remove_from_parent(platform_native_handle_t h):voi
 pub fn platform_native_window_without_minimize(platform_native_handle_t h):void {
 }
 pub fn platform_native_window_minimize(platform_native_handle_t h):bool { return platform_native_window_set_minimized(h, true) }
+// The compositor answers while the fonts load.
 pub fn platform_native_warm_up():void {
+    wl_start()
+    if g_wl_state == WL_NONE { wl_fail('no window can be opened: there is no Wayland compositor at $WAYLAND_DISPLAY in $XDG_RUNTIME_DIR') }
 }
 pub fn platform_native_handle_app_events():void {
 }

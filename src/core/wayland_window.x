@@ -1,6 +1,7 @@
 #!target linux
 mod core
 
+import allocator as ac
 import libc
 
 // Windows on Wayland, for core/platform_native.x: the shared objects (compositor, shared memory, seat), the windows with
@@ -9,8 +10,15 @@ import libc
 
 const WL_WINDOWS = 8
 const WL_BUFFERS = 3
-const WL_EVENTS = 512
-const WL_NO_AXIS = -2147483647
+// Room for the longest text an input method commits, 4000 bytes.
+const WL_EVENTS = 4096
+// BTN_LEFT, BTN_RIGHT and BTN_MIDDLE of linux/input-event-codes.h.
+const WL_BUTTON_LEFT = 0x110
+const WL_BUTTON_RIGHT = 0x111
+const WL_BUTTON_MIDDLE = 0x112
+// wl_shm.format of a window's buffer, and of one that lets through what is behind.
+const WL_XRGB = 1
+const WL_ARGB = 0
 
 // A buffer of a window: `base` is shared with the compositor, which reads it while `busy`.
 type wl_buffer_t = struct {
@@ -27,7 +35,15 @@ type wl_window_t = struct {
     u32 surface
     u32 xdg_surface
     u32 toplevel
+    // The compositor's side of the decorations, if it has one, and the mode it told: 1 the window draws them, 2 it does.
     u32 decoration
+    u32 server_mode
+    // The window wants a title bar and edges; `own_frame` is the one drawn here (core/wayland_frame.x), or null.
+    bool decorated
+    bool resizable
+    ptr<wl_frame_t> own_frame
+    string title
+    int appearance
     u32 viewport
     u32 fraction
     // The callback of the last frame shown: the next is due when it comes.
@@ -56,18 +72,25 @@ type wl_window_t = struct {
     i32 max_width
     i32 max_height
     int cursor
+    // Whether it takes text now, and where: core/wayland_text_input.x.
     [wl_buffer_t; 3] buffers
 }
 
 [wl_window_t; 8] g_wl_windows = []
-[platform_native_event_t; 512] g_wl_events = []
+[platform_native_event_t; 4096] g_wl_events = []
 int g_wl_events_from = 0
 int g_wl_events_len = 0
 
-int g_wl_state = 0
+// Not connected yet, no compositor to connect to, waiting for what it has, connected.
+const WL_NEW = 0
+const WL_NONE = 1
+const WL_ASKED = 2
+const WL_CONNECTED = 3
+int g_wl_state = WL_NEW
 u32 g_wl_registry = 0
 u32 g_wl_sync = 0
 u32 g_wl_compositor = 0
+u32 g_wl_subcompositor = 0
 u32 g_wl_shm = 0
 u32 g_wl_wm = 0
 u32 g_wl_seat = 0
@@ -86,7 +109,7 @@ int g_wl_focus = -1
 i32 g_wl_x = 0
 i32 g_wl_y = 0
 u32 g_wl_enter_serial = 0
-u32 g_wl_press_serial = 0
+u32 g_wl_input_serial = 0
 u32 g_wl_mods = 0
 int g_wl_layout = 0
 // The parts of the scroll that one wl_pointer.frame ends: 24.8 pixels, and whole notches.
@@ -110,27 +133,48 @@ fn wl_push(int window, int kind, i32 a, i32 b, u64 wparam):void {
     g_wl_events_len += 1
 }
 
-// Connects once, and learns what the compositor has.
-fn wl_ready():bool {
-    if g_wl_state != 0 { return g_wl_state == 1 && g_wl_fd >= 0 }
-    g_wl_state = 2
-    if !wl_connect() { return false }
+// The program can not go on without what `why` names: says so and ends, as GTK does when it loses its compositor.
+fn wl_fail(string why):void {
+    libc.write(2, 'cpui: '.ref(), 6)
+    libc.write(2, why.ref(), why.len() as u64)
+    libc.write(2, '\n'.ref(), 1)
+    libc._exit(1)
+}
+
+// Connects once, and asks what the compositor has.
+fn wl_start():void {
+    if g_wl_state != WL_NEW { return }
+    g_wl_state = WL_NONE
+    if !wl_connect() { return }
+    g_wl_state = WL_ASKED
     g_wl_registry = wl_new_id()
     wl_call1(1, 1, g_wl_registry)
     g_wl_sync = wl_new_id()
     wl_call1(1, 0, g_wl_sync)
-    for g_wl_sync != 0 && g_wl_fd >= 0 { wl_read(-1) }
-    if g_wl_compositor == 0 || g_wl_shm == 0 || g_wl_wm == 0 {
-        wl_lost()
-        return false
+    wl_flush()
+}
+
+// Whether there is a compositor. The first time waits for its answer.
+fn wl_ready():bool {
+    wl_start()
+    if g_wl_state == WL_ASKED {
+        for g_wl_sync != 0 { wl_read(-1) }
+        if g_wl_compositor == 0 || g_wl_shm == 0 || g_wl_wm == 0 { wl_fail('the Wayland compositor lacks wl_compositor 4, wl_shm or xdg_wm_base') }
+        g_wl_state = WL_CONNECTED
     }
-    g_wl_state = 1
-    return true
+    return g_wl_state == WL_CONNECTED
 }
 
 fn wl_is(int at, string what):bool {
     if wl_word(at) as int != what.len() + 1 { return false }
     return libc.memcmp(&g_wl_in[at + 4] as anyptr, what.ref(), what.len() as u64) == 0
+}
+
+// The string argument at `at`, copied; '' for none.
+fn wl_string(int at):string {
+    var len = wl_word(at) as int
+    if len <= 1 { return '' }
+    return string.alloc(&ac.heap, &g_wl_in[at + 4] as anyptr, len - 1)
 }
 
 fn wl_bind(int at, string kind, u32 most):u32 {
@@ -149,6 +193,7 @@ fn wl_bind(int at, string kind, u32 most):u32 {
 
 fn wl_global(int at):void {
     var name = at + 4
+    if wl_is(name, 'wl_subcompositor') { g_wl_subcompositor = wl_bind(at, 'wl_subcompositor', 1) }
     if wl_is(name, 'wl_compositor') { g_wl_compositor = wl_bind(at, 'wl_compositor', 4) }
     if wl_is(name, 'wl_shm') { g_wl_shm = wl_bind(at, 'wl_shm', 1) }
     if wl_is(name, 'xdg_wm_base') { g_wl_wm = wl_bind(at, 'xdg_wm_base', 1) }
@@ -168,9 +213,7 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
             g_wl_free_len += 1
         }
         if opcode == 0 {
-            libc.write(2, &g_wl_in[at + 12] as anyptr, (wl_word(at + 8) as int - 1) as u64)
-            libc.write(2, '\n'.ref(), 1)
-            wl_lost()
+            wl_fail(wl_string(at + 8))
         }
         return
     }
@@ -234,6 +277,7 @@ fn wl_seat_has(u32 has):void {
 }
 
 fn wl_pointer_left():void {
+    wl_frame_leave()
     if g_wl_over >= 0 { wl_push(g_wl_over, PLATFORM_NATIVE_EVENT_MOUSE_LEAVE, 0, 0, 0) }
     g_wl_over = -1
 }
@@ -261,7 +305,12 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
     }
     if object == w.fraction {
         w.scale = wl_word(at)
+        if w.own_frame != null { w.own_frame.stale = true }
         wl_push(i, PLATFORM_NATIVE_EVENT_DPI_CHANGED, (w.scale * 96 / 120) as i32, 0, 0)
+        return true
+    }
+    if object == w.decoration {
+        w.server_mode = wl_word(at)
         return true
     }
     if object == w.toplevel {
@@ -288,11 +337,13 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
         w.serial = wl_word(at)
         w.has_serial = true
         w.configured = true
+        wl_frame_follow(w)
+        if w.own_frame != null { w.own_frame.stale = true }
         // 0 leaves the size to the window.
         var width = w.next_width
         var height = w.next_height
         if width == 0 { width = w.free_width }
-        if height == 0 { height = w.free_height }
+        if height == 0 { height = w.free_height } else { height -= wl_header_height(w) }
         if width != w.width || height != w.height {
             w.width = width
             w.height = height
@@ -305,6 +356,7 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
             // The answer goes with a frame.
             wl_call1(w.xdg_surface, 4, w.serial)
             w.has_serial = false
+            wl_frame_draw(w)
             wl_call(w.surface, 6)
         }
         return true
@@ -313,6 +365,10 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
     for k < WL_BUFFERS {
         if w.buffers[k].id == object {
             w.buffers[k].busy = false
+            return true
+        }
+        if w.own_frame != null && w.own_frame.headers[k].id == object {
+            w.own_frame.headers[k].busy = false
             return true
         }
         k += 1
@@ -331,9 +387,22 @@ fn wl_pointer_event(int opcode, int at):void {
     if opcode == 0 {
         g_wl_enter_serial = wl_word(at)
         g_wl_over = wl_window_of(wl_word(at + 4))
-        if g_wl_over < 0 { return }
+        if g_wl_over < 0 {
+            var (window, part) = wl_part_of(wl_word(at + 4))
+            if window >= 0 {
+                wl_frame_enter(window, part)
+                wl_frame_move((wl_word(at + 8) as i32) >> 8, (wl_word(at + 12) as i32) >> 8)
+            }
+            return
+        }
         wl_cursor_show(g_wl_windows[g_wl_over].cursor)
         wl_move(at + 8)
+        return
+    }
+    if g_wl_frame_over >= 0 {
+        if opcode == 1 { wl_frame_leave() }
+        if opcode == 2 { wl_frame_move((wl_word(at + 4) as i32) >> 8, (wl_word(at + 8) as i32) >> 8) }
+        if opcode == 3 { wl_frame_button(wl_word(at + 8), wl_word(at + 12) == 1, wl_word(at), wl_word(at + 4)) }
         return
     }
     if g_wl_over < 0 { return }
@@ -342,14 +411,14 @@ fn wl_pointer_event(int opcode, int at):void {
     } else if opcode == 2 {
         wl_move(at + 4)
     } else if opcode == 3 {
-        g_wl_press_serial = wl_word(at)
+        g_wl_input_serial = wl_word(at)
         var button = wl_word(at + 8)
         var down = wl_word(at + 12) == 1
         var kind = PLATFORM_NATIVE_EVENT_NONE
-        // BTN_LEFT, RIGHT, MIDDLE; SIDE and BACK, EXTRA and FORWARD.
-        if button == 0x110 { if down { kind = PLATFORM_NATIVE_EVENT_MOUSE_DOWN } else { kind = PLATFORM_NATIVE_EVENT_MOUSE_UP } }
-        if button == 0x111 { if down { kind = PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_DOWN } else { kind = PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_UP } }
-        if button == 0x112 { if down { kind = PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_DOWN } else { kind = PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_UP } }
+        // Back is BTN_SIDE or BTN_BACK, forward BTN_EXTRA or BTN_FORWARD.
+        if button == WL_BUTTON_LEFT { if down { kind = PLATFORM_NATIVE_EVENT_MOUSE_DOWN } else { kind = PLATFORM_NATIVE_EVENT_MOUSE_UP } }
+        if button == WL_BUTTON_RIGHT { if down { kind = PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_DOWN } else { kind = PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_UP } }
+        if button == WL_BUTTON_MIDDLE { if down { kind = PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_DOWN } else { kind = PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_UP } }
         if down && (button == 0x113 || button == 0x116) { kind = PLATFORM_NATIVE_EVENT_MOUSE_BACK }
         if down && (button == 0x114 || button == 0x115) { kind = PLATFORM_NATIVE_EVENT_MOUSE_FORWARD }
         if kind != PLATFORM_NATIVE_EVENT_NONE { wl_push(g_wl_over, kind, g_wl_x, g_wl_y, 0) }
@@ -407,7 +476,7 @@ fn wl_keyboard_event(int opcode, int at):void {
     } else if opcode == 3 {
         var code = wl_word(at + 8) as int + 8
         if wl_word(at + 12) == 1 {
-            g_wl_press_serial = wl_word(at)
+            g_wl_input_serial = wl_word(at)
             wl_key(code)
             var symbol = wl_key_symbol(code, g_wl_mods, g_wl_layout)
             if symbol != 0 && g_wl_repeat_rate > 0 {
@@ -501,7 +570,7 @@ fn wl_window_new(i32 width, i32 height, bool decorations):int {
     var i = 0
     for i < WL_WINDOWS && g_wl_windows[i].surface != 0 { i += 1 }
     if i == WL_WINDOWS { return -1 }
-    g_wl_windows[i] = wl_window_t{width: width, height: height, free_width: width, free_height: height, scale: 120}
+    g_wl_windows[i] = wl_window_t{width: width, height: height, free_width: width, free_height: height, scale: 120, resizable: true, title: '', appearance: APPEARANCE_SYSTEM}
     var w = &g_wl_windows[i]
     w.surface = wl_new_id()
     wl_call1(g_wl_compositor, 0, w.surface)
@@ -513,8 +582,8 @@ fn wl_window_new(i32 width, i32 height, bool decorations):int {
     if g_wl_decorations != 0 {
         w.decoration = wl_new_id()
         wl_call2(g_wl_decorations, 1, w.decoration, w.toplevel)
-        wl_decorate(w, decorations)
     }
+    wl_decorate(w, decorations)
     if g_wl_fractions != 0 && g_wl_viewporter != 0 {
         w.viewport = wl_new_id()
         wl_call2(g_wl_viewporter, 1, w.viewport, w.surface)
@@ -527,12 +596,36 @@ fn wl_window_new(i32 width, i32 height, bool decorations):int {
     return i
 }
 
-// The compositor's title bar, or none.
+// Whether the window has a title bar and edges. The compositor is asked to draw them, if it can; its answer comes before the
+// next configure.
 fn wl_decorate(ptr<wl_window_t> w, bool on):void {
-    if w.decoration == 0 { return }
+    w.decorated = on
+    if w.decoration == 0 {
+        wl_frame_follow(w)
+        return
+    }
     var mode = 1 as u32
     if on { mode = 2 }
     wl_call1(w.decoration, 1, mode)
+}
+
+// The smallest and the largest size, 0 for none; those of the compositor include the title bar.
+fn wl_limits(ptr<wl_window_t> w):void {
+    var header = wl_header_height(w)
+    var min_width = w.min_width
+    var min_height = w.min_height
+    var max_width = w.max_width
+    var max_height = w.max_height
+    if !w.resizable {
+        min_width = w.width
+        min_height = w.height
+        max_width = w.width
+        max_height = w.height
+    }
+    if min_height > 0 { min_height += header }
+    if max_height > 0 { max_height += header }
+    wl_call2(w.toplevel, 8, min_width as u32, min_height as u32)
+    wl_call2(w.toplevel, 7, max_width as u32, max_height as u32)
 }
 
 fn wl_buffer_drop(ptr<wl_buffer_t> b):void {
@@ -548,6 +641,9 @@ fn wl_window_close(int i):void {
         wl_buffer_drop(&w.buffers[k])
         k += 1
     }
+    if g_wl_frame_over == i { wl_frame_leave() }
+    wl_frame_close(w)
+    if w.title.len() > 0 { w.title.deinit() }
     if w.fraction != 0 { wl_call(w.fraction, 0) }
     if w.viewport != 0 { wl_call(w.viewport, 0) }
     if w.decoration != 0 { wl_call(w.decoration, 0) }
@@ -560,20 +656,47 @@ fn wl_window_close(int i):void {
     if g_wl_focus == i { g_wl_focus = -1 }
 }
 
-// A buffer of this size the compositor does not read: one that has the size, else a new one in place of any other.
-fn wl_buffer_free(ptr<wl_window_t> w, i32 width, i32 height):int {
+// A pool over the shared memory `fd`, which goes to the compositor and is closed here.
+fn wl_pool(i32 fd, int size):u32 {
+    wl_flush()
+    var pool = wl_new_id()
+    wl_begin(g_wl_shm, 0, 0)
+    wl_put(pool)
+    wl_put(size as u32)
+    wl_end()
+    wl_send(fd)
+    libc.close(fd)
+    return pool
+}
+
+fn wl_pool_buffer(u32 pool, int offset, int width, int height, int stride, int format):u32 {
+    var id = wl_new_id()
+    wl_begin(pool, 0, 0)
+    wl_put(id)
+    wl_put(offset as u32)
+    wl_put(width as u32)
+    wl_put(height as u32)
+    wl_put(stride as u32)
+    wl_put(format as u32)
+    wl_end()
+    return id
+}
+
+// A buffer of this size the compositor does not read: one that has the size, else a new one in place of any other. -1 if it
+// has them all.
+fn wl_buffer_free(ptr<[wl_buffer_t; 3]> buffers, i32 width, i32 height, int format):int {
     var other = -1
     var k = 0
     for k < WL_BUFFERS {
-        var b = &w.buffers[k]
+        var b = &(*buffers)[k]
         if !b.busy {
             if b.id != 0 && b.width == width && b.height == height { return k }
-            if other < 0 || (b.id != 0 && w.buffers[other].id == 0) { other = k }
+            if other < 0 || (b.id != 0 && (*buffers)[other].id == 0) { other = k }
         }
         k += 1
     }
     if other < 0 { return -1 }
-    var b = &w.buffers[other]
+    var b = &(*buffers)[other]
     wl_buffer_drop(b)
     var stride = (width as int) * 4
     var size = stride * (height as int)
@@ -583,25 +706,9 @@ fn wl_buffer_free(ptr<wl_window_t> w, i32 width, i32 height):int {
     b.size = size
     b.width = width
     b.height = height
-    // wl_shm.create_pool takes the file; the pool is not needed once the buffer is made.
-    wl_flush()
-    var pool = wl_new_id()
-    wl_begin(g_wl_shm, 0, 0)
-    wl_put(pool)
-    wl_put(size as u32)
-    wl_end()
-    wl_send(fd)
-    libc.close(fd)
-    b.id = wl_new_id()
-    wl_begin(pool, 0, 0)
-    wl_put(b.id)
-    wl_put(0)
-    wl_put(width as u32)
-    wl_put(height as u32)
-    wl_put(stride as u32)
-    // XRGB8888
-    wl_put(1)
-    wl_end()
+    var pool = wl_pool(fd, size)
+    b.id = wl_pool_buffer(pool, 0, width as int, height as int, stride, format)
+    // The pool is not needed once the buffer is made.
     wl_call(pool, 1)
     return other
 }
@@ -609,8 +716,8 @@ fn wl_buffer_free(ptr<wl_window_t> w, i32 width, i32 height):int {
 fn wl_present_begin(ptr<wl_window_t> w, i32 width, i32 height):platform_native_canvas_t {
     for g_wl_fd >= 0 && !w.configured { wl_read(-1) }
     // All three with the compositor: it gives one back when it shows the next, unless the window is hidden.
-    var at = wl_buffer_free(w, width, height)
-    if at < 0 && wl_read(100) { at = wl_buffer_free(w, width, height) }
+    var at = wl_buffer_free(&w.buffers, width, height, WL_XRGB)
+    if at < 0 && wl_read(100) { at = wl_buffer_free(&w.buffers, width, height, WL_XRGB) }
     if g_wl_fd < 0 || at < 0 { return platform_native_canvas_t{} }
     var b = &w.buffers[at]
     return platform_native_canvas_t{ok: true, index: at, base: b.base, stride: width as int, kept: b.kept}
@@ -635,6 +742,7 @@ fn wl_present_end(ptr<wl_window_t> w, int index):bool {
         w.frame = wl_new_id()
         wl_call1(w.surface, 3, w.frame)
     }
+    wl_frame_draw(w)
     wl_call(w.surface, 6)
     wl_flush()
     return g_wl_fd >= 0
