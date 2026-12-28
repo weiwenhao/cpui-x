@@ -22,7 +22,7 @@ fn main() {
     var sorted = words.sorted_array_using_comparator(fn(anyptr a, anyptr b):ns.ns_comparison_result_t {
         return ((a as ns.ns_string_t).compare(b as ns.ns_string_t) as int * sign) as ns.ns_comparison_result_t
     })
-    var line = sorted.components_joined_by_string(text(',')).to_string_alloc(&ac.heap)
+    var line = sorted.components_joined_by_string(text(',')).to_string(&ac.heap)
     check('sorted', line == 'pear,fig,apple')
 
     // Kept by the queue: this frame is gone when it is called.

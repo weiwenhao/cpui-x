@@ -54,7 +54,7 @@ fn draw(ptr<font_system_t> system, string text, f32 size, f32 scale) {
 
 fn main() {
     var path = libc.getenv('FUZZ_FONT'.to_cstr())
-    var text = libc.getenv('FUZZ_TEXT'.to_cstr()).to_string_alloc(&ac.heap)
+    var text = string.from_cstr(&ac.heap, libc.getenv('FUZZ_TEXT'.to_cstr()))
     var from = number('FUZZ_FROM', 0)
     var to = number('FUZZ_TO', 100)
     var limit = number('FUZZ_CHANGES', 0)

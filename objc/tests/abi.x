@@ -71,11 +71,11 @@ fn main() {
     var k = ak.ns_event_t.key_event_with_type_location_modifier_flags_timestamp_window_number_context_characters_characters_ignoring_modifiers_is_a_repeat_key_code(
         ak.NS_EVENT_TYPE_KEY_DOWN, objc.point(0.0, 0.0), 0, 1.0, 0, null, text('a'), text('b'), x > 5, 123)
     check('key', k.key_code() == 123 && k.is_a_repeat())
-    var said = k.characters_ignoring_modifiers().to_string_alloc(&ac.heap)
+    var said = k.characters_ignoring_modifiers().to_string(&ac.heap)
     check('text', said == 'b')
     said.deinit()
     var none = (null as anyptr) as ns.ns_string_t
-    check('text of null', none.to_string_alloc(&ac.heap).len() == 0)
+    check('text of null', none.to_string(&ac.heap).len() == 0)
 
     // the same from C to nax
     var c = objc.new_class('ObjcTestAbi', ns.ns_object_t.class())

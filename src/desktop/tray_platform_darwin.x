@@ -149,7 +149,7 @@ fn tray_backend_take():vec<tray_event_t> {
         if event == null {
             out.push(tray_event_clicked())
         } else {
-            out.push(tray_event_menu(event.to_string_alloc(&ac.heap)))
+            out.push(tray_event_menu(event.to_string(&ac.heap)))
             objc.release(event as anyptr)
         }
         i += 1

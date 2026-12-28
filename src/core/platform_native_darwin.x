@@ -428,7 +428,7 @@ fn mac_ime_set_marked_text(anyptr view, objc.sel_t sel, anyptr text, objc.range_
     g_mac_ime_marked_units = plain.length()
     g_mac_ime_marked = g_mac_ime_marked_units > 0
     g_mac_ime_composed = true
-    g_mac_ime_preedit = plain.to_string_alloc(&ac.heap)
+    g_mac_ime_preedit = plain.to_string(&ac.heap)
     g_mac_ime_preedit_cursor = plain != null && selected.location != ns.NS_NOT_FOUND
     if g_mac_ime_preedit_cursor {
         g_mac_ime_preedit_start = mac_utf8_offset(plain, selected.location)
@@ -483,7 +483,7 @@ fn mac_ime_insert_text(anyptr view, objc.sel_t sel, anyptr text, objc.range_t re
         return
     }
     g_mac_ime_has_inserted = true
-    g_mac_ime_inserted = plain.to_string_alloc(&ac.heap)
+    g_mac_ime_inserted = plain.to_string(&ac.heap)
 }
 
 // doCommandBySelector: the key's own action follows from its event (moveLeft:, insertNewline:);
@@ -1425,7 +1425,7 @@ pub fn platform_native_wait_events(i32 timeout_ms):int {
 pub fn platform_native_clipboard_text():(bool, string) {
     var text = ak.ns_pasteboard_t.general_pasteboard().string_for_type(ak.ns_pasteboard_type_string())
     if text == null { return (false, '') }
-    var s = text.to_string_alloc(&ac.heap)
+    var s = text.to_string(&ac.heap)
     var norm = platform_unix_newlines(s)
     if norm.ref() != s.ref() { s.deinit() }
     return (true, norm)
@@ -1866,7 +1866,7 @@ pub fn platform_native_set_badge(bool has, string text, render.color_t fill, ren
 // The badge on the Dock icon, read back: (shown, text).
 pub fn platform_native_badge():(bool, string) {
     var label = mac_shared_app().dock_tile().badge_label()
-    return (label != null, label.to_string_alloc(&ac.heap))
+    return (label != null, label.to_string(&ac.heap))
 }
 
 // ---- Moving the window, its title bar and its menu ----
@@ -1884,7 +1884,7 @@ pub fn platform_native_window_drag(platform_native_handle_t h):bool {
 // apple/title_bar.rs double_click: what System Settings choose for a double click on a title bar.
 pub fn platform_native_title_bar_double_click_action():int {
     var action = ns.ns_user_defaults_t.standard_user_defaults().string_for_key(ns.text('AppleActionOnDoubleClick'))
-    return platform_double_click_of(action.to_string_alloc(&ac.heap))
+    return platform_double_click_of(action.to_string(&ac.heap))
 }
 
 // platform::show_window_menu: winit shows the window menu only on Windows.
@@ -1895,7 +1895,7 @@ pub fn platform_native_window_show_menu(platform_native_handle_t h, i32 x, i32 y
 // ---- Window attributes (View::attributes, winit appkit window creation) ----
 
 // The window's title, read back.
-pub fn platform_native_window_title(platform_native_handle_t h):string { return mac_nswindow(h).title().to_string_alloc(&ac.heap) }
+pub fn platform_native_window_title(platform_native_handle_t h):string { return mac_nswindow(h).title().to_string(&ac.heap) }
 
 // The window's frame, with its title bar and border: x and y of its top left corner on the
 // screen, and its size, in logical pixels.
@@ -2179,7 +2179,7 @@ fn mac_file_dialog_panel(file_dialog_t dialog):ak.ns_save_panel_t {
     return panel
 }
 
-fn mac_url_path(anyptr url):string { return (url as ns.ns_url_t).path().to_string_alloc(&ac.heap) }
+fn mac_url_path(anyptr url):string { return (url as ns.ns_url_t).path().to_string(&ac.heap) }
 
 // The paths of a list of URLs.
 fn mac_url_paths(ns.ns_array_t urls):vec<string> {
@@ -2283,8 +2283,8 @@ pub fn platform_native_test_file_dialog_panel(file_dialog_t dialog):platform_nat
         out.multiple = open.allows_multiple_selection()
     }
     out.can_create_directories = panel.can_create_directories()
-    out.message = panel.message().to_string_alloc(&ac.heap)
-    out.name = panel.name_field_string_value().to_string_alloc(&ac.heap)
+    out.message = panel.message().to_string(&ac.heap)
+    out.name = panel.name_field_string_value().to_string(&ac.heap)
     out.directory = mac_url_path(panel.directory_url() as anyptr)
     out.content_types = panel.allowed_content_types().count() as int
     return out
@@ -2427,7 +2427,7 @@ fn mac_drop_files(ak.ns_pasteboard_t board):vec<string> {
 fn mac_drop_text(ak.ns_pasteboard_t board):(bool, string) {
     var text = board.string_for_type(ak.ns_pasteboard_type_string())
     if text == null { text = board.string_for_type(ak.ns_pasteboard_type_url()) }
-    var s = mac_drop_crlf(text.to_string_alloc(&ac.heap))
+    var s = mac_drop_crlf(text.to_string(&ac.heap))
     return (s.len() > 0, s)
 }
 

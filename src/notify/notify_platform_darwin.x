@@ -97,7 +97,7 @@ fn nm_answer(int permission):void {
 
 // The message of an NSError, which is released here.
 fn nm_system_error(ns.ns_error_t error):notify_error_t {
-    var message = error.localized_description().to_string_alloc(&ac.heap)
+    var message = error.localized_description().to_string(&ac.heap)
     objc.release(error as anyptr)
     return notify_error_new(NOTIFY_ERROR_SYSTEM, message)
 }
@@ -338,7 +338,7 @@ pub fn notify_backend_poll(ptr<notify_shared_t> shared):void {
     nm_unlock(&g_nm_lock)
     var i = 0
     for i < n {
-        shared.click(keys[i].to_string_alloc(&ac.heap))
+        shared.click(keys[i].to_string(&ac.heap))
         objc.release(keys[i] as anyptr)
         i += 1
     }

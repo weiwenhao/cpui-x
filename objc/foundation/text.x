@@ -15,7 +15,7 @@ pub fn text(string s):ns_string_t {
 }
 
 // A copy of the text that `a` owns, empty for null. To be freed with `deinit`.
-pub fn ns_string_t.to_string_alloc(self, allocatable a):string {
+pub fn ns_string_t.to_string(self, allocatable a):string {
     if self == null { return string.alloc(a, 0 as anyptr, 0) }
     return string.alloc(a, self.utf8_string() as anyptr, self.length_of_bytes_using_encoding(UTF8) as int)
 }

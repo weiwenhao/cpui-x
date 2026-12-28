@@ -137,7 +137,7 @@ fn a_request_carries_the_key_exactly() {
     var key = with_nul('task', '42\n')
     var request = notify.nm_request(key, notify.notification_new('Title').with_body('Body'))
     tk.check(request != null, 'request: made')
-    tk.check(request.identifier().to_string_alloc(&ac.heap) == key, 'a request carries the key exactly')
+    tk.check(request.identifier().to_string(&ac.heap) == key, 'a request carries the key exactly')
 }
 
 fn strings_round_trip_through_foundation() {
@@ -149,10 +149,10 @@ fn strings_round_trip_through_foundation() {
     texts.push('')
     var i = 0
     for i < 4 {
-        tk.check(ns.text(texts[i]).to_string_alloc(&ac.heap) == texts[i], tk.cat('strings round trip: ', tk.itoa(i)))
+        tk.check(ns.text(texts[i]).to_string(&ac.heap) == texts[i], tk.cat('strings round trip: ', tk.itoa(i)))
         i += 1
     }
-    tk.check((null as ns.ns_string_t).to_string_alloc(&ac.heap) == '', 'strings: nil is empty')
+    tk.check((null as ns.ns_string_t).to_string(&ac.heap) == '', 'strings: nil is empty')
 }
 
 fn main() {

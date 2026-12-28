@@ -28,7 +28,7 @@ pub fn snapshot_reference(string name):string {
 pub fn snapshot_records():bool {
     var raw = libc.getenv(SNAPSHOT_UPDATE.to_cstr())
     if (raw as anyptr) == (0 as anyptr) { return false }
-    var value = raw.to_string_alloc(&ac.heap)
+    var value = string.from_cstr(&ac.heap, raw)
     var records = value.len() > 0 && value != '0'
     value.deinit()
     return records
