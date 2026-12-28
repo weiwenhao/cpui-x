@@ -257,6 +257,7 @@ fn outline_fonts_t.system_font(*self, int c):(bool, font_file_t) {
         i += 1
     }
     if self.system.len() >= outline_cache_max_system_chars() {
+        self.system.deinit()
         self.system = vec<outline_system_char_t>.alloc(&ac.heap, outline_system_char_t{}, 0)
     }
     var file = system_font_for_char(c)
@@ -274,7 +275,10 @@ fn outline_fonts_t.face(*self, outline_wanted_t wanted, vec<font_spec_t> listed,
         i += 1
     }
     if self.lookup.len() >= outline_cache_max_lookups() {
-        // Outline keys hold indices into `faces`, so they go too.
+        // Outline keys hold indices into `faces`, so they go too. An outline itself may still be in use.
+        self.lookup.deinit()
+        self.faces.deinit()
+        self.glyphs.deinit()
         self.lookup = vec<outline_lookup_t>.alloc(&ac.heap, outline_lookup_t{}, 0)
         self.faces = vec<outline_face_t>.alloc(&ac.heap, outline_face_t{}, 0)
         self.glyphs = vec<outline_cached_t>.alloc(&ac.heap, outline_cached_t{}, 0)
@@ -380,6 +384,7 @@ fn outline_fonts_t.cache_put(*self, outline_cached_t entry):void {
             if old[j].used { self.cache_put(old[j]) }
             j += 1
         }
+        old.deinit()
     }
     var mask = self.glyphs.len() - 1
     var i = outline_cache_slot(entry.face, entry.glyph, mask)
@@ -417,6 +422,7 @@ fn outline_fonts_t.outline(*self, int index, u16 id):outline_glyph_option_t {
     var size = 48
     if glyph.ok { size += glyph.value.outline.len() * @sizeof(outline_command_t) }
     if self.bytes + size > outline_cache_bytes_limit() {
+        self.glyphs.deinit()
         self.glyphs = vec<outline_cached_t>.alloc(&ac.heap, outline_cached_t{}, 0)
         self.glyph_count = 0
         self.bytes = 0
