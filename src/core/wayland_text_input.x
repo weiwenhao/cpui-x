@@ -100,7 +100,7 @@ fn wl_text_event(int opcode, int at):void {
         if g_wl_text_window < 0 { return }
         if g_wl_next_commit.len() > 0 {
             wl_preedit_set('', -1, -1)
-            wl_type(g_wl_text_window, g_wl_next_commit)
+            wl_type(g_wl_text_window, g_wl_next_commit.ref(), g_wl_next_commit.len())
             g_wl_next_commit.deinit()
             g_wl_next_commit = ''
         }
@@ -110,16 +110,16 @@ fn wl_text_event(int opcode, int at):void {
 }
 
 // The characters of UTF-8, typed.
-fn wl_type(int window, string text):void {
-    var i = 0
-    for i < text.len() {
-        var c = text[i] as u32
+fn wl_type(int window, anyptr text, int len):void {
+    var t = wl_text_t{base: text as int, len: len}
+    for t.at < len {
+        var c = t.byte(t.at) as u32
         var more = 0
         if c >= 0xF0 { more = 3; c = c & 7 } else if c >= 0xE0 { more = 2; c = c & 15 } else if c >= 0xC0 { more = 1; c = c & 31 }
-        i += 1
-        for more > 0 && i < text.len() {
-            c = (c << 6) | ((text[i] as u32) & 63)
-            i += 1
+        t.at += 1
+        for more > 0 && t.at < len {
+            c = (c << 6) | ((t.byte(t.at) as u32) & 63)
+            t.at += 1
             more -= 1
         }
         wl_type_char(window, c)

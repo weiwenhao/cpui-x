@@ -310,6 +310,7 @@ fn wl_keyboard_left():void {
     if g_wl_focus >= 0 { wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_BLUR, 0, 0, 0) }
     g_wl_focus = -1
     g_wl_repeat_key = -1
+    g_wl_compose_count = 0
 }
 
 fn wl_window_of(u32 surface):int {
@@ -502,7 +503,7 @@ fn wl_keyboard_event(int opcode, int at):void {
             g_wl_input_serial = wl_word(at)
             wl_key(code)
             var symbol = wl_key_symbol(code, g_wl_mods, g_wl_layout)
-            if symbol != 0 && g_wl_repeat_rate > 0 {
+            if symbol != 0 && symbol < WL_DEAD && g_wl_repeat_rate > 0 {
                 g_wl_repeat_key = code
                 g_wl_repeat_at = monotonic_now_ns() + (g_wl_repeat_delay * 1000000) as u64
             }
@@ -544,6 +545,14 @@ fn wl_key(int code):void {
     if (g_wl_mods & WL_MOD_CTRL) != 0 { mods = mods | PLATFORM_MOD_CTRL }
     if (g_wl_mods & WL_MOD_ALT) != 0 { mods = mods | PLATFORM_MOD_ALT }
     if (g_wl_mods & WL_MOD_SUPER) != 0 { mods = mods | PLATFORM_MOD_CMD }
+    var command = (mods & (PLATFORM_MOD_CTRL | PLATFORM_MOD_ALT | PLATFORM_MOD_CMD)) != 0
+    if !command {
+        var composed = wl_compose(symbol)
+        if composed == WL_COMPOSE_DONE { wl_type(g_wl_focus, &g_wl_compose_text[0] as anyptr, g_wl_compose_len) }
+        if composed == WL_COMPOSE_DONE && g_wl_compose_symbol != 0 { wl_type_char(g_wl_focus, g_wl_compose_symbol) }
+        if composed != WL_COMPOSE_NONE { return }
+    }
+    if symbol >= WL_DEAD { return }
     if symbol == 32 { symbol = (WL_NAMED + KEY_SPACE) as u32 }
     if symbol >= WL_NAMED {
         wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_SHORTCUT, (symbol - WL_NAMED) as i32, 1, mods as u64)
@@ -551,9 +560,14 @@ fn wl_key(int code):void {
     }
     var plain = wl_key_symbol(code, 0, g_wl_layout)
     // A layout without Latin letters: the shortcut is the other layout's.
-    if plain > 127 && g_wl_syms[code * 8] < 128 { plain = g_wl_syms[code * 8] }
+    var layout = 0
+    for plain > 127 && layout < WL_LAYOUTS {
+        var other = wl_key_symbol(code, 0, layout)
+        if other < 128 { plain = other }
+        layout += 1
+    }
     wl_push(g_wl_focus, PLATFORM_NATIVE_EVENT_SHORTCUT, plain as i32, 0, mods as u64)
-    if (mods & (PLATFORM_MOD_CTRL | PLATFORM_MOD_ALT | PLATFORM_MOD_CMD)) != 0 { return }
+    if command { return }
     wl_type_char(g_wl_focus, symbol)
 }
 
