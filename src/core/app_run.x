@@ -788,6 +788,7 @@ pub fn app_windows_t.run(*self):void {
 // run: runs `app` in a window made with `options` until the application exits; with the default
 // App::update, once no window is open.
 pub fn app_run(options_t options, app_runner_app_t app):void {
+    platform_native_warm_up()
     var r = app_windows_new(options, app, true, true)
     r.run()
 }

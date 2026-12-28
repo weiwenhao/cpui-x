@@ -231,6 +231,8 @@ fn main() {
     } else if core.platform_native_backend_name() == 'appkit-dynamic' {
         // macOS target variant: real hidden NSWindow via AppKit/objc dynamic FFI.
         check(core.platform_native_backend_name() == 'appkit-dynamic', 'appkit backend name')
+        // As app_run does: the window is made while the thread of the warm up still runs.
+        core.platform_native_warm_up()
         var w = core.platform_native_window_create(320, 200, false)
         check(w.status == core.PLATFORM_NATIVE_OK, 'appkit window create ok')
         check(w.handle.kind == core.PLATFORM_HANDLE_APPKIT_WINDOW && w.handle.id != 0, 'appkit window handle')

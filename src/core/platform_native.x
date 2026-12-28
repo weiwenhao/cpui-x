@@ -315,6 +315,8 @@ pub fn platform_native_window_remove_from_parent(platform_native_handle_t h):voi
 pub fn platform_native_window_without_minimize(platform_native_handle_t h):void {
 }
 pub fn platform_native_window_minimize(platform_native_handle_t h):bool { return platform_native_window_set_minimized(h, true) }
+pub fn platform_native_warm_up():void {
+}
 pub fn platform_native_handle_app_events():void {
 }
 pub fn platform_native_test_quit_requested():bool { return false }

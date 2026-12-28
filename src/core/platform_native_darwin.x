@@ -1751,6 +1751,33 @@ fn mac_finish_launching():void {
     mac_shared_app().finish_launching()
 }
 
+#linkid pthread_create
+fn mac_pthread_create(ptr<anyptr> thread, anyptr attributes, anyptr start, anyptr argument):i32
+
+#linkid pthread_detach
+fn mac_pthread_detach(anyptr thread):i32
+
+anyptr g_mac_metal_devices = null
+
+// What AppKit waits for when the application and its first window are made, begun on a thread of its own while the main thread
+// loads AppKit: the connection to the window server and the graphics driver, 10 and 5 ms. Both are made once in a process, by
+// whoever asks first.
+fn mac_warm_up(anyptr none):anyptr {
+    var pool = objc.pool_open()
+    cg.cg_main_display_id()
+    objc.cached_symbol(&g_mac_metal_devices, '/System/Library/Frameworks/Metal.framework/Metal', 'MTLCopyAllDevices')
+    var devices = (&g_mac_metal_devices as anyptr) as fn():anyptr
+    objc.release(devices())
+    objc.pool_close(pool)
+    return null
+}
+
+// For a program that is about to open a window: call it first of all.
+pub fn platform_native_warm_up():void {
+    anyptr thread = null
+    if mac_pthread_create(&thread, null, libc.to_cfn(mac_warm_up as anyptr), null) == 0 { mac_pthread_detach(thread) }
+}
+
 // Gives the content view of `win` winit's resetCursorRects: a subclass of its class, made once,
 // with that one method, set as the view's class.
 fn mac_install_view_class(ak.ns_window_t win):void {
