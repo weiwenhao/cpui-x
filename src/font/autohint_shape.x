@@ -14,8 +14,9 @@ import allocator as ac
 
 const AH_MAX_NESTING_DEPTH = 64
 const AH_MAX_FEATURE_VARIATION_WORK = 65536
-// The entries of features and lookups that are read to give the glyphs of a font their styles. Of the fonts of a Linux desktop
-// none has more than 8,000; one with wrong counts names the same few over and over, thousands of millions of times.
+// The entries of features, lookups and coverages that are read to give the glyphs of a font their styles. Of the 710 fonts of
+// a Linux desktop none has more than 10,000; one with wrong counts names the same few over and over, thousands of millions
+// of times.
 const AH_MAX_COVERAGE_WORK = 4194304
 
 // ShaperCoverageKind.
@@ -225,22 +226,22 @@ fn ah_coverage_get(font_sfnt_t f, int cov, int glyph):int {
 }
 
 // The glyphs of a coverage table, in its order.
-fn ah_coverage_glyphs(font_sfnt_t f, int cov, ptr<vec<int>> out) {
-    if cov == 0 { return }
+fn ah_shaper_t.coverage_glyphs(*self, int cov, ptr<vec<int>> out) {
+    var f = self.ctx.f
     var format = ot_u16(f, cov)
     var count = ot_u16(f, cov + 2)
     var i = 0
     if format == 1 {
-        for i < count {
+        for i < count && self.spend(1) {
             (*out).push(ot_u16(f, cov + 4 + 2 * i))
             i += 1
         }
     } else if format == 2 {
-        for i < count {
+        for i < count && self.spend(1) {
             var at = cov + 4 + 6 * i
             var g = ot_u16(f, at)
             var end = ot_u16(f, at + 2)
-            for g <= end {
+            for g <= end && self.spend(1) {
                 (*out).push(g)
                 g += 1
             }
@@ -506,7 +507,7 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
                 if cov != 0 {
                     var delta = ot_i16(f, t + 4)
                     var glyphs = vec<int>.alloc(&ac.heap, 0, 0)
-                    ah_coverage_glyphs(f, cov, &glyphs)
+                    shaper.coverage_glyphs(cov, &glyphs)
                     var g = 0
                     for g < glyphs.len() {
                         self.capture_glyph(ah_single_subst1(glyphs[g], delta))
@@ -518,7 +519,7 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
             } else if format == 2 {
                 var n = ot_u16(f, t + 4)
                 var g = 0
-                for g < n {
+                for g < n && shaper.spend(1) {
                     self.capture_glyph(ot_u16(f, t + 6 + 2 * g))
                     g += 1
                 }
@@ -615,7 +616,7 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
                 at = at + 2 + 2 * la
                 var n = ot_u16(f, at)
                 var g = 0
-                for g < n {
+                for g < n && shaper.spend(1) {
                     self.capture_glyph(ot_u16(f, at + 2 + 2 * g))
                     g += 1
                 }

@@ -6,15 +6,20 @@ import cpui.src.testkit as tk
 
 // Fonts and texts with wrong bytes: found by tests/fuzz.
 
-fn table_at(vec<u8> font, u8 a, u8 b, u8 c, u8 d):int {
+// Where a table is named in the directory of the font.
+fn entry_of(vec<u8> font, u8 a, u8 b, u8 c, u8 d):int {
     var i = 12
     for i + 16 <= font.len() {
-        if font[i] == a && font[i + 1] == b && font[i + 2] == c && font[i + 3] == d {
-            return font[i + 8] as int * 16777216 + font[i + 9] as int * 65536 + font[i + 10] as int * 256 + font[i + 11] as int
-        }
+        if font[i] == a && font[i + 1] == b && font[i + 2] == c && font[i + 3] == d { return i }
         i += 16
     }
     return -1
+}
+
+fn table_at(vec<u8> font, u8 a, u8 b, u8 c, u8 d):int {
+    var i = entry_of(font, a, b, c, d)
+    if i < 0 { return -1 }
+    return font[i + 8] as int * 16777216 + font[i + 9] as int * 65536 + font[i + 10] as int * 256 + font[i + 11] as int
 }
 
 fn draw(vec<u8> font, string text) {
@@ -56,22 +61,43 @@ fn file_bytes(string path):vec<u8> {
     return bytes
 }
 
-fn number_at(vec<u8> font, int at):int { return font[at] as int * 256 + font[at + 1] as int }
+fn put(ptr<vec<u8>> font, int value) {
+    (*font).push((value / 256) as u8)
+    (*font).push((value % 256) as u8)
+}
 
-// Every script says it has 65535 languages, each language 65535 features: the walk that gives the glyphs their styles for
-// hinting ends all the same.
+// A script with 65535 languages that are one and the same, and this one with 65530 features: 4 thousand million entries
+// for the walk that gives the glyphs their styles for hinting, from a table of 400 KB. Without an end of its own the walk
+// goes on until scripts/test.sh stops the test.
 fn test_languages_without_end() {
     var font = file_bytes('assets/fonts/Inter-Regular.ttf')
-    var gsub = table_at(font, 71, 83, 85, 66)
-    tk.check(gsub > 0, 'the font has substitutions')
-    var scripts = gsub + number_at(font, gsub + 4)
-    for i in 0..number_at(font, scripts) {
-        var script = scripts + number_at(font, scripts + 2 + 6 * i + 4)
-        font[script + 2] = 255
-        font[script + 3] = 255
-        var language = script + number_at(font, script)
-        font[language + 4] = 255
-        font[language + 5] = 255
+    // The automatic hinter draws it once it has no instructions: fpgm and prep are renamed, and maxp says that no glyph has any.
+    font[entry_of(font, 102, 112, 103, 109) + 3] = 0
+    font[entry_of(font, 112, 114, 101, 112) + 3] = 0
+    var limits = table_at(font, 109, 97, 120, 112)
+    font[limits + 26] = 0
+    font[limits + 27] = 0
+    var entry = entry_of(font, 71, 83, 85, 66)
+    for font.len() % 4 != 0 { font.push(0) }
+    var at = font.len()
+    // GSUB 1.0 and where its scripts, features and lookups are; one script, latn; one feature, liga, of the lookup 0; one
+    // lookup, which substitutes nothing.
+    [int; 21] words = [1, 0, 10, 18, 32, 1, 0x6C61, 0x746E, 32, 1, 0x6C69, 0x6761, 8, 0, 1, 0, 1, 4, 1, 0, 0]
+    for i in 0..21 { put(&font, words[i]) }
+    // latn, without a language for the others. A language is its tag, here 0, and where it is, which is at the start of one of
+    // these: read as a language it has as many features as that number says, 0 two times out of three.
+    put(&font, 0)
+    put(&font, 65535)
+    for i in 0..65535 {
+        put(&font, 0)
+        put(&font, 0)
+        put(&font, 65530)
+    }
+    var size = font.len() - at
+    for i in 0..4 {
+        var shift = 24 - i * 8
+        font[entry + 8 + i] = ((at >> shift) & 255) as u8
+        font[entry + 12 + i] = ((size >> shift) & 255) as u8
     }
     draw(font, 'A')
     tk.check(true, 'a font with languages without end is drawn')
