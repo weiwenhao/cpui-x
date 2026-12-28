@@ -131,7 +131,7 @@ These are averages. No screen is slower than in CPUI, but on the Mac the screens
 |---|---|
 | macOS, Apple silicon | Verified |
 | Windows, x64 | Experimental: builds, but the latest changes have not been run there |
-| Linux, x64 | Draws to pictures only; windows are not supported yet |
+| Linux, x64 | Windows on Wayland, tried on Hyprland; no X11, file dialogs or drag and drop from other programs |
 
 cpui-x is young, and names and functions still change.
 
