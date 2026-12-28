@@ -1,8 +1,96 @@
+import allocator as ac
 import cpui.render as r
 
 int g_pass = 0
 int g_fail = 0
 fn check(bool ok, string name) { if ok { g_pass += 1 } else { g_fail += 1; println('FAIL:', name) } }
+
+fn push_u32be(ptr<vec<u8>> out, int value) {
+    out.push(((value >> 24) & 255) as u8)
+    out.push(((value >> 16) & 255) as u8)
+    out.push(((value >> 8) & 255) as u8)
+    out.push((value & 255) as u8)
+}
+
+fn push_bytes(ptr<vec<u8>> out, ptr<u8> bytes, int len) {
+    for i in 0..len { out.push(*((bytes as anyptr as int + i) as anyptr as ptr<u8>)) }
+}
+
+fn push_chunk(ptr<vec<u8>> out, string kind, int len) {
+    push_u32be(out, len)
+    for i in 0..4 { out.push(kind[i] as u8) }
+}
+
+// A PNG whose compressed data is `head` and then `count` times `unit`. The checksums of its chunks are zero, as decoding
+// does not look at them.
+fn png_repeating(int width, int height, u8 depth, u8 color, u8 interlaced, ptr<u8> head, int head_len, ptr<u8> unit, int unit_len, int count):vec<u8> {
+    [u8; 8] sig = [137, 80, 78, 71, 13, 10, 26, 10]
+    var out = vec<u8>.alloc(&ac.heap, 0, 0)
+    push_bytes(&out, &sig[0], 8)
+    push_chunk(&out, 'IHDR', 13)
+    push_u32be(&out, width)
+    push_u32be(&out, height)
+    out.push(depth)
+    out.push(color)
+    out.push(0)
+    out.push(0)
+    out.push(interlaced)
+    push_u32be(&out, 0)
+    push_chunk(&out, 'IDAT', head_len + unit_len * count)
+    push_bytes(&out, head, head_len)
+    for i in 0..count { push_bytes(&out, unit, unit_len) }
+    push_u32be(&out, 0)
+    push_chunk(&out, 'IEND', 0)
+    push_u32be(&out, 0)
+    return out
+}
+
+// Whether `png` is the gray 4 x 4 image with 5 + 10x + 40y at (x, y).
+fn is_gray_4x4(vec<u8> png):bool {
+    var d = r.png_decode(&png[0] as anyptr, png.len(), 16)
+    var same = d.ok && d.rgba.len() == 64
+    if same {
+        for i in 0..16 {
+            var gray = (5 + (i % 4) * 10 + (i / 4) * 40) as u8
+            if d.rgba[i * 4] != gray || d.rgba[i * 4 + 2] != gray || d.rgba[i * 4 + 3] != 255 { same = false }
+        }
+    }
+    d.rgba.deinit()
+    return same
+}
+
+// Data that goes on after the rows: the image is what the rows say, and the rest is not inflated, let alone kept. That of
+// the bombs has no end, so that inflating all of it fails.
+fn data_past_the_rows() {
+    // Seven zeros more than the rows, and the right checksum.
+    [u8; 30] surplus = [120, 218, 99, 96, 229, 151, 84, 102, 208, 53, 119, 244, 102, 8, 141, 207, 44, 102, 168, 109, 159, 56, 155, 1, 2, 0, 68, 179, 5, 1]
+    check(is_gray_4x4(png_repeating(4, 4, 8, 0, 0, &surplus[0], 30, &surplus[0], 0, 0)), 'a little surplus data')
+    // One byte less than the rows, and the right checksum.
+    [u8; 27] short = [120, 218, 99, 96, 229, 151, 84, 102, 208, 53, 119, 244, 102, 8, 141, 207, 44, 102, 168, 109, 159, 8, 0, 28, 171, 4, 102]
+    var short_png = png_repeating(4, 4, 8, 0, 0, &short[0], 27, &surplus[0], 0, 0)
+    var ds = r.png_decode(&short_png[0] as anyptr, short_png.len(), 16)
+    check(!ds.ok && ds.error == r.PNG_DAMAGED, 'a byte less than the rows need')
+    // The rows end within a stored block.
+    [u8; 27] stored = [120, 1, 0, 255, 255, 0, 0, 0, 5, 15, 25, 35, 0, 45, 55, 65, 75, 0, 85, 95, 105, 115, 0, 125, 135, 145, 155]
+    [u8; 1] zero = [0]
+    check(is_gray_4x4(png_repeating(4, 4, 8, 0, 0, &stored[0], 27, &zero[0], 1, 65535 - 20 + 4)), 'stored block longer than the rows')
+    // Fixed codes: the rows, then copies of 258 bytes from 8 before, 200 MB of them. The first one starts where the rows end.
+    [u8; 23] fixed = [120, 1, 99, 96, 229, 151, 84, 102, 208, 53, 119, 244, 102, 8, 141, 207, 44, 102, 168, 109, 159, 56, 123]
+    [u8; 7] copies = [148, 30, 165, 71, 233, 81, 122]
+    check(is_gray_4x4(png_repeating(4, 4, 8, 0, 0, &fixed[0], 23, &copies[0], 7, 200000)), 'fixed bomb')
+    // Dynamic codes: the rows of the seven passes, then 200 MB of copies of two bits each, which are zero.
+    [u8; 46] adam7 = [120, 1, 237, 224, 177, 1, 128, 32, 0, 0, 32, 184, 56, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 55, 55, 247, 108, 143, 64, 136, 33, 135, 185, 67, 42, 97, 157, 80, 91, 31, 225, 62, 239, 7]
+    check(is_gray_4x4(png_repeating(4, 4, 8, 0, 1, &adam7[0], 46, &zero[0], 1, 200000)), 'dynamic bomb, interlaced')
+    // The same with 16 bits a sample, whose rows are longer than the image: 2 x 2 RGBA.
+    [u8; 48] deep = [120, 1, 237, 224, 177, 9, 192, 48, 0, 0, 32, 36, 73, 150, 144, 36, 127, 36, 233, 214, 182, 255, 159, 214, 71, 52, 196, 154, 106, 174, 165, 182, 218, 235, 168, 179, 134, 85, 119, 61, 245, 170, 119, 125, 234, 91, 191, 10]
+    var deep_png = png_repeating(2, 2, 16, 6, 0, &deep[0], 48, &zero[0], 1, 200000)
+    var dd = r.png_decode(&deep_png[0] as anyptr, deep_png.len(), 4)
+    check(dd.ok && dd.rgba.len() == 16 && dd.rgba[0] == 1 && dd.rgba[7] == 14 && dd.rgba[15] == 54, 'dynamic bomb, 16 bits')
+    // More pixels than 63 bits count, whose rows and image seem to take a few bytes.
+    var wide_png = png_repeating(3613536834, 3828674977, 16, 6, 0, &deep[0], 48, &zero[0], 1, 1000)
+    var dw = r.png_decode(&wide_png[0] as anyptr, wide_png.len(), 64 * 1024 * 1024)
+    check(!dw.ok && dw.error == r.PNG_TOO_LARGE, 'a pixel count past 63 bits')
+}
 
 fn main() {
     // 1. Stored DEFLATE roundtrip (RGBA & RGB opaque)
@@ -77,6 +165,9 @@ fn main() {
     check(da.ok && da.width == 3 && da.height == 2 && da.rgba.len() == 24, 'decode Adam7 interlaced RGB extent')
     check(da.rgba[0] == 1 && da.rgba[4] == 4 && da.rgba[8] == 7 && da.rgba[12] == 10 && da.rgba[16] == 13 && da.rgba[20] == 16 && da.rgba[22] == 18 && da.rgba[23] == 255, 'decode Adam7 interlaced pixels exact')
     da.rgba.deinit()
+
+    // 7. More data than the rows need
+    data_past_the_rows()
 
     println('png_decode tests:', g_pass, 'passed,', g_fail, 'failed')
 }

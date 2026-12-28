@@ -188,21 +188,16 @@ fn pg_huff_decode(ptr<pg_bits_t> br, ptr<pg_huff_t> h):int {
     return -1
 }
 
-// Where the inflated bytes go: after the first `from` of a block, which grows when there are more than was asked for.
+// The most a copy writes: 258 bytes, eight at a time.
+const PG_COPY_ROOM = 264
+
+// Where the inflated bytes go: from `from` to `end` of a block, which has PG_COPY_ROOM more for a copy that starts at `end`.
+// Nothing is written once `len` is past `end`.
 type pg_out_t = struct {
     int at
     int from
     int len
-    int cap
-}
-
-// Room for `more` bytes.
-fn pg_out_t.room(*self, int more):void {
-    if self.len + more <= self.cap { return }
-    var cap = self.cap * 2
-    if cap < self.len + more { cap = self.len + more }
-    self.at = libc.realloc(self.at as anyptr, cap as u64) as int
-    self.cap = cap
+    int end
 }
 
 fn pg_inflate_codes(ptr<pg_bits_t> br, ptr<pg_huff_t> lit_h, ptr<pg_huff_t> dist_h, ptr<pg_out_t> out):bool {
@@ -212,8 +207,8 @@ fn pg_inflate_codes(ptr<pg_bits_t> br, ptr<pg_huff_t> lit_h, ptr<pg_huff_t> dist
     [int; 30] dist_extra = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13]
     for true {
         var sym = pg_huff_decode(br, lit_h)
-        // The longest copy and what it writes past its end.
-        if out.len + 272 > out.cap { out.room(272) }
+        // More than the rows need.
+        if out.len > out.end { return true }
         if sym < 256 {
             if sym < 0 { return false }
             *((out.at + out.len) as anyptr as ptr<u8>) = sym as u8
@@ -316,7 +311,9 @@ fn pg_inflate_dynamic(ptr<pg_bits_t> br, ptr<pg_out_t> out):bool {
     return pg_inflate_codes(br, &lit_tree, &dist_tree, out)
 }
 
-// Inflates zlib data; false when it is damaged.
+// Inflates zlib data; false when it is damaged. It stops when there is more than the rows need, as there may be gigabytes
+// of it. Some images in use have a little more, and libpng takes them too. The checksum, which is that of all the data, is
+// not looked at then.
 fn pg_inflate(anyptr src, int len, ptr<pg_out_t> out):bool {
     if len < 6 { return false }
     var cmf = pg_byte(src, 0)
@@ -324,7 +321,7 @@ fn pg_inflate(anyptr src, int len, ptr<pg_out_t> out):bool {
     if (cmf & 15) != 8 || (cmf >> 4) > 7 || ((cmf << 8) | flg) % 31 != 0 || (flg & 32) != 0 { return false }
     var br = pg_bits_t{src: src, len: len - 4, pos: 2}
     var last = false
-    for !last {
+    for !last && out.len <= out.end {
         var r_final = pg_bits_read(&br, 1)
         var r_btype = pg_bits_read(&br, 2)
         if !r_final[0] || !r_btype[0] { return false }
@@ -336,7 +333,8 @@ fn pg_inflate(anyptr src, int len, ptr<pg_out_t> out):bool {
             var nn = pg_byte(src, br.pos + 2) | (pg_byte(src, br.pos + 3) << 8)
             br.pos += 4
             if (n ^ nn) != 65535 || br.pos + n > br.len { return false }
-            out.room(n)
+            // One byte past the rows says that there are more.
+            if n > out.end + 1 - out.len { n = out.end + 1 - out.len }
             libc.memcpy((out.at + out.len) as anyptr, (src as int + br.pos) as anyptr, n as u64)
             out.len += n
             br.pos += n
@@ -346,6 +344,7 @@ fn pg_inflate(anyptr src, int len, ptr<pg_out_t> out):bool {
             return false
         }
     }
+    if out.len > out.end { return true }
     pg_bits_align(&br)
     if br.pos + 4 > len { return false }
     return png_adler32((out.at + out.from) as anyptr, out.len - out.from) == pg_u32be(src, len, br.pos) as u32
@@ -660,8 +659,8 @@ pub fn png_decode(anyptr data, int len, int max_pixels):png_decode_result_t {
     }
     var width = header.width
     var height = header.height
-    // width * height cannot overflow: both are below 2^32.
-    if width * height > max_pixels {
+    // width * height may be more than 63 bits hold: both are up to 2^32 - 1.
+    if width > max_pixels / height {
         libc.free(joined)
         return png_failed(PNG_TOO_LARGE)
     }
@@ -678,20 +677,21 @@ pub fn png_decode(anyptr data, int len, int max_pixels):png_decode_result_t {
     // One block holds the rows and then the image: the rows are inflated to its end, and what a row becomes ends before
     // the next one starts. Those of an interlaced image become pixels all over it, so they have a block of their own.
     var size = width * height * 4
-    var out = pg_out_t{cap: rows_len + 272}
+    var out = pg_out_t{end: rows_len}
     if !header.interlaced && size > rows_len {
         out.from = size - rows_len
-        out.cap = size + 272
+        out.end = size
     }
     out.len = out.from
-    out.at = libc.malloc(out.cap as u64) as int
+    var cap = out.end + PG_COPY_ROOM
+    out.at = libc.malloc(cap as u64) as int
     if out.at == 0 {
         libc.free(joined)
         return png_failed(PNG_TOO_LARGE)
     }
     var ok = pg_inflate(src, src_len, &out)
     libc.free(joined)
-    ok = ok && out.len - out.from >= rows_len
+    ok = ok && out.len >= out.end
     var image = out.at
     if header.interlaced && ok { image = libc.calloc(1, size as u64) as int }
     var above = libc.calloc(1, ((width * bits + 7) / 8) as u64)
@@ -735,7 +735,7 @@ pub fn png_decode(anyptr data, int len, int max_pixels):png_decode_result_t {
     }
     // Rows of sixteen bits a sample were twice as long.
     var held = size
-    if !header.interlaced { held = out.cap }
+    if !header.interlaced { held = cap }
     if held > size + size / 8 + 4096 {
         image = libc.realloc(image as anyptr, size as u64) as int
         held = size
