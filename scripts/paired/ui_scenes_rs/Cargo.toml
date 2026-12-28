@@ -1,9 +1,0 @@
-[package]
-name = "ui-scenes"
-description = "scripts/paired/ui_scenes.x written against Rust CPUI, to compare the two."
-version.workspace = true
-edition.workspace = true
-publish = false
-
-[dependencies]
-cpui.workspace = true

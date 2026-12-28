@@ -4,16 +4,16 @@ Parts of cpui-x were ported to nax from these projects. Those under two licenses
 
 | project | version | what | where |
 |---|---|---|---|
-| [zeno](https://github.com/dfrg/zeno) | 0.3.3 | paths, strokes and their coverage | render/zeno_raster.x, zeno_stroke.x |
-| [harfrust](https://github.com/harfbuzz/harfrust) | 0.16.2 | shaping of text | render/ot_*.x, font_morx.x, font_var.x |
-| [skrifa and read-fonts](https://github.com/googlefonts/fontations) | 0.50.0 and 0.47.0 | font files, outlines, hinting and the automatic hinter, which follow FreeType | render/font_*.x, glyf_hint*.x, autohint_*.x, color_paint.x |
-| [zune-jpeg](https://github.com/etemesi254/zune-image) | 0.5.15 | JPEG | render/jpeg_*.x |
-| [image-webp](https://github.com/image-rs/image-webp) | 0.2.5 | WebP | render/webp_*.x |
-| [unicode-bidi](https://github.com/servo/unicode-bidi) | 0.3.18 | text from right to left | render/text_bidi*.x |
-| [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation) | 1.13.3 | characters and words | core/text_edit_unicode*.x |
-| [rustc-hash](https://github.com/rust-lang/rustc-hash) | 2.1.3 | the hash of keys | core/id.x, render/asm.x |
+| [zeno](https://github.com/dfrg/zeno) | 0.3.3 | paths, strokes and their coverage | src/render/zeno_raster.x, zeno_stroke.x |
+| [harfrust](https://github.com/harfbuzz/harfrust) | 0.16.2 | shaping of text | src/font/ot_*.x, font_morx.x, font_var.x |
+| [skrifa and read-fonts](https://github.com/googlefonts/fontations) | 0.50.0 and 0.47.0 | font files, outlines, hinting and the automatic hinter, which follow FreeType | src/font/font_*.x, glyf_hint*.x, autohint_*.x; src/render/color_paint.x |
+| [zune-jpeg](https://github.com/etemesi254/zune-image) | 0.5.15 | JPEG | src/image/jpeg_*.x |
+| [image-webp](https://github.com/image-rs/image-webp) | 0.2.5 | WebP | src/image/webp_*.x |
+| [unicode-bidi](https://github.com/servo/unicode-bidi) | 0.3.18 | text from right to left | src/font/text_bidi*.x |
+| [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation) | 1.13.3 | characters and words | src/core/text_edit_unicode*.x |
+| [rustc-hash](https://github.com/rust-lang/rustc-hash) | 2.1.3 | the hash of keys | src/core/id.x, src/render/asm.x |
 
-The tables of characters come from the Unicode Character Database, under the Unicode License at the end. The fonts in testkit/fonts are
+The tables of characters come from the Unicode Character Database, under the Unicode License at the end. The fonts in assets/fonts are
 under the SIL Open Font License; their licenses are beside them.
 
 ## zeno

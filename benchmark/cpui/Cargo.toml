@@ -1,0 +1,9 @@
+[package]
+name = "ui-scenes"
+description = "benchmark/screens.x written against Rust CPUI, to compare the two."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+cpui.workspace = true

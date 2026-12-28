@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the tests in groups and runs each of them in a process of its own. Building the library is nearly all the time a
-# test takes, so one program holds many tests, and TEST says which one it runs: TEST=canvas_test build/tests/group_1
-# TEST_FILTER='it_*' takes some of the tests, NAX_BIN another compiler, TEST_GROUP=20 fewer tests in a program. A test
+# test takes, so one program holds many tests, and TEST says which one it runs: TEST=widgets_list_test build/tests/group_1
+# tests/widgets/list_test.x is the test widgets_list_test. TEST_FILTER='widgets_*' takes some of the tests, NAX_BIN another compiler, TEST_GROUP=20 fewer tests in a program. A test
 # that does not build is reported and left out of its group.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,7 +26,7 @@ run_group() {
     local program="$1" name log bad
     shift
     for name in "$@"; do
-        sed -E 's/^fn main\(\)/pub fn run_test()/' "tests/$name".*x >"$OUT/$name.x"
+        sed -E 's/^fn main\(\)/pub fn run_test()/' "tests/${name%%_*}/${name#*_}".*x >"$OUT/$name.x"
     done
     # The error names the test that does not build; the others are tried again without it.
     while [ "$#" -gt 0 ]; do
@@ -72,9 +72,9 @@ size="${TEST_GROUP:-40}"
 render=()
 ui=()
 while IFS= read -r file; do
-    name="$(basename "$file")"
+    name="$(basename "$(dirname "$file")")_$(basename "$file")"
     name="${name%%.*}"
-    if grep -qE '^import cpui\.' "$file" && ! grep -E '^import cpui\.' "$file" | grep -qvE '^import cpui\.render( |$)'; then
+    if grep -qE '^import cpui\.' "$file" && ! grep -E '^import cpui\.' "$file" | grep -qvE '^import cpui\.src\.(render|font|image|simd)\b'; then
         render+=("$name")
     else
         ui+=("$name")
