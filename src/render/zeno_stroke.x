@@ -619,7 +619,7 @@ fn zs_arc(ptr<path_t> sink, zs_v_t from, f32 rx_in, f32 ry_in, f32 angle, int la
     var segcount = segments_f as int
     for k < segcount {
         // (y1, x1) = ang1.sin_cos(), (y2, x2) = (ang1 + ang2).sin_cos(): one sincos call each, as
-        // Rust compiles them (see sin_cos.darwin.x).
+        // Rust compiles them (see sin_cos_darwin.x).
         var sc1 = sin_cos(ang1)
         var y1 = sc1[0]
         var x1 = sc1[1]

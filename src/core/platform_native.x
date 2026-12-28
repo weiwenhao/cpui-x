@@ -1,3 +1,4 @@
+#!target linux
 mod core
 
 import allocator as ac
@@ -5,8 +6,7 @@ import cpui.src.render
 
 // Native-window backend boundary, fallback variant for targets without a real
 // Nax FFI binding. The Windows implementation is the target variant
-// `platform_native.windows.x` and exposes the same core.platform_native_* API.
-// (Nax picks `name.<os>.x` / `name.<os>_<arch>.x` variants automatically.)
+// `platform_native_windows.x` and exposes the same core.platform_native_* API.
 //
 // Everything here is pure state: no OS window is created, and callers can use
 // platform_native_available() to know whether a real backend is linked.

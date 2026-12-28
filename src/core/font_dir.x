@@ -1,3 +1,4 @@
+#!target linux
 mod core
 
 import allocator as ac

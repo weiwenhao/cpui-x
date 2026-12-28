@@ -1,3 +1,4 @@
+#!target windows
 mod font
 
 import libc

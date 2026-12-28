@@ -1,3 +1,4 @@
+#!target linux
 mod render
 
 // Rust's f32::sin_cos is (self.sin(), self.cos()); LLVM folds the pair into one libm sincos call

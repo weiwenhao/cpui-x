@@ -3,7 +3,7 @@ mod font
 import allocator as ac
 
 // Port of cpui-render/src/text/font_list.rs: installed fonts, family listing and lenient lookup
-// by name. macOS asks CoreText (system_outline.darwin.x); elsewhere cpui reads the name tables of
+// by name. macOS asks CoreText (system_outline_darwin.x); elsewhere cpui reads the name tables of
 // the files fontconfig lists or of those in the usual font directories, which is not ported: the
 // list is empty there.
 

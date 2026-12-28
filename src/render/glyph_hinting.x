@@ -1,3 +1,4 @@
+#!target linux, windows
 mod render
 
 // glyphs.rs GlyphCache::new: hinting on every platform but Apple's.

@@ -1,3 +1,4 @@
+#!target linux
 mod font
 
 // What the platform the program is built for has of the font lists in font_candidates.x, here for Linux and all that have

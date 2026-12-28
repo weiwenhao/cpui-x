@@ -1,3 +1,4 @@
+#!target linux, windows
 mod desktop
 
 import allocator as ac

@@ -1,3 +1,4 @@
+#!target linux, windows
 mod font
 
 import allocator as ac

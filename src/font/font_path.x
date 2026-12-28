@@ -4,7 +4,7 @@ import libc
 import allocator as ac
 
 // Port of cpui-render/src/text/font_path.rs: font file lookup by name (CoreText on Apple
-// platforms, system_font_resolve in system_outline.darwin.x), FontSpec::resolve and check, and
+// platforms, system_font_resolve in system_outline_darwin.x), FontSpec::resolve and check, and
 // by_file_name over an index of font file names. normalize(name) (lowercase, without spaces,
 // hyphens and underscores) is also a comparator, to compare without allocating.
 // Not ported: fontconfig and the font directory walk of other platforms.

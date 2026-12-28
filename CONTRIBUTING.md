@@ -21,7 +21,7 @@ Bug reports, fixes and new widgets are welcome. For a larger change, open an iss
 
 `core` is built on `render`, `font`, `image`, `icons` and `simd`; `render` on `font`, `image` and `simd`; `image` on `simd`; `font`, `icons` and `simd` on nothing else here. Nothing below `core` may use it.
 
-A folder is a module: `import cpui.src.render`. Files of one module see each other's names without an import. Names that other modules use are `pub`. A file for one system or processor ends in its name, as in `tray_platform.darwin.x`.
+A folder is a module: `import cpui.src.render`. Files of one module see each other's names without an import. Names that other modules use are `pub`. A file for one system begins with `#!target darwin` and has the system in its name, as in `tray_platform_darwin.x`.
 
 ## Tests
 
@@ -30,7 +30,7 @@ scripts/test.sh                            # all of them, in under a minute
 TEST_FILTER='widgets_*' scripts/test.sh    # those in tests/widgets
 ```
 
-`NAX_BIN` names another compiler, and `TEST_GROUP=20` builds smaller programs where memory is short. `*_test.darwin.x` run on macOS alone. All tests have to pass before a change is merged.
+`NAX_BIN` names another compiler, and `TEST_GROUP=20` builds smaller programs where memory is short. Tests that begin with `#!target darwin` run on macOS alone. All tests have to pass before a change is merged.
 
 A change to drawing or layout should keep the pixels it does not mean to change, and should not make anything slower: [benchmark](benchmark) compares two builds for both, with `python3 benchmark/screens.py 1 <before> <after>`.
 
