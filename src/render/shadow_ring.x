@@ -22,6 +22,14 @@ type shadow_key_t = struct {
     u32 strength
 }
 
+// Whether the slope is the same for a larger box: all sums are exact, and the middle is as deep in it as it gets.
+fn shadow_key_t.any_size(*self):bool {
+    var steps = self.r0 * 256.0
+    if self.blur <= 0.0 || steps != libc.floorf(steps) || self.r1 != self.r0 || self.r2 != self.r0 || self.r3 != self.r0 { return false }
+    var deep = (libc.ceilf(max_f32(self.r0, self.blur)) as int) + 1
+    return self.width / 2 >= deep && self.height > deep * 2 + 1
+}
+
 type shadow_ring_t = struct {
     shadow_key_t key
     // The frames it was asked for and drawn in last, and worked out in.
@@ -135,6 +143,9 @@ fn shadow_rings_t.keep(*self, ptr<shadow_ring_t> s, bool fades):void {
 fn shadow_rings_t.find(*self, ptr<shadow_key_t> key):ptr<shadow_ring_t> {
     ptr<shadow_ring_t> oldest = null
     var fades = false
+    // One that grows or shrinks, of a slope that is the same in every size: the one there is, or none is in use.
+    var fits = key.strength != 0 && key.any_size()
+    if self.slope.at != null && self.frame - self.slope.used <= 1 { fits = fits && self.slope.radius == key.r0 && self.slope.blur == key.blur }
     var i = 0
     for i < SHADOW_RINGS {
         var s = &self.places[i]
@@ -145,6 +156,7 @@ fn shadow_rings_t.find(*self, ptr<shadow_key_t> key):ptr<shadow_ring_t> {
             same.color = key.color
             if libc.memcmp(&same as anyptr, key as anyptr, @sizeof(shadow_key_t) as u64) == 0 { fades = true }
         }
+        if fits && self.frame - s.asked == 1 && s.key.strength != 0 && s.key.blur == key.blur && s.key.r0 == key.r0 { fades = true }
         if s.key.color == key.color && s.key.under == key.under && s.key.width == key.width && s.key.height == key.height && libc.memcmp(&s.key as anyptr, key as anyptr, @sizeof(shadow_key_t) as u64) == 0 {
             if s.ends == null { self.keep(s, fades) }
             s.asked = self.frame

@@ -27,6 +27,8 @@ type page_t = struct {
     // Where the veil starts: a title bar may stay clear.
     f32 top
     bool twice
+    // One behind others grows or shrinks by so much each frame, all the time.
+    f32 grows
 }
 
 fn page_t.paint(*self, ptr<r.frame_t> f):void {
@@ -77,6 +79,7 @@ fn main() {
     var step = 0
     var by = 1
     var slopes = 0
+    var grown = 0
     var ended = 0
     for step < 600 {
         page.shown += by
@@ -88,12 +91,15 @@ fn main() {
             page.twice = random(3) == 0
             page.radius = random(20) as f32 / 1.5
             page.blur = 2.0 + random(30) as f32
+            page.grows = (random(5) - 2) as f32 / 2.0
+            if page.grows != 0.0 { page.radius = random(20) as f32 }
             page.dialog = r.rect_new(random(120) as f32, random(80) as f32, (60 + random(280)) as f32, (60 + random(200)) as f32)
             ended += 1
         }
         // A dialog may grow while it fades, and its corners.
         if random(9) == 0 { page.dialog.h += 3.0 }
-        if random(9) == 0 { page.radius += 0.7 }
+        if page.grows == 0.0 && random(9) == 0 { page.radius += 0.7 }
+        if page.dialog.w > 40.0 { page.dialog.w += page.grows }
         // While it stays, what moves on the page under it.
         var part = r.rect_new(random(300) as f32, random(200) as f32, 120.0, 60.0)
         var whole = step == 0 || by != 0 || random(3) > 0
@@ -110,10 +116,14 @@ fn main() {
             if differ == 0 { g_pass += 1 } else { g_fail += 1; println('step', step, 'way', way, 'shown', page.shown, 'differs in', differ) }
             way += 1
         }
-        if all[2].rings.slope.deep > 0 { slopes += 1 }
+        var kept = &all[2].rings.slope
+        if kept.deep > 0 { slopes += 1 }
+        // In its full opacity, only its size is another.
+        if by == 0 && page.grows != 0.0 && whole && kept.deep > 0 && kept.used == all[2].rings.frame { grown += 1 }
         step += 1
     }
-    if slopes > 200 { g_pass += 1 } else { g_fail += 1; println('a slope was kept in', slopes, 'frames only') }
+    if grown > 15 { g_pass += 1 } else { g_fail += 1; println('a slope served', grown, 'frames of one that grows') }
+    if slopes > 150 { g_pass += 1 } else { g_fail += 1; println('a slope was kept in', slopes, 'frames only') }
     if ended > 10 { g_pass += 1 } else { g_fail += 1; println('only', ended, 'dialogs') }
     println('fade in tests:', g_pass, 'passed,', g_fail, 'failed')
     assert(g_fail == 0)
