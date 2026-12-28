@@ -38,7 +38,7 @@ type shadow_ring_t = struct {
     int left
     int right
     int cols
-    // rows * cols of them, null until it was asked for in two frames; and the one between, for each row.
+    // rows * cols of them, null until it was asked for a second time; and the one between, for each row.
     anyptr ends
     ptr<u32> between
     int bytes
@@ -115,7 +115,7 @@ fn shadow_rings_t.keep(*self, ptr<shadow_ring_t> s):void {
     }
 }
 
-// The shadow kept for `key`, or null, with a note taken for the next frame.
+// The shadow kept for `key`, or null the first time it is asked for.
 fn shadow_rings_t.find(*self, ptr<shadow_key_t> key):ptr<shadow_ring_t> {
     ptr<shadow_ring_t> oldest = null
     var i = 0
@@ -123,7 +123,7 @@ fn shadow_rings_t.find(*self, ptr<shadow_key_t> key):ptr<shadow_ring_t> {
         var s = &self.places[i]
         i += 1
         if s.key.color == key.color && s.key.under == key.under && s.key.width == key.width && s.key.height == key.height && libc.memcmp(&s.key as anyptr, key as anyptr, @sizeof(shadow_key_t) as u64) == 0 {
-            if s.ends == null && s.asked != self.frame && s.asked != 0 { self.keep(s) }
+            if s.ends == null { self.keep(s) }
             s.asked = self.frame
             if s.ends == null { return null }
             s.used = self.frame
