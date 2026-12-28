@@ -50,7 +50,9 @@ pub type options_t = struct {
     action_keymap_t keymap
 }
 pub fn options_default():options_t {
-    return options_t{title: 'CPUI', width: 800.0, height: 600.0, resizable: true, decorations: true, focused: true, visible: true, appearance_kind: APPEARANCE_SYSTEM, scale: text_scale_system(), theme_light: theme_light(true), theme_dark: theme_dark(false), zoom: 1.0, locale: locale_en(), fonts: font_set_default(), keymap: action_keymap_new()}
+    // The text is a point smaller on macOS (Theme::light and Theme::dark).
+    var is_macos = platform_native_backend_name() == 'appkit-dynamic'
+    return options_t{title: 'CPUI', width: 800.0, height: 600.0, resizable: true, decorations: true, focused: true, visible: true, appearance_kind: APPEARANCE_SYSTEM, scale: text_scale_system(), theme_light: theme_light(is_macos), theme_dark: theme_dark(is_macos), zoom: 1.0, locale: locale_en(), fonts: font_set_default(), keymap: action_keymap_new()}
 }
 pub fn options_new(string title):options_t {
     var o = options_default()
