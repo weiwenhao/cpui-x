@@ -14,6 +14,9 @@ import allocator as ac
 
 const AH_MAX_NESTING_DEPTH = 64
 const AH_MAX_FEATURE_VARIATION_WORK = 65536
+// The entries of features and lookups that are read to give the glyphs of a font their styles. Of the fonts of a Linux desktop
+// none has more than 8,000; one with wrong counts names the same few over and over, thousands of millions of times.
+const AH_MAX_COVERAGE_WORK = 4194304
 
 // ShaperCoverageKind.
 pub const AH_COVERAGE_SCRIPT = 0
@@ -24,10 +27,12 @@ pub type ah_shaper_t = struct {
     bool best_effort
     // GSUB, or 0 (none, or ShaperMode::Nominal).
     int gsub
+    // How many more entries compute_coverage reads.
+    int work
 }
 
 pub fn ah_shaper_new(ptr<ah_context_t> ctx, bool best_effort):ah_shaper_t {
-    var s = ah_shaper_t{ctx: ctx, best_effort: best_effort}
+    var s = ah_shaper_t{ctx: ctx, best_effort: best_effort, work: AH_MAX_COVERAGE_WORK}
     if best_effort { s.gsub = ot_table_base(ctx.f, 0) }
     return s
 }
@@ -76,6 +81,12 @@ fn ah_add_lookup(ptr<vec<int>> lookups, int index, int count) {
     v[at] = index
 }
 
+// Whether `count` more entries may be read.
+fn ah_shaper_t.spend(*self, int count):bool {
+    self.work -= count
+    return self.work >= 0
+}
+
 // Shaper::lookup_indices: the lookups of feature `feature_ix`, with those
 // of the feature variations in effect (all of them for `all_locations`).
 fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec<int>> lookups):bool {
@@ -85,6 +96,7 @@ fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec
     if feature == 0 { return false }
     var known = self.lookup_count()
     var n = ot_u16(f, feature + 2)
+    if !self.spend(n) { return false }
     var i = 0
     for i < n {
         ah_add_lookup(lookups, ot_u16(f, feature + 4 + 2 * i), known)
@@ -97,18 +109,18 @@ fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec
     var budget = AH_MAX_FEATURE_VARIATION_WORK
     var count = ot_feature_variation_count(f, fv)
     var index = 0
-    for index < count {
+    for index < count && self.spend(1) {
         if all_locations || selected == index {
             var rel = ot_u32(f, fv + 8 + index * 8 + 4)
             if rel > 0 {
                 var subst = fv + rel
                 var subs = ot_u16(f, subst + 4)
-                if budget < subs { break }
+                if budget < subs || !self.spend(subs) { break }
                 budget -= subs
                 var alt = ot_feature_substitution(f, 0, index, feature_ix)
                 if alt != 0 {
                     var m = ot_u16(f, alt + 2)
-                    if budget < m { break }
+                    if budget < m || !self.spend(m) { break }
                     budget -= m
                     if !all_locations {
                         frame_vec_truncate_ot(lookups, 0)
@@ -429,6 +441,7 @@ fn ah_gsub_handler_t.check_blue_coverage(*self, int cov) {
 
 // The lookup records [at, at + count) of a contextual rule, processed.
 fn ah_gsub_handler_t.process_records(*self, int at, int count):bool {
+    if !self.shaper.spend(count) { return false }
     var f = self.shaper.ctx.f
     var i = 0
     for i < count {
@@ -450,6 +463,7 @@ fn ah_gsub_handler_t.process_rule_sets(*self, int base, int sets, int n, bool ch
             var r = 0
             for r < rules {
                 var rule = ot_rel16(f, set, set + 2 + 2 * r)
+                if !self.shaper.spend(1) { return false }
                 if rule != 0 {
                     if chained {
                         var bt = ot_u16(f, rule)
@@ -483,7 +497,7 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
     var kind = shaper.subtables(lookup_index, &offsets)
     var ok = true
     var s = 0
-    for s < offsets.len() && ok {
+    for s < offsets.len() && ok && shaper.spend(1) {
         var t = offsets[s]
         var format = ot_u16(f, t)
         if kind == 1 {
@@ -518,6 +532,7 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
                     var seq = ot_rel16(f, t, t + 6 + 2 * q)
                     if seq != 0 {
                         var m = ot_u16(f, seq)
+                        if !shaper.spend(m) { break }
                         var g = 0
                         for g < m {
                             self.capture_glyph(ot_u16(f, seq + 2 + 2 * g))
@@ -536,6 +551,7 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
                     var set = ot_rel16(f, t, t + 6 + 2 * q)
                     if set != 0 {
                         var m = ot_u16(f, set)
+                        if !shaper.spend(m) { break }
                         var g = 0
                         for g < m {
                             self.capture_glyph(ot_u16(f, set + 2 + 2 * g))
@@ -553,6 +569,7 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
                     var set = ot_rel16(f, t, t + 6 + 2 * q)
                     if set != 0 {
                         var m = ot_u16(f, set)
+                        if !shaper.spend(m) { break }
                         var g = 0
                         for g < m {
                             var lig = ot_rel16(f, set, set + 2 + 2 * g)
@@ -685,7 +702,7 @@ pub fn ah_shaper_t.compute_coverage(*self, int style, int kind, ptr<vec<int>> gl
                 if lang_sys != 0 {
                     var n = ot_u16(f, lang_sys + 4)
                     var i = 0
-                    for i < n {
+                    for i < n && self.spend(1) {
                         var feature_ix = ot_u16(f, lang_sys + 6 + 2 * i)
                         if feature_ix < ot_u16(f, feature_list) {
                             var rec_tag = ot_feature_tag(f, 0, feature_ix) as int
