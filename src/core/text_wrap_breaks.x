@@ -353,7 +353,13 @@ type text_wrap_memos_t = struct {
     u64 clock
 }
 
-text_wrap_memos_t g_text_wrap_memos = text_wrap_memos_t{}
+// Made for the first paragraph: as zeros they would be 5.6 KB of every program.
+ptr<text_wrap_memos_t> g_text_wrap_memos = null
+
+fn text_wrap_memos():ptr<text_wrap_memos_t> {
+    if g_text_wrap_memos == null { g_text_wrap_memos = libc.calloc(1, @sizeof(text_wrap_memos_t) as u64) as ptr<text_wrap_memos_t> }
+    return g_text_wrap_memos
+}
 
 // How many bytes at `a` and at `b` are the same, of `n`.
 fn text_wrap_same_bytes(anyptr a, anyptr b, int n):int {
@@ -412,7 +418,7 @@ fn text_wrap_memo_start(ptr<text_wrap_memo_t> memo):void {
 // Forgets all paragraphs and widths.
 pub fn text_wrap_forget():void {
     text_wrap_known_forget()
-    var memos = &g_text_wrap_memos
+    var memos = text_wrap_memos()
     var i = 0
     for i <= TEXT_WRAP_MEMO_EMPTY {
         var memo = &memos.all[i]
@@ -427,7 +433,7 @@ pub fn text_wrap_forget():void {
 // The breaks of `paragraph`, and the widths of its units measured with `key` so far (0: none are kept). It holds until
 // the next call.
 fn text_wrap_memo(string paragraph, u64 key):ptr<text_wrap_memo_t> {
-    var memos = &g_text_wrap_memos
+    var memos = text_wrap_memos()
     var len = paragraph.len()
     var data = paragraph.ref()
     var place = 0
