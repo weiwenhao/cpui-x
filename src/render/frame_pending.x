@@ -99,6 +99,8 @@ const FRAME_SHADE = 8
 // The work that makes it worth to have threads start while the frame still queues, and what each is to have at least.
 const FRAME_LAUNCH = 196608
 const FRAME_SHARE = 98304
+// The work that is shared when frames are calm (parallel_calm).
+const FRAME_CALM = 8388608
 // Bands of a batch per thread: one that wakes late, or has little to do in its rows, leaves the rest to the others.
 const FRAME_BANDS = 4
 
@@ -308,7 +310,13 @@ fn frame_pending_t.land(*self):void {
 pub fn frame_pending_t.flush(*self):void {
     self.land()
     if !self.batch.has_bounds { return }
-    parallel_run(self.cut(self.batch, self.canvas.threads), self.job)
+    var count = self.cut(self.batch, self.canvas.threads)
+    if g_pp_calm && self.batch.work < FRAME_CALM {
+        // One band after another: the pixels of each stay in the cache meanwhile.
+        parallel_run_here(count, self.job)
+    } else {
+        parallel_run(count, self.job)
+    }
     self.batch.clear()
 }
 
@@ -364,7 +372,7 @@ fn frame_pending_t.begin(*self):void {
 fn frame_pending_t.queued(*self):void {
     if self.batch.ops.len() >= FRAME_PENDING_LIMIT {
         self.flush()
-    } else if self.batch.work >= FRAME_LAUNCH && self.canvas.threads > 2 {
+    } else if self.batch.work >= FRAME_LAUNCH && self.canvas.threads > 2 && (!g_pp_calm || self.batch.work >= FRAME_CALM) {
         self.launch()
     }
 }

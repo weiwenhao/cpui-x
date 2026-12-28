@@ -538,6 +538,8 @@ pub type shape_t = struct {
 // Nanoseconds of drawing from which on it pays to wake threads for it, and to share it with some that are awake.
 const CANVAS_SHARE_ALONE = 100000
 const CANVAS_SHARE_AWAKE = 15000
+// The same when frames are calm (parallel_calm).
+const CANVAS_SHARE_CALM = 1600000
 // So much of it in the frame before, and they are woken for this one.
 const CANVAS_SHARE_FRAME = 200000
 
@@ -604,6 +606,10 @@ fn canvas_t.hands(*self, int work):int {
     if share == null || share.threads <= 1 { return 1 }
     if share.work == 0 && share.awake { parallel_wake() }
     share.work += work
+    if g_pp_calm {
+        if work >= CANVAS_SHARE_CALM { return share.threads }
+        return 1
+    }
     if work >= CANVAS_SHARE_ALONE || (share.awake && work >= CANVAS_SHARE_AWAKE) { return share.threads }
     return 1
 }
@@ -611,7 +617,7 @@ fn canvas_t.hands(*self, int work):int {
 // A frame starts.
 fn canvas_share_t.next_frame(*self, int threads):void {
     self.threads = threads
-    self.awake = self.work >= CANVAS_SHARE_FRAME
+    self.awake = self.work >= CANVAS_SHARE_FRAME && !g_pp_calm
     self.work = 0
 }
 

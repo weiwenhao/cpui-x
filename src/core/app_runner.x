@@ -1165,6 +1165,7 @@ fn app_runner_t.run_frame_on_target(*self, f64 now, ptr<render.renderer_software
         self.ui.window_scale = self.scale
         if source.has_system { self.ui.set_measure_system(source.system) }
     }
+    frame_pace_begin()
     // Context::native: the system window, while its frame is drawn.
     self.ui.ctx.set_native_window(true, handle)
     var frame_start = 0 as u64
@@ -1251,6 +1252,7 @@ fn app_runner_t.run_frame_on_target(*self, f64 now, ptr<render.renderer_software
         if finish_end >= finish_start { self.prof_finish_ns += finish_end - finish_start }
         if finish_end >= frame_start { self.prof_frame_ns += finish_end - frame_start }
     }
+    frame_pace_end()
     return out
 }
 

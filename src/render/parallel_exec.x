@@ -16,6 +16,8 @@ const PARALLEL_SPINS = 2400
 // looks, and stops as soon as none is to come in this frame: threads that look on take the processor from others.
 const PARALLEL_ROUNDS = 6
 const PARALLEL_LOOKS = 120
+// Fewer pixels than this are filled or moved by one thread when frames are calm (parallel_calm).
+const PARALLEL_CALM_PIXELS = 8388608
 
 int g_pp_state = 0          // 0 uninit, 1 ready, 2 unavailable
 anyptr g_pp_sync = null
@@ -38,6 +40,8 @@ anyptr g_pp_layers = null
 anyptr g_pp_job = null
 // A frame is being drawn, whose jobs come soon after another (parallel_drawing).
 int g_pp_drawing = 0
+// What parallel_calm said last.
+bool g_pp_calm = false
 // Slot.job is Some: helpers that see a new serial join only while it is.
 bool g_pp_posted = false
 // Next unclaimed index (Pool.next).
@@ -187,6 +191,10 @@ fn parallel_drawing(bool on):void {
     if on { g_pp_drawing = 1 }
 }
 
+// The frames are done long before the next one comes, so that a helper would only take the processor for longer: what is
+// drawn from now on wakes one for a good part of a millisecond, no longer for a few microseconds.
+pub fn parallel_calm(bool on):void { g_pp_calm = on }
+
 // Whether some of the job parallel_start posted is still to be done.
 fn parallel_busy():bool {
     // Asked for each piece that is queued: a look without the lock is enough to say yes.
@@ -259,6 +267,7 @@ fn parallel_fill_job(ptr<u32> px, int stride, irect_t area, u32 color, int threa
     var rows = (y1 - y0) as int
     var work = ((x1 - x0) as int) * rows
     if layers != null { work = (*(layers as ptr<layered_fill_t>)).length }
+    if g_pp_calm && work < PARALLEL_CALM_PIXELS { threads = 1 }
     var plan = parallel_band_plan(rows, threads, work)
     var usable = 0
     if plan.count > 1 { usable = parallel_pool_ensure() }
@@ -282,17 +291,22 @@ fn parallel_fill_job(ptr<u32> px, int stride, irect_t area, u32 color, int threa
     return usable
 }
 
+// parallel_run on this thread alone.
+fn parallel_run_here(int count, ptr<parallel_job_t> job):void {
+    var i = 0
+    for i < count {
+        job.run(job.ctx, i)
+        i += 1
+    }
+}
+
 // parallel.rs run: job.run(job.ctx, index) for each index in 0..count, claimed by the caller and
 // the helpers. Serial when count <= 1, without helpers, or while another job holds the pool.
 pub fn parallel_run(int count, ptr<parallel_job_t> job):void {
     var usable = 0
     if count > 1 { usable = parallel_pool_ensure() }
     if usable <= 0 || !parallel_pool_job_try_lock() {
-        var i = 0
-        for i < count {
-            job.run(job.ctx, i)
-            i += 1
-        }
+        parallel_run_here(count, job)
         return
     }
     g_pp_job = job as anyptr
@@ -388,6 +402,7 @@ pub fn parallel_move_rows(ptr<u32> px, int px_len, int stride, int threads, int 
     if shift < 0 { shift = -shift }
     var count = end - start
     var tiles = threads
+    if g_pp_calm && width * count < PARALLEL_CALM_PIXELS { return false }
     var by_work = width * count / PARALLEL_MIN_MOVE_PIXELS
     if by_work < tiles { tiles = by_work }
     if PARALLEL_MAX_THREADS < tiles { tiles = PARALLEL_MAX_THREADS }
