@@ -1,3 +1,5 @@
+#!target darwin
+
 import allocator as ac
 import libc
 import cpui.examples.gallery
@@ -8,8 +10,8 @@ import cpui.src.render
 // The memory of a program that runs for days: each block does one thing over and over and says how much is in use
 // after 100, 1000 and 5000 rounds of it. A buffer or a cache levels off; what is lost grows with the rounds.
 //
-//   ONLY=3 runs block 3 alone; ROUNDS=20000 changes the last count. In use is what malloc has given out on macOS and
-//   the resident set on Linux, where the C library is a part of the program and does not say.
+//   ONLY=3 runs block 3 alone; ROUNDS=20000 changes the last count. In use is what malloc has given out, which only macOS
+//   says.
 
 type block_t = struct {
     string name

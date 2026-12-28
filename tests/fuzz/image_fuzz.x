@@ -2,14 +2,11 @@ import allocator as ac
 import libc
 import cpui.src.core
 
-// Decodes damaged images, for FUZZ_SECONDS from the seed FUZZ_SEED on. Every round takes one of the good files, whose paths
-// are in FUZZ_FILES with a space after each, changes it as its seed says and decodes it. The input ends at a page that may not
-// be read (for one seed of eight it starts after one), and it is in the file FUZZ_STATE (311296 bytes) with its seed, place and length, so
-// that they are there after a crash or a hang, which SIGALRM ends after 2 seconds. FUZZ_SECONDS=0 decodes the files as they are and
-// prints what comes out. image_fuzz.sh runs it on several cores and collects the faults.
+// Images with changed bytes, decoded; scripts/fuzz.py runs it and lists the seeds that crash or hang. The input ends at a page
+// that may not be read, for one seed of eight it starts after one. FUZZ_FILES are the paths of good files with a space
+// between them (tests/fuzz/image_files.py makes some), FUZZ_FROM and FUZZ_TO the seeds. Without FUZZ_TO the good files are
+// decoded as they are, and what comes out is printed.
 
-#linkid mmap
-fn c_mmap(anyptr at, u64 len, i32 prot, i32 flags, i32 fd, i64 off):anyptr
 #linkid mprotect
 fn c_mprotect(anyptr at, u64 len, i32 prot):i32
 #linkid open
@@ -150,67 +147,50 @@ fn decode(anyptr p, int len, bool say):bool {
     return d.ok
 }
 
-fn now():int {
-    libc.time_t t = 0
-    return libc.time(&t) as int
-}
-
-fn setting(string name):anyptr {
-    var v = libc.getenv(name.to_cstr()) as anyptr
-    assert(v != null)
-    return v
+fn number(string name, int none):int {
+    var value = libc.getenv(name.to_cstr())
+    if value as anyptr == null { return none }
+    return libc.atoi(value) as int
 }
 
 fn main() {
-    var seconds = libc.atoi(setting('FUZZ_SECONDS') as libc.cstr) as int
-    var seed = libc.atoi(setting('FUZZ_SEED') as libc.cstr) as int
-    var fd = c_open(setting('FUZZ_STATE'), 2, 0)
-    assert(fd >= 0)
-    // seed and length, a page that may not be read, the input, and another such page
-    var state = c_mmap(null, (PAGE * 3 + ROOM) as u64, 3, 1, fd, 0) as int
-    c_mprotect((state + PAGE) as anyptr, PAGE as u64, 0)
-    c_mprotect((state + PAGE * 2 + ROOM) as anyptr, PAGE as u64, 0)
-    var room = state + PAGE * 2
+    // the input between two pages that may not be read
+    var room = (libc.malloc((PAGE * 3 + ROOM) as u64) as int + PAGE - 1) / PAGE * PAGE + PAGE
+    c_mprotect((room - PAGE) as anyptr, PAGE as u64, 0)
+    c_mprotect((room + ROOM) as anyptr, PAGE as u64, 0)
     var files = vec<file_t>.alloc(&ac.heap, file_t{}, 0)
-    var path = setting('FUZZ_FILES') as int
-    var end = path
-    for *at(end, 0) != 0 {
-        if *at(end, 0) == 32 {
-            *at(end, 0) = 0
-            files.push(load(path as anyptr))
-            path = end + 1
-        }
-        end += 1
+    var path = libc.getenv('FUZZ_FILES'.to_cstr()) as anyptr as int
+    assert(path != 0)
+    for *at(path, 0) != 0 {
+        var end = path
+        for *at(end, 0) != 0 && *at(end, 0) != 32 { end += 1 }
+        var last = *at(end, 0) == 0
+        *at(end, 0) = 0
+        files.push(load(path as anyptr))
+        path = end + 1
+        if last { break }
     }
-    if seconds == 0 {
+    var to = number('FUZZ_TO', -1)
+    if to < 0 {
         for i in 0..files.len() {
-            var f = files[i]
-            var to = room + ROOM - f.len
-            libc.memcpy(to as anyptr, f.p, f.len as u64)
-            decode(to as anyptr, f.len, true)
+            var start = room + ROOM - files[i].len
+            libc.memcpy(start as anyptr, files[i].p, files[i].len as u64)
+            decode(start as anyptr, files[i].len, true)
         }
         return
     }
     var work = libc.malloc(ROOM as u64) as int
-    var until = now() + seconds
-    var rounds = 0
-    var good = 0
-    for now() < until {
-        g_rng = (seed as u64) * 0x9e3779b97f4a7c15 + 1
+    for seed in number('FUZZ_FROM', 0)..to {
+        println(seed)
+        g_rng = (seed as u64 + 1) * 0x9e3779b97f4a7c15
         rnd(2)
         var f = files[rnd(files.len())]
         libc.memcpy(work as anyptr, f.p, f.len as u64)
         var len = change(work, f.len)
-        var to = room + ROOM - len
-        if seed % 8 == 0 { to = room }
-        libc.memcpy(to as anyptr, work as anyptr, len as u64)
-        *(state as anyptr as ptr<int>) = seed
-        *((state + 8) as anyptr as ptr<int>) = to - state
-        *((state + 16) as anyptr as ptr<int>) = len
+        var start = room + ROOM - len
+        if seed % 8 == 0 { start = room }
+        libc.memcpy(start as anyptr, work as anyptr, len as u64)
         libc.alarm(2)
-        if decode(to as anyptr, len, false) { good += 1 }
-        seed += 1
-        rounds += 1
+        decode(start as anyptr, len, false)
     }
-    println('rounds', rounds, 'decoded', good, 'next seed', seed)
 }

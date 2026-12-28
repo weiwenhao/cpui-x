@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Runs a program of tests/fuzz over seeds in several processes and lists the seeds at which it crashes, hangs or prints a
-fault: scripts/fuzz.py <program> <seconds> <processes> [NAME=value...]; FUZZ_FONT=a.ttf,b.ttf takes the fonts in turn."""
+fault: scripts/fuzz.py <program> <seconds> <processes> [NAME=value...]; FUZZ_FONT=a.ttf,b.ttf takes the fonts in turn,
+STEP=20000 gives each process so many seeds, for image_fuzz.x, which does thousands a second."""
 import collections, os, signal, subprocess, sys, threading, time
 
 program, seconds, processes = sys.argv[1], float(sys.argv[2]), int(sys.argv[3])

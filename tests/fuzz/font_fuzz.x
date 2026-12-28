@@ -8,6 +8,11 @@ import cpui.src.testkit as tk
 // of the data is the end of a page with none behind it. FUZZ_FONT is the file, FUZZ_FROM and FUZZ_TO the seeds,
 // FUZZ_TEXT what is drawn.
 
+#linkid mprotect
+fn c_mprotect(anyptr at, u64 len, i32 prot):i32
+
+const PAGE = 16384
+
 u64 g_state = 0 as u64
 
 fn next(int below):int {
@@ -60,10 +65,10 @@ fn main() {
     var good = libc.malloc(size as u64) as int
     libc.fread(good as anyptr, 1, size as u64, file)
     libc.fclose(file)
-    var room = (size + 4095) / 4096 * 4096
+    var room = (size + PAGE - 1) / PAGE * PAGE
     // one page more than is readable
-    var region = libc.mmap(null, room + 4096, 3, 0x22, -1, 0) as int
-    libc.munmap((region + room) as anyptr, 4096)
+    var region = (libc.malloc((room + PAGE * 2) as u64) as int + PAGE - 1) / PAGE * PAGE
+    c_mprotect((region + room) as anyptr, PAGE as u64, 0)
     var n = from
     for n < to {
         seed(n)
