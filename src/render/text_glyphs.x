@@ -732,6 +732,8 @@ fn glyph_cache_t.outline_scaled(*self, ptr<font_system_t> system, glyph_key_t ke
     if sid < 0 || sid >= system.slots.len() || !system.slots[sid].has_loaded || system.slots[sid].system != null { return none }
     if size_px <= (0.0 as f32) { return none }
     var sfnt = system.slots[sid].sfnt
+    // hvgl has no instructions and draws the same at every size.
+    if sfnt.hvgl_off > 0 { return none }
     var coords = system.coords_at(key.slot, optical)
     var scalers = &self.scalers
     var scaler = scalers.get(sfnt, coords, key.slot, optical, size_px, key.hinted)

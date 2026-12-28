@@ -409,10 +409,8 @@ fn outline_fonts_t.outline(*self, int index, u16 id):outline_glyph_option_t {
         var advance = font_var_advance(sfnt, id, face.coords)
         if face.system != null {
             glyph = outline_glyph_of_units(system_outline_commands(face.system, id, upem), advance, upem, skew)
-        } else if (sfnt.cff_off > 0 || sfnt.cff2_off > 0) && (sfnt.glyf_off <= 0 || sfnt.loca_off <= 0) {
-            glyph = font_cff_outline_at(sfnt, id, face.coords, skew)
         } else {
-            glyph = font_var_outline(sfnt, id, face.coords, skew)
+            glyph = font_outline_at(sfnt, id, face.coords, skew)
         }
         if glyph.ok { glyph.value.advance = advance / upem }
     }

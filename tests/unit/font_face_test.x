@@ -6,9 +6,10 @@ import cpui.src.font.{
     FONT_DATA_MAPPED, FONT_DATA_OWNED, FONT_FACE_GLYPH_TABLES, font_coords_t, font_data_release, font_data_t,
     font_face_glyph_table, font_face_has_table, font_face_open, font_face_open_at, font_face_select,
     font_face_weight_range, font_file_first, font_file_t, font_is_modifiable, font_load, font_loaded_live,
-    font_match_bold_ratio, font_sfnt_glyph, font_sfnt_name, font_sfnt_open, font_sfnt_postscript_name, font_spec_name,
+    font_match_bold_ratio, font_outline_at, font_sfnt_glyph, font_sfnt_name, font_sfnt_open, font_sfnt_postscript_name, font_sfnt_t, font_spec_name,
     font_spec_resolve, font_system_slot_t, font_var_advance, font_var_instance_coords, font_var_instance_count,
     font_var_instance_postscript_id, system_fonts_apple, system_outline_advance, system_outline_commands,
+    system_outline_new,
 }
 
 // cpui-render/src/text/font/face/tests.rs: font selection, weights, and file loading and sharing.
@@ -516,7 +517,7 @@ fn system_of(vec<string> tags):int {
 }
 
 fn only_fonts_with_drawable_glyphs_are_selected() {
-    // Any table drawn here qualifies; `hvgl` alone only on Apple platforms.
+    // Any table drawn here qualifies; an `hvgl` not read here only on Apple platforms.
     var i = 0
     for i < FONT_FACE_GLYPH_TABLES {
         var tag = font_face_glyph_table(i)
@@ -527,7 +528,7 @@ fn only_fonts_with_drawable_glyphs_are_selected() {
     tags.push('hvgl')
     var want = 0
     if system_fonts_apple() { want = 2 }
-    check(system_of(tags) == want, 'hvgl alone is drawn by the system on Apple platforms only')
+    check(system_of(tags) == want, 'an hvgl of an unknown version is drawn by the system on Apple platforms only')
     check(system_of(tags2('cmap', 'hmtx')) == 0, 'without glyph tables nothing is selected')
 }
 
@@ -559,28 +560,15 @@ fn named_instances_of_variable_fonts_are_selected_by_postscript_name() {
     if regular >= 0 { check(coords_equal(face.coords, font_var_instance_coords(font, regular)), 'the face is at the regular instance') }
 }
 
-fn hvgl_only_fonts_get_outlines_from_the_system() {
+fn pingfang_is_drawn_here_and_by_the_system_alike() {
     var file = font_spec_resolve(font_spec_name('苹方-简'))
     var face = font_face_open(file)
     check(face.has_loaded, 'PingFang opens')
     var font = face.sfnt
-    if face.system == null {
-        // PingFang with more than `hvgl` is read here (`glyf` before macOS 15, `CFF ` on 27).
-        var data = font_load(file.path)
-        var drawable = false
-        var t = 0
-        for t < FONT_FACE_GLYPH_TABLES {
-            var index = 0
-            for index < 4 {
-                if font_face_has_table(data.bytes, data.len, index as u32, font_face_glyph_table(t)) { drawable = true }
-                index += 1
-            }
-            t += 1
-        }
-        font_data_release(data)
-        check(drawable, 'a PingFang read here has a glyph table')
-        return
-    }
+    check(face.system == null && font.has_outlines, 'PingFang is read here')
+    if font.hvgl_off <= 0 { return } // `glyf` before macOS 15, `CFF ` on 27.
+    var system = system_outline_new(file.path, 'PingFangSC-Regular', font)
+    check(system != null, 'the system opens PingFang too')
     // CoreText adds the same `trak` tracking to every glyph, so the difference from the font's
     // own advances must be constant; a wrong instance differs between Latin and Han.
     [int; 4] chars = [0x4e2d, 0x61, 0x30, 0x3002]
@@ -590,7 +578,7 @@ fn hvgl_only_fonts_get_outlines_from_the_system() {
         var glyph = font_sfnt_glyph(font, chars[i])
         check(glyph != 0, 'PingFang has the character')
         var ours = font_var_advance(font, glyph, face.coords) * (1000.0 as f32) / (font.units_per_em as f32)
-        gaps[i] = system_outline_advance(face.system, glyph, 1000.0) - ours
+        gaps[i] = system_outline_advance(system, glyph, 1000.0) - ours
         i += 1
     }
     i = 0
@@ -599,10 +587,47 @@ fn hvgl_only_fonts_get_outlines_from_the_system() {
         i += 1
     }
     check(near(gaps[0], 0.0, 10.0), 'the constant is small')
-    var path = system_outline_commands(face.system, font_sfnt_glyph(font, 0x4e2d), 16.0)
-    check(path.len() > 10, 'the system outlines 中')
-    var space = system_outline_commands(face.system, font_sfnt_glyph(font, 32), 16.0)
-    check(space.len() == 0, 'a space has no outline')
+    // Every 97th glyph, and two of the text above.
+    var glyph = 0
+    var drawn = 0
+    var worst = 0.0 as f32
+    for glyph < font.num_glyphs {
+        var gap = outline_gap(font, system, glyph as u16, face.coords)
+        if gap > worst { worst = gap }
+        if gap >= 0.0 as f32 { drawn += 1 }
+        glyph += 97
+    }
+    check(drawn > 300, 'the glyphs have the same commands')
+    check(outline_gap(font, system, font_sfnt_glyph(font, 0x4e2d), face.coords) >= 0.0 as f32, 'and so has 中')
+    check(worst < 0.01 as f32, 'the points are where the system has them')
+    var space = font_outline_at(font, font_sfnt_glyph(font, 32), face.coords, 0.0 as f32)
+    check(space.ok && space.value.outline.len() == 0, 'a space has no outline')
+}
+
+// How far apart the outline read from the font and that of the system are, in font units; -1 when their commands differ.
+fn outline_gap(font_sfnt_t font, anyptr system, u16 glyph, font_coords_t coords):f32 {
+    var upem = font.units_per_em as f32
+    var ours = font_outline_at(font, glyph, coords, 0.0 as f32)
+    var b = system_outline_commands(system, glyph, upem)
+    if !ours.ok { return -1.0 }
+    var a = ours.value.outline
+    if a.len() != b.len() { return -1.0 }
+    var worst = 0.0 as f32
+    var i = 0
+    for i < a.len() {
+        if a[i].kind != b[i].kind { return -1.0 }
+        // Ours is in em, y down.
+        [f32; 4] gaps = [a[i].x0 * upem - b[i].x0, a[i].y0 * upem + b[i].y0, a[i].x1 * upem - b[i].x1, a[i].y1 * upem + b[i].y1]
+        for k in 0..4 {
+            var gap = gaps[k]
+            if gap < 0.0 as f32 { gap = -gap }
+            if gap > worst { worst = gap }
+        }
+        i += 1
+    }
+    a.deinit()
+    b.deinit()
+    return worst
 }
 
 fn a_collection_opens_the_face_named_by_its_postscript_name() {
@@ -725,7 +750,7 @@ fn main() {
     a_collection_can_be_selected_by_index()
     only_fonts_with_drawable_glyphs_are_selected()
     named_instances_of_variable_fonts_are_selected_by_postscript_name()
-    hvgl_only_fonts_get_outlines_from_the_system()
+    pingfang_is_drawn_here_and_by_the_system_alike()
     a_collection_opens_the_face_named_by_its_postscript_name()
     weight_follows_the_axis_and_the_rest_is_emboldened()
     only_files_users_cannot_change_are_mapped()

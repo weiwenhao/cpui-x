@@ -98,8 +98,8 @@ pub fn font_sfnt_has_table(anyptr data, int len, u32 index, string tag):bool {
 }
 
 // face.rs select: the font of `data` that `file` picks (by PostScript name, then index, then the
-// first), if it has glyphs drawn here (GLYPH_TABLES) or, on Apple platforms, only in hvgl, whose
-// outlines the system provides. (ok, index, system).
+// first), if it has glyphs drawn here (GLYPH_TABLES, hvgl) or, on Apple platforms, only in hvgl of
+// another version, whose outlines the system provides. (ok, index, system).
 pub fn font_path_select(anyptr data, int len, font_file_t file):(bool, int, bool) {
     var count = font_sfnt_face_count(data, len)
     if count <= 0 { return (false, 0, false) }
@@ -120,6 +120,7 @@ pub fn font_path_select(anyptr data, int len, font_file_t file):(bool, int, bool
     if index < 0 { index = 0 }
     var at = index as u32
     if font_sfnt_has_table(data, len, at, 'glyf') || font_sfnt_has_table(data, len, at, 'CFF ') || font_sfnt_has_table(data, len, at, 'CFF2') || font_sfnt_has_table(data, len, at, 'sbix') || font_sfnt_has_table(data, len, at, 'CBDT') { return (true, index, false) }
+    if font_hvgl_in(data, len, at) { return (true, index, false) }
     if system_outline_supported() && font_sfnt_has_table(data, len, at, 'hvgl') { return (true, index, true) }
     return (false, index, false)
 }

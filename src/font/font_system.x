@@ -1304,9 +1304,7 @@ pub fn font_system_t.outline_for_glyph_at(self, u8 slot, u16 glyph, i16 optical,
         var commands = system_outline_commands(self.slots[sid].system, glyph, upem)
         return outline_glyph_of_units(commands, font_var_advance(sfnt, glyph, self.slots[sid].coords), upem, skew)
     }
-    // CFF2 or CFF outlines when the face has no glyf (read-fonts prefers glyf).
-    if (sfnt.cff_off > 0 || sfnt.cff2_off > 0) && (sfnt.glyf_off <= 0 || sfnt.loca_off <= 0) { return font_cff_outline_at(sfnt, glyph, self.coords_at(slot, optical), skew) }
-    return font_var_outline(sfnt, glyph, self.coords_at(slot, optical), skew)
+    return font_outline_at(sfnt, glyph, self.coords_at(slot, optical), skew)
 }
 
 // The outline drawn for `glyph` at `size_px` pixels per em. cpui's scalers

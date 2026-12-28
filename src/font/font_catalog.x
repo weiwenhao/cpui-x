@@ -244,7 +244,7 @@ fn font_catalog_drawable_at(font_catalog_t catalog, int at):bool {
 fn font_catalog_drawable(font_sfnt_t face):bool {
     if !face.ok { return false }
     if face.glyf_off > 0 && face.loca_off > 0 { return true }
-    if face.cff_off > 0 || face.cff2_off > 0 { return true }
+    if face.cff_off > 0 || face.cff2_off > 0 || face.hvgl_off > 0 { return true }
     var bitmap = font_sfnt_table_bounds(face, 'sbix')
     if bitmap[1] > 0 { return true }
     var cbdt = font_sfnt_table_bounds(face, 'CBDT')

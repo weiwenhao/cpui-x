@@ -33,8 +33,8 @@ pub type font_sfnt_t = struct {
     bool bold
     int index_to_loc_format
     bool has_outlines
-    // Glyphs only in Apple's `hvgl` table (PingFang since macOS 15): the
-    // system draws them (system_outline), the cmap and metrics are read here.
+    // Glyphs only in an `hvgl` table of a version not read here: the system
+    // draws them (system_outline), the cmap and metrics are read here.
     bool has_hvgl
     int head_off
     int hhea_off
@@ -79,6 +79,9 @@ pub type font_sfnt_t = struct {
     int cff_len
     int cff2_off
     int cff2_len
+    // `hvgl` outlines (font_hvgl.x): offset 0 when absent, not readable or beside other outlines.
+    int hvgl_off
+    int hvgl_len
     // AAT `morx` and `feat` (font_morx.x): offset 0 when absent.
     int morx_off
     int trak_off
@@ -222,12 +225,15 @@ pub fn font_sfnt_open(anyptr data, int len, u32 index):font_sfnt_t {
         var off = font_sfnt_u32(data, len, rec + 8)
         var tlen = font_sfnt_u32(data, len, rec + 12)
         if off < 0 || tlen < 0 || off + tlen > len { i += 1; continue }
-        if font_sfnt_tag_is(data, len, rec, 'head') { f.head_off = off } else if font_sfnt_tag_is(data, len, rec, 'hhea') { f.hhea_off = off } else if font_sfnt_tag_is(data, len, rec, 'hmtx') { f.hmtx_off = off } else if font_sfnt_tag_is(data, len, rec, 'maxp') { f.maxp_off = off } else if font_sfnt_tag_is(data, len, rec, 'cmap') { f.cmap_table_off = off } else if font_sfnt_tag_is(data, len, rec, 'name') { f.name_off = off; f.name_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'OS/2') { f.os2_off = off; f.os2_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'post') { f.post_off = off; f.post_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'loca') { f.loca_off = off; f.loca_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'glyf') { f.glyf_off = off; f.glyf_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'fvar') { f.fvar_off = off; f.fvar_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'kern') { f.kern_off = off; f.kern_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'GPOS') { f.gpos_off = off; f.gpos_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'GSUB') { f.gsub_off = off; f.gsub_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'GDEF') { f.gdef_off = off; f.gdef_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'CFF ') { f.cff_off = off; f.cff_len = tlen; f.has_outlines = true } else if font_sfnt_tag_is(data, len, rec, 'CFF2') { f.cff2_off = off; f.cff2_len = tlen; f.has_outlines = true } else if font_sfnt_tag_is(data, len, rec, 'sbix') || font_sfnt_tag_is(data, len, rec, 'CBDT') { f.has_outlines = true } else if font_sfnt_tag_is(data, len, rec, 'hvgl') { f.has_hvgl = true } else if font_sfnt_tag_is(data, len, rec, 'avar') { f.avar_off = off; f.avar_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'HVAR') { f.hvar_off = off } else if font_sfnt_tag_is(data, len, rec, 'MVAR') { f.mvar_off = off } else if font_sfnt_tag_is(data, len, rec, 'gvar') { f.gvar_off = off; f.gvar_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'morx') { f.morx_off = off; f.morx_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'feat') { f.feat_off = off; f.feat_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'trak') { f.trak_off = off } else if font_sfnt_tag_is(data, len, rec, 'STAT') { f.stat_off = off } else if font_sfnt_tag_is(data, len, rec, 'kerx') { f.kerx_off = off; f.kerx_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'ankr') { f.ankr_off = off; f.ankr_len = tlen }
+        if font_sfnt_tag_is(data, len, rec, 'head') { f.head_off = off } else if font_sfnt_tag_is(data, len, rec, 'hhea') { f.hhea_off = off } else if font_sfnt_tag_is(data, len, rec, 'hmtx') { f.hmtx_off = off } else if font_sfnt_tag_is(data, len, rec, 'maxp') { f.maxp_off = off } else if font_sfnt_tag_is(data, len, rec, 'cmap') { f.cmap_table_off = off } else if font_sfnt_tag_is(data, len, rec, 'name') { f.name_off = off; f.name_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'OS/2') { f.os2_off = off; f.os2_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'post') { f.post_off = off; f.post_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'loca') { f.loca_off = off; f.loca_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'glyf') { f.glyf_off = off; f.glyf_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'fvar') { f.fvar_off = off; f.fvar_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'kern') { f.kern_off = off; f.kern_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'GPOS') { f.gpos_off = off; f.gpos_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'GSUB') { f.gsub_off = off; f.gsub_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'GDEF') { f.gdef_off = off; f.gdef_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'CFF ') { f.cff_off = off; f.cff_len = tlen; f.has_outlines = true } else if font_sfnt_tag_is(data, len, rec, 'CFF2') { f.cff2_off = off; f.cff2_len = tlen; f.has_outlines = true } else if font_sfnt_tag_is(data, len, rec, 'sbix') || font_sfnt_tag_is(data, len, rec, 'CBDT') { f.has_outlines = true } else if font_sfnt_tag_is(data, len, rec, 'hvgl') { f.has_hvgl = true; if font_hvgl_readable(data, off, tlen) { f.hvgl_off = off; f.hvgl_len = tlen } } else if font_sfnt_tag_is(data, len, rec, 'avar') { f.avar_off = off; f.avar_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'HVAR') { f.hvar_off = off } else if font_sfnt_tag_is(data, len, rec, 'MVAR') { f.mvar_off = off } else if font_sfnt_tag_is(data, len, rec, 'gvar') { f.gvar_off = off; f.gvar_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'morx') { f.morx_off = off; f.morx_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'feat') { f.feat_off = off; f.feat_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'trak') { f.trak_off = off } else if font_sfnt_tag_is(data, len, rec, 'STAT') { f.stat_off = off } else if font_sfnt_tag_is(data, len, rec, 'kerx') { f.kerx_off = off; f.kerx_len = tlen } else if font_sfnt_tag_is(data, len, rec, 'ankr') { f.ankr_off = off; f.ankr_len = tlen }
         i += 1
     }
     if f.head_off <= 0 || f.hhea_off <= 0 || f.hmtx_off <= 0 || f.maxp_off <= 0 || f.cmap_table_off <= 0 { return f }
     if f.glyf_off > 0 && f.loca_off > 0 { f.has_outlines = true }
-    // face.rs select: hvgl alone qualifies only where the system draws it.
+    if f.hvgl_off > 0 {
+        if (f.glyf_off > 0 && f.loca_off > 0) || f.cff_off > 0 || f.cff2_off > 0 { f.hvgl_off = 0 } else { f.has_outlines = true }
+    }
+    // face.rs select: hvgl of another version qualifies only where the system draws it.
     if !f.has_outlines && !(f.has_hvgl && system_outline_supported()) { return f }
     var units = font_sfnt_u16(data, len, f.head_off + 18)
     if units <= 0 { return f }

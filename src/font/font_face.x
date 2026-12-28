@@ -60,7 +60,7 @@ pub fn font_face_has_table(anyptr data, int len, u32 index, string tag):bool {
 }
 
 // Selected: the chosen font's index, the named instance when the requested PostScript name is
-// one (else -1), and whether its glyphs live only in `hvgl` (the system draws them).
+// one (else -1), and whether the system draws its glyphs (`hvgl` of a version not read here).
 pub type font_selected_t = struct {
     bool ok
     u32 index
@@ -92,7 +92,7 @@ fn font_face_find(anyptr data, int len, string postscript):font_selected_t {
 
 // select: the font in `data` that `file` names: by PostScript name (named instances of variable
 // fonts too), else at its collection index, else the first. Not ok when the data cannot be
-// parsed or the font has no drawable glyphs; `hvgl` alone qualifies only on Apple platforms.
+// parsed or the font has no drawable glyphs; `hvgl` of another version qualifies only on Apple platforms.
 pub fn font_face_select(anyptr data, int len, font_file_t file):font_selected_t {
     var selected = font_selected_t{instance: -1}
     if file.has_postscript { selected = font_face_find(data, len, file.postscript) }
@@ -110,6 +110,7 @@ pub fn font_face_select(anyptr data, int len, font_file_t file):font_selected_t 
         if font_face_has_table(data, len, selected.index, font_face_glyph_table(i)) { return selected }
         i += 1
     }
+    if font_hvgl_in(data, len, selected.index) { return selected }
     if system_outline_supported() && font_face_has_table(data, len, selected.index, 'hvgl') {
         selected.system = true
         return selected

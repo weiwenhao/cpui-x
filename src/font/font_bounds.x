@@ -232,7 +232,8 @@ pub fn font_bounds_top(font_sfnt_t f, u16 glyph, font_coords_t coords):f32 {
         return fb_varied_top(f, gid, coords)
     }
     // CFF2 (blended at `coords`) before CFF, as font_cff.x picks them.
-    if f.cff2_off > 0 || f.cff_off > 0 { return fb_cff_top(f, glyph, coords) }
+    if f.cff2_off > 0 || f.cff_off > 0 { return fb_commands_top(font_cff_commands_at(f, glyph, 0.0 as f32, coords)) }
+    if f.hvgl_off > 0 { return fb_commands_top(font_hvgl_commands(f, glyph, coords)) }
     return 0.0
 }
 
@@ -248,11 +249,10 @@ fn fb_stated_top(font_sfnt_t f, int gid):f32 {
     return font_sfnt_i16(f.data, f.len, base + 8) as f32
 }
 
-// cff_extents: the control box of the CFF or CFF2 charstring as drawn at
-// `coords` without a size (font_cff_commands_at with no ppem keeps those
+// cff_extents: the top of the control box of a CFF, CFF2 or hvgl outline
+// drawn without a size (font_cff_commands_at with no ppem keeps those
 // points exactly).
-fn fb_cff_top(font_sfnt_t f, u16 glyph, font_coords_t coords):f32 {
-    var got = font_cff_commands_at(f, glyph, 0.0 as f32, coords)
+fn fb_commands_top(font_sfnt_outline_units_t got):f32 {
     var top = 0.0 as f32
     var seen = false
     if got.ok {
