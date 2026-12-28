@@ -101,8 +101,6 @@ u32 g_wl_keyboard = 0
 u32 g_wl_decorations = 0
 u32 g_wl_viewporter = 0
 u32 g_wl_fractions = 0
-u32 g_wl_cursors = 0
-u32 g_wl_cursor = 0
 string g_wl_app_id = ''
 
 // The window under the pointer and the one with the keyboard, or -1.
@@ -149,6 +147,7 @@ fn wl_start():void {
     g_wl_state = WL_NONE
     if !wl_connect() { return }
     g_wl_state = WL_ASKED
+    desktop_settings_ask()
     g_wl_registry = wl_new_id()
     wl_call1(1, 1, g_wl_registry)
     g_wl_sync = wl_new_id()
@@ -198,7 +197,7 @@ fn wl_bind(int at, string kind, u32 most):u32 {
 fn wl_global(int at):void {
     var name = at + 4
     if wl_is(name, 'wl_subcompositor') { g_wl_subcompositor = wl_bind(at, 'wl_subcompositor', 1) }
-    if wl_is(name, 'wl_compositor') { g_wl_compositor = wl_bind(at, 'wl_compositor', 4) }
+    if wl_is(name, 'wl_compositor') { g_wl_compositor = wl_bind(at, 'wl_compositor', 6) }
     if wl_is(name, 'wl_data_device_manager') { g_wl_data_manager = wl_bind(at, 'wl_data_device_manager', 3) }
     if wl_is(name, 'zwp_text_input_manager_v3') { g_wl_text_manager = wl_bind(at, 'zwp_text_input_manager_v3', 1) }
     if wl_is(name, 'wl_shm') { g_wl_shm = wl_bind(at, 'wl_shm', 1) }
@@ -322,15 +321,27 @@ fn wl_window_of(u32 surface):int {
     return -1
 }
 
+// Pixels per point changed, in 120ths.
+fn wl_scale(int i, u32 scale):void {
+    var w = &g_wl_windows[i]
+    if scale == 0 || w.scale == scale { return }
+    w.scale = scale
+    if w.own_frame != null { w.own_frame.stale = true }
+    wl_push(i, PLATFORM_NATIVE_EVENT_DPI_CHANGED, (scale * 96 / 120) as i32, 0, 0)
+}
+
 fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bool {
     if object == w.frame {
         w.frame = 0
         return true
     }
     if object == w.fraction {
-        w.scale = wl_word(at)
-        if w.own_frame != null { w.own_frame.stale = true }
-        wl_push(i, PLATFORM_NATIVE_EVENT_DPI_CHANGED, (w.scale * 96 / 120) as i32, 0, 0)
+        wl_scale(i, wl_word(at))
+        return true
+    }
+    if object == w.surface {
+        // wl_surface.preferred_buffer_scale, where there is nothing finer.
+        if opcode == 2 && w.fraction == 0 && w.viewport != 0 { wl_scale(i, wl_word(at) * 120) }
         return true
     }
     if object == w.decoration {
@@ -419,7 +430,7 @@ fn wl_pointer_event(int opcode, int at):void {
             }
             return
         }
-        wl_cursor_show(g_wl_windows[g_wl_over].cursor)
+        wl_cursor_show(g_wl_windows[g_wl_over].cursor, g_wl_windows[g_wl_over].scale)
         wl_move(at + 8)
         return
     }
@@ -580,24 +591,6 @@ fn wl_repeat():void {
     g_wl_repeat_at = now + (1000000000 / g_wl_repeat_rate) as u64
 }
 
-// wp_cursor_shape_device_v1's shapes for the CURSOR_*.
-fn wl_cursor_show(int cursor):void {
-    if g_wl_cursor == 0 { return }
-    var shape = 1
-    if cursor == CURSOR_POINTER { shape = 4 }
-    if cursor == CURSOR_TEXT { shape = 9 }
-    if cursor == CURSOR_VERTICAL_TEXT { shape = 10 }
-    if cursor == CURSOR_GRAB { shape = 16 }
-    if cursor == CURSOR_GRABBING { shape = 17 }
-    if cursor == CURSOR_RESIZE_HORIZONTAL { shape = 26 }
-    if cursor == CURSOR_RESIZE_VERTICAL { shape = 27 }
-    if cursor == CURSOR_RESIZE_NESW { shape = 28 }
-    if cursor == CURSOR_RESIZE_NWSE { shape = 29 }
-    if cursor == CURSOR_RESIZE_COLUMN { shape = 30 }
-    if cursor == CURSOR_RESIZE_ROW { shape = 31 }
-    wl_call2(g_wl_cursor, 1, g_wl_enter_serial, shape as u32)
-}
-
 fn wl_window_new(i32 width, i32 height, bool decorations):int {
     var i = 0
     for i < WL_WINDOWS && g_wl_windows[i].surface != 0 { i += 1 }
@@ -616,11 +609,13 @@ fn wl_window_new(i32 width, i32 height, bool decorations):int {
         wl_call2(g_wl_decorations, 1, w.decoration, w.toplevel)
     }
     wl_decorate(w, decorations)
-    if g_wl_fractions != 0 && g_wl_viewporter != 0 {
+    if g_wl_viewporter != 0 {
         w.viewport = wl_new_id()
         wl_call2(g_wl_viewporter, 1, w.viewport, w.surface)
-        w.fraction = wl_new_id()
-        wl_call2(g_wl_fractions, 1, w.fraction, w.surface)
+        if g_wl_fractions != 0 {
+            w.fraction = wl_new_id()
+            wl_call2(g_wl_fractions, 1, w.fraction, w.surface)
+        }
     }
     // Asks for the first configure, which comes while the first frame is laid out.
     wl_call(w.surface, 6)

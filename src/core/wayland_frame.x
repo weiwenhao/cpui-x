@@ -476,7 +476,7 @@ fn wl_frame_move(i32 x, i32 y):void {
         if edges == 5 || edges == 10 { cursor = CURSOR_RESIZE_NWSE }
         if edges == 6 || edges == 9 { cursor = CURSOR_RESIZE_NESW }
     }
-    wl_cursor_show(cursor)
+    wl_cursor_show(cursor, w.scale)
     if over != w.own_frame.over {
         w.own_frame.over = over
         wl_frame_changed(w)

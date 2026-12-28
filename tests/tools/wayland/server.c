@@ -186,7 +186,13 @@ static void get_decoration(Client *c, Res *r, u32 id, Res *t) { make(c, &zxdg_to
 static const struct zxdg_decoration_manager_v1_interface decorations_calls = {destroy, get_decoration};
 
 // The seat, the shapes of the pointer, the clipboard and the input method.
-static void set_cursor(Client *c, Res *r, u32 n, Res *s, int x, int y) { say("cursor image %d %d", x, y); }
+static void set_cursor(Client *c, Res *r, u32 n, Res *s, int x, int y) {
+    Surface *image = s ? wl_resource_get_user_data(s) : 0;
+    long filled = 0;
+    if (image) for (int i = 0; i < image->width * image->height; i++) filled += image->pixels[i] != 0;
+    if (image) say("cursor image %dx%d for %dx%d at %d %d, %ld pixels", image->width, image->height, image->view_width, image->view_height, x, y, filled);
+    else say("no cursor");
+}
 static const struct wl_pointer_interface pointer_calls = {set_cursor, destroy};
 static const struct wl_keyboard_interface keyboard_calls = {destroy};
 static void get_pointer(Client *c, Res *r, u32 id) { pointer = make(c, &wl_pointer_interface, wl_resource_get_version(r), id, &pointer_calls, 0); }

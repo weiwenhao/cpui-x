@@ -370,7 +370,7 @@ pub fn platform_native_window_set_cursor(platform_native_handle_t h, int icon):b
     var w = wl_window_at(h)
     if w == null { return false }
     w.cursor = icon
-    if g_wl_over == h.id as int - 1 { wl_cursor_show(icon) }
+    if g_wl_over == h.id as int - 1 { wl_cursor_show(icon, g_wl_windows[g_wl_over].scale) }
     return true
 }
 pub fn platform_native_window_cursor(platform_native_handle_t h):int {
@@ -427,8 +427,14 @@ pub fn platform_native_window_set_theme(platform_native_handle_t h, int appearan
     wl_frame_changed(w)
     return true
 }
-pub fn platform_native_system_dark(platform_native_handle_t h):bool { return false }
-pub fn platform_native_text_scale(platform_native_handle_t h):f32 { return 1.0 }
+pub fn platform_native_system_dark(platform_native_handle_t h):bool {
+    desktop_settings_read()
+    return g_desktop_dark
+}
+pub fn platform_native_text_scale(platform_native_handle_t h):f32 {
+    desktop_settings_read()
+    return g_desktop_text_scale
+}
 pub fn platform_native_window_scale(platform_native_handle_t h):f32 {
     var w = wl_window_at(h)
     if w == null { return 0.0 }
