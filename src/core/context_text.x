@@ -133,7 +133,9 @@ pub fn ui_core_t.context_select_text(*self):void {
         ctx.edit_command = context_edit_command_t{}
         if cursor2.has_selection() {
             var part = cursor2.selection()
-            ctx.copy_text(self.text_of_node_part(node, part[0], part[1]))
+            var text = self.text_of_node_part(node, part[0], part[1])
+            ctx.copy_text(text)
+            text.deinit()
             ctx.touch.has_owner = false
         }
     }
@@ -142,7 +144,9 @@ pub fn ui_core_t.context_select_text(*self):void {
     var selected2 = sel[0] < sel[1]
     if selected2 { ctx.claim_keys(input_keyset_of(KEY_ESCAPE) | input_keyset_of(KEY_COPY)) }
     if ui_menu_has_key(ctx.input.keys, KEY_COPY) && !ctx.focus.focus_set && selected2 {
-        ctx.copy_text(self.text_of_node_part(node, sel[0], sel[1]))
+        var text = self.text_of_node_part(node, sel[0], sel[1])
+        ctx.copy_text(text)
+        text.deinit()
     }
     if ctx.touch.has_owner && ctx.touch.owner == id && selected2 {
         var front = self.text_point(node, sel[0], false)

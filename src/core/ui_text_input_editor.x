@@ -865,7 +865,9 @@ fn ui_text_input_editor_t.commands(*self):ui_text_input_edit_commands_t {
 fn ui_text_input_editor_t.copy_selection(*self, ptr<ui_core_t> ui):void {
     var selection = self.cursor.selection()
     var value = *self.value
-    ui.ctx.copy_text(string.alloc(&ac.heap, (value.ref() as int + selection[0]) as anyptr, selection[1] - selection[0]))
+    var text = string.alloc(&ac.heap, (value.ref() as int + selection[0]) as anyptr, selection[1] - selection[0])
+    ui.ctx.copy_text(text)
+    text.deinit()
 }
 
 // Editor::command: runs a command of the edit menu, which only does what commands() allows.

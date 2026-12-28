@@ -679,7 +679,9 @@ fn ui_combobox_set_text(ptr<string> s, anyptr bytes, int n):void {
     [u8; 1] zero = [0]
     var from = bytes
     if n == 0 { from = &zero[0] as anyptr }
+    var old = *s
     *s = string.alloc(&ac.heap, from, n)
+    old.deinit()
 }
 
 // Where the `m` bytes at `what` come first in the `n` bytes at `text`, null when they do not: memmem, which Windows has not.

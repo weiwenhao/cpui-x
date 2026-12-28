@@ -306,6 +306,7 @@ pub fn renderer_t.logical_size(*self):(f32, f32) {
 // background), null for none. The next frame draws whole.
 pub fn renderer_t.set_wallpaper(*self, ptr<wallpaper_t> wallpaper) {
     self.wallpaper = wallpaper
+    self.wall_xmap.deinit()
     self.wall_xmap = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
     self.stale = true
 }
@@ -322,6 +323,8 @@ pub fn renderer_t.wall(*self, int width, int height):(bool, wall_t) {
     var wp = self.wallpaper
     if self.wall_xmap.len() != width || self.wall_ymap.len() != height || self.wall_scale != self.scale {
         var map = wp.map(width, height, self.scale)
+        self.wall_xmap.deinit()
+        self.wall_ymap.deinit()
         self.wall_xmap = map.xs
         self.wall_ymap = map.ys
         self.wall_span = irect_t{x0: map.x0, y0: map.y0, x1: map.x1, y1: map.y1}

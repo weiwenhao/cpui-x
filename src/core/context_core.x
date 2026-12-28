@@ -429,6 +429,8 @@ pub type context_core_t = struct {
     // Clipboard handoff for the frame output.
     bool has_clipboard
     string clipboard
+    // The memory of `clipboard`, which the output shows after the frame ended.
+    string clipboard_copy
     bool has_clipboard_image
     clipboard_image_t clipboard_image
     bool writes_image
@@ -497,6 +499,7 @@ pub type context_core_t = struct {
 pub fn context_core_new():context_core_t {
     return context_core_t{
         input: input_frame_new(),
+        clipboard_copy: '',
         window_requests: context_window_requests_t{title: context_shown_t{text: ''}, badge: context_shown_t{text: ''}},
         inspection: context_inspect_new(),
         settings: context_theme_state_new(theme_light(true)),
@@ -1137,11 +1140,15 @@ pub fn context_core_t.finish_output(*self):context_core_output_t {
 
 // ---- Clipboard ----
 
+// The text is copied; the copy stays until the next one, as a frame's output shows it.
 pub fn context_core_t.copy_text(*self, string text):void {
     // Copying text drops a copied image, as CPUI does.
     if self.has_clipboard_image { self.clipboard_image.png_data.deinit() }
     self.clipboard_image = clipboard_image_none()
-    self.clipboard = text
+    var copy = string.alloc(&ac.heap, text.ref(), text.len())
+    self.clipboard_copy.deinit()
+    self.clipboard_copy = copy
+    self.clipboard = copy
     self.has_clipboard = true
     self.has_clipboard_image = false
     self.writes_image = false

@@ -151,7 +151,7 @@ pub fn app_windows_t.redraw_all(*self):void {
 
 // Runner::sync_windows: every view knows its key and the windows open.
 fn app_windows_t.sync_windows(*self):void {
-    self.windows = vec<window_t>.alloc(&ac.heap, window_t{}, 0)
+    frame_vec_clear(&self.windows)
     var i = 0
     for i < self.views.len() {
         self.windows.push(self.views[i].key)
@@ -166,7 +166,7 @@ fn app_windows_t.sync_windows(*self):void {
 
 // Runner::update: runs App::update, then carries out what it asked for.
 pub fn app_windows_t.update(*self, bool reopened):void {
-    self.hidden = vec<window_t>.alloc(&ac.heap, window_t{}, 0)
+    frame_vec_clear(&self.hidden)
     var minimized = vec<window_t>.alloc(&ac.heap, window_t{}, 0)
     var i = 0
     for i < self.views.len() {
@@ -182,6 +182,7 @@ pub fn app_windows_t.update(*self, bool reopened):void {
     } else {
         app_runner_default_update(&control)
     }
+    minimized.deinit()
     self.apply(control.requests)
     // Again after it closed windows, as after one closes from its own frame: by default this is
     // where the application quits once none is open. Only while fewer are, so it ends.
