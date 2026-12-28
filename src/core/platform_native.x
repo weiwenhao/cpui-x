@@ -145,6 +145,8 @@ pub fn platform_native_window_valid(platform_native_handle_t h):bool {
 pub fn platform_native_window_show(platform_native_handle_t h):bool {
     var w = wl_window_at(h)
     if w == null { return false }
+    // As the other systems, a window just shown asks to be drawn.
+    if !w.visible { wl_push(h.id as int - 1, PLATFORM_NATIVE_EVENT_PAINT, 0, 0, 0) }
     w.visible = true
     return true
 }
