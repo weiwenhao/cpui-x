@@ -102,15 +102,20 @@ fn path_line_t.run(*self, int end, u8 value) {
 // Draws the rows that were traced, of a path with the bounds `rect`: `finish` (zeno_raster.x) with pixels in place of a
 // mask.
 fn zeno_raster_t.draw(*self, ptr<canvas_t> canvas, irect_t rect, int fill, u32 color) {
+    if self.cells.len() == 0 { return }
     var w = rect.width()
     var words = (w + 64) / 64
-    for self.line.len() < w {
+    // From the column before the first on, and to the end of the last 64.
+    for self.line.len() < words * 64 {
         self.line.push(0 as u8)
     }
-    var line = path_line_t{coverage: &self.line[0] as anyptr as int, color: color}
+    var line = path_line_t{coverage: &self.line[0] as anyptr as int + 1, color: color}
     if canvas.alpha { line.keep_alpha = 1 }
+    var cells = &self.cells[0] as anyptr as int
     var sums = &self.sums[0] as anyptr as int
     var seen = &self.seen[0] as anyptr as int
+    var busy = PATH_WORD_BUSY
+    if fill != ZENO_FILL_NON_ZERO { busy = 65 }
     var iy = 0
     for iy < self.height as int {
         var index = self.indices[iy]
@@ -118,7 +123,7 @@ fn zeno_raster_t.draw(*self, ptr<canvas_t> canvas, irect_t rect, int fill, u32 c
         iy += 1
         if index == -1 { continue }
         for index != -1 {
-            var cell = &self.cells[index as int]
+            var cell = (cells + index as int * @sizeof(zeno_cell_t)) as anyptr as ptr<zeno_cell_t>
             var column = (cell.x + 1) as int
             var sum = (sums + column * 8) as anyptr as ptr<path_sum_t>
             sum.cover += cell.cover
@@ -130,20 +135,31 @@ fn zeno_raster_t.draw(*self, ptr<canvas_t> canvas, irect_t rect, int fill, u32 c
         line.px = canvas.span(y, rect.x0, rect.x1) as anyptr as int
         line.from = 0
         line.to = 0
+        // What the columns so far add up to.
         var cover = 0 as i32
         var word = 0
         for word < words {
             var at = (seen + word * 8) as anyptr as ptr<u64>
             var bits = *at
+            var first = word * 64
+            word += 1
+            if bits == 0 { continue }
             *at = 0
+            if path_bits(bits) >= busy {
+                if first - 1 > line.to { line.run(first - 1, zeno_coverage(fill, cover * (512 as i32))) }
+                cover = path_word((sums + first * 8) as anyptr, (line.coverage + first - 1) as anyptr, cover)
+                line.to = first + 63
+                if line.to > w { line.to = w }
+                continue
+            }
             for bits != 0 {
-                var column = word * 64 + surface_ctz(bits)
+                var column = first + surface_ctz(bits)
                 bits = bits & (bits - 1)
                 var x = column - 1
-                if x > line.to { line.run(x, zeno_coverage(fill, cover)) }
+                if x > line.to { line.run(x, zeno_coverage(fill, cover * (512 as i32))) }
                 var sum = (sums + column * 8) as anyptr as ptr<path_sum_t>
-                cover += sum.cover * (256 as i32) * 2
-                var area = cover - sum.area
+                cover += sum.cover
+                var area = cover * (512 as i32) - sum.area
                 sum.cover = 0
                 sum.area = 0
                 if x >= 0 {
@@ -151,9 +167,8 @@ fn zeno_raster_t.draw(*self, ptr<canvas_t> canvas, irect_t rect, int fill, u32 c
                     line.to = x + 1
                 }
             }
-            word += 1
         }
-        if cover != 0 { line.run(w, zeno_coverage(fill, cover)) }
+        if cover != 0 { line.run(w, zeno_coverage(fill, cover * (512 as i32))) }
         line.flush()
     }
 }

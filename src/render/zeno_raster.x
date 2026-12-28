@@ -111,7 +111,8 @@ fn zeno_raster_t.reset(*self, int w, int from, int to) {
         self.indices.push(-1 as i32)
         i += 1
     }
-    for self.sums.len() < (w + 1) * 2 {
+    // path_word takes 64 columns.
+    for self.sums.len() < (w + 64) / 64 * 128 {
         self.sums.push(0 as i32)
     }
     for self.seen.len() < (w + 64) / 64 {
@@ -180,6 +181,13 @@ fn zeno_raster_t.room(*self, int count) {
     }
 }
 
+// a / b, rounded down.
+fn zeno_floor_div(int a, int b):int {
+    var q = a / b
+    if a % b != 0 && (a < 0) != (b < 0) { q -= 1 }
+    return q
+}
+
 // The cells a slanted line crosses on its way from (fx1, fy1) in cell (ex1, ey1) to cell (ex2, ey2), and where in the last
 // one it enters. What set_cell and storage_set do for each is done here with the state in registers.
 fn zeno_raster_t.cross(*self, i32 from_x, i32 from_y, i32 from_fx, i32 from_fy, i32 ex2, i32 ey2, i32 dx, i32 dy, ptr<i32> to_fx, ptr<i32> to_fy) {
@@ -212,6 +220,25 @@ fn zeno_raster_t.cross(*self, i32 from_x, i32 from_y, i32 from_fx, i32 from_fy, 
     var invalid = self.invalid
     var dx256 = dx * (256 as i32)
     var dy256 = dy * (256 as i32)
+    // A line that comes from above the rows of the mask, or from below them: from the last cell there on.
+    var skip = 0 as i32
+    if dy > 0 && ey1 + (1 as i32) < ymin { skip = ymin - 1 - ey1 }
+    if dy < 0 && ey1 > ymax { skip = ymax - ey1 }
+    if skip != 0 {
+        // Where it leaves that row, from the left of the cell it starts in, and in which column that is: one that goes up
+        // and to the left leaves a cell at its right corner, not the next one at its left.
+        var down = (skip as int) * 256 - fy1 as int
+        if dy > 0 { down += 256 }
+        var column = (zeno_floor_div((dx as int) * down, dy as int) + fx1 as int) >> 8
+        var there = prod as int - (dx256 as int) * (skip as int) + (dy256 as int) * column
+        if dy < 0 && dx < 0 && there == 0 {
+            column -= 1
+            there -= dy256 as int
+        }
+        prod = there as i32
+        ex1 += column as i32
+        ey1 += skip
+    }
     for true {
         if prod <= 0 && prod - dx256 > 0 {
             var fy2 = zeno_udiv(-prod, -dx_r)
@@ -271,6 +298,12 @@ fn zeno_raster_t.cross(*self, i32 from_x, i32 from_y, i32 from_fx, i32 from_fy, 
         y = ey1
         invalid = ey1 >= ymax || ey1 < ymin || ex1 >= xmax
         if ex1 == ex2 && ey1 == ey2 { break }
+        if invalid && ((dy > 0 && ey1 >= ymax) || (dy < 0 && ey1 < ymin)) {
+            // It does not come back.
+            x = ex2
+            y = ey2
+            break
+        }
     }
     header.length = count
     self.x = x
@@ -304,8 +337,14 @@ fn zeno_raster_t.line_to_fixed(*self, i32 to_x, i32 to_y) {
         self.py = to_y
         return
     } else if dx == 0 {
+        // Above the rows of the mask and below them there is nothing to keep.
         if dy > 0 {
+            if ey1 + (1 as i32) < self.ymin { ey1 = self.ymin - 1 }
             for true {
+                if ey1 >= self.ymax {
+                    self.set_cell(ex1, ey2)
+                    break
+                }
                 var fy2 = (256 as i32)
                 self.cover = self.cover + (fy2 - fy1)
                 self.area = self.area + (fy2 - fy1) * fx1 * 2
@@ -315,7 +354,12 @@ fn zeno_raster_t.line_to_fixed(*self, i32 to_x, i32 to_y) {
                 if ey1 == ey2 { break }
             }
         } else {
+            if ey1 > self.ymax { ey1 = self.ymax }
             for true {
+                if ey1 < self.ymin {
+                    self.set_cell(ex1, ey2)
+                    break
+                }
                 var fy2b = 0 as i32
                 self.cover = self.cover + (fy2b - fy1)
                 self.area = self.area + (fy2b - fy1) * fx1 * 2

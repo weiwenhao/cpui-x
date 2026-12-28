@@ -238,6 +238,24 @@ pub inst PSRLDQ(vreg a, imm n):(vreg d) -> {
     return sse_shift_code(0x73, 3, d.id as u8, a.id as u8, n.val as u8)
 }
 
+// Bytes shifted left by n over the whole register (pslldq).
+#target amd64
+pub inst PSLLDQ(vreg a, imm n):(vreg d) -> {
+    return sse_shift_code(0x73, 7, d.id as u8, a.id as u8, n.val as u8)
+}
+
+// Signed 32 bit lanes shifted right by n (psrad).
+#target amd64
+pub inst PSRAD(vreg a, imm n):(vreg d) -> {
+    return sse_shift_code(0x72, 4, d.id as u8, a.id as u8, n.val as u8)
+}
+
+// d's low lanes are two of a that `n` picks, its high ones two of b, two bits each (shufps).
+#target amd64
+pub inst SHUFPS(vreg a, vreg b, imm n):(vreg d, amd64.XMM15 _) -> {
+    return sse_bin_code(0, 0xc6, d.id as u8, a.id as u8, b.id as u8, n.val)
+}
+
 #target amd64
 pub inst VSHR32(vreg a, imm n):(vreg d) -> {
     return sse_shift_code(0x72, 2, d.id as u8, a.id as u8, n.val as u8)

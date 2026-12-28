@@ -225,6 +225,24 @@ pub inst VUZP2(vreg a, vreg b):(vreg d) -> {
 }
 
 #target arm64
+pub inst VUZP1S(vreg a, vreg b):(vreg d) -> {
+    // uzp1 d.4s, a.4s, b.4s
+    return 0x4e801800 | (b.id << 16) | (a.id << 5) | d.id
+}
+
+#target arm64
+pub inst VUZP2S(vreg a, vreg b):(vreg d) -> {
+    // uzp2 d.4s, a.4s, b.4s
+    return 0x4e805800 | (b.id << 16) | (a.id << 5) | d.id
+}
+
+#target arm64
+pub inst VEXT(vreg a, vreg b, imm n):(vreg d) -> {
+    // ext d.16b, a.16b, b.16b, #n: the bytes from n on of a, then those of b
+    return 0x6e000000 | (b.id << 16) | (n.val as u32 << 11) | (a.id << 5) | d.id
+}
+
+#target arm64
 pub inst VTRN1B(vreg a, vreg b):(vreg d) -> {
     // trn1 d.16b, a.16b, b.16b
     return 0x4e002800 | (b.id << 16) | (a.id << 5) | d.id
