@@ -225,7 +225,8 @@ fn content_rect(ptr<core.app_runner_native_t> native, int kind):r.rect_t {
 }
 
 fn matches_full_paint(ptr<core.app_runner_native_t> native):bool {
-    var full = r.renderer_software_new(native.runner.width, native.runner.height, native.runner.scale, native.runner.ui.theme.background)
+    var full = r.renderer_software_unhinted(native.runner.width, native.runner.height, native.runner.scale, native.runner.ui.theme.background)
+    full.glyphs.use_platform_hinting()
     core.paint_ui_to_software_system(&full, &native.runner.ui, &native.font_system, 4)
     var equal = full.pixels.len() == native.renderer.pixels.len()
     var index = 0

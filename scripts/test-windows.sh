@@ -20,7 +20,7 @@ VM="${CPUI_WIN_VM:-Windows 11}"
 SHARE="${CPUI_WIN_SHARE:-$HOME/Desktop/cpui-win-test}"
 mkdir -p build-win "$SHARE"
 TEST_FILES=()
-while IFS= read -r test_file; do TEST_FILES+=("$test_file"); done < <("$ROOT/scripts/test-files.sh")
+while IFS= read -r test_file; do TEST_FILES+=("$test_file"); done < <(TEST_SYSTEM=windows "$ROOT/scripts/test-files.sh")
 if [ "${#TEST_FILES[@]}" -eq 0 ]; then
     echo "error: no tests matched TEST_FILTER=${TEST_FILTER:-*}" >&2
     exit 1

@@ -24,7 +24,7 @@ run_group() {
     local program="$1" name log bad
     shift
     for name in "$@"; do
-        sed -E 's/^fn main\(\)/pub fn run_test()/' "tests/$name.x" >"$OUT/$name.x"
+        sed -E 's/^fn main\(\)/pub fn run_test()/' "tests/$name".*x >"$OUT/$name.x"
     done
     # The error names the test that does not build; the others are tried again without it.
     while [ "$#" -gt 0 ]; do
@@ -70,7 +70,8 @@ size="${TEST_GROUP:-40}"
 render=()
 ui=()
 while IFS= read -r file; do
-    name="$(basename "${file%.x}")"
+    name="$(basename "$file")"
+    name="${name%%.*}"
     if grep -qE '^import cpui\.' "$file" && ! grep -E '^import cpui\.' "$file" | grep -qvE '^import cpui\.render( |$)'; then
         render+=("$name")
     else

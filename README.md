@@ -81,8 +81,8 @@ scripts/test.sh                        # all of them: 33 s on a Mac mini M4, 50 
 TEST_FILTER='it_*' scripts/test.sh     # some of them
 ```
 
-`NAX_BIN` names the compiler, `TEST_GROUP=20` builds smaller programs where memory is short. `it_zero_alloc_test` does
-not pass at present, nor does `app_loop_test` on macOS. On Linux ten more do not, most of which need fonts or interfaces of macOS.
+`NAX_BIN` names the compiler, `TEST_GROUP=20` builds smaller programs where memory is short. Tests named `*_test.darwin.x` run on macOS
+alone: they need its fonts, or test what other systems do not have yet.
 
 ## License
 
