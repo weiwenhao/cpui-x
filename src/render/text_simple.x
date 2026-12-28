@@ -101,13 +101,15 @@ fn text_simple_word_in(ptr<text_kept_t> words, u64 hash, u64 font_id, u8 slot, u
 // Numbers change all the time, and hardly one is met twice: one of up to sixteen characters is put together from the
 // shapes of the characters where the font has nothing to say about them side by side, as it is without kerning.
 const TEXT_SIMPLE_DIGITS = 16
+// Finding that out takes longer than to shape the numbers of a few frames: a program starts without.
+const TEXT_SIMPLE_FRAMES = 2
 type text_simple_digits_t = struct {
     [text_word_glyph_t; 16] glyphs
 }
 
 // Finds the glyph of each character of a number; false for a word that is to be shaped as a whole.
 fn text_simple_apart(ptr<font_system_t> system, u64 font_id, u8 slot, i16 optical, u32 script, ptr<text_simple_char_t> chars, int count, bool marks, ptr<text_simple_digits_t> out):bool {
-    if count > TEXT_SIMPLE_DIGITS { return false }
+    if count > TEXT_SIMPLE_DIGITS || g_text_frames < TEXT_SIMPLE_FRAMES { return false }
     for i in 0..count {
         var c = text_simple_at(chars, i).c
         if c <= 32 || c >= 64 { return false }

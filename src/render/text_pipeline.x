@@ -915,6 +915,8 @@ text_word_cache_t g_text_word_cache = text_word_cache_t{}
 int g_text_word_cache_hits = 0
 // Goes up when words may have been freed: a word found before holds no longer (text_known.x).
 u32 g_text_word_cache_era = 1
+// Frames begun by the program.
+int g_text_frames = 0
 
 // line.rs MAX_CACHED_WORD_BYTES: longer words are shaped each time.
 const TEXT_WORD_MAX_BYTES = 256
@@ -956,6 +958,7 @@ pub fn text_word_cache_rotate():void {
 
 // Generations::new_frame: rotates once the new generation holds more than text_word_cache_bytes().
 pub fn text_word_cache_new_frame():void {
+    g_text_frames += 1
     if g_text_word_cache.bytes > text_word_cache_bytes() { text_word_cache_rotate() }
 }
 
