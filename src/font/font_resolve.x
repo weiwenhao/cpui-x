@@ -410,6 +410,31 @@ fn font_system_is_control(int c):bool {
     return (c >= 0 && c < 0x20) || (c >= 0x7f && c < 0xa0)
 }
 
+// Whether the font of `slot` is the monospaced one the system has.
+fn font_system_t.is_mono_file(*self, u8 slot):bool {
+    var mono = self.families[FONT_SYSTEM_MONO_FAMILY].primary
+    if self.slots[slot as int].fallback || self.slots[mono as int].fallback { return false }
+    return font_candidates_file_equal(self.slots[slot as int].files[0], self.slots[mono as int].files[0])
+}
+
+// The font of the script of `c`, when one of the platform's fallbacks is for that (its probe is in the same block): the
+// fallback's own, or the one the system names. Text of the interface has it before a monospaced font, which may have Hebrew
+// too: fontconfig's sans-serif, which CPUI asks, has all the others first; the known files are only the best of each kind.
+fn font_system_t.script_font(*self, int family, int c):font_system_resolved_glyph_t {
+    var chain = self.families[family].chain
+    var i = 0
+    for i < chain.len() {
+        var slot = &self.slots[chain[i] as int]
+        if slot.fallback && slot.has_probe && slot.probe >> 8 == c >> 8 {
+            var glyph = self.glyph_in(chain[i], c)
+            if glyph != 0 { return font_resolved_glyph(chain[i], glyph) }
+            return self.system_fallback(family, c)
+        }
+        i += 1
+    }
+    return font_system_resolved_glyph_t{}
+}
+
 // Fonts::resolve: the (slot, glyph ID) that shows `c`, mapping fonts as needed.
 //
 // `italic` asks for the font's own italic, which monospaced kinds have when its advances match;
@@ -465,6 +490,14 @@ pub fn font_system_t.resolve(*self, int kind, int custom_index, bool italic, int
     }
     var i = 0
     for !done && i < entry.chain.len() {
+        if self.picks.platform == FONT_PLATFORM_UNIX && i > 0 && !entry.monospaced && self.is_mono_file(entry.chain[i]) {
+            var found = self.script_font(family, c)
+            if found.found {
+                result = found
+                done = true
+                break
+            }
+        }
         var glyph = self.glyph_in(entry.chain[i], c)
         if glyph != 0 {
             result = font_resolved_glyph(entry.chain[i], glyph)
