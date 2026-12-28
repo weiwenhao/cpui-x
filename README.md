@@ -64,9 +64,12 @@ cpui = { type = "local", version = "v0.3.0", path = "../cpui-x" }
 ```
 
 ```bash
-nax build --ldflags "-s -no_exported_symbols -framework AppKit" -o counter examples/counter/main.x   # macOS
-nax build --ldflags "-s" -o program main.x                                                           # Linux, Windows
+npkg sync                                                                             # again whenever cpui-x changed
+nax build --ldflags "-s -no_exported_symbols -framework AppKit" -o program main.x     # macOS
+nax build --ldflags "-s" -o program main.x                                            # Linux, Windows
 ```
+
+`npkg` comes with nax. The examples in this repository need no `npkg sync`: `nax build -o counter examples/counter/main.x`.
 
 `-s -no_exported_symbols` leaves the names of functions out of the program. `-framework AppKit` opens a window 0.5 to 0.8 ms sooner;
 a program without windows is better off without it.
