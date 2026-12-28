@@ -193,6 +193,8 @@ pub type glyph_cache_t = struct {
     ptr<font_system_t> fonts
     // GlyphCache::scalers: outline scalers, hinted ones kept for their programs.
     glyph_scalers_t scalers
+    // Null outside of a frame, and in one that draws no glyph anew.
+    ptr<glyph_outlines_t> outlines
     // GlyphCache::glyph_cap: the glyph generations' byte limit, raised with the display scale.
     int glyph_cap
 }
@@ -331,6 +333,7 @@ pub fn glyph_cache_t.set_fonts(*self):void {
     self.has_last_grid_fit = false
     var scalers = &self.scalers
     scalers.clear()
+    self.free_outlines()
 }
 
 // Starts a frame: rotates the glyph generations, the word cache and the line cache if due (TextCache::new_frame).
@@ -734,6 +737,7 @@ fn glyph_cache_t.outline_scaled(*self, ptr<font_system_t> system, glyph_key_t ke
     var sfnt = system.slots[sid].sfnt
     // hvgl has no instructions and draws the same at every size.
     if sfnt.hvgl_off > 0 { return none }
+    sfnt.layout = &system.slots[sid].layout
     var coords = system.coords_at(key.slot, optical)
     var scalers = &self.scalers
     var scaler = scalers.get(sfnt, coords, key.slot, optical, size_px, key.hinted)

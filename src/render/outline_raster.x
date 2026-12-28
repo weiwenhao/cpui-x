@@ -359,109 +359,102 @@ fn outline_raster_map_scaled(f32 x, f32 y, outline_raster_affine_t a, f32 sx, f3
     return outline_raster_point_t{x: p.x * sx, y: p.y * sy}
 }
 
-// Bounds over transformed bezier control points (zeno BoundsBuilder), with
-// the optional subpixel rasterize_subpixel transform scale (sx,sy).
-fn outline_raster_fill_bounds(outline_glyph_t glyph, outline_raster_affine_t a, f32 sx, f32 sy):(f32, f32, f32, f32, bool) {
-    var minx = (1.0e30 as f32)
-    var maxx = (0.0 as f32) - (1.0e30 as f32)
-    var miny = (1.0e30 as f32)
-    var maxy = (0.0 as f32) - (1.0e30 as f32)
-    var has_point = false
-    var has_draw = false
-    var i = 0
-    for i < glyph.outline.len() {
-        var c = glyph.outline[i]
-        if c.kind == OUTLINE_CMD_MOVE || c.kind == OUTLINE_CMD_LINE || c.kind == OUTLINE_CMD_QUAD || c.kind == OUTLINE_CMD_CUBIC {
-            var p0 = outline_raster_map_scaled(c.x0, c.y0, a, sx, sy)
-            if p0.x < minx { minx = p0.x }
-            if p0.x > maxx { maxx = p0.x }
-            if p0.y < miny { miny = p0.y }
-            if p0.y > maxy { maxy = p0.y }
-            has_point = true
-            if c.kind != OUTLINE_CMD_MOVE { has_draw = true }
-            if c.kind == OUTLINE_CMD_QUAD {
-                var p1 = outline_raster_map_scaled(c.x1, c.y1, a, sx, sy)
-                if p1.x < minx { minx = p1.x }
-                if p1.x > maxx { maxx = p1.x }
-                if p1.y < miny { miny = p1.y }
-                if p1.y > maxy { maxy = p1.y }
-            } else if c.kind == OUTLINE_CMD_CUBIC {
-                var q1 = outline_raster_map_scaled(c.x1, c.y1, a, sx, sy)
-                if q1.x < minx { minx = q1.x }
-                if q1.x > maxx { maxx = q1.x }
-                if q1.y < miny { miny = q1.y }
-                if q1.y > maxy { maxy = q1.y }
-                var q2 = outline_raster_map_scaled(c.x2, c.y2, a, sx, sy)
-                if q2.x < minx { minx = q2.x }
-                if q2.x > maxx { maxx = q2.x }
-                if q2.y < miny { miny = q2.y }
-                if q2.y > maxy { maxy = q2.y }
-            }
+// What outlines are filled with, kept from one glyph to the next until the frame ends (outline_scratch_free).
+type outline_scratch_t = struct {
+    zeno_raster_t raster
+    path_t path
+}
+
+ptr<outline_scratch_t> outline_scratch = null
+
+fn outline_scratch_of():ptr<outline_scratch_t> {
+    if outline_scratch == null { outline_scratch = ac.new(outline_scratch_t{raster: zeno_raster_scratch_new(), path: path_new()}) }
+    return outline_scratch
+}
+
+fn outline_scratch_free():void {
+    if outline_scratch == null { return }
+    outline_scratch.raster.free()
+    outline_scratch.path.verbs.deinit()
+    outline_scratch.path.points.deinit()
+    ac.free(outline_scratch)
+    outline_scratch = null
+}
+
+// `glyph` in pixels, y up, with the optional subpixel rasterize_subpixel transform scale (sx,sy); false when it draws nothing.
+fn outline_raster_path(outline_glyph_t glyph, outline_raster_affine_t a, f32 sx, f32 sy, ptr<path_t> path):bool {
+    vector_vec_empty(&path.verbs as anyptr)
+    vector_vec_empty(&path.points as anyptr)
+    path.open = false
+    var draws = false
+    for i in 0..glyph.outline.len() {
+        var c = &glyph.outline[i]
+        if c.kind == OUTLINE_CMD_CLOSE {
+            path.close()
+            continue
         }
-        i += 1
+        var p0 = outline_raster_map_scaled(c.x0, c.y0, a, sx, sy)
+        if c.kind == OUTLINE_CMD_MOVE {
+            path.move_to(p0.x, p0.y)
+            continue
+        }
+        if c.kind == OUTLINE_CMD_LINE {
+            path.line_to(p0.x, p0.y)
+            draws = true
+            continue
+        }
+        var p1 = outline_raster_map_scaled(c.x1, c.y1, a, sx, sy)
+        if c.kind == OUTLINE_CMD_QUAD {
+            path.quad_to(p0.x, p0.y, p1.x, p1.y)
+            draws = true
+        } else if c.kind == OUTLINE_CMD_CUBIC {
+            var p2 = outline_raster_map_scaled(c.x2, c.y2, a, sx, sy)
+            path.cubic_to(p0.x, p0.y, p1.x, p1.y, p2.x, p2.y)
+            draws = true
+        }
     }
-    return (minx, maxx, miny, maxy, has_point && has_draw)
+    return draws
 }
 
 fn outline_rasterize_fill_analytic_scaled(outline_glyph_t glyph, outline_raster_params_t params, f32 sx, f32 sy):outline_raster_mask_t {
     var empty = outline_raster_mask_t{data: vec<u8>.alloc(&ac.heap, 0, 0)}
     var a = outline_raster_affine_of(glyph, params)
-    var bb = outline_raster_fill_bounds(glyph, a, sx, sy)
-    if !bb[4] { return empty }
-    var minx = bb[0]
-    var maxx = bb[1]
-    var miny = bb[2]
-    var maxy = bb[3]
-    if !outline_raster_finite(minx) || !outline_raster_finite(maxx) || !outline_raster_finite(miny) || !outline_raster_finite(maxy) { return empty }
-    var left = libc.floorf(minx) as int
-    var right = libc.ceilf(maxx) as int
-    var top = libc.ceilf(maxy) as int
-    var bottom = libc.floorf(miny) as int
+    // zeno mask render: unscaled, the path keeps its own coordinates and the rasterizer adds
+    // shift = (-left + dx, -bottom) to each point (Mask::placement + render_offset), so the
+    // subpixel offset is added after `-left`, as Rust rounds it.
+    var dx = 0.0 as f32
+    if sx == (1.0 as f32) && sy == (1.0 as f32) {
+        dx = a.dx
+        a.dx = 0.0 as f32
+    }
+    var scratch = outline_scratch_of()
+    if !outline_raster_path(glyph, a, sx, sy, &scratch.path) { return empty }
+    // Bounds over the transformed control points (zeno BoundsBuilder).
+    var points = &scratch.path.points
+    var low = (*points)[0]
+    var high = low
+    for i in 1..(*points).len() {
+        var p = (*points)[i]
+        if p.x < low.x { low.x = p.x }
+        if p.x > high.x { high.x = p.x }
+        if p.y < low.y { low.y = p.y }
+        if p.y > high.y { high.y = p.y }
+    }
+    low.x += dx
+    high.x += dx
+    if !outline_raster_finite(low.x) || !outline_raster_finite(high.x) || !outline_raster_finite(low.y) || !outline_raster_finite(high.y) { return empty }
+    var left = libc.floorf(low.x) as int
+    var right = libc.ceilf(high.x) as int
+    var top = libc.ceilf(high.y) as int
+    var bottom = libc.floorf(low.y) as int
     var width = right - left
     var height = top - bottom
     if width <= 0 || height <= 0 { return empty }
     if width > 8192 || height > 8192 { return empty }
+    var data = vec<u8>.alloc(&ac.heap, 0 as u8, width * height)
     // zeno Origin::BottomLeft: points y up from the bottom edge, rows
     // flipped as they are written.
-    var path = path_new()
-    var leftf = left as f32
-    var bottomf = bottom as f32
-    // zeno mask render: unscaled, the path keeps its own coordinates and the rasterizer adds
-    // shift = (-left + dx, -bottom) to each point (Mask::placement + render_offset), so the
-    // subpixel offset is added after `-left`, as Rust rounds it.
-    if sx == (1.0 as f32) && sy == (1.0 as f32) {
-        var dx = a.dx
-        a.dx = 0.0 as f32
-        leftf = ((0.0 as f32) - leftf) + dx
-        leftf = (0.0 as f32) - leftf
-    }
-    var i = 0
-    for i < glyph.outline.len() {
-        var c = glyph.outline[i]
-        if c.kind == OUTLINE_CMD_MOVE {
-            var p = outline_raster_map_scaled(c.x0, c.y0, a, sx, sy)
-            path.move_to(p.x - leftf, p.y - bottomf)
-        } else if c.kind == OUTLINE_CMD_LINE {
-            var p1 = outline_raster_map_scaled(c.x0, c.y0, a, sx, sy)
-            path.line_to(p1.x - leftf, p1.y - bottomf)
-        } else if c.kind == OUTLINE_CMD_QUAD {
-            var c1 = outline_raster_map_scaled(c.x0, c.y0, a, sx, sy)
-            var e1 = outline_raster_map_scaled(c.x1, c.y1, a, sx, sy)
-            path.quad_to(c1.x - leftf, c1.y - bottomf, e1.x - leftf, e1.y - bottomf)
-        } else if c.kind == OUTLINE_CMD_CUBIC {
-            var q1 = outline_raster_map_scaled(c.x0, c.y0, a, sx, sy)
-            var q2 = outline_raster_map_scaled(c.x1, c.y1, a, sx, sy)
-            var q3 = outline_raster_map_scaled(c.x2, c.y2, a, sx, sy)
-            path.cubic_to(q1.x - leftf, q1.y - bottomf, q2.x - leftf, q2.y - bottomf, q3.x - leftf, q3.y - bottomf)
-        } else if c.kind == OUTLINE_CMD_CLOSE {
-            path.close()
-        }
-        i += 1
-    }
-    var data = vec<u8>.alloc(&ac.heap, 0 as u8, width * height)
-    zeno_fill_path_mask_up(path, width, height, ZENO_FILL_NON_ZERO, &data[0])
-    path.verbs.deinit()
-    path.points.deinit()
+    zeno_fill_path_mask_with(&scratch.raster, scratch.path, 1.0 as f32, ((0.0 as f32) - (left as f32)) + dx, (0.0 as f32) - (bottom as f32), width, height, ZENO_FILL_NON_ZERO, &data[0], true)
     return outline_raster_mask_t{width: width, height: height, left: left, top: top, data: data}
 }
 

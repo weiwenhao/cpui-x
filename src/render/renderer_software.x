@@ -815,6 +815,7 @@ pub fn renderer_software_t.draw_transparent(*self, f32 width, f32 height, ptr<fo
         paint(&f)
         f.flush()
         if self.glyph_queue != null { self.glyph_queue.flush() }
+        self.glyphs.free_outlines()
     }
     return snapshot_t{pixels: pixels, width: w as u32, height: h as u32}
 }
@@ -825,6 +826,7 @@ pub fn renderer_software_t.draw_transparent(*self, f32 width, f32 height, ptr<fo
 // draw_frame's early return.
 pub fn renderer_software_t.end(*self, bool ran) {
     self.finish_queue()
+    self.glyphs.free_outlines()
     self.surface.waiting = null
     if self.plan.skip {
         return

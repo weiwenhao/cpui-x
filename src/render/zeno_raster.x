@@ -336,25 +336,21 @@ fn zeno_raster_t.line_to_fixed(*self, i32 to_x, i32 to_y) {
     self.py = to_y
 }
 
-fn zeno_split_quad(ptr<vec<zeno_fixed_t>> arc, int a) {
-    var base2x = (*arc)[a + 2].x
-    var base1x = (*arc)[a + 1].x
-    var base0x = (*arc)[a].x
-    var a0 = base0x + base1x
-    var b0 = base1x + base2x
-    (*arc)[a + 4].x = base2x
-    (*arc)[a + 3].x = b0 >> 1
-    (*arc)[a + 2].x = (a0 + b0) >> 2
-    (*arc)[a + 1].x = a0 >> 1
-    var base2y = (*arc)[a + 2].y
-    var base1y = (*arc)[a + 1].y
-    var base0y = (*arc)[a].y
-    var a1 = base0y + base1y
-    var b1 = base1y + base2y
-    (*arc)[a + 4].y = base2y
-    (*arc)[a + 3].y = b1 >> 1
-    (*arc)[a + 2].y = (a1 + b1) >> 2
-    (*arc)[a + 1].y = a1 >> 1
+// Splits the curve at the start of `at` in two.
+fn zeno_split_quad(ptr<[zeno_fixed_t; 5]> at) {
+    var end = at[2]
+    var control = at[1]
+    var ax = at[0].x + control.x
+    var ay = at[0].y + control.y
+    var bx = control.x + end.x
+    var by = control.y + end.y
+    at[4] = end
+    at[3].x = bx >> 1
+    at[3].y = by >> 1
+    at[2].x = (ax + bx) >> 2
+    at[2].y = (ay + by) >> 2
+    at[1].x = ax >> 1
+    at[1].y = ay >> 1
 }
 
 fn zeno_split_cubic(ptr<vec<zeno_fixed_t>> arc, int a) {
@@ -383,39 +379,47 @@ fn zeno_split_cubic(ptr<vec<zeno_fixed_t>> arc, int a) {
 }
 
 fn zeno_raster_t.quad_to_fixed(*self, i32 cx, i32 cy, i32 to_x, i32 to_y) {
-    var arc = self.arc
-    arc[0].x = to_x
-    arc[0].y = to_y
-    arc[1].x = cx
-    arc[1].y = cy
-    arc[2].x = self.px
-    arc[2].y = self.py
-    if (zeno_trunc(arc[0].y) >= self.ymax && zeno_trunc(arc[1].y) >= self.ymax && zeno_trunc(arc[2].y) >= self.ymax) || (zeno_trunc(arc[0].y) < self.ymin && zeno_trunc(arc[1].y) < self.ymin && zeno_trunc(arc[2].y) < self.ymin) {
-        self.px = arc[0].x
-        self.py = arc[0].y
+    var from_x = self.px
+    var from_y = self.py
+    var row0 = zeno_trunc(to_y)
+    var row1 = zeno_trunc(cy)
+    var row2 = zeno_trunc(from_y)
+    if (row0 >= self.ymax && row1 >= self.ymax && row2 >= self.ymax) || (row0 < self.ymin && row1 < self.ymin && row2 < self.ymin) {
+        self.px = to_x
+        self.py = to_y
         return
     }
-    var dx = zeno_abs_i32(arc[2].x + arc[0].x - (2 as i32) * arc[1].x)
-    var dy = zeno_abs_i32(arc[2].y + arc[0].y - (2 as i32) * arc[1].y)
+    var dx = zeno_abs_i32(from_x + to_x - (2 as i32) * cx)
+    var dy = zeno_abs_i32(from_y + to_y - (2 as i32) * cy)
     if dx < dy { dx = dy }
     var draw = 1
     for dx > (256 as i32) / 4 {
         dx >>= 2
         draw <<= 1
     }
-    var a = 0
+    if draw == 1 {
+        self.line_to_fixed(to_x, to_y)
+        return
+    }
+    // The curves still to draw, the next one last, each from its end to where the one before it ends: draw is at most
+    // 2^14 for coordinates of 32 bits, and each split keeps two points more.
+    var base = &self.arc[0] as anyptr as int
+    var at = base as anyptr as ptr<[zeno_fixed_t; 5]>
+    at[0] = zeno_fixed_t{x: to_x, y: to_y}
+    at[1] = zeno_fixed_t{x: cx, y: cy}
+    at[2] = zeno_fixed_t{x: from_x, y: from_y}
     for true {
         var split = draw & (0 - draw)
         for true {
             split >>= 1
             if split == 0 { break }
-            zeno_split_quad(&arc, a)
-            a += 2
+            zeno_split_quad(at)
+            at = (at as anyptr as int + 2 * @sizeof(zeno_fixed_t)) as anyptr as ptr<[zeno_fixed_t; 5]>
         }
-        self.line_to_fixed(arc[a].x, arc[a].y)
+        self.line_to_fixed(at[0].x, at[0].y)
         draw -= 1
         if draw == 0 { break }
-        a -= 2
+        at = (at as anyptr as int - 2 * @sizeof(zeno_fixed_t)) as anyptr as ptr<[zeno_fixed_t; 5]>
     }
 }
 
@@ -481,38 +485,47 @@ fn zeno_run(ptr<u8> row, i32 from, i32 to, u8 value) {
 // `y_up` writes row `iy` from the bottom (zeno Origin::BottomLeft), so the
 // mask's first row is the top one.
 fn zeno_raster_t.finish(*self, int fill, int w, int h, int stride, ptr<u8> mask, bool y_up) {
+    if self.cells.len() == 0 { return }
     var words = (w + 64) / 64
+    var cells = &self.cells[0] as anyptr as int
+    var rows = &self.indices[0] as anyptr as int
+    var sums = &self.sums[0] as anyptr as int
+    var seen = &self.seen[0] as anyptr as int
     var iy = 0
     for iy < h {
-        var index = self.indices[iy]
+        var index = *((rows + iy * 4) as anyptr as ptr<i32>)
         var at = iy
         if y_up { at = h - 1 - iy }
         iy += 1
         if index == -1 { continue }
         var row = (mask as anyptr as int + at * stride) as anyptr as ptr<u8>
         for index != -1 {
-            var cell = &self.cells[index as int]
+            var cell = (cells + index as int * 16) as anyptr as ptr<zeno_cell_t>
             var column = (cell.x + 1) as int
-            self.sums[column * 2] += cell.cover
-            self.sums[column * 2 + 1] += cell.area
-            self.seen[column >> 6] = self.seen[column >> 6] | ((1 as u64) << ((column & 63) as u64))
+            var sum = (sums + column * 8) as anyptr as ptr<[i32; 2]>
+            sum[0] += cell.cover
+            sum[1] += cell.area
+            var bits = (seen + (column >> 6) * 8) as anyptr as ptr<u64>
+            *bits = *bits | ((1 as u64) << ((column & 63) as u64))
             index = cell.next
         }
         var x = 0 as i32
         var cover = 0 as i32
         var word = 0
         for word < words {
-            var bits = self.seen[word]
-            self.seen[word] = 0
+            var from = (seen + word * 8) as anyptr as ptr<u64>
+            var bits = *from
+            *from = 0
             for bits != 0 {
                 var column = word * 64 + surface_ctz(bits)
                 bits = bits & (bits - 1)
                 var cell_x = column as i32 - 1
-                if cover != 0 { zeno_run(row, x, cell_x, zeno_coverage(fill, cover)) }
-                cover += self.sums[column * 2] * (256 as i32) * 2
-                var area = cover - self.sums[column * 2 + 1]
-                self.sums[column * 2] = 0
-                self.sums[column * 2 + 1] = 0
+                if cover != 0 && x < cell_x { zeno_run(row, x, cell_x, zeno_coverage(fill, cover)) }
+                var sum = (sums + column * 8) as anyptr as ptr<[i32; 2]>
+                cover += sum[0] * (256 as i32) * 2
+                var area = cover - sum[1]
+                sum[0] = 0
+                sum[1] = 0
                 if area != 0 && cell_x >= 0 { zeno_byte_set(row, cell_x as int, zeno_coverage(fill, area)) }
                 x = cell_x + 1
             }

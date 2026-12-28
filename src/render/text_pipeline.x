@@ -603,6 +603,7 @@ pub fn text_system_char_advance(ptr<font_system_t> system, u8 slot, u16 glyph, f
 
 fn text_system_char_advance_of(ptr<font_system_t> system, u8 slot, u16 glyph, f32 size):f32 {
     var sfnt = system.slots[slot as int].sfnt
+    sfnt.layout = &system.slots[slot as int].layout
     var coords = system.coords_at(slot, system.optical_at(slot, size))
     return font_var_advance(sfnt, glyph, coords) * size / (sfnt.units_per_em as f32)
 }
@@ -2000,10 +2001,9 @@ pub fn text_system_rasterize_key(ptr<glyph_cache_t> cache_ptr, ptr<font_system_t
     } else if col.ok {
         (*cache_ptr).store_glyph(key, optical, col.value)
     } else {
-        var outline = (*cache_ptr).outline_drawn(system, key, optical, size_px)
+        var outline = (*cache_ptr).outline_of(system, key, optical, size_px)
         if outline.ok {
             (*cache_ptr).store_outline_glyph_bold(key, optical, outline.value, size_px, advance_px, supersample, embolden)
-            outline.value.outline.deinit()
         } else {
             var empty_cmds = vec<outline_command_t>.alloc(&ac.heap, outline_command_t{}, 0)
             var empty_outline = outline_glyph_make(empty_cmds, 0.0 as f32)
