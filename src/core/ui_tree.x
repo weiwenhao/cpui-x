@@ -501,17 +501,20 @@ fn tree_keys_have(vec<int> keys, int key):bool {
 // TreeUi
 // ---------------------------------------------------------------------------
 
+// With 1024 bits a fifth of 10,000 rows far from view got past the filter.
+const TREE_KNOWN_BITS = 8192
+
 // The ids something is known of in this pass, as a Bloom filter of one hash: one that is not among them answers as a
 // widget nobody touched and nothing was laid out for. Rust looks each item up in every table.
 type tree_known_t = struct {
-    [u64; 16] bits
+    [u64; TREE_KNOWN_BITS / 64] bits
     // The focus and the requests for it as of then: they may change while items are declared.
     bool focus_set
     u64 focus
     int requests
 }
 
-fn tree_known_bit(u64 id):int { return ((id * 0x9e3779b97f4a7c15) >> 54) as int }
+fn tree_known_bit(u64 id):int { return ((id * 0x9e3779b97f4a7c15) >> 51) as int }
 
 fn tree_known_t.add(*self, u64 id) {
     var bit = tree_known_bit(id)
@@ -747,9 +750,22 @@ fn tree_ui_t.counts(*self, ptr<tree_item_t> item, u64 id):bool {
     tree.skipped += row_height
     tree.drop_label(item)
     if !tree.closing {
-        ui.ctx.tree_lines.push(tree_line_t{tree: tree.tree, item: id, parent: tree.parent, has_parent: tree.has_parent})
+        tree.add_line(id, false, false, false)
     }
     return true
+}
+
+// Written where it stays: a line made elsewhere is read back in whole words right after its flags were stored one by
+// one, which the processor waits for.
+fn tree_ui_t.add_line(*self, u64 id, bool branch, bool open, bool selected) {
+    var line = frame_vec_append_raw(&self.ui.ctx.tree_lines)
+    line.tree = self.tree
+    line.item = id
+    line.parent = self.parent
+    line.has_parent = self.has_parent
+    line.branch = branch
+    line.open = open
+    line.selected = selected
 }
 
 // The label of an item that is not built goes, when the item wrote it and nothing was written since: the strings of a
@@ -945,7 +961,7 @@ fn tree_ui_t.place(*self, ptr<tree_item_t> item, bool branch, ptr<tree_placed_t>
         access.set_expanded(open)
     }
     if !tree.closing {
-        ui.ctx.tree_lines.push(tree_line_t{tree: tree.tree, item: id, parent: tree.parent, has_parent: tree.has_parent, branch: branch, open: open, selected: selected})
+        tree.add_line(id, branch, open, selected)
     }
     placed.id = id
     placed.open = open
