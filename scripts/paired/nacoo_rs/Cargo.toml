@@ -1,0 +1,13 @@
+[package]
+name = "nacoo-rs"
+description = "examples/nacoo written against Rust CPUI, to compare the two."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+cpui.workspace = true
+cpui-render.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true

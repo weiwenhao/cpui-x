@@ -1,0 +1,13 @@
+[package]
+name = "cpui-shaping-reference"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+harfrust = "=0.16.2"
+skrifa = "=0.50.0"
+
+[[bin]]
+name = "shaping-reference"
+path = "reference.rs"

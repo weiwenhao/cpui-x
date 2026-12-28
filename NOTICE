@@ -1,0 +1,20 @@
+cpui-x
+Copyright 2026 weiwenhao and the cpui-x contributors
+
+cpui-x is a port to the nax language, with changes, of CPUI 0.3.0 and later (https://github.com/DEEIX-AI/cpui). It is not CPUI and is
+not made or endorsed by its authors. The notice of CPUI follows.
+
+CPUI
+Copyright 2026 Chenyme (https://github.com/chenyme) and DEEIX AI (https://deeix.com)
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+The rendering layer (crates/cpui-render) is derived from
+Winc (https://github.com/DEEIX-AI/Winc), Copyright 2026 Chenyme and DEEIX AI,
+licensed under the Apache License, Version 2.0.
+
+The license does not grant permission to use the CPUI name or logo; see
+https://github.com/DEEIX-AI/cpui/blob/main/TRADEMARKS.md.
+
+The projects other parts were ported from are in THIRD_PARTY.md, with their licenses.
