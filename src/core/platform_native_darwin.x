@@ -731,8 +731,9 @@ pub fn platform_native_window_create_styled(i32 width, i32 height, bool visible,
     // winit's view: the content view takes the keyboard and is the input method's client.
     mac_install_view_class(win)
     if visible {
-        mac_launch_app()
+        mac_activate_app()
         win.order_front(null)
+        mac_finish_launching()
     }
     mac_register_window(win as u64)
     return platform_native_window_t{status: PLATFORM_NATIVE_OK, handle: platform_native_handle_t{kind: PLATFORM_HANDLE_APPKIT_WINDOW, id: win as u64}}
@@ -763,8 +764,9 @@ pub fn platform_native_window_valid(platform_native_handle_t h):bool { return ma
 pub fn platform_native_window_show(platform_native_handle_t h):bool {
     var win = mac_nswindow(h)
     if win == null { return false }
-    mac_launch_app()
+    mac_activate_app()
     win.order_front(null)
+    mac_finish_launching()
     return true
 }
 
@@ -1712,6 +1714,7 @@ fn mac_reset_cursor_rects(anyptr self, objc.sel_t sel):void {
 }
 
 anyptr g_mac_window_class = null
+bool g_mac_activated = false
 bool g_mac_launched = false
 
 fn mac_yes(anyptr self, objc.sel_t sel):bool { return true }
@@ -1730,15 +1733,22 @@ fn mac_window_class():anyptr {
 }
 
 // winit's application launch, once, when a window first shows: a regular app (in the Dock, with
-// key windows), finished launching, and brought to the front.
-fn mac_launch_app():void {
-    if g_mac_launched { return }
-    g_mac_launched = true
+// key windows), brought to the front, and finished launching.
+fn mac_activate_app():void {
+    if g_mac_activated { return }
+    g_mac_activated = true
     var app = mac_shared_app()
     app.set_activation_policy(ak.NS_APPLICATION_ACTIVATION_POLICY_REGULAR)
-    app.finish_launching()
     // dock.rs activate: `activate` replaces activateIgnoringOtherApps: from macOS 14.
     if (app as ns.ns_object_t).responds_to_selector(objc.sel('activate')) { app.activate() } else { app.activate_ignoring_other_apps(true) }
+}
+
+// Apart from mac_activate_app, for after the first window is on the screen: AppKit builds the menus here, which takes 10 ms. So
+// does an app with a window in its main nib, whose window shows before NSApplicationMain finishes the launch.
+fn mac_finish_launching():void {
+    if g_mac_launched { return }
+    g_mac_launched = true
+    mac_shared_app().finish_launching()
 }
 
 // Gives the content view of `win` winit's resetCursorRects: a subclass of its class, made once,
@@ -1996,7 +2006,7 @@ pub fn platform_native_window_has_focus(platform_native_handle_t h):bool { retur
 pub fn platform_native_window_show_focused(platform_native_handle_t h, bool focused):bool {
     var win = mac_nswindow(h)
     if win == null { return false }
-    mac_launch_app()
+    mac_activate_app()
     if focused {
         win.make_key_and_order_front(null)
     } else {
@@ -2005,6 +2015,7 @@ pub fn platform_native_window_show_focused(platform_native_handle_t h, bool focu
     // AppKit keeps the window back until its next look for events. One that has its frame goes to
     // the screen now, with it.
     if mac_presenter_find(win as u64) >= 0 { ca.ca_transaction_t.flush() }
+    mac_finish_launching()
     return true
 }
 
