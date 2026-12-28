@@ -71,6 +71,21 @@ fn texts(ptr<soak_t> s, ptr<core.ui_core_t> ui) {
     })
 }
 
+// Other characters each round, as in a long text that is read: more of them than are kept.
+fn many_glyphs(ptr<soak_t> s, ptr<core.ui_core_t> ui) {
+    ui.column().fill().children(fn(ptr<core.ui_core_t> ui) {
+        for line in 0..20 {
+            var m = ui.text_mark()
+            for i in 0..40 {
+                var c = 0x4e00 + (s.round * 800 + line * 40 + i) % 20000
+                [u8; 3] bytes = [(0xe0 | (c >> 12)) as u8, (0x80 | ((c >> 6) & 0x3f)) as u8, (0x80 | (c & 0x3f)) as u8]
+                ui.write_bytes(&bytes[0] as anyptr, 3)
+            }
+            ui.text_written(m).text_px(14.0 + (s.round % 3) as f32).show()
+        }
+    })
+}
+
 fn every_widget(ptr<soak_t> s, ptr<core.ui_core_t> ui) { s.page.ui(ui) }
 
 fn new_ids(ptr<soak_t> s, ptr<core.ui_core_t> ui) {
@@ -319,6 +334,7 @@ fn blocks():vec<block_t> {
     all.push(block_t{name: 'typing', ui: typing})
     all.push(block_t{name: 'drawing', ui: drawing})
     all.push(block_t{name: 'window size', ui: every_widget})
+    all.push(block_t{name: 'many glyphs', ui: many_glyphs})
     return all
 }
 
@@ -375,7 +391,7 @@ fn run(int block, int rounds) {
 fn main() {
     var only = env_int('ONLY', -1)
     var rounds = env_int('ROUNDS', 5000)
-    for id in 0..18 {
+    for id in 0..19 {
         if only < 0 || only == id { run(id, rounds) }
     }
 }

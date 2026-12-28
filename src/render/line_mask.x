@@ -95,7 +95,7 @@ fn frame_t.keep_mask(*self, u64 line, f32 origin, f32 baseline, i32 base_row, bo
     var visible = self.glyphs.visible
     var i = 0
     for i < count {
-        var sprite = visible[i].sprite as anyptr as ptr<glyph_sprite_t>
+        var sprite = visible[i].sprite as anyptr as ptr<glyph_kept_t>
         if sprite.format != GLYPH_FORMAT_COVERAGE { return false }
         i += 1
     }
@@ -126,9 +126,9 @@ fn frame_t.keep_mask(*self, u64 line, f32 origin, f32 baseline, i32 base_row, bo
     for i < count {
         var v = &visible[i]
         i += 1
-        var sprite = v.sprite as anyptr as ptr<glyph_sprite_t>
+        var sprite = v.sprite as anyptr as ptr<glyph_kept_t>
         var to = mask + ((v.area.y0 - ink.y0) as int) * cols + ((v.area.x0 - ink.x0) as int)
-        twice = line_mask_add(mask, to, cols, height, &sprite.data[0] as anyptr as int, v.area.width(), v.area.height(), twice)
+        twice = line_mask_add(mask, to, cols, height, sprite.data as int, v.area.width(), v.area.height(), twice)
         if twice > LINE_TWICE_MOST {
             // Drawn from its glyphs from now on.
             strips.keep_only(px, 0)

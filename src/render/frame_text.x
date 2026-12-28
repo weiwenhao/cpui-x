@@ -85,7 +85,7 @@ fn frame_t.draw_positioned_glyph(*self, int c, u8 slot, u16 glyph, u32 quarters,
     var snapped = libc.floorf(qx / 4.0)
     var key = frame_text_positioned_key(slot, glyph, quarters, qx, snapped, self.opaque, self.dark, self.antialias, oblique, widen, self.glyphs)
     var sprite = self.glyphs.glyphs.lookup_sprite(key, optical)
-    if sprite == null || sprite.width == 0 || sprite.height == 0 || sprite.data.len() == 0 { return }
+    if sprite == null || sprite.width == 0 || sprite.height == 0 || sprite.size == 0 { return }
     var baseline_px = pixel_round(baseline * self.scale)
     var area = irect_new(pixel(snapped) + (sprite.left as i32) + self.shift_x, baseline_px - (sprite.top as i32) + self.shift_y, sprite.width as i32, sprite.height as i32)
     if area.x1 <= clip.x0 || area.x0 >= clip.x1 || area.y1 <= clip.y0 || area.y0 >= clip.y1 { return }
@@ -93,7 +93,7 @@ fn frame_t.draw_positioned_glyph(*self, int c, u8 slot, u16 glyph, u32 quarters,
 }
 
 // What canvas_t.glyph takes as the color of a sprite: the opacity of one that has its own.
-fn sprite_color(ptr<glyph_sprite_t> sprite, u32 argb, f32 alpha):u32 {
+fn sprite_color(ptr<glyph_kept_t> sprite, u32 argb, f32 alpha):u32 {
     if sprite.format != GLYPH_FORMAT_COLOR { return argb }
     var a = alpha
     if a < 0.0 { a = 0.0 }
@@ -101,17 +101,17 @@ fn sprite_color(ptr<glyph_sprite_t> sprite, u32 argb, f32 alpha):u32 {
     return (a * 255.0) as u32
 }
 
-pub fn frame_t.draw_sprite(*self, ptr<glyph_sprite_t> sprite, irect_t area, u32 argb, f32 alpha, irect_t clip) {
+pub fn frame_t.draw_sprite(*self, ptr<glyph_kept_t> sprite, irect_t area, u32 argb, f32 alpha, irect_t clip) {
     var col = sprite_color(sprite, argb, alpha)
     if sprite.format == GLYPH_FORMAT_COVERAGE {
-        self.mask(area, &sprite.data[0] as anyptr, col, clip)
+        self.mask(area, sprite.data, col, clip)
         return
     }
     if self.pending != null {
-        self.pending.push(&self.canvas, sprite.format, area, &sprite.data[0] as anyptr, col, clip)
+        self.pending.push(&self.canvas, sprite.format as int, area, sprite.data, col, clip)
         return
     }
-    self.canvas.glyph(sprite.format, area, &sprite.data[0] as anyptr, col, clip)
+    self.canvas.glyph(sprite.format as int, area, sprite.data, col, clip)
 }
 
 // The rows of pixels that a line drawn at `baseline` reaches, from its glyphs; the second is not below the first when it
@@ -299,7 +299,7 @@ fn frame_t.try_cached_line(*self, shaped_line_t line, f32 size, f32 origin, f32 
             continue
         }
         var left = (snapped as i32) + (sprite.left as i32) + shift_x
-        if left >= clip.x1 || left + (sprite.width as i32) <= clip.x0 || sprite.data.len() == 0 {
+        if left >= clip.x1 || left + (sprite.width as i32) <= clip.x0 || sprite.size == 0 {
             whole = false
             continue
         }
@@ -339,7 +339,7 @@ fn frame_t.try_cached_line(*self, shaped_line_t line, f32 size, f32 origin, f32 
         var v2 = &visible[index]
         index += 1
         var area = &v2.area
-        var drawn = v2.sprite as anyptr as ptr<glyph_sprite_t>
+        var drawn = v2.sprite as anyptr as ptr<glyph_kept_t>
         // One that lies over the glyph before it has that under it.
         if !flat || drawn.format != GLYPH_FORMAT_COVERAGE || area.x0 < past {
             self.draw_sprite(drawn, *area, argb, faded.a, clip)
@@ -347,14 +347,14 @@ fn frame_t.try_cached_line(*self, shaped_line_t line, f32 size, f32 origin, f32 
             var to = (direct + (((area.y0 - ink.y0) as int) * stride + ((area.x0 - ink.x0) as int)) * 4) as anyptr
             var cols = drawn.width as int
             if cols >= 8 {
-                mix_over_flat(to, &drawn.data[0] as anyptr, cols, drawn.height as int, stride * 4, cols, argb, under)
+                mix_over_flat(to, drawn.data, cols, drawn.height as int, stride * 4, cols, argb, under)
             } else {
-                mix_coverage_rows(to, &drawn.data[0] as anyptr, cols, argb, keep_alpha, drawn.height as int, stride, cols)
+                mix_coverage_rows(to, drawn.data, cols, argb, keep_alpha, drawn.height as int, stride, cols)
             }
         } else if self.pending != null {
-            self.pending.push_glyph(&self.canvas, GLYPH_FORMAT_FLAT, *area, &drawn.data[0] as anyptr, argb, under, clip)
+            self.pending.push_glyph(&self.canvas, GLYPH_FORMAT_FLAT, *area, drawn.data, argb, under, clip)
         } else {
-            self.canvas.glyph_flat(*area, &drawn.data[0] as anyptr, argb, under, clip)
+            self.canvas.glyph_flat(*area, drawn.data, argb, under, clip)
         }
         if area.x1 > past { past = area.x1 }
     }

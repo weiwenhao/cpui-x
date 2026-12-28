@@ -21,6 +21,12 @@ fn sum_sprite(r.glyph_sprite_t s):int {
     return total
 }
 
+fn sprite_of(r.glyph_kept_t s):r.glyph_sprite_t {
+    var data = vec<u8>.alloc(&ac.heap, 0, s.size as int)
+    for i in 0..data.len() { data[i] = *((s.data as int + i) as anyptr as ptr<u8>) }
+    return r.glyph_sprite_t{width: s.width, height: s.height, left: s.left, top: s.top, format: s.format as int, data: data}
+}
+
 fn partial_count(r.glyph_sprite_t s):int {
     var n = 0
     var i = 0
@@ -224,11 +230,11 @@ fn main() {
     var stored = gcr.store_outline_glyph(key, 0, tri, 10.0, 10.0, 4)
     if stored.ok {
         var gammal = r.text_gamma_table_dark(false)
-        var gamma_ok = stored.value.width == 10 && stored.value.height == 10 && stored.value.data.len() == tr.sprite.data.len()
+        var gamma_ok = stored.value.width == 10 && stored.value.height == 10 && (stored.value.size as int) == tr.sprite.data.len()
         if gamma_ok {
             var gk = 0
-            for gk < stored.value.data.len() {
-                if stored.value.data[gk] != gammal[tr.sprite.data[gk] as int] { gamma_ok = false }
+            for gk < (stored.value.size as int) {
+                if sprite_of(stored.value).data[gk] != gammal[tr.sprite.data[gk] as int] { gamma_ok = false }
                 gk += 1
             }
         }
@@ -239,15 +245,15 @@ fn main() {
     }
     var stored_cached = gcr.store_outline_glyph(key, 0, sq, 99.0, 99.0, 1)
     if stored_cached.ok {
-        check(stored_cached.value.width == 10 && sum_sprite(stored_cached.value) == sum_sprite(stored.value), 'store_outline_glyph returns cached sprite without re-rasterizing')
+        check(stored_cached.value.width == 10 && sum_sprite(sprite_of(stored_cached.value)) == sum_sprite(sprite_of(stored.value)), 'store_outline_glyph returns cached sprite without re-rasterizing')
     } else {
         check(false, 'store_outline_glyph returns cached sprite without re-rasterizing')
     }
     var keym = r.glyph_key_t{slot: 1, glyph: 66, size: 40, subpixel: 0, oblique: false, widen: 0, squeeze: 0, fit: 0, dark: false, raster: RASTER_MONOCHROME, hinted: false}
     var storedm = gcr.store_outline_glyph(keym, 0, tri, 10.0, 10.0, 4)
     if storedm.ok {
-        var mono_partial = partial_count(storedm.value)
-        check(mono_partial == 0 && sum_sprite(storedm.value) > 0 && storedm.value.data[81] == 255, 'monochrome key thresholds coverage to 0/255')
+        var mono_partial = partial_count(sprite_of(storedm.value))
+        check(mono_partial == 0 && sum_sprite(sprite_of(storedm.value)) > 0 && sprite_of(storedm.value).data[81] == 255, 'monochrome key thresholds coverage to 0/255')
     } else {
         check(false, 'monochrome key thresholds coverage to 0/255')
     }

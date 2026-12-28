@@ -358,8 +358,8 @@ fn frame_t.keep_strip(*self, u64 line, f32 origin, f32 baseline, i32 base_row, b
     for i < count {
         var v = &visible[i]
         i += 1
-        var sprite = v.sprite as anyptr as ptr<glyph_sprite_t>
-        c.glyph(sprite.format, v.area.translate(0 - ink.x0, 0 - ink.y0), &sprite.data[0] as anyptr, sprite_color(sprite, argb, alpha), whole)
+        var sprite = v.sprite as anyptr as ptr<glyph_kept_t>
+        c.glyph(sprite.format as int, v.area.translate(0 - ink.x0, 0 - ink.y0), sprite.data, sprite_color(sprite, argb, alpha), whole)
     }
     s.px = px
     s.cols = cols

@@ -24,6 +24,8 @@ fn em_rect10():outline_glyph_t {
     return outline_glyph_make(cmds, 1.0)
 }
 
+fn byte_of(r.glyph_kept_t s, int i):u8 { return *((s.data as int + i) as anyptr as ptr<u8>) }
+
 fn main() {
     var sq = em_rect10()
     var p = r.outline_raster_params_default(10.0)
@@ -95,14 +97,14 @@ fn main() {
     var srgb = gc.store_outline_glyph(keyrgb, 0 as i16, sq, 10.0, 10.0, 4)
     var sbgr = gc.store_outline_glyph(keybgr, 0 as i16, sq, 10.0, 10.0, 4)
     var sgray = gc.store_outline_glyph(keygray, 0 as i16, sq, 10.0, 10.0, 4)
-    check(srgb.ok && srgb.value.format == r.GLYPH_FORMAT_SUBPIXEL && srgb.value.width == 12 && srgb.value.height == 10 && srgb.value.data.len() == 360, 'store_outline_glyph caches subpixel sprite')
-    check(sbgr.ok && sbgr.value.format == r.GLYPH_FORMAT_SUBPIXEL && sbgr.value.data[0] == srgb.value.data[2] && sbgr.value.data[2] == srgb.value.data[0], 'cache keeps RBG/BGR order entries distinct')
+    check(srgb.ok && srgb.value.format == r.GLYPH_FORMAT_SUBPIXEL && srgb.value.width == 12 && srgb.value.height == 10 && srgb.value.size == 360, 'store_outline_glyph caches subpixel sprite')
+    check(sbgr.ok && sbgr.value.format == r.GLYPH_FORMAT_SUBPIXEL && byte_of(sbgr.value, 0) == byte_of(srgb.value, 2) && byte_of(sbgr.value, 2) == byte_of(srgb.value, 0), 'cache keeps RBG/BGR order entries distinct')
     check(sgray.ok && sgray.value.format == r.GLYPH_FORMAT_COVERAGE && sgray.value.width == 10 && sgray.value.height == 10, 'grayscale and subpixel keys remain distinct entries')
     var gamma = r.text_gamma_table_dark(false)
-    check(srgb.value.data[0] == gamma[0] && srgb.value.data[1] == gamma[8] && srgb.value.data[2] == gamma[85], 'subpixel sprite bytes are gamma mapped at cache insertion')
+    check(byte_of(srgb.value, 0) == gamma[0] && byte_of(srgb.value, 1) == gamma[8] && byte_of(srgb.value, 2) == gamma[85], 'subpixel sprite bytes are gamma mapped at cache insertion')
     var filter_key = r.glyph_key_t{slot: 1, glyph: 70, size: 40, subpixel: 0, oblique: false, widen: 0, squeeze: 0, fit: 0, dark: false, raster: RASTER_SUBPIXEL, raster_order: SUBPIXEL_RGB, raster_filter: LCD_FILTER_LIGHT, hinted: false}
     var sfilter = gc.store_outline_glyph(filter_key, 0 as i16, sq, 10.0, 10.0, 4)
-    check(sfilter.ok && sfilter.value.data[0] == gamma[0] && sfilter.value.data[1] == gamma[0] && sfilter.value.data[2] == gamma[85], 'filter is part of GlyphKey cache key')
+    check(sfilter.ok && byte_of(sfilter.value, 0) == gamma[0] && byte_of(sfilter.value, 1) == gamma[0] && byte_of(sfilter.value, 2) == gamma[85], 'filter is part of GlyphKey cache key')
     gamma.deinit()
 
     println('subpixel_raster tests:', g_pass, 'passed,', g_fail, 'failed')

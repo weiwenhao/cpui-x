@@ -33,7 +33,7 @@ fn main() {
     var spr = r.glyph_sprite_t{width: 2, height: 2, left: 1, top: 2, format: r.GLYPH_FORMAT_COVERAGE, data: sdata}
     gc.store_glyph(key, 0, spr)
     var got = gc.lookup_glyph(key, 0)
-    check(got.ok && got.value.width == 2 && got.value.height == 2 && got.value.data.len() == 4 && got.value.data[2] == 30, 'store_glyph / visible lookup returns sprite')
+    check(got.ok && got.value.width == 2 && got.value.height == 2 && got.value.size == 4 && *((got.value.data as int + 2) as anyptr as ptr<u8>) == 30, 'store_glyph / visible lookup returns sprite')
     check(gc.glyph_cached(key, 0) && !gc.lookup_glyph(key, 5).ok, 'missing optical entry not visible')
     var edata = vec<u8>.alloc(&ac.heap, 0, 0)
     var empty = r.glyph_sprite_t{width: 0, height: 0, left: 0, top: 0, format: r.GLYPH_FORMAT_COVERAGE, data: edata}
@@ -50,6 +50,8 @@ fn main() {
     check(gc.glyphs.new_gen.entries.len() == 1, 're-storing a glyph of the new generation keeps one entry')
     var key2 = r.glyph_key_t{slot: 2, glyph: 66, size: 48, subpixel: 0, oblique: false, widen: 0, squeeze: 0, fit: 0, dark: false, raster: 0, hinted: false}
     gc.glyphs.new_gen.bytes = gc.glyphs.hard + 1
+    // The cache takes the bytes of a sprite.
+    spr.data = vec<u8>.alloc(&ac.heap, 7, 4)
     gc.store_glyph(key2, 0, spr)
     check(gc.glyphs.new_gen.entries.len() == 1 && gc.glyphs.new_gen.entries[0].key.glyph == 66 && gc.glyphs.old_gen.entries.len() == 1 && gc.glyphs.old_gen.entries[0].key.glyph == 65, 'hard-limit rotation keeps previous new as old then inserts')
     gc.set_fonts()

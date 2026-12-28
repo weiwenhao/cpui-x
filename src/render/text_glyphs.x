@@ -1,6 +1,8 @@
 mod render
 
 import allocator as ac
+import libc
+import reflect.{vec_t}
 import cpui.src.font.{
     RASTER_MONOCHROME, RASTER_SUBPIXEL, TEXT_ANTIALIAS_SYSTEM, antialias_threshold, desktop_text_settings_default,
     desktop_text_settings_t, font_quantize, font_sfnt_table_at, font_system_t, glyph_desktop_settings_eq,
@@ -35,9 +37,27 @@ pub type glyph_sprite_t = struct {
     vec<u8> data
 }
 
+// One in the cache, with the memory of its bytes: thousands of them are kept when a view is zoomed.
+pub type glyph_kept_t = struct {
+    u16 width
+    u16 height
+    i16 left
+    i16 top
+    u32 size
+    u8 format
+    anyptr data
+}
+
+fn glyph_kept_of(glyph_sprite_t sprite):glyph_kept_t {
+    var bytes = &sprite.data as anyptr as ptr<vec_t>
+    var kept = glyph_kept_t{width: sprite.width, height: sprite.height, left: sprite.left, top: sprite.top, size: bytes.length as u32, format: sprite.format as u8}
+    if bytes.length > 0 { kept.data = bytes.data as anyptr } else { sprite.data.deinit() }
+    return kept
+}
+
 pub type glyph_sprite_option_t = struct {
     bool ok
-    glyph_sprite_t value
+    glyph_kept_t value
 }
 
 // The bytes of a key and the optical size as numbers, to be hashed and compared at once.
@@ -324,10 +344,14 @@ pub fn glyph_cache_t.set_fonts(*self):void {
     if self.pending != null { self.pending.flush() }
     self.revision = self.revision + (1 as u64)
     var rotation = self.glyphs.rotation + 1
+    self.glyphs.new_gen.free()
+    self.glyphs.old_gen.free()
     self.glyphs = glyph_generations_new()
     self.glyphs.rotation = rotation
     var kept = &self.glyphs
     kept.set_cap(self.glyph_cap)
+    self.opticals.deinit()
+    self.grid_fits.deinit()
     self.opticals = vec<glyph_optical_entry_t>.alloc(&ac.heap, glyph_optical_entry_t{}, 0)
     self.grid_fits = vec<glyph_grid_fit_entry_t>.alloc(&ac.heap, glyph_grid_fit_entry_t{}, 0)
     self.has_last_grid_fit = false
@@ -359,6 +383,7 @@ pub fn glyph_cache_t.optical(*self, ptr<font_system_t> system, u8 slot, f32 size
         i += 1
     }
     if self.opticals.len() >= glyph_optical_entries() {
+        self.opticals.deinit()
         self.opticals = vec<glyph_optical_entry_t>.alloc(&ac.heap, glyph_optical_entry_t{}, 0)
     }
     var computed = system.optical_at(slot, size)
@@ -397,6 +422,7 @@ pub fn glyph_cache_t.grid_fits_for(*self, u8 slot, u32 ppem, anyptr gasp, int ga
         i += 1
     }
     if self.grid_fits.len() >= 1024 {
+        self.grid_fits.deinit()
         self.grid_fits = vec<glyph_grid_fit_entry_t>.alloc(&ac.heap, glyph_grid_fit_entry_t{}, 0)
     }
     var fits = true
@@ -447,18 +473,28 @@ pub fn glyph_cache_t.raster_decide(*self, u8 slot, u32 quarters, text_antialias_
 pub type glyph_sprite_entry_t = struct {
     glyph_key_t key
     i16 optical
-    glyph_sprite_t sprite
-    int cost
-    // moved to the new generation: an old one no longer finds it
+    // Moved to the new generation, with its bytes: an old one no longer finds it.
     bool gone
+    glyph_kept_t sprite
 }
+
+fn glyph_sprite_entry_t.cost(*self):int { return self.sprite.size as int + @sizeof(glyph_sprite_entry_t) }
 
 pub type glyph_generation_t = struct {
     vec<glyph_sprite_entry_t> entries
     int bytes
     // Open-addressed index: entries[i] lives at buckets[pos] = i + 1 (0 empty).
-    vec<int> buckets
+    vec<u32> buckets
     int bucket_mask
+}
+
+// What was drawn with its sprites is done: nothing that waits to be drawn points to them.
+fn glyph_generation_t.free(*self):void {
+    for i in 0..self.entries.len() {
+        if !self.entries[i].gone { libc.free(self.entries[i].sprite.data) }
+    }
+    self.entries.deinit()
+    self.buckets.deinit()
 }
 
 pub type glyph_generations_t = struct {
@@ -471,7 +507,7 @@ pub type glyph_generations_t = struct {
 }
 
 fn glyph_generation_new():glyph_generation_t {
-    var g = glyph_generation_t{entries: vec<glyph_sprite_entry_t>.alloc(&ac.heap, glyph_sprite_entry_t{}, 0), bytes: 0, buckets: vec<int>.alloc(&ac.heap, 0, 64), bucket_mask: 63}
+    var g = glyph_generation_t{entries: vec<glyph_sprite_entry_t>.alloc(&ac.heap, glyph_sprite_entry_t{}, 0), bytes: 0, buckets: vec<u32>.alloc(&ac.heap, 0, 64), bucket_mask: 63}
     return g
 }
 
@@ -513,12 +549,13 @@ fn glyph_generation_t.bucket_insert(*self, int idx):void {
     for self.buckets[pos] != 0 {
         pos = (pos + 1) & mask
     }
-    self.buckets[pos] = idx + 1
+    self.buckets[pos] = (idx + 1) as u32
 }
 
 fn glyph_generation_t.add_entry(*self, glyph_sprite_entry_t entry):void {
     if (self.entries.len() + 1) * 2 > self.bucket_mask + 1 {
-        self.buckets = vec<int>.alloc(&ac.heap, 0, (self.bucket_mask + 1) * 2)
+        self.buckets.deinit()
+        self.buckets = vec<u32>.alloc(&ac.heap, 0, (self.bucket_mask + 1) * 2)
         self.bucket_mask = (self.bucket_mask * 2) + 1
         var k = 0
         for k < self.entries.len() {
@@ -543,7 +580,7 @@ fn glyph_generation_t.find_words(*self, glyph_words_t want):int {
     var pos = (want.hash() as int) & mask
     // The table is never more than half full.
     for true {
-        var idx = *((buckets + pos * 8) as anyptr as ptr<int>) - 1
+        var idx = (*((buckets + pos * 4) as anyptr as ptr<u32>) as int) - 1
         if idx < 0 { break }
         var e = (entries + idx * @sizeof(glyph_sprite_entry_t)) as anyptr as ptr<glyph_sprite_entry_t>
         var has = glyph_words_of(&e.key, e.optical)
@@ -563,6 +600,7 @@ fn glyph_generation_t.take_at(*self, int at):glyph_sprite_entry_t {
 
 fn glyph_generations_t.rotate_generations(*self):void {
     self.rotation += 1
+    self.old_gen.free()
     self.old_gen = self.new_gen
     self.new_gen = glyph_generation_new()
 }
@@ -574,22 +612,22 @@ pub fn glyph_generations_t.new_frame(*self):void {
 
 // The sprite of a key in the new generation only, which stays where it is while sprites are looked up: an old
 // one moves when found (see lookup_sprite), so a caller holding several pointers treats it as missing.
-fn glyph_generations_t.lookup_new(*self, glyph_words_t want):ptr<glyph_sprite_t> {
+fn glyph_generations_t.lookup_new(*self, glyph_words_t want):ptr<glyph_kept_t> {
     var at = self.new_gen.find_words(want)
     if at >= 0 { return &self.new_gen.entries[at].sprite }
-    return 0 as anyptr as ptr<glyph_sprite_t>
+    return null
 }
 
 // Generations::get_or_insert_with finding the key: one in the old generation moves back to the new one, so what
 // is still drawn survives the next rotation.
-pub fn glyph_generations_t.lookup_sprite(*self, glyph_key_t key, i16 optical):ptr<glyph_sprite_t> {
+pub fn glyph_generations_t.lookup_sprite(*self, glyph_key_t key, i16 optical):ptr<glyph_kept_t> {
     var at = self.new_gen.find(key, optical)
     if at >= 0 { return &self.new_gen.entries[at].sprite }
     at = self.old_gen.find(key, optical)
-    if at < 0 { return 0 as anyptr as ptr<glyph_sprite_t> }
+    if at < 0 { return null }
     var e = self.old_gen.take_at(at)
     self.new_gen.add_entry(e)
-    self.new_gen.bytes += e.cost
+    self.new_gen.bytes += e.cost()
     return &self.new_gen.entries[self.new_gen.entries.len() - 1].sprite
 }
 
@@ -600,21 +638,21 @@ pub fn glyph_generations_t.contains(*self, glyph_key_t key, i16 optical):bool {
 // Generations::get_or_insert_with semantics: rotate first when the new
 // generation is over the 4x hard limit; an existing new entry stays; an old
 // entry is promoted into the new generation; otherwise the new glyph is
-// inserted and its cost (data bytes + entry size) accounted.
+// inserted, with the memory of its bytes, and its cost (data bytes + entry size) accounted.
 pub fn glyph_generations_t.store_sprite(*self, glyph_key_t key, i16 optical, glyph_sprite_t sprite):void {
     if self.new_gen.bytes > self.hard { self.rotate_generations() }
     var at = self.new_gen.find(key, optical)
     if at >= 0 { return }
-    var cost = sprite.data.len() + @sizeof(glyph_sprite_entry_t)
     var old_at = self.old_gen.find(key, optical)
     if old_at >= 0 {
         var e = self.old_gen.take_at(old_at)
         self.new_gen.add_entry(e)
-        self.new_gen.bytes += e.cost
+        self.new_gen.bytes += e.cost()
         return
     }
-    self.new_gen.add_entry(glyph_sprite_entry_t{key: key, optical: optical, sprite: sprite, cost: cost})
-    self.new_gen.bytes += cost
+    var made = glyph_sprite_entry_t{key: key, optical: optical, sprite: glyph_kept_of(sprite)}
+    self.new_gen.add_entry(made)
+    self.new_gen.bytes += made.cost()
 }
 
 // GlyphCache::get: returns the cached glyph only when it has visible pixels

@@ -320,7 +320,7 @@ fn frame_t.cell_hinted(*self, u8 slot, u32 quarters):bool {
 // GlyphCache::get: the glyph of `key`, rasterized from the frame's fonts if not cached, at
 // `size_px` physical pixels and the optical size of `optical_size` logical pixels; null when it
 // has no visible pixels. Read it before the cache changes again.
-fn frame_t.cell_glyph(*self, glyph_key_t key, f32 size_px, f32 optical_size):ptr<glyph_sprite_t> {
+fn frame_t.cell_glyph(*self, glyph_key_t key, f32 size_px, f32 optical_size):ptr<glyph_kept_t> {
     var optical = 0 as i16
     if self.fonts != null {
         optical = self.fonts.optical_at(key.slot, optical_size)
@@ -335,7 +335,7 @@ fn frame_t.cell_glyph(*self, glyph_key_t key, f32 size_px, f32 optical_size):ptr
 // `snapped` and `baseline_px`, with `color` faded and `clip` in physical pixels.
 fn frame_t.paint_cell_glyph(*self, glyph_key_t key, f32 size_px, f32 optical_size, f32 snapped, i32 baseline_px, color_t color, irect_t clip) {
     var sprite = self.cell_glyph(key, size_px, optical_size)
-    if sprite == null || sprite.data.len() == 0 { return }
+    if sprite == null || sprite.size == 0 { return }
     var area = irect_new(pixel(snapped) + (sprite.left as i32) + self.shift_x, baseline_px - (sprite.top as i32) + self.shift_y, sprite.width as i32, sprite.height as i32)
     if area.x1 <= clip.x0 || area.x0 >= clip.x1 || area.y1 <= clip.y0 || area.y0 >= clip.y1 { return }
     self.draw_sprite(sprite, area, color.argb(), color.a, clip)
