@@ -46,6 +46,8 @@ type wl_window_t = struct {
     i32 next_width
     i32 next_height
     bool visible
+    // It has shown a buffer.
+    bool mapped
     bool active
     bool maximized
     bool fullscreen
@@ -272,7 +274,7 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
                 w.free_height = height
             }
             wl_push(i, PLATFORM_NATIVE_EVENT_RESIZE, width, height, 0)
-        } else if w.visible {
+        } else if w.mapped {
             // The answer goes with a frame.
             wl_call1(w.xdg_surface, 4, w.serial)
             w.has_serial = false
@@ -595,6 +597,7 @@ fn wl_present_end(ptr<wl_window_t> w, int index):bool {
     var b = &w.buffers[index]
     b.kept = true
     b.busy = true
+    w.mapped = true
     if w.has_serial {
         wl_call1(w.xdg_surface, 4, w.serial)
         w.has_serial = false

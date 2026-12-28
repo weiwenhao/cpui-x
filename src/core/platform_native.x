@@ -162,6 +162,7 @@ pub fn platform_native_window_hide(platform_native_handle_t h):bool {
     wl_end()
     wl_call(w.surface, 6)
     w.configured = false
+    w.mapped = false
     w.has_serial = false
     wl_call(w.surface, 6)
     wl_flush()
