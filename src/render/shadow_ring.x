@@ -24,9 +24,10 @@ type shadow_key_t = struct {
 
 type shadow_ring_t = struct {
     shadow_key_t key
-    // The frames it was asked for and drawn in last.
+    // The frames it was asked for and drawn in last, and worked out in.
     u32 asked
     u32 used
+    u32 made
     // Pixels it reaches beyond the box, and its own size.
     int spread
     int width
@@ -107,7 +108,13 @@ fn shadow_rings_t.drop(*self, ptr<shadow_ring_t> s):void {
 
 // Works `s` out, for which others make room. `fades`: it is there in another opacity already.
 fn shadow_rings_t.keep(*self, ptr<shadow_ring_t> s, bool fades):void {
+    // A shadow that grows is another one each frame: those that only one frame drew, and not the last, go first.
+    for i in 0..SHADOW_RINGS {
+        var other = &self.places[i]
+        if other.ends != null && other.made == other.used && self.frame - other.used > 1 { self.drop(other) }
+    }
     s.work_out(self, fades)
+    s.made = self.frame
     self.bytes += s.bytes
     for self.bytes > SHADOW_RINGS_BYTES {
         ptr<shadow_ring_t> oldest = null
