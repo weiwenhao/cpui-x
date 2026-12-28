@@ -52,10 +52,7 @@ pub fn snapshot_rgba(r.snapshot_t image):vec<u8> {
 
 // The first `n` bytes of `s`, in a new string.
 fn snapshot_prefix(string s, int n):string {
-    [u8; 1] zero = [0]
-    var out = string.alloc(&ac.heap, &zero[0] as anyptr, n)
-    if n > 0 { libc.memmove(out.ref(), s.ref(), n as u64) }
-    return out
+    return string.alloc(&ac.heap, s.ref(), n)
 }
 
 // Path::with_extension(ext) for a path ending in `.png`.

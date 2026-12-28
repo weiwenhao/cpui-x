@@ -1,7 +1,6 @@
 mod testkit
 
 import allocator as ac
-import libc
 import cpui.src.core
 import cpui.src.font.{
     FONT_HAN_SIMPLIFIED, FONT_PLATFORM_WEB, font_catalog_new, font_set_default, font_set_t, font_spec_path,
@@ -58,11 +57,8 @@ pub fn within(f32 a, f32 b, f32 tolerance):bool {
 
 // `a` then `b`, in a new string.
 pub fn cat(string a, string b):string {
-    var n = a.len() + b.len()
-    [u8; 1] zero = [0]
-    var out = string.alloc(&ac.heap, &zero[0] as anyptr, n)
-    if a.len() > 0 { libc.memmove(out.ref(), a.ref(), a.len() as u64) }
-    if b.len() > 0 { libc.memmove((out.ref() as int + a.len()) as anyptr, b.ref(), b.len() as u64) }
+    var out = string.alloc(&ac.heap, a.ref(), a.len())
+    core.edit_string_splice(&out, a.len(), a.len(), b.ref(), b.len())
     return out
 }
 
@@ -90,10 +86,7 @@ pub fn itoa(int v):string {
         i -= 1
         buf[i] = 45
     }
-    [u8; 1] zero = [0]
-    var out = string.alloc(&ac.heap, &zero[0] as anyptr, 24 - i)
-    libc.memmove(out.ref(), &buf[i] as anyptr, (24 - i) as u64)
-    return out
+    return string.alloc(&ac.heap, &buf[i] as anyptr, 24 - i)
 }
 
 // macOS keeps the command key as the shortcut key and its own font sizes.
