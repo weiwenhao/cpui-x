@@ -612,30 +612,24 @@ pub fn i18n_catalog_t.set_language(*self, string tag):bool {
     return true
 }
 
-// The framework's text for this language tag.
-fn i18n_catalog_t.language_locale(self, i18n_language_t lang):i18n_locale_option_t {
-    var out = i18n_locale_option_t{}
+// The framework's text for `lang`.
+fn i18n_language_locale(ptr<i18n_language_t> lang, ptr<locale_t> out):void {
     if lang.has_locale {
-        out.some = true
-        out.locale = lang.locale_value
-        return out
+        *out = lang.locale_value
+        return
     }
-    var builtin = locale_for_language(lang.tag)
-    if builtin.some {
-        out.some = true
-        out.locale = builtin.locale
-        return out
-    }
-    out.some = true
-    out.locale = locale_en()
-    return out
+    var which = locale_which(lang.tag)
+    if which == LOCALE_NONE { which = LOCALE_EN }
+    locale_fill(which, out)
 }
 
 // The framework's text for the current language (CPUI current_locale()).
 pub fn i18n_catalog_t.current_locale(self):i18n_locale_option_t {
     var out = i18n_locale_option_t{}
     if !self.has_language() { return out }
-    return self.language_locale(self.langs[self.current])
+    out.some = true
+    i18n_language_locale(&self.langs[self.current], &out.locale)
+    return out
 }
 
 // The framework's text for the current language, if the revision moved since

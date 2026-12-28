@@ -51,6 +51,13 @@ pub fn font_candidates_file(string path):font_file_t {
     return font_file_first(path)
 }
 
+// Apart from the lists that call it: a font_file_t written out for each push made them several times as long.
+#inline never
+fn font_files_add(ptr<vec<font_file_t>> files, string path):void { files.push(font_candidates_file(path)) }
+
+#inline never
+fn font_files_add_face(ptr<vec<font_file_t>> files, string path, string postscript):void { files.push(font_candidates_face(path, postscript)) }
+
 pub fn font_candidates_face(string path, string postscript):font_file_t {
     return font_file_t{path: path, has_postscript: true, postscript: postscript, has_index: false, index: 0}
 }
@@ -363,7 +370,7 @@ pub fn font_candidates_generic_name(int platform, int family, int index):string 
 
 fn font_candidates_apple_generic_one(string path):font_choices_t {
     var c = font_choices_new()
-    c.files.push(font_candidates_file(path))
+    font_files_add(&c.files, path)
     return c
 }
 
@@ -371,41 +378,41 @@ fn font_candidates_apple_generic_one(string path):font_choices_t {
 fn font_candidates_apple_han(int han):vec<font_file_t> {
     var files = font_candidates_empty_files()
     if han == FONT_HAN_TRADITIONAL {
-        files.push(font_candidates_face('/System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc', 'PingFangTC-Regular'))
+        font_files_add_face(&files, '/System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc', 'PingFangTC-Regular')
     } else if han == FONT_HAN_HONGKONG {
-        files.push(font_candidates_face('/System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc', 'PingFangHK-Regular'))
+        font_files_add_face(&files, '/System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc', 'PingFangHK-Regular')
     } else if han == FONT_HAN_JAPANESE {
-        files.push(font_candidates_file('/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc'))
+        font_files_add(&files, '/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc')
     } else if han == FONT_HAN_KOREAN {
-        files.push(font_candidates_face('/System/Library/Fonts/AppleSDGothicNeo.ttc', 'AppleSDGothicNeo-Regular'))
+        font_files_add_face(&files, '/System/Library/Fonts/AppleSDGothicNeo.ttc', 'AppleSDGothicNeo-Regular')
     }
     return files
 }
 
 pub fn font_candidates_apple(int han):font_candidates_t {
     var cand = font_candidates_new()
-    cand.mono.push(font_candidates_file('/System/Library/Fonts/SFNSMono.ttf'))
-    cand.mono.push(font_candidates_file('/System/Library/Fonts/Menlo.ttc'))
-    cand.mono.push(font_candidates_file('/System/Library/Fonts/Monaco.ttf'))
-    cand.ui.push(font_candidates_file('/System/Library/Fonts/SFNS.ttf'))
-    cand.ui.push(font_candidates_file('/System/Library/Fonts/Helvetica.ttc'))
-    cand.math.push(font_candidates_file('/System/Library/Fonts/Supplemental/STIXTwoMath.otf'))
+    font_files_add(&cand.mono, '/System/Library/Fonts/SFNSMono.ttf')
+    font_files_add(&cand.mono, '/System/Library/Fonts/Menlo.ttc')
+    font_files_add(&cand.mono, '/System/Library/Fonts/Monaco.ttf')
+    font_files_add(&cand.ui, '/System/Library/Fonts/SFNS.ttf')
+    font_files_add(&cand.ui, '/System/Library/Fonts/Helvetica.ttc')
+    font_files_add(&cand.math, '/System/Library/Fonts/Supplemental/STIXTwoMath.otf')
 
     var cjk = font_choices_new()
-    cjk.files.push(font_candidates_face('/System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc', 'PingFangSC-Regular'))
-    cjk.files.push(font_candidates_file('/System/Library/Fonts/Hiragino Sans GB.ttc'))
-    cjk.files.push(font_candidates_file('/System/Library/Fonts/STHeiti Medium.ttc'))
-    cjk.files.push(font_candidates_file('/System/Library/Fonts/STHeiti Light.ttc'))
+    font_files_add_face(&cjk.files, '/System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc', 'PingFangSC-Regular')
+    font_files_add(&cjk.files, '/System/Library/Fonts/Hiragino Sans GB.ttc')
+    font_files_add(&cjk.files, '/System/Library/Fonts/STHeiti Medium.ttc')
+    font_files_add(&cjk.files, '/System/Library/Fonts/STHeiti Light.ttc')
     cand.fallbacks.push(cjk)
 
     var arabic = font_choices_new()
-    arabic.files.push(font_candidates_file('/System/Library/Fonts/SFArabic.ttf'))
-    arabic.files.push(font_candidates_file('/System/Library/Fonts/GeezaPro.ttc'))
+    font_files_add(&arabic.files, '/System/Library/Fonts/SFArabic.ttf')
+    font_files_add(&arabic.files, '/System/Library/Fonts/GeezaPro.ttc')
     cand.fallbacks.push(arabic)
 
     var hebrew = font_choices_new()
-    hebrew.files.push(font_candidates_file('/System/Library/Fonts/SFHebrew.ttf'))
-    hebrew.files.push(font_candidates_file('/System/Library/Fonts/ArialHB.ttc'))
+    font_files_add(&hebrew.files, '/System/Library/Fonts/SFHebrew.ttf')
+    font_files_add(&hebrew.files, '/System/Library/Fonts/ArialHB.ttc')
     cand.fallbacks.push(hebrew)
 
     cand.fallbacks.push(font_candidates_apple_generic_one('/System/Library/Fonts/Menlo.ttc'))
@@ -431,22 +438,22 @@ fn font_candidates_windows_join(string dir, string name):string {
 
 fn font_candidates_windows_choice(string dir, string a):font_choices_t {
     var c = font_choices_new()
-    c.files.push(font_candidates_file(font_candidates_windows_join(dir, a)))
+    font_files_add(&c.files, font_candidates_windows_join(dir, a))
     return c
 }
 
 pub fn font_candidates_windows(int han, string fonts_dir):font_candidates_t {
     var cand = font_candidates_new()
-    cand.mono.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'CascadiaMono.ttf')))
-    cand.mono.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'consola.ttf')))
-    cand.ui.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'segoeui.ttf')))
-    cand.math.push(font_candidates_face(font_candidates_windows_join(fonts_dir, 'cambria.ttc'), 'CambriaMath'))
+    font_files_add(&cand.mono, font_candidates_windows_join(fonts_dir, 'CascadiaMono.ttf'))
+    font_files_add(&cand.mono, font_candidates_windows_join(fonts_dir, 'consola.ttf'))
+    font_files_add(&cand.ui, font_candidates_windows_join(fonts_dir, 'segoeui.ttf'))
+    font_files_add_face(&cand.math, font_candidates_windows_join(fonts_dir, 'cambria.ttc'), 'CambriaMath')
 
     var cjk = font_candidates_windows_choice(fonts_dir, 'msyh.ttc')
-    cjk.files.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'simsun.ttc')))
+    font_files_add(&cjk.files, font_candidates_windows_join(fonts_dir, 'simsun.ttc'))
     cand.fallbacks.push(cjk)
     var ar_he = font_candidates_windows_choice(fonts_dir, 'segoeui.ttf')
-    ar_he.files.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'arial.ttf')))
+    font_files_add(&ar_he.files, font_candidates_windows_join(fonts_dir, 'arial.ttf'))
     cand.fallbacks.push(ar_he)
     cand.fallbacks.push(font_candidates_windows_choice(fonts_dir, 'seguisym.ttf'))
     cand.fallbacks.push(font_candidates_windows_choice(fonts_dir, 'seguiemj.ttf'))
@@ -454,18 +461,18 @@ pub fn font_candidates_windows(int han, string fonts_dir):font_candidates_t {
 
     if han == FONT_HAN_TRADITIONAL || han == FONT_HAN_HONGKONG {
         var f = font_candidates_empty_files()
-        f.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'msjh.ttc')))
-        f.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'mingliu.ttc')))
+        font_files_add(&f, font_candidates_windows_join(fonts_dir, 'msjh.ttc'))
+        font_files_add(&f, font_candidates_windows_join(fonts_dir, 'mingliu.ttc'))
         cand.prefer(f)
     } else if han == FONT_HAN_JAPANESE {
         var f = font_candidates_empty_files()
-        f.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'YuGothM.ttc')))
-        f.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'meiryo.ttc')))
-        f.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'msgothic.ttc')))
+        font_files_add(&f, font_candidates_windows_join(fonts_dir, 'YuGothM.ttc'))
+        font_files_add(&f, font_candidates_windows_join(fonts_dir, 'meiryo.ttc'))
+        font_files_add(&f, font_candidates_windows_join(fonts_dir, 'msgothic.ttc'))
         cand.prefer(f)
     } else if han == FONT_HAN_KOREAN {
         var f = font_candidates_empty_files()
-        f.push(font_candidates_file(font_candidates_windows_join(fonts_dir, 'malgun.ttf')))
+        font_files_add(&f, font_candidates_windows_join(fonts_dir, 'malgun.ttf'))
         cand.prefer(f)
     }
     return cand
@@ -521,22 +528,22 @@ pub fn font_candidates_unix(int han, string language, bool fontconfig_available)
     if lang.len() == 0 { lang = 'zh-cn' }
     var common = !fontconfig_available
     if common {
-        cand.mono.push(font_candidates_file('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'))
-        cand.mono.push(font_candidates_file('/usr/share/fonts/TTF/DejaVuSansMono.ttf'))
-        cand.mono.push(font_candidates_file('/usr/share/fonts/liberation/LiberationMono-Regular.ttf'))
-        cand.ui.push(font_candidates_file('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
-        cand.ui.push(font_candidates_file('/usr/share/fonts/TTF/DejaVuSans.ttf'))
-        cand.ui.push(font_candidates_file('/usr/share/fonts/noto/NotoSans-Regular.ttf'))
-        cand.math.push(font_candidates_file('/usr/share/fonts/opentype/stix/STIXTwoMath-Regular.otf'))
-        cand.math.push(font_candidates_file('/usr/share/fonts/opentype/lmodern/latinmodern-math.otf'))
-        cand.math.push(font_candidates_file('/usr/share/fonts/texlive-lm-math/latinmodern-math.otf'))
+        font_files_add(&cand.mono, '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf')
+        font_files_add(&cand.mono, '/usr/share/fonts/TTF/DejaVuSansMono.ttf')
+        font_files_add(&cand.mono, '/usr/share/fonts/liberation/LiberationMono-Regular.ttf')
+        font_files_add(&cand.ui, '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
+        font_files_add(&cand.ui, '/usr/share/fonts/TTF/DejaVuSans.ttf')
+        font_files_add(&cand.ui, '/usr/share/fonts/noto/NotoSans-Regular.ttf')
+        font_files_add(&cand.math, '/usr/share/fonts/opentype/stix/STIXTwoMath-Regular.otf')
+        font_files_add(&cand.math, '/usr/share/fonts/opentype/lmodern/latinmodern-math.otf')
+        font_files_add(&cand.math, '/usr/share/fonts/texlive-lm-math/latinmodern-math.otf')
     }
 
     if common {
         var cjk = font_choices_new()
         cjk.files.push(font_candidates_noto_cjk_file('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', han))
         cjk.files.push(font_candidates_noto_cjk_file('/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc', han))
-        cjk.files.push(font_candidates_file('/usr/share/fonts/truetype/wqy/wqy-microhei.ttc'))
+        font_files_add(&cjk.files, '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc')
         var cjk_q = font_str_concat('sans-serif:lang=', lang)
         var with_q = font_choices_with_query(cjk_q, cjk.files, 0x4e2d)
         cand.fallbacks.push(with_q)
@@ -549,24 +556,24 @@ pub fn font_candidates_unix(int han, string language, bool fontconfig_available)
 
     var arabic = font_choices_new()
     if common {
-        arabic.files.push(font_candidates_file('/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf'))
-        arabic.files.push(font_candidates_file('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
-        arabic.files.push(font_candidates_file('/usr/share/fonts/TTF/DejaVuSans.ttf'))
+        font_files_add(&arabic.files, '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf')
+        font_files_add(&arabic.files, '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
+        font_files_add(&arabic.files, '/usr/share/fonts/TTF/DejaVuSans.ttf')
     }
     var ar_q = font_choices_with_query('sans-serif:lang=ar', arabic.files, 0x628)
     cand.fallbacks.push(ar_q)
 
     var hebrew = font_choices_new()
     if common {
-        hebrew.files.push(font_candidates_file('/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf'))
-        hebrew.files.push(font_candidates_file('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
-        hebrew.files.push(font_candidates_file('/usr/share/fonts/TTF/DejaVuSans.ttf'))
+        font_files_add(&hebrew.files, '/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf')
+        font_files_add(&hebrew.files, '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
+        font_files_add(&hebrew.files, '/usr/share/fonts/TTF/DejaVuSans.ttf')
     }
     var he_q = font_choices_with_query('sans-serif:lang=he', hebrew.files, 0x5d0)
     cand.fallbacks.push(he_q)
 
     var emoji = font_choices_new()
-    if common { emoji.files.push(font_candidates_file('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf')) }
+    if common { font_files_add(&emoji.files, '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf') }
     var emoji_q = font_choices_with_query('emoji', emoji.files, 0x1f600)
     cand.fallbacks.push(emoji_q)
     cand.emoji = 3

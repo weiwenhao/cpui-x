@@ -1,9 +1,19 @@
 mod core
 
 import allocator as ac
+import libc
+import reflect.{vec_t}
+
+const LOCALE_NONE = 0
+const LOCALE_EN = 1
+const LOCALE_ZH_CN = 2
+const LOCALE_ZH_TW = 3
+const LOCALE_JA = 4
+const LOCALE_KO = 5
 
 // Port of cpui/src/locale.rs Locale fields and built-in en / zh_cn text.
 pub type locale_t = struct {
+    // The texts come first, LOCALE_TEXTS of them: locale_fill goes through them as one array.
     string ok
     string cancel
     string cut
@@ -22,11 +32,8 @@ pub type locale_t = struct {
     [string; 12] months
     [string; 7] weekdays
     string month_heading
-    bool week_starts_on_sunday
     string previous_month
     string next_month
-    bool twelve_hour_clock
-    bool day_period_first
     string am
     string pm
     string hour
@@ -51,321 +58,71 @@ pub type locale_t = struct {
     string open_file
     string open_folder
     string save_file
+    bool week_starts_on_sunday
+    bool twelve_hour_clock
+    bool day_period_first
 }
+
 // #[derive(PartialEq)] for Locale: every entry the same.
 pub fn locale_t.eq(self, locale_t o):bool {
-    if self.ok != o.ok { return false }
-    if self.cancel != o.cancel { return false }
-    if self.cut != o.cut { return false }
-    if self.copy != o.copy { return false }
-    if self.paste != o.paste { return false }
-    if self.select_all != o.select_all { return false }
-    if self.decrease != o.decrease { return false }
-    if self.increase != o.increase { return false }
-    if self.clear != o.clear { return false }
-    if self.close != o.close { return false }
-    if self.show_password != o.show_password { return false }
-    if self.hide_password != o.hide_password { return false }
-    if self.search != o.search { return false }
-    if self.no_results != o.no_results { return false }
-    if self.create != o.create { return false }
-    var months_i = 0
-    for months_i < 12 {
-        if self.months[months_i] != o.months[months_i] { return false }
-        months_i += 1
+    var mine = &self as anyptr as int
+    var other = &o as anyptr as int
+    var i = 0
+    for i < LOCALE_TEXTS {
+        var at = i * @sizeof(string)
+        if *((mine + at) as anyptr as ptr<string>) != *((other + at) as anyptr as ptr<string>) { return false }
+        i += 1
     }
-    var weekdays_i = 0
-    for weekdays_i < 7 {
-        if self.weekdays[weekdays_i] != o.weekdays[weekdays_i] { return false }
-        weekdays_i += 1
-    }
-    if self.month_heading != o.month_heading { return false }
-    if self.week_starts_on_sunday != o.week_starts_on_sunday { return false }
-    if self.previous_month != o.previous_month { return false }
-    if self.next_month != o.next_month { return false }
-    if self.twelve_hour_clock != o.twelve_hour_clock { return false }
-    if self.day_period_first != o.day_period_first { return false }
-    if self.am != o.am { return false }
-    if self.pm != o.pm { return false }
-    if self.hour != o.hour { return false }
-    if self.minute != o.minute { return false }
-    if self.day_period != o.day_period { return false }
-    if self.pagination != o.pagination { return false }
-    if self.previous_page != o.previous_page { return false }
-    if self.next_page != o.next_page { return false }
-    if self.page != o.page { return false }
-    if self.current_page != o.current_page { return false }
-    if self.breadcrumb != o.breadcrumb { return false }
-    if self.steps != o.steps { return false }
-    if self.step_done != o.step_done { return false }
-    if self.step_failed != o.step_failed { return false }
-    if self.pick_date != o.pick_date { return false }
-    if self.pick_date_range != o.pick_date_range { return false }
-    if self.minimum != o.minimum { return false }
-    if self.maximum != o.maximum { return false }
-    if self.saturation_brightness != o.saturation_brightness { return false }
-    if self.hue != o.hue { return false }
-    if self.opacity != o.opacity { return false }
-    if self.open_file != o.open_file { return false }
-    if self.open_folder != o.open_folder { return false }
-    if self.save_file != o.save_file { return false }
-    return true
+    return self.week_starts_on_sunday == o.week_starts_on_sunday && self.twelve_hour_clock == o.twelve_hour_clock && self.day_period_first == o.day_period_first
 }
-pub fn locale_en():locale_t {
-    return locale_t{
-        ok: 'OK',
-        cancel: 'Cancel',
-        cut: 'Cut',
-        copy: 'Copy',
-        paste: 'Paste',
-        select_all: 'Select All',
-        decrease: 'Decrease',
-        increase: 'Increase',
-        clear: 'Clear',
-        close: 'Close',
-        show_password: 'Show password',
-        hide_password: 'Hide password',
-        search: 'Search…',
-        no_results: 'No results',
-        create: 'Create “{text}”',
-        months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-        weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
-        month_heading: '{month} {year}',
-        week_starts_on_sunday: true,
-        previous_month: 'Previous month',
-        next_month: 'Next month',
-        twelve_hour_clock: true,
-        day_period_first: false,
-        am: 'AM',
-        pm: 'PM',
-        hour: 'Hour',
-        minute: 'Minute',
-        day_period: 'AM/PM',
-        pagination: 'Pagination',
-        previous_page: 'Previous page',
-        next_page: 'Next page',
-        page: 'Page {page}',
-        current_page: 'Page {page}, current',
-        breadcrumb: 'Breadcrumb',
-        steps: 'Steps',
-        step_done: '{step}, done',
-        step_failed: '{step}, failed',
-        pick_date: 'Pick a date',
-        pick_date_range: 'Pick a date range',
-        minimum: 'Minimum',
-        maximum: 'Maximum',
-        saturation_brightness: 'Saturation and brightness',
-        hue: 'Hue',
-        opacity: 'Opacity',
-        open_file: 'Open File',
-        open_folder: 'Open Folder',
-        save_file: 'Save File',
-    }
+
+// The texts of a language in the order of locale_t, each with a zero after it as every string has: written as fields, they
+// would be thousands of instructions for each language.
+const LOCALE_TEXTS = 61
+
+fn locale_texts(int which):string {
+    if which == LOCALE_EN { return 'OK\0Cancel\0Cut\0Copy\0Paste\0Select All\0Decrease\0Increase\0Clear\0Close\0Show password\0Hide password\0Search…\0No results\0Create “{text}”\0January\0February\0March\0April\0May\0June\0July\0August\0September\0October\0November\0December\0Mo\0Tu\0We\0Th\0Fr\0Sa\0Su\0{month} {year}\0Previous month\0Next month\0AM\0PM\0Hour\0Minute\0AM/PM\0Pagination\0Previous page\0Next page\0Page {page}\0Page {page}, current\0Breadcrumb\0Steps\0{step}, done\0{step}, failed\0Pick a date\0Pick a date range\0Minimum\0Maximum\0Saturation and brightness\0Hue\0Opacity\0Open File\0Open Folder\0Save File\0' }
+    if which == LOCALE_ZH_CN { return '确定\0取消\0剪切\0拷贝\0粘贴\0全选\0减少\0增加\0清除\0关闭\0显示密码\0隐藏密码\0搜索…\0没有匹配的选项\0创建“{text}”\01月\02月\03月\04月\05月\06月\07月\08月\09月\010月\011月\012月\0一\0二\0三\0四\0五\0六\0日\0{year}年{month}\0上个月\0下个月\0上午\0下午\0小时\0分钟\0上午/下午\0分页\0上一页\0下一页\0第 {page} 页\0第 {page} 页，当前页\0面包屑导航\0步骤\0{step}，已完成\0{step}，失败\0选择日期\0选择日期范围\0最小值\0最大值\0饱和度和亮度\0色相\0不透明度\0打开文件\0打开文件夹\0保存文件\0' }
+    if which == LOCALE_ZH_TW { return '確定\0取消\0剪下\0拷貝\0貼上\0全選\0減少\0增加\0清除\0關閉\0顯示密碼\0隱藏密碼\0搜尋…\0沒有符合的選項\0建立「{text}」\01月\02月\03月\04月\05月\06月\07月\08月\09月\010月\011月\012月\0一\0二\0三\0四\0五\0六\0日\0{year}年{month}\0上個月\0下個月\0上午\0下午\0小時\0分鐘\0上午/下午\0分頁\0上一頁\0下一頁\0第 {page} 頁\0第 {page} 頁，目前頁\0麵包屑導覽\0步驟\0{step}，已完成\0{step}，失敗\0選擇日期\0選擇日期範圍\0最小值\0最大值\0飽和度與亮度\0色相\0不透明度\0開啟檔案\0開啟資料夾\0儲存檔案\0' }
+    if which == LOCALE_JA { return 'OK\0キャンセル\0カット\0コピー\0ペースト\0すべてを選択\0減らす\0増やす\0消去\0閉じる\0パスワードを表示\0パスワードを隠す\0検索…\0一致する項目はありません\0「{text}」を作成\01月\02月\03月\04月\05月\06月\07月\08月\09月\010月\011月\012月\0月\0火\0水\0木\0金\0土\0日\0{year}年{month}\0前の月\0次の月\0午前\0午後\0時\0分\0午前/午後\0ページネーション\0前のページ\0次のページ\0{page} ページ\0{page} ページ（現在）\0パンくずリスト\0ステップ\0{step}（完了）\0{step}（失敗）\0日付を選択\0期間を選択\0最小値\0最大値\0彩度と明度\0色相\0不透明度\0ファイルを開く\0フォルダを開く\0ファイルを保存\0' }
+    return '확인\0취소\0오려두기\0복사하기\0붙여넣기\0모두 선택\0줄이기\0늘리기\0지우기\0닫기\0암호 보기\0암호 숨기기\0검색…\0일치하는 항목 없음\0“{text}” 만들기\01월\02월\03월\04월\05월\06월\07월\08월\09월\010월\011월\012월\0월\0화\0수\0목\0금\0토\0일\0{year}년 {month}\0이전 달\0다음 달\0오전\0오후\0시\0분\0오전/오후\0페이지네이션\0이전 페이지\0다음 페이지\0{page} 페이지\0{page} 페이지(현재)\0이동 경로\0단계\0{step}(완료)\0{step}(실패)\0날짜 선택\0기간 선택\0최솟값\0최댓값\0채도 및 밝기\0색상\0불투명도\0파일 열기\0폴더 열기\0파일 저장\0'
 }
-pub fn locale_zh_cn():locale_t {
-    return locale_t{
-        ok: '确定',
-        cancel: '取消',
-        cut: '剪切',
-        copy: '拷贝',
-        paste: '粘贴',
-        select_all: '全选',
-        decrease: '减少',
-        increase: '增加',
-        clear: '清除',
-        close: '关闭',
-        show_password: '显示密码',
-        hide_password: '隐藏密码',
-        search: '搜索…',
-        no_results: '没有匹配的选项',
-        create: '创建“{text}”',
-        months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
-        weekdays: ['一', '二', '三', '四', '五', '六', '日'],
-        month_heading: '{year}年{month}',
-        week_starts_on_sunday: false,
-        previous_month: '上个月',
-        next_month: '下个月',
-        twelve_hour_clock: false,
-        day_period_first: true,
-        am: '上午',
-        pm: '下午',
-        hour: '小时',
-        minute: '分钟',
-        day_period: '上午/下午',
-        pagination: '分页',
-        previous_page: '上一页',
-        next_page: '下一页',
-        page: '第 {page} 页',
-        current_page: '第 {page} 页，当前页',
-        breadcrumb: '面包屑导航',
-        steps: '步骤',
-        step_done: '{step}，已完成',
-        step_failed: '{step}，失败',
-        pick_date: '选择日期',
-        pick_date_range: '选择日期范围',
-        minimum: '最小值',
-        maximum: '最大值',
-        saturation_brightness: '饱和度和亮度',
-        hue: '色相',
-        opacity: '不透明度',
-        open_file: '打开文件',
-        open_folder: '打开文件夹',
-        save_file: '保存文件',
+
+fn locale_fill(int which, ptr<locale_t> out):void {
+    // A literal has nothing to free, and so have its parts.
+    var text = locale_texts(which)
+    var header = &text as anyptr as ptr<vec_t>
+    var at = header.data as int
+    var to = out as anyptr as int
+    var i = 0
+    for i < LOCALE_TEXTS {
+        var end = at
+        for *(end as anyptr as ptr<u8>) != 0 {
+            end += 1
+        }
+        header.data = at as anyptr
+        header.length = end - at
+        header.capacity = end - at
+        *((to + i * @sizeof(string)) as anyptr as ptr<string>) = text
+        at = end + 1
+        i += 1
     }
+    out.week_starts_on_sunday = which != LOCALE_ZH_CN
+    out.twelve_hour_clock = which != LOCALE_ZH_CN && which != LOCALE_JA
+    out.day_period_first = which != LOCALE_EN
 }
-pub fn locale_zh_tw():locale_t {
-    return locale_t{
-        ok: '確定',
-        cancel: '取消',
-        cut: '剪下',
-        copy: '拷貝',
-        paste: '貼上',
-        select_all: '全選',
-        decrease: '減少',
-        increase: '增加',
-        clear: '清除',
-        close: '關閉',
-        show_password: '顯示密碼',
-        hide_password: '隱藏密碼',
-        search: '搜尋…',
-        no_results: '沒有符合的選項',
-        create: '建立「{text}」',
-        months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
-        weekdays: ['一', '二', '三', '四', '五', '六', '日'],
-        month_heading: '{year}年{month}',
-        week_starts_on_sunday: true,
-        previous_month: '上個月',
-        next_month: '下個月',
-        twelve_hour_clock: true,
-        day_period_first: true,
-        am: '上午',
-        pm: '下午',
-        hour: '小時',
-        minute: '分鐘',
-        day_period: '上午/下午',
-        pagination: '分頁',
-        previous_page: '上一頁',
-        next_page: '下一頁',
-        page: '第 {page} 頁',
-        current_page: '第 {page} 頁，目前頁',
-        breadcrumb: '麵包屑導覽',
-        steps: '步驟',
-        step_done: '{step}，已完成',
-        step_failed: '{step}，失敗',
-        pick_date: '選擇日期',
-        pick_date_range: '選擇日期範圍',
-        minimum: '最小值',
-        maximum: '最大值',
-        saturation_brightness: '飽和度與亮度',
-        hue: '色相',
-        opacity: '不透明度',
-        open_file: '開啟檔案',
-        open_folder: '開啟資料夾',
-        save_file: '儲存檔案',
-    }
+
+fn locale_of(int which):locale_t {
+    var out = locale_t{}
+    locale_fill(which, &out)
+    return out
 }
-pub fn locale_ja():locale_t {
-    return locale_t{
-        ok: 'OK',
-        cancel: 'キャンセル',
-        cut: 'カット',
-        copy: 'コピー',
-        paste: 'ペースト',
-        select_all: 'すべてを選択',
-        decrease: '減らす',
-        increase: '増やす',
-        clear: '消去',
-        close: '閉じる',
-        show_password: 'パスワードを表示',
-        hide_password: 'パスワードを隠す',
-        search: '検索…',
-        no_results: '一致する項目はありません',
-        create: '「{text}」を作成',
-        months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
-        weekdays: ['月', '火', '水', '木', '金', '土', '日'],
-        month_heading: '{year}年{month}',
-        week_starts_on_sunday: true,
-        previous_month: '前の月',
-        next_month: '次の月',
-        twelve_hour_clock: false,
-        day_period_first: true,
-        am: '午前',
-        pm: '午後',
-        hour: '時',
-        minute: '分',
-        day_period: '午前/午後',
-        pagination: 'ページネーション',
-        previous_page: '前のページ',
-        next_page: '次のページ',
-        page: '{page} ページ',
-        current_page: '{page} ページ（現在）',
-        breadcrumb: 'パンくずリスト',
-        steps: 'ステップ',
-        step_done: '{step}（完了）',
-        step_failed: '{step}（失敗）',
-        pick_date: '日付を選択',
-        pick_date_range: '期間を選択',
-        minimum: '最小値',
-        maximum: '最大値',
-        saturation_brightness: '彩度と明度',
-        hue: '色相',
-        opacity: '不透明度',
-        open_file: 'ファイルを開く',
-        open_folder: 'フォルダを開く',
-        save_file: 'ファイルを保存',
-    }
-}
-pub fn locale_ko():locale_t {
-    return locale_t{
-        ok: '확인',
-        cancel: '취소',
-        cut: '오려두기',
-        copy: '복사하기',
-        paste: '붙여넣기',
-        select_all: '모두 선택',
-        decrease: '줄이기',
-        increase: '늘리기',
-        clear: '지우기',
-        close: '닫기',
-        show_password: '암호 보기',
-        hide_password: '암호 숨기기',
-        search: '검색…',
-        no_results: '일치하는 항목 없음',
-        create: '“{text}” 만들기',
-        months: ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'],
-        weekdays: ['월', '화', '수', '목', '금', '토', '일'],
-        month_heading: '{year}년 {month}',
-        week_starts_on_sunday: true,
-        previous_month: '이전 달',
-        next_month: '다음 달',
-        twelve_hour_clock: true,
-        day_period_first: true,
-        am: '오전',
-        pm: '오후',
-        hour: '시',
-        minute: '분',
-        day_period: '오전/오후',
-        pagination: '페이지네이션',
-        previous_page: '이전 페이지',
-        next_page: '다음 페이지',
-        page: '{page} 페이지',
-        current_page: '{page} 페이지(현재)',
-        breadcrumb: '이동 경로',
-        steps: '단계',
-        step_done: '{step}(완료)',
-        step_failed: '{step}(실패)',
-        pick_date: '날짜 선택',
-        pick_date_range: '기간 선택',
-        minimum: '최솟값',
-        maximum: '최댓값',
-        saturation_brightness: '채도 및 밝기',
-        hue: '색상',
-        opacity: '불투명도',
-        open_file: '파일 열기',
-        open_folder: '폴더 열기',
-        save_file: '파일 저장',
-    }
-}
+
+pub fn locale_en():locale_t { return locale_of(LOCALE_EN) }
+pub fn locale_zh_cn():locale_t { return locale_of(LOCALE_ZH_CN) }
+pub fn locale_zh_tw():locale_t { return locale_of(LOCALE_ZH_TW) }
+pub fn locale_ja():locale_t { return locale_of(LOCALE_JA) }
+pub fn locale_ko():locale_t { return locale_of(LOCALE_KO) }
 
 fn locale_ascii_lower(string s, int a, int b):string {
     // Nax strings are immutable: lowercase into a temporary byte vec, then allocate.
@@ -400,6 +157,15 @@ pub type locale_option_t = struct {
     locale_t locale
 }
 pub fn locale_for_language(string tag):locale_option_t {
+    var out = locale_option_t{}
+    var which = locale_which(tag)
+    if which == LOCALE_NONE { return out }
+    out.some = true
+    locale_fill(which, &out.locale)
+    return out
+}
+
+fn locale_which(string tag):int {
     var end = tag.len()
     var i = 0
     for i < tag.len() {
@@ -415,13 +181,15 @@ pub fn locale_for_language(string tag):locale_option_t {
         if taglow[i] == 45 || taglow[i] == 95 { lang_end = i; break }
         i += 1
     }
-    var out = locale_option_t{}
-    if locale_eq_span(taglow, 0, lang_end, 'en') { out.some = true; out.locale = locale_en() } else if locale_eq_span(taglow, 0, lang_end, 'ja') { out.some = true; out.locale = locale_ja() } else if locale_eq_span(taglow, 0, lang_end, 'ko') { out.some = true; out.locale = locale_ko() } else if locale_eq_span(taglow, 0, lang_end, 'zh') {
-        var traditional = false
+    var which = LOCALE_NONE
+    if locale_eq_span(taglow, 0, lang_end, 'en') { which = LOCALE_EN }
+    if locale_eq_span(taglow, 0, lang_end, 'ja') { which = LOCALE_JA }
+    if locale_eq_span(taglow, 0, lang_end, 'ko') { which = LOCALE_KO }
+    if locale_eq_span(taglow, 0, lang_end, 'zh') {
+        which = LOCALE_ZH_CN
         var at = lang_end
         for at < end {
-            var sep = taglow[at]
-            if sep == 45 || sep == 95 {
+            if taglow[at] == 45 || taglow[at] == 95 {
                 at += 1
                 continue
             }
@@ -430,14 +198,16 @@ pub fn locale_for_language(string tag):locale_option_t {
                 if taglow[next] == 45 || taglow[next] == 95 { break }
                 next += 1
             }
-            if locale_eq_span(taglow, at, next, 'hans') { out.some = true; out.locale = locale_zh_cn(); taglow.deinit(); return out } else if locale_eq_span(taglow, at, next, 'hant') || locale_eq_span(taglow, at, next, 'tw') || locale_eq_span(taglow, at, next, 'hk') || locale_eq_span(taglow, at, next, 'mo') { traditional = true }
+            if locale_eq_span(taglow, at, next, 'hans') {
+                which = LOCALE_ZH_CN
+                break
+            }
+            if locale_eq_span(taglow, at, next, 'hant') || locale_eq_span(taglow, at, next, 'tw') || locale_eq_span(taglow, at, next, 'hk') || locale_eq_span(taglow, at, next, 'mo') { which = LOCALE_ZH_TW }
             at = next
         }
-        out.some = true
-        if traditional { out.locale = locale_zh_tw() } else { out.locale = locale_zh_cn() }
     }
     taglow.deinit()
-    return out
+    return which
 }
 // Locale::system simplified to an explicit preferred-language list: first
 // recognized wins, otherwise English.
