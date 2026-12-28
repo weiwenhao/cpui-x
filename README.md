@@ -31,7 +31,7 @@ cpui-x is a UI library for desktop applications. It needs no GPU: a small window
 
 ## Quick start
 
-You need [nax](https://github.com/naxlang/nax) built from `master`; releases up to `weekly.2026.52` are too old. Clone cpui-x next to your project, and keep the folder's name:
+You need [nax](https://github.com/naxlang/nax) built from `master`; releases up to `weekly.2026.52` are too old. Clone cpui-x next to your project:
 
 ```bash
 git clone https://github.com/weiwenhao/cpui-x
@@ -123,7 +123,7 @@ Compared with CPUI 0.4.3 on 46 screens such as tables, editors, charts and dialo
 | Size of the program | 3.0 MB, CPUI 3.4 MB | 4.2 MB, CPUI 5.1 MB |
 | Build from nothing | 1.2 s, CPUI 41.8 s | 2.3 s, CPUI 79.5 s |
 
-These are averages. No screen is slower than in CPUI, but on the Mac the screens with Chinese text start up to 2.4 ms later. cpui-x was built with nax [#437](https://github.com/naxlang/nax/pull/437); until that is merged, programs are about 10 % larger. See the [benchmark](benchmark) for every screen and how to run it.
+These are averages. No screen is slower than in CPUI, but on the Mac the screens with Chinese text start up to 2.4 ms later. See the [benchmark](benchmark) for every screen and how to run it.
 
 ## Platforms
 

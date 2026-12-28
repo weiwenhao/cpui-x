@@ -31,7 +31,7 @@ cpui-x 是一个桌面应用 UI 库，不需要 GPU：一个小窗口占用 16 M
 
 ## 快速开始
 
-需要从 `master` 编译的 [nax](https://github.com/naxlang/nax)，`weekly.2026.52` 及更早的发行版太旧。把 cpui-x 克隆到你的项目旁边，文件夹不要改名：
+需要从 `master` 编译的 [nax](https://github.com/naxlang/nax)，`weekly.2026.52` 及更早的发行版太旧。把 cpui-x 克隆到你的项目旁边：
 
 ```bash
 git clone https://github.com/weiwenhao/cpui-x
@@ -123,7 +123,7 @@ macOS 启动器 [nacoo](https://github.com/weiwenhao/nacoo) 就是用 cpui-x 写
 | 程序体积 | 3.0 MB，CPUI 3.4 MB | 4.2 MB，CPUI 5.1 MB |
 | 从零编译 | 1.2 秒，CPUI 41.8 秒 | 2.3 秒，CPUI 79.5 秒 |
 
-以上是平均值。没有一个画面比 CPUI 慢；但在 Mac 上，带中文的画面启动最多晚 2.4 毫秒。测试用的是带 [#437](https://github.com/naxlang/nax/pull/437) 的 nax，它合并之前，编出来的程序大约会大 10%。每个画面的数据和测试方法见 [benchmark](benchmark)。
+以上是平均值。没有一个画面比 CPUI 慢；但在 Mac 上，带中文的画面启动最多晚 2.4 毫秒。每个画面的数据和测试方法见 [benchmark](benchmark)。
 
 ## 平台
 

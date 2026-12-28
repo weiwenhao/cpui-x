@@ -1,6 +1,6 @@
 # Benchmark
 
-cpui-x against [CPUI](https://github.com/DEEIX-AI/cpui) 0.4.3, measured on 2026-12-28 on a Mac mini M4 and on a Core i5-10500 with Linux. cpui-x was built with nax [#437](https://github.com/naxlang/nax/pull/437); with `master` before it the programs are as fast, and about 10 % larger.
+cpui-x against [CPUI](https://github.com/DEEIX-AI/cpui) 0.4.3, measured on 2026-12-28 on a Mac mini M4 and on a Core i5-10500 with Linux. cpui-x was built with nax [#437](https://github.com/naxlang/nax/pull/437), merged into `master` on the same day.
 
 - **Speed**: the time to handle the input of a frame, lay it out and draw it at 800×600 points and twice that many pixels, the median of 240 frames, in µs.
 - **Start**: from starting the process to the end of its first frame, without a window, in ms.
