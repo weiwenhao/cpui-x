@@ -10,8 +10,8 @@ import libc
 
 const WL_WINDOWS = 8
 const WL_BUFFERS = 3
-// Room for the longest text an input method commits, 4000 bytes.
-const WL_EVENTS = 4096
+// No more is read from the compositor while this many wait.
+const WL_EVENTS = 2048
 // BTN_LEFT, BTN_RIGHT and BTN_MIDDLE of linux/input-event-codes.h.
 const WL_BUTTON_LEFT = 0x110
 const WL_BUTTON_RIGHT = 0x111
@@ -79,7 +79,7 @@ type wl_window_t = struct {
 }
 
 [wl_window_t; 8] g_wl_windows = []
-[platform_native_event_t; 4096] g_wl_events = []
+vec<platform_native_event_t> g_wl_events = []
 int g_wl_events_from = 0
 int g_wl_events_len = 0
 
@@ -128,8 +128,7 @@ fn wl_window_at(platform_native_handle_t h):ptr<wl_window_t> {
 }
 
 fn wl_push(int window, int kind, i32 a, i32 b, u64 wparam):void {
-    if g_wl_events_len == WL_EVENTS { return }
-    g_wl_events[(g_wl_events_from + g_wl_events_len) % WL_EVENTS] = platform_native_event_t{kind: kind, a: a, b: b, wparam: wparam, window: (window + 1) as u64}
+    g_wl_events.push(platform_native_event_t{kind: kind, a: a, b: b, wparam: wparam, window: (window + 1) as u64})
     g_wl_events_len += 1
 }
 
@@ -147,6 +146,7 @@ fn wl_start():void {
     g_wl_state = WL_NONE
     if !wl_connect() { return }
     g_wl_state = WL_ASKED
+    g_wl_events = vec<platform_native_event_t>.alloc(&ac.heap, platform_native_event_t{}, 0)
     desktop_settings_ask()
     g_wl_registry = wl_new_id()
     wl_call1(1, 1, g_wl_registry)
@@ -170,14 +170,14 @@ fn wl_ready():bool {
 
 fn wl_is(int at, string what):bool {
     if wl_word(at) as int != what.len() + 1 { return false }
-    return libc.memcmp(&g_wl_in[at + 4] as anyptr, what.ref(), what.len() as u64) == 0
+    return libc.memcmp(&g_wl_in.at[at + 4] as anyptr, what.ref(), what.len() as u64) == 0
 }
 
 // The string argument at `at`, copied; '' for none.
 fn wl_string(int at):string {
     var len = wl_word(at) as int
     if len <= 1 { return '' }
-    return string.alloc(&ac.heap, &g_wl_in[at + 4] as anyptr, len - 1)
+    return string.alloc(&ac.heap, &g_wl_in.at[at + 4] as anyptr, len - 1)
 }
 
 fn wl_bind(int at, string kind, u32 most):u32 {

@@ -1,6 +1,7 @@
 #!target linux
 mod core
 
+import allocator as ac
 import libc
 
 // The Wayland protocol over its socket, without libwayland: programs are linked statically and load no library. A message
@@ -62,10 +63,13 @@ const WL_NOSIGNAL = 16384
 const WL_CLOEXEC = 1073741824
 
 i32 g_wl_fd = -1
-[u8; 16384] g_wl_out = []
+type wl_bytes_t = struct { [u8; 16384] at = [] }
+
+// Both are made when the program connects: a program without a window does not carry them.
+ptr<wl_bytes_t> g_wl_out = null
 int g_wl_out_len = 0
 int g_wl_out_at = 0
-[u8; 16384] g_wl_in = []
+ptr<wl_bytes_t> g_wl_in = null
 int g_wl_in_len = 0
 [i32; 28] g_wl_fds = []
 int g_wl_fds_len = 0
@@ -101,6 +105,8 @@ fn wl_connect():bool {
         libc.close(fd)
         return false
     }
+    g_wl_out = ac.new(wl_bytes_t{})
+    g_wl_in = ac.new(wl_bytes_t{})
     g_wl_fd = fd
     return true
 }
@@ -114,7 +120,7 @@ fn wl_lost():void {
 fn wl_send(i32 file):void {
     var at = 0
     for g_wl_fd >= 0 && at < g_wl_out_len {
-        var iov = wl_iovec_t{base: &g_wl_out[at] as anyptr, len: (g_wl_out_len - at) as u64}
+        var iov = wl_iovec_t{base: &g_wl_out.at[at] as anyptr, len: (g_wl_out_len - at) as u64}
         var msg = wl_msghdr_t{iov: &iov as anyptr, iov_len: 1}
         var control = wl_control_t{len: 20, level: 1, kind: 1}
         if file >= 0 {
@@ -145,7 +151,7 @@ fn wl_new_id():u32 {
 }
 
 fn wl_put(u32 v):void {
-    *(&g_wl_out[g_wl_out_len] as anyptr as ptr<u32>) = v
+    *(&g_wl_out.at[g_wl_out_len] as anyptr as ptr<u32>) = v
     g_wl_out_len += 4
 }
 
@@ -155,7 +161,7 @@ fn wl_put_string(string s):void {
     wl_put((n + 1) as u32)
     var i = 0
     for i < (n + 4) / 4 * 4 {
-        if i < n { g_wl_out[g_wl_out_len + i] = s[i] } else { g_wl_out[g_wl_out_len + i] = 0 }
+        if i < n { g_wl_out.at[g_wl_out_len + i] = s[i] } else { g_wl_out.at[g_wl_out_len + i] = 0 }
         i += 1
     }
     g_wl_out_len += i
@@ -170,7 +176,7 @@ fn wl_begin(u32 object, int opcode, int room):void {
 
 fn wl_end():void {
     var size = (g_wl_out_len - g_wl_out_at) as u32
-    var head = &g_wl_out[g_wl_out_at + 4] as anyptr as ptr<u32>
+    var head = &g_wl_out.at[g_wl_out_at + 4] as anyptr as ptr<u32>
     *head = *head | (size << 16)
 }
 
@@ -207,7 +213,7 @@ fn wl_call_string(u32 object, int opcode, string s):void {
     wl_end()
 }
 
-fn wl_word(int at):u32 { return *(&g_wl_in[at] as anyptr as ptr<u32>) }
+fn wl_word(int at):u32 { return *(&g_wl_in.at[at] as anyptr as ptr<u32>) }
 
 fn wl_wait_readable(int timeout_ms):bool {
     if g_wl_fd < 0 { return false }
@@ -219,7 +225,7 @@ fn wl_wait_readable(int timeout_ms):bool {
 fn wl_read(int timeout_ms):bool {
     wl_flush()
     if !wl_wait_readable(timeout_ms) { return false }
-    var iov = wl_iovec_t{base: &g_wl_in[g_wl_in_len] as anyptr, len: (WL_BUF - g_wl_in_len) as u64}
+    var iov = wl_iovec_t{base: &g_wl_in.at[g_wl_in_len] as anyptr, len: (WL_BUF - g_wl_in_len) as u64}
     var control = wl_control_t{}
     var msg = wl_msghdr_t{iov: &iov as anyptr, iov_len: 1, control: &control as anyptr, control_len: 128}
     var got = wl_c_recvmsg(g_wl_fd, &msg as anyptr, WL_CLOEXEC as i32)
@@ -250,7 +256,7 @@ fn wl_read(int timeout_ms):bool {
         at += size
     }
     g_wl_in_len -= at
-    if at > 0 && g_wl_in_len > 0 { libc.memmove(&g_wl_in[0] as anyptr, &g_wl_in[at] as anyptr, g_wl_in_len as u64) }
+    if at > 0 && g_wl_in_len > 0 { libc.memmove(&g_wl_in.at[0] as anyptr, &g_wl_in.at[at] as anyptr, g_wl_in_len as u64) }
     return true
 }
 

@@ -1,6 +1,8 @@
 #!target linux
 mod core
 
+import allocator as ac
+
 // What the keys type, from the text of the XKB keymap the compositor sends (wl_keyboard.keymap): the symbol of each key at
 // four levels (plain, Shift, AltGr, both) of each layout. A symbol is a character, WL_NAMED and a KEY_*, or WL_DEAD and the
 // number of a dead key or Compose (wayland_compose.x).
@@ -12,7 +14,10 @@ pub const WL_DEAD = 0x2000000
 const WL_LAYOUTS = 4
 // Symbols of a key: WL_LAYOUTS of four.
 const WL_ROW = 16
-[u32; 4096] g_wl_syms = []
+type wl_symbols_t = struct { [u32; 4096] at = [] }
+
+// Made with the first keymap: a program without a window does not carry it.
+ptr<wl_symbols_t> g_wl_syms = null
 // How many levels each layout of a key has.
 [u8; 1024] g_wl_levels = []
 [u32; 256] g_wl_key_names = []
@@ -217,9 +222,10 @@ fn wl_keysym_named(ptr<wl_text_t> t, int from, int to):u32 {
 }
 
 pub fn wl_keymap_read(anyptr base, int len):void {
+    if g_wl_syms == null { g_wl_syms = ac.new(wl_symbols_t{}) }
     var k = 0
     for k < WL_KEYS * WL_ROW {
-        g_wl_syms[k] = 0
+        g_wl_syms.at[k] = 0
         k += 1
     }
     k = 0
@@ -274,7 +280,7 @@ pub fn wl_keymap_read(anyptr base, int len):void {
             // A key with fewer layouts than there are begins again with its first (XkbWrapIntoRange).
             k = layout * 4
             for layout > 0 && k < WL_ROW {
-                g_wl_syms[code * WL_ROW + k] = g_wl_syms[code * WL_ROW + k - layout * 4]
+                g_wl_syms.at[code * WL_ROW + k] = g_wl_syms.at[code * WL_ROW + k - layout * 4]
                 g_wl_levels[code * WL_LAYOUTS + k / 4] = g_wl_levels[code * WL_LAYOUTS + k / 4 - layout]
                 k += 1
             }
@@ -291,7 +297,7 @@ fn wl_keymap_level_row(ptr<wl_text_t> t, int row, int end):void {
         var stop = c == 93 || c == 44
         if stop || c == 32 {
             if from >= 0 && level < 4 {
-                g_wl_syms[row + level] = wl_symbol(t, from, t.at)
+                g_wl_syms.at[row + level] = wl_symbol(t, from, t.at)
                 g_wl_levels[row / 4] = (level + 1) as u8
                 from = -1
             }
@@ -314,10 +320,10 @@ const WL_MOD_LEVEL3 = 128
 
 // What the key of XKB code `code` is with the modifiers `mods` (wl_keyboard.modifiers' masks) in `layout`.
 pub fn wl_key_symbol(int code, u32 mods, int layout):u32 {
-    if code < 0 || code >= WL_KEYS || layout < 0 || layout >= WL_LAYOUTS { return 0 }
+    if g_wl_syms == null || code < 0 || code >= WL_KEYS || layout < 0 || layout >= WL_LAYOUTS { return 0 }
     var row = code * WL_ROW + layout * 4
-    var plain = g_wl_syms[row]
-    var shifted = g_wl_syms[row + 1]
+    var plain = g_wl_syms.at[row]
+    var shifted = g_wl_syms.at[row + 1]
     var shift = (mods & WL_MOD_SHIFT) != 0
     if (mods & WL_MOD_LOCK) != 0 && plain != shifted {
         var upper = text_edit_upper_cps(plain as int)
@@ -330,5 +336,5 @@ pub fn wl_key_symbol(int code, u32 mods, int layout):u32 {
     if shift && levels > 1 { level = 1 }
     if (mods & WL_MOD_LEVEL3) != 0 && levels > 2 { level += 2 }
     if level == 3 && levels == 3 { level = 2 }
-    return g_wl_syms[row + level]
+    return g_wl_syms.at[row + level]
 }

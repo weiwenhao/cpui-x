@@ -200,7 +200,7 @@ pub fn platform_native_window_rect(platform_native_handle_t h):platform_native_w
 }
 
 pub fn platform_native_pump():int {
-    if g_wl_fd >= 0 { for wl_read(0) && g_wl_events_len < WL_EVENTS / 2 {} }
+    if g_wl_fd >= 0 { for wl_read(0) && g_wl_events_len < WL_EVENTS {} }
     wl_repeat()
     return g_wl_events_len
 }
@@ -210,9 +210,12 @@ pub fn platform_native_events_pending():int {
 pub fn platform_native_poll_event():platform_native_event_t {
     if g_wl_events_len == 0 { return platform_native_event_t{} }
     var ev = g_wl_events[g_wl_events_from]
-    g_wl_events_from = (g_wl_events_from + 1) % WL_EVENTS
+    g_wl_events_from += 1
     g_wl_events_len -= 1
-    if g_wl_events_len == 0 { g_wl_events_from = 0 }
+    if g_wl_events_len == 0 {
+        g_wl_events_from = 0
+        frame_vec_clear(&g_wl_events)
+    }
     return ev
 }
 
