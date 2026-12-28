@@ -187,6 +187,20 @@ fn ui_core_t.compare_with_pass(*self):void {
     self.clips_as_painted = true
 }
 
+// How many nodes a tree may have to always have a third one next to it, and for how many frames a larger one is kept.
+const PASSES_SMALL = 256
+const PASSES_KEPT = 64
+
+// Whether another pass is worth a third tree: that of a large one is, once passes come again within a few frames. A
+// window that takes a single one while it settles does without.
+fn ui_core_t.passes_pay(*self):bool {
+    if self.pass_serial != self.painted_serial {
+        self.passes_again = self.pass_serial != 0 && self.painted_serial - self.pass_serial <= 4
+        self.pass_serial = self.painted_serial
+    }
+    return self.passes_again || self.tree.nodes.len() <= PASSES_SMALL
+}
+
 // The tree painted last is the one before again, and this one is no longer taken for one that took its layout over.
 fn ui_core_t.painted_back(*self):void {
     if !self.painted_aside { return }
@@ -202,6 +216,10 @@ fn ui_core_t.painted_back(*self):void {
 // not painted took over goes back to the tree it came from.
 fn ui_core_t.turn_tree(*self):void {
     self.painted_back()
+    if self.aside.nodes.len() > PASSES_SMALL && self.painted_serial - self.pass_serial > PASSES_KEPT as u64 {
+        self.aside.deinit()
+        self.aside = ui_core_before_new()
+    }
     var before = &self.before
     if self.strings_stay && !self.tree_painted { self.give_strings_back() }
     self.strings_stay = false
@@ -223,7 +241,7 @@ fn ui_core_t.turn_tree(*self):void {
         if self.nodes_moved { before.serial = 0 }
     } else if self.clips_of_tree {
         // The first frame does without: a third tree next to all that it sets up would be the most memory ever used.
-        if self.nodes_moved || before.serial == 0 { self.clips_of_before = false } else { self.compare_with_pass() }
+        if self.nodes_moved || before.serial == 0 || !self.passes_pay() { self.clips_of_before = false } else { self.compare_with_pass() }
     }
     self.clips_of_tree = false
     self.nodes_moved = false

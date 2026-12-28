@@ -633,6 +633,9 @@ pub type ui_core_t = struct {
     // With tree_reused: the scroll offsets the tree was painted with, of the scroll areas and followers of `before`.
     vec<i32> painted_offsets
     bool painted_aside
+    // The frame painted before the last one that took another pass, and whether that one was not alone (passes_pay).
+    u64 pass_serial
+    bool passes_again
     u64 painted_serial
     bool tree_painted
     // The layout of the tree painted last was taken over for this one (ui_tree_reuse.x).
