@@ -14,7 +14,7 @@ What a name becomes:
 What cannot be called from nax is left out: functions with `...`, inline ones, unions and bit fields by value, and what was
 deprecated by macOS 11.
 """
-import ctypes, os, re, subprocess, sys
+import ctypes, os, re, subprocess, sys, textwrap
 from clang import cindex
 from clang.cindex import CursorKind as C, TypeKind as T, AvailabilityKind
 
@@ -28,6 +28,7 @@ MODULES = [
     ("core_graphics", "CoreGraphics", None),
     ("core_text", "CoreText", None),
     ("image_io", "ImageIO", None),
+    ("io_surface", "IOSurface", None),
     ("foundation", "Foundation", None),
     ("quartz_core", "QuartzCore", None),
     ("uniform_type_identifiers", "UniformTypeIdentifiers", None),
@@ -97,6 +98,12 @@ lib.clang_Cursor_isVariadic.argtypes = [cindex.Cursor]
 lib.clang_Cursor_isFunctionInlined.argtypes = [cindex.Cursor]
 lib.clang_getCursorPlatformAvailability.argtypes = [cindex.Cursor, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
                                                     ctypes.POINTER(Availability), ctypes.c_int]
+lib.clang_Cursor_Evaluate.argtypes = [cindex.Cursor]
+lib.clang_Cursor_Evaluate.restype = ctypes.c_void_p
+for f, result in (("clang_EvalResult_getKind", ctypes.c_int), ("clang_EvalResult_getAsLongLong", ctypes.c_longlong),
+                  ("clang_EvalResult_getAsDouble", ctypes.c_double)):
+    getattr(lib, f).argtypes = [ctypes.c_void_p]
+    getattr(lib, f).restype = result
 READONLY, CLASS = 1, 0x1000
 
 
@@ -106,6 +113,13 @@ def getter(c):
 
 def setter(c):
     return cindex._CXString.from_result(lib.clang_Cursor_getObjCPropertySetterName(c))
+
+
+# What a `static const` of a header holds, None if it is no number.
+def value(c):
+    result = lib.clang_Cursor_Evaluate(c)
+    kind = lib.clang_EvalResult_getKind(result) if result else 0
+    return {1: lib.clang_EvalResult_getAsLongLong, 2: lib.clang_EvalResult_getAsDouble}.get(kind, lambda _: None)(result)
 
 
 def since(c):
@@ -538,6 +552,9 @@ def main():
             for v in c.get_children():
                 if v.kind == C.ENUM_CONSTANT_DECL and usable(v):
                     m.consts.setdefault(without_k(v.spelling), v.enum_value)
+        elif c.kind == C.VAR_DECL and usable(c) and c.storage_class == cindex.StorageClass.STATIC:
+            if value(c) is not None:
+                m.consts.setdefault(without_k(c.spelling), value(c))
         elif c.kind == C.VAR_DECL and usable(c) and c.storage_class == cindex.StorageClass.EXTERN:
             try:
                 t = of(c.type, m.name, inside=True)
@@ -577,6 +594,8 @@ def main():
     for name, m in modules.items():
         if not wanted or name in wanted:
             write(m)
+    if not wanted:
+        write_runtime(sdk)
     for why, what in sorted(left_out.items(), key=lambda x: -len(x[1])):
         print(f"left out, {why}: {len(what)}, as {', '.join(what[:4])}")
     return bool(errors)
@@ -601,6 +620,27 @@ def write(m):
     with open(path, "w") as f:
         f.write(out)
     print(f"{m.name}: {len(m.classes)} classes, {len(m.functions)} methods and functions, {len(m.consts)} constants, {out.count(chr(10))} lines")
+
+
+def write_runtime(sdk):
+    """objc.tbd, what the linker has to know of libobjc. All of it is there: the linker takes this file for the library of that
+    name, also for the Objective-C that a program brings itself."""
+    with open(os.path.join(sdk, "usr/lib/libobjc.A.tbd")) as f:
+        text = f.read()
+    names = {}
+    for part in re.split(r"\n  - targets:", text)[1:]:
+        if "arm64e-macos" in part[:part.index("]")]:
+            for key, value in re.findall(r"\n    ([a-z-]+): +\[([^]]*)\]", part):
+                names.setdefault(key, set()).update(x.strip() for x in value.split(",") if "$ld$" not in x)
+    out = "--- !tapi-tbd\n# Written by tools/gen.py. Do not edit.\ntbd-version:     4\ntargets:         [ arm64-macos ]\n"
+    out += "install-name:    '/usr/lib/libobjc.A.dylib'\n" + re.search(r"current-version:.*\n", text)[0]
+    out += "exports:\n  - targets:         [ arm64-macos ]\n"
+    for key, value in names.items():
+        out += textwrap.fill(", ".join(sorted(value)), 120, initial_indent=f"    {key + ':':<17}[ ", subsequent_indent=" " * 23,
+                             break_long_words=False, break_on_hyphens=False) + " ]\n"
+    with open(os.path.join(HERE, "objc.tbd"), "w") as f:
+        f.write(out + "...\n")
+    print("objc.tbd:", ", ".join(f"{len(v)} {k}" for k, v in names.items()))
 
 
 def dedupe(consts):

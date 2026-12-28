@@ -386,6 +386,7 @@ pub type cf_xml_parser_context_t = struct {
 pub const CF_COMPARE_LESS_THAN = -1
 pub const CF_COMPARE_EQUAL_TO = 0
 pub const CF_COMPARE_GREATER_THAN = 1
+pub const CF_NOT_FOUND = -1
 pub const CF_BYTE_ORDER_UNKNOWN = 0
 pub const CF_BYTE_ORDER_LITTLE_ENDIAN = 1
 pub const CF_BYTE_ORDER_BIG_ENDIAN = 2

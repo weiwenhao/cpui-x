@@ -36,15 +36,15 @@ fn main() {
 | `objc.app_kit` | AppKit |
 | `objc.quartz_core` | QuartzCore: layers and animations |
 | `objc.core_foundation`, `objc.core_graphics`, `objc.core_text`, `objc.image_io` | the C frameworks of the same names |
-| `objc.uniform_type_identifiers`, `objc.user_notifications`, `objc.service_management`, `objc.quick_look_thumbnailing` | |
+| `objc.io_surface`, `objc.uniform_type_identifiers`, `objc.user_notifications`, `objc.service_management`, `objc.quick_look_thumbnailing` | |
 
-They hold 620 classes and 22,000 methods and functions. A program contains only those it calls, and a framework is loaded when its
+They hold 624 classes and 23,000 methods and functions. A program contains only those it calls, and a framework is loaded when its
 first class or function is used.
 
 ## Install
 
 It needs a Mac with Apple silicon, macOS 11 or later, and nax with [#437](https://github.com/naxlang/nax/pull/437), which mends how
-the last of many arguments reach C. It is a package of its own in the repository of cpui-x, and neither needs the other. Put cpui-x
+the last of many arguments reach C. It is a package of its own in the repository of cpui-x, which makes its windows with it. Put cpui-x
 beside your program and name the package in `package.toml`:
 
 ```toml
@@ -124,7 +124,7 @@ var length = objc.msg0<int>(object, objc.sel('length'))
 scripts/test.sh             # builds and runs the tests
 pip install clang
 python3 tools/gen.py        # writes the modules again from the headers of the SDK, 2 s
-python3 tools/check.py      # compares each method with the one macOS has: 14,021 agree, 168 are newer than macOS 26.6
+python3 tools/check.py      # compares each method with the one macOS has: 14,058 agree, 168 are newer than macOS 26.5
 ```
 
 ## License

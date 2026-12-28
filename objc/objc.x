@@ -53,7 +53,6 @@ fn dlopen(libc.cstr path, i32 mode):anyptr
 fn dlsym(anyptr library, libc.cstr name):anyptr
 
 const LAZY = 1 // RTLD_LAZY
-const EVERYWHERE = -2 // RTLD_DEFAULT
 
 // A class by its name, null when there is none in what is loaded.
 pub fn class(string name):anyptr { return get_class(name.to_cstr()) }
@@ -80,14 +79,11 @@ pub fn cached_class(ptr<anyptr> cache, string library, string name):anyptr {
     return *cache
 }
 
-// The address of a function or a constant of a framework.
+// The address of a function or a constant of a framework, asked of that framework alone: with AppKit loaded there are hundreds of
+// libraries, and to look through them all takes 10 to 50 us for a name.
 pub fn cached_symbol(ptr<anyptr> cache, string library, string name):anyptr {
     if *cache == null {
-        *cache = dlsym(EVERYWHERE as anyptr, name.to_cstr())
-        if *cache == null {
-            load(library)
-            *cache = dlsym(EVERYWHERE as anyptr, name.to_cstr())
-        }
+        *cache = dlsym(load(library), name.to_cstr())
         if *cache == null {
             println('objc:', name, 'is not in', library)
             panic('this version of macOS lacks a function or constant that the program uses')
@@ -96,11 +92,13 @@ pub fn cached_symbol(ptr<anyptr> cache, string library, string name):anyptr {
     return *cache
 }
 
-pub fn load(string library) {
-    if dlopen(library.to_cstr(), LAZY) == null {
+pub fn load(string library):anyptr {
+    var loaded = dlopen(library.to_cstr(), LAZY)
+    if loaded == null {
         println('objc: cannot load', library)
         panic('a framework is missing')
     }
+    return loaded
 }
 
 // --- the life of objects ------------------------------------------------------------------------------------------------------
@@ -160,6 +158,10 @@ fn method_types(anyptr method):libc.cstr
 #linkid object_getClass
 pub fn class_of(anyptr object):anyptr
 
+// Makes the object one of another class, which has to be a subclass of its own that keeps no state.
+#linkid object_setClass
+pub fn set_class_of(anyptr object, anyptr cls):anyptr
+
 #linkid objc_getProtocol
 fn get_protocol(libc.cstr name):anyptr
 
@@ -195,6 +197,9 @@ pub fn new_class(string name, anyptr above):new_class_t {
     }
     return new_class_t{cls: cls, above: above}
 }
+
+// To give a class that is there already the methods it does not have. It is in use, so there is no `done` for it.
+pub fn open_class(anyptr cls):new_class_t { return new_class_t{cls: cls, above: superclass(cls)} }
 
 // A method in the place of one that the class above has. What it takes and returns has to be the same, which nothing checks.
 pub fn new_class_t.method<F>(self, string name, F code) {
