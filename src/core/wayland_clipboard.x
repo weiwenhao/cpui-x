@@ -99,11 +99,17 @@ fn wl_source_event(int opcode, int at):void {
         libc.close(fd)
     } else if opcode == 2 {
         // Another program copied something.
-        wl_call(g_wl_source, 1)
-        g_wl_source = 0
-        g_wl_copied.deinit()
-        g_wl_copied = ''
+        wl_source_drop()
     }
+}
+
+fn wl_source_drop():void {
+    wl_call(g_wl_source, 1)
+    // Its message with a file is send.
+    wl_zombie_add(g_wl_source, 1)
+    g_wl_source = 0
+    g_wl_copied.deinit()
+    g_wl_copied = ''
 }
 
 // Writes `text` to a pipe. The reader may close it before the end, which would end this program (SIGPIPE).
@@ -168,10 +174,7 @@ fn wl_clipboard_read():(bool, string) {
 
 fn wl_clipboard_write(string text):bool {
     if g_wl_data_device == 0 { return false }
-    if g_wl_source != 0 {
-        wl_call(g_wl_source, 1)
-        g_wl_copied.deinit()
-    }
+    if g_wl_source != 0 { wl_source_drop() }
     g_wl_copied = string.alloc(&ac.heap, text.ref(), text.len())
     g_wl_source = wl_new_id()
     wl_call1(g_wl_data_manager, 0, g_wl_source)

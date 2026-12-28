@@ -134,6 +134,11 @@ fn wl_frame_close(ptr<wl_window_t> w):void {
     }
     ac.free(f)
     w.own_frame = null
+    // The pointer may be over it: what it does until the compositor has taken the surfaces away is for no window.
+    if g_wl_frame_over >= 0 && g_wl_windows[g_wl_frame_over].surface == w.surface {
+        g_wl_frame_over = -1
+        g_wl_part = -1
+    }
     wl_geometry(w)
 }
 

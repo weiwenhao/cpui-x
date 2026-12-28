@@ -77,6 +77,15 @@ u32 g_wl_next_id = 2
 [u32; 64] g_wl_free_ids = []
 int g_wl_free_len = 0
 
+// An object this program has destroyed while a message with a file, `opcode`, may be on its way to it: wl_map's zombies in
+// libwayland. It is one until the compositor says that the number is free.
+type wl_zombie_t = struct {
+    u32 id
+    int opcode
+}
+
+vec<wl_zombie_t> g_wl_zombies = []
+
 // $WAYLAND_DISPLAY in $XDG_RUNTIME_DIR, or a whole path. Without the variable there is no display to connect to.
 fn wl_connect():bool {
     var name = libc.getenv('WAYLAND_DISPLAY'.to_cstr())
@@ -107,6 +116,7 @@ fn wl_connect():bool {
     }
     g_wl_out = ac.new(wl_bytes_t{})
     g_wl_in = ac.new(wl_bytes_t{})
+    g_wl_zombies = vec<wl_zombie_t>.alloc(&ac.heap, wl_zombie_t{}, 0)
     g_wl_fd = fd
     return true
 }
@@ -148,6 +158,41 @@ fn wl_new_id():u32 {
     }
     g_wl_next_id += 1
     return g_wl_next_id - 1
+}
+
+// wl_display.delete_id: the number may be used again.
+fn wl_id_free(u32 id):void {
+    var zombie = wl_zombie_at(id)
+    if zombie >= 0 { g_wl_zombies[zombie] = wl_zombie_t{} }
+    if g_wl_free_len == 64 { return }
+    g_wl_free_ids[g_wl_free_len] = id
+    g_wl_free_len += 1
+}
+
+fn wl_zombie_at(u32 id):int {
+    var i = 0
+    for i < g_wl_zombies.len() {
+        if g_wl_zombies[i].id == id { return i }
+        i += 1
+    }
+    return -1
+}
+
+fn wl_zombie_add(u32 id, int opcode):void {
+    var free = wl_zombie_at(0)
+    if free < 0 {
+        g_wl_zombies.push(wl_zombie_t{})
+        free = g_wl_zombies.len() - 1
+    }
+    g_wl_zombies[free] = wl_zombie_t{id: id, opcode: opcode}
+}
+
+// The file of a message to a zombie is taken and closed, or the next message with a file would get it.
+fn wl_zombie_event(u32 id, int opcode):void {
+    var zombie = wl_zombie_at(id)
+    if zombie < 0 || g_wl_zombies[zombie].opcode != opcode { return }
+    var fd = wl_take_fd()
+    if fd >= 0 { libc.close(fd) }
 }
 
 fn wl_put(u32 v):void {

@@ -213,10 +213,7 @@ fn wl_global(int at):void {
 fn wl_event(u32 object, int opcode, int at, int size):void {
     if object == 1 {
         // delete_id: the number may be used again. error: the compositor closes the connection.
-        if opcode == 1 && g_wl_free_len < 64 {
-            g_wl_free_ids[g_wl_free_len] = wl_word(at)
-            g_wl_free_len += 1
-        }
+        if opcode == 1 { wl_id_free(wl_word(at)) }
         if opcode == 0 {
             wl_fail(wl_string(at + 8))
         }
@@ -268,6 +265,7 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
         if g_wl_windows[i].surface != 0 && wl_window_event(i, &g_wl_windows[i], object, opcode, at) { return }
         i += 1
     }
+    wl_zombie_event(object, opcode)
 }
 
 // wl_seat.capabilities: a mouse or a keyboard may come and go.
@@ -294,6 +292,8 @@ fn wl_seat_has(u32 has):void {
     } else if !keyboard && g_wl_keyboard != 0 {
         wl_keyboard_left()
         wl_call(g_wl_keyboard, 0)
+        // Its message with a file is keymap.
+        wl_zombie_add(g_wl_keyboard, 0)
         g_wl_keyboard = 0
     }
 }
@@ -525,7 +525,9 @@ fn wl_keyboard_event(int opcode, int at):void {
         wl_mods(wl_word(at + 4) | wl_word(at + 8) | wl_word(at + 12))
         g_wl_layout = wl_word(at + 16) as int
     } else if opcode == 5 {
+        // Keys do not repeat at rate 0, and one held now ends to.
         g_wl_repeat_rate = wl_word(at) as int
+        if g_wl_repeat_rate <= 0 { g_wl_repeat_key = -1 }
         g_wl_repeat_delay = wl_word(at + 4) as int
     }
 }
@@ -668,7 +670,6 @@ fn wl_window_close(int i):void {
         wl_buffer_drop(&w.buffers[k])
         k += 1
     }
-    if g_wl_frame_over == i { wl_frame_leave() }
     wl_frame_close(w)
     if w.title.len() > 0 { w.title.deinit() }
     if w.fraction != 0 { wl_call(w.fraction, 0) }
@@ -679,9 +680,30 @@ fn wl_window_close(int i):void {
     wl_call(w.surface, 0)
     wl_flush()
     *w = wl_window_t{}
+    // The compositor may say nothing more about a window that is gone.
     if g_wl_over == i { g_wl_over = -1 }
-    if g_wl_focus == i { g_wl_focus = -1 }
-    if g_wl_text_window == i { g_wl_text_window = -1 }
+    if g_wl_focus == i { wl_keyboard_left() }
+    if g_wl_text_window == i {
+        g_wl_text_window = -1
+        wl_preedit_set('', -1, -1)
+    }
+    wl_events_drop(i)
+}
+
+// Takes a closed window's events out of the queue: the next window made has its handle.
+fn wl_events_drop(int window):void {
+    var to = g_wl_events_from + g_wl_events_len
+    var from = to
+    for from > g_wl_events_from {
+        from -= 1
+        var ev = g_wl_events[from]
+        if ev.window != (window + 1) as u64 {
+            to -= 1
+            g_wl_events[to] = ev
+        }
+    }
+    g_wl_events_len -= to - g_wl_events_from
+    g_wl_events_from = to
 }
 
 // A pool over the shared memory `fd`, which goes to the compositor and is closed here.

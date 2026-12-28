@@ -81,7 +81,9 @@ fn wl_preedit_offset(string text, u32 offset):int {
 
 fn wl_text_event(int opcode, int at):void {
     if opcode == 0 {
+        // Nothing is enabled at enter, whatever the window before had: that may have closed without a leave.
         g_wl_text_window = wl_window_of(wl_word(at))
+        g_wl_text_enabled = false
         wl_text_follow()
     } else if opcode == 1 {
         wl_text_off()

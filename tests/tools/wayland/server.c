@@ -43,7 +43,7 @@ static struct wl_display *display;
 static Surface *window, *parts[64];
 static int part_count, scale = 120, decoration = 2, acked, sent, mapped, step, steps, geometry[4];
 static char **script, *keymap, *copied;
-static Res *xdg_surface, *toplevel, *pointer, *keyboard, *data_device, *source, *text_input, *fraction, *seat_res;
+static Res *decoration_res, *xdg_surface, *toplevel, *pointer, *keyboard, *data_device, *source, *text_input, *fraction, *seat_res;
 static struct wl_event_source *step_timer, *frame_timer;
 static double began;
 
@@ -178,11 +178,11 @@ static void get_toplevel(Client *c, Res *r, u32 id) { toplevel = make(c, &xdg_to
 static void ack(Client *c, Res *r, u32 n) { acked = 1; if ((int)n > sent) say("ERROR ack_configure of %u after %d", n, sent); }
 static void set_geometry(Client *c, Res *r, int x, int y, int width, int height) { int v[4] = {x, y, width, height}; if (width <= 0 || height <= 0) say("ERROR geometry %dx%d", width, height); memcpy(geometry, v, 16); }
 static const struct xdg_surface_interface xdg_surface_calls = {destroy, get_toplevel, (void *)nothing, set_geometry, ack};
-static void get_xdg_surface(Client *c, Res *r, u32 id, Res *s) { window = wl_resource_get_user_data(s); xdg_surface = make(c, &xdg_surface_interface, wl_resource_get_version(r), id, &xdg_surface_calls, 0); }
+static void get_xdg_surface(Client *c, Res *r, u32 id, Res *s) { window = wl_resource_get_user_data(s); mapped = acked = 0; xdg_surface = make(c, &xdg_surface_interface, wl_resource_get_version(r), id, &xdg_surface_calls, 0); }
 static const struct xdg_wm_base_interface wm_calls = {destroy, (void *)nothing, get_xdg_surface, (void *)nothing};
 static void set_mode(Client *c, Res *r, u32 mode) { zxdg_toplevel_decoration_v1_send_configure(r, decoration == 1 ? 1 : mode); }
 static const struct zxdg_toplevel_decoration_v1_interface decoration_calls = {destroy, set_mode, (void *)nothing};
-static void get_decoration(Client *c, Res *r, u32 id, Res *t) { make(c, &zxdg_toplevel_decoration_v1_interface, 1, id, &decoration_calls, 0); }
+static void get_decoration(Client *c, Res *r, u32 id, Res *t) { decoration_res = make(c, &zxdg_toplevel_decoration_v1_interface, 1, id, &decoration_calls, 0); }
 static const struct zxdg_decoration_manager_v1_interface decorations_calls = {destroy, get_decoration};
 
 // The seat, the shapes of the pointer, the clipboard and the input method.
@@ -342,7 +342,41 @@ static int play(void *d) {
     else if (IS("commit")) { zwp_text_input_v3_send_commit_string(text_input, rest); zwp_text_input_v3_send_done(text_input, 1); }
     else if (IS("wait")) wait = atoi(rest);
     else if (IS("save")) { save(rest); wait = 1; }
-    else if (IS("close")) { xdg_toplevel_send_close(toplevel); wait = 300; }
+    // close,2 asks twice at once, before the program can have answered.
+    else if (IS("close")) { n = atoi(rest); do xdg_toplevel_send_close(toplevel); while (--n > 0); wait = 300; }
+    else if (IS("decorate")) { zxdg_toplevel_decoration_v1_send_configure(decoration_res, atoi(rest)); configure(0, 0, 1, (u32[]){4}); }
+    else if (IS("repeat") && sscanf(rest, "%d,%d", &x, &y) == 2) wl_keyboard_send_repeat_info(keyboard, x, y);
+    else if (IS("late")) {
+        // A key that copies, and before the server reads that the old source is gone, someone asks that for its text.
+        int fds[2];
+        char text[64];
+        struct pollfd p;
+        n = atoi(rest);
+        pipe(fds);
+        wl_keyboard_send_key(keyboard, serial(), now(), n, 1);
+        wl_keyboard_send_key(keyboard, serial(), now(), n, 0);
+        wl_display_flush_clients(display);
+        usleep(200000);
+        wl_data_source_send_send(source, "text/plain;charset=utf-8", fds[1]);
+        wl_display_flush_clients(display);
+        close(fds[1]);
+        p = (struct pollfd){fds[0], POLLIN};
+        if (poll(&p, 1, 1000) <= 0) say("ERROR the file of the late message stays open");
+        else say("late: %ld bytes", (long)read(fds[0], text, 64));
+        close(fds[0]);
+    }
+    else if (IS("replug")) {
+        // The keyboard goes and comes, and a keymap for the one that is gone was still on its way.
+        int fd = memfd_create("late", 1);
+        write(fd, "x", 2);
+        wl_seat_send_capabilities(seat_res, 1);
+        wl_display_flush_clients(display);
+        usleep(200000);
+        wl_keyboard_send_keymap(keyboard, 1, fd, 2);
+        close(fd);
+        wl_seat_send_capabilities(seat_res, 3);
+        wait = 100;
+    }
     else say("ERROR unknown step %s", a);
     wl_event_source_timer_update(step_timer, wait);
     return 0;

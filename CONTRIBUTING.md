@@ -30,7 +30,7 @@ scripts/test.sh                            # all of them, in under a minute
 TEST_FILTER='widgets_*' scripts/test.sh    # those in tests/widgets
 ```
 
-`NAX_BIN` names another compiler, and `TEST_GROUP=20` builds smaller programs where memory is short. Tests that begin with `#!target darwin` run on macOS alone. All tests have to pass before a change is merged.
+`NAX_BIN` names another compiler, and `TEST_GROUP=20` builds smaller programs where memory is short. Tests that begin with `#!target darwin` run on macOS alone. `scripts/test-wayland.sh` tries windows on Linux in a small compositor of its own; it needs the development files of Wayland. All tests have to pass before a change is merged.
 
 A change to drawing or layout should keep the pixels it does not mean to change, and should not make anything slower: [benchmark](benchmark) compares two builds for both, with `python3 benchmark/screens.py 1 <before> <after>`.
 
