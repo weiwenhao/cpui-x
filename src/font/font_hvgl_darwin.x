@@ -43,7 +43,6 @@ type hvgl_draw_t = struct {
 fn hvgl_u16(int at):int { return *(at as anyptr as ptr<u16>) as int }
 fn hvgl_u32(int at):int { return *(at as anyptr as ptr<u32>) as int }
 fn hvgl_f32(int at):f64 { return *(at as anyptr as ptr<f32>) as f64 }
-fn hvgl_f64(int at):f64 { return *(at as anyptr as ptr<f64>) }
 
 // Whether the table at `off` is of the version read here.
 fn font_hvgl_readable(anyptr data, int off, int size):bool {
