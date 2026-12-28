@@ -249,8 +249,12 @@ pub fn app_runner_native_t.frame_fits_window(*self):bool {
 // first frame (DRAW_ON_CREATE): AppKit's first look takes over 10 ms, and the window shows with
 // that frame. The events stay queued for the step after it.
 fn app_runner_native_t.draws_on_create(*self):bool {
-    return app_view_macos() && self.has_options && self.has_window && self.show_allowed && !self.shown && self.frames_stepped == 0
+    return self.shows_next() && self.has_options && self.has_window && self.frames_stepped == 0
 }
+
+// Whether the window shows with the frame drawn next: it is drawn into the layer of the window as those after it are. In
+// pixels of the renderer it would be there twice for as long as nothing changes.
+fn app_runner_native_t.shows_next(*self):bool { return app_view_macos() && self.show_allowed && !self.shown }
 
 // View::show: shows the window, centered first if it opens so. On macOS a hidden window's layer
 // keeps the frame it is given, so the window shows with the one just drawn; Rust shows it empty

@@ -7,3 +7,11 @@ publish = false
 
 [dependencies]
 cpui.workspace = true
+
+[[bin]]
+name = "ui-scenes"
+path = "src/main.rs"
+
+[[bin]]
+name = "window"
+path = "src/bin/window.rs"

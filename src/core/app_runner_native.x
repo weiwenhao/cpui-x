@@ -279,7 +279,7 @@ pub fn app_runner_native_t.frame_step(*self, f64 now):frame_output_t {
     var timer_fired = self.service_timer(now)
     if self.renderer.glyphs.sync_fonts(&self.font_system) { self.renderer.state.stale = true }
     var source = paint_text_source_system(&self.font_system, 4)
-    var out = self.runner.run_frame_on_target(now, &self.renderer, &source, self.has_window && self.window_visible, self.handle)
+    var out = self.runner.run_frame_on_target(now, &self.renderer, &source, self.has_window && (self.window_visible || self.shows_next()), self.handle)
     if timer_fired { out.repaint = true }
     self.runner.last_output = out
     var has_wake = false
