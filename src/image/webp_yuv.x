@@ -142,6 +142,10 @@ pub fn wp_fill_rgba(ptr<wp_frame_t> f, anyptr buf, bool opaque) {
 pub fn wp_fill_rgba_general(ptr<wp_frame_t> f, anyptr buf, int len):bool {
     var width = f.width
     var height = f.height
+    // the size in the frame's own header, which only an image of a single frame is checked for
+    if width == 0 || height == 0 {
+        return false
+    }
     var bw = f.buffer_width()
     var cbw = bw / 2
     var cw = (width + 1) / 2

@@ -190,6 +190,17 @@ fn main() {
     check(fits.ok, 'at the memory limit')
     fits.rgba.deinit()
 
+    // an animation of 1x1 whose frame, which has an ALPH chunk, says in the VP8 header that it has no width, or no height
+    [u8; 110] none = [
+        82, 73, 70, 70, 102, 0, 0, 0, 87, 69, 66, 80, 86, 80, 56, 88, 10, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 65, 78, 73, 77, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 65, 78, 77, 70, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 65, 76, 80, 72, 2, 0, 0, 0, 0, 255, 86, 80, 56, 32, 24, 0, 0, 0, 48,
+        1, 0, 157, 1, 42, 0, 0, 1, 0, 12, 192, 206, 37, 164, 0, 3, 112, 0, 254, 235, 132, 0, 0]
+    failed(&none[0] as anyptr, 110, 'the decoder panicked', 'a frame without width')
+    none[92] = 1
+    none[94] = 0
+    failed(&none[0] as anyptr, 110, 'the decoder panicked', 'a frame without height')
+
     var b = core.bitmap_from_webp(&ll[0] as anyptr, 818)
     check(b.ok && b.bitmap.width == 17 && b.bitmap.height == 17 && b.bitmap.rgba.len() == 17 * 17 * 4, 'bitmap_from_webp')
     b.bitmap.rgba.deinit()

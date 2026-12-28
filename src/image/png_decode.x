@@ -674,6 +674,11 @@ pub fn png_decode(anyptr data, int len, int max_pixels):png_decode_result_t {
         rows_len += png_pass_bytes(png_pass_count(width, a.x0, a.dx), png_pass_count(height, a.y0, a.dy), bits)
         pass += 1
     }
+    // Deflate makes at most 1032 bytes of one: rows that the data cannot fill get no memory.
+    if rows_len > src_len * 1032 {
+        libc.free(joined)
+        return png_failed(PNG_DAMAGED)
+    }
     // One block holds the rows and then the image: the rows are inflated to its end, and what a row becomes ends before
     // the next one starts. Those of an interlaced image become pixels all over it, so they have a block of their own.
     var size = width * height * 4

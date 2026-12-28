@@ -92,6 +92,13 @@ fn data_past_the_rows() {
     check(!dw.ok && dw.error == PNG_TOO_LARGE, 'a pixel count past 63 bits')
 }
 
+fn size_without_data(ptr<u8> png, int len) {
+    var size = png as anyptr as int + 16
+    *(size as anyptr as ptr<u64>) = 0x0000000100000001
+    var d = png_decode(png as anyptr, len, 1 << 50)
+    check(!d.ok && d.error == PNG_DAMAGED, 'a size that the data cannot fill')
+}
+
 fn main() {
     // 1. Stored DEFLATE roundtrip (RGBA & RGB opaque)
     [u8; 8] px = [255,0,0,255, 0,255,0,128]
@@ -168,6 +175,9 @@ fn main() {
 
     // 7. More data than the rows need
     data_past_the_rows()
+
+    // 8. A few bytes that say they are 2^24 x 2^24 pixels: no memory is taken for them
+    size_without_data(&gray16_png[0], 84)
 
     println('png_decode tests:', g_pass, 'passed,', g_fail, 'failed')
 }
