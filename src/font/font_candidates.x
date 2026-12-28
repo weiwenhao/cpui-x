@@ -6,8 +6,8 @@ import allocator as ac
 // font/candidates/{apple,windows,android,unix,web}.rs, plus the pure parts of
 // fontconfig.rs and font_list.rs family lookup rules.
 //
-// What fontconfig finds is not asked for: on Linux the candidates are the fixed files. The environment's locale is read
-// by the caller, which gives it to font_candidates_cjk_language(has_app, app, locale).
+// On Linux the candidates are the fixed files; fontconfig is asked only for a character that none of them has. The
+// environment's locale is read by the caller, which gives it to font_candidates_cjk_language(has_app, app, locale).
 
 pub const FONT_PLATFORM_WEB = 0
 pub const FONT_PLATFORM_APPLE = 1
