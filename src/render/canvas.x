@@ -352,7 +352,10 @@ pub type falloff_t = struct {
 }
 
 // The opacity (0-255) at column `x`.
-pub fn falloff_t.at(*self, i32 x):u32 {
+pub fn falloff_t.at(*self, i32 x):u32 { return falloff_of(self.strength, self.slope(x)) }
+
+// How much of the color is left at column `x`, 0 to 1.
+fn falloff_t.slope(*self, i32 x):f32 {
     f32 px = (x as f32) + 0.5
     var left = px * 2.0 < ((self.area.x0 + self.area.x1) as f32)
     var r = self.r1
@@ -360,8 +363,11 @@ pub fn falloff_t.at(*self, i32 x):u32 {
     var d = rounded_distance(self.area, r, px, self.y)
     // Smoothstep: half strength at the edge.
     var u = clamp_f32((d / self.blur + 1.0) / 2.0, 0.0, 1.0)
-    f32 smooth = 1.0 - u * u * (3.0 - 2.0 * u)
-    var op = self.strength * smooth
+    return 1.0 - u * u * (3.0 - 2.0 * u)
+}
+
+fn falloff_of(f32 strength, f32 slope):u32 {
+    var op = strength * slope
     // Rust `as u32` saturates NaN to 0.
     if op != op { return 0 }
     return op as u32

@@ -60,6 +60,8 @@ pub type shadow_rings_t = struct {
     int bytes
     u32 frame
     bool off
+    // Of the shadow that changed its opacity last.
+    shadow_slope_t slope
 }
 
 pub fn shadow_rings_new():ptr<shadow_rings_t> {
@@ -85,6 +87,13 @@ fn shadow_rings_t.new_frame(*self):void {
     self.frame += 1
     var s = &self.places[(self.frame as int) % SHADOW_RINGS]
     if s.ends != null && self.frame - s.used > SHADOW_RING_AGE as u32 { self.drop(s) }
+    if self.frame - self.slope.used > SHADOW_RING_AGE as u32 { self.drop_slope() }
+}
+
+fn shadow_rings_t.drop_slope(*self):void {
+    libc.free(self.slope.at as anyptr)
+    self.bytes -= self.slope.bytes()
+    self.slope = shadow_slope_t{}
 }
 
 fn shadow_rings_t.drop(*self, ptr<shadow_ring_t> s):void {
@@ -96,9 +105,9 @@ fn shadow_rings_t.drop(*self, ptr<shadow_ring_t> s):void {
     *s = shadow_ring_t{}
 }
 
-// Works `s` out, for which others make room.
-fn shadow_rings_t.keep(*self, ptr<shadow_ring_t> s):void {
-    s.work_out()
+// Works `s` out, for which others make room. `fades`: it is there in another opacity already.
+fn shadow_rings_t.keep(*self, ptr<shadow_ring_t> s, bool fades):void {
+    s.work_out(self, fades)
     self.bytes += s.bytes
     for self.bytes > SHADOW_RINGS_BYTES {
         ptr<shadow_ring_t> oldest = null
@@ -118,12 +127,19 @@ fn shadow_rings_t.keep(*self, ptr<shadow_ring_t> s):void {
 // The shadow kept for `key`, or null the first time it is asked for.
 fn shadow_rings_t.find(*self, ptr<shadow_key_t> key):ptr<shadow_ring_t> {
     ptr<shadow_ring_t> oldest = null
+    var fades = false
     var i = 0
     for i < SHADOW_RINGS {
         var s = &self.places[i]
         i += 1
+        // One that fades in or out: the frame before asked for the same in another opacity.
+        if key.strength != 0 && s.key.strength != 0 && s.key.color != key.color && self.frame - s.asked <= 1 {
+            var same = s.key
+            same.color = key.color
+            if libc.memcmp(&same as anyptr, key as anyptr, @sizeof(shadow_key_t) as u64) == 0 { fades = true }
+        }
         if s.key.color == key.color && s.key.under == key.under && s.key.width == key.width && s.key.height == key.height && libc.memcmp(&s.key as anyptr, key as anyptr, @sizeof(shadow_key_t) as u64) == 0 {
-            if s.ends == null { self.keep(s) }
+            if s.ends == null { self.keep(s, fades) }
             s.asked = self.frame
             if s.ends == null { return null }
             s.used = self.frame
@@ -136,11 +152,15 @@ fn shadow_rings_t.find(*self, ptr<shadow_key_t> key):ptr<shadow_ring_t> {
     self.drop(oldest)
     oldest.key = *key
     oldest.asked = self.frame
-    return null
+    if !fades { return null }
+    self.keep(oldest, true)
+    if oldest.ends == null { return null }
+    oldest.used = self.frame
+    return oldest
 }
 
 // The strength of every row at both ends, and in between; then the pixels, if those are to be kept.
-fn shadow_ring_t.work_out(*self):void {
+fn shadow_ring_t.work_out(*self, ptr<shadow_rings_t> rings, bool fades):void {
     var k = &self.key
     var spread = pixel(libc.ceilf(k.blur)) as int
     var w = k.width + spread * 2
@@ -160,9 +180,20 @@ fn shadow_ring_t.work_out(*self):void {
     var even = radii[0] == radii[1] && radii[1] == radii[2] && radii[2] == radii[3]
     // Rows further than this from the top and the bottom are deep enough in the box to be as the one in the middle.
     var deep = spread + (libc.ceilf(max_f32(radii[0], k.blur)) as int) + 1
-    if !even || deep * 2 + 1 >= h || !shadow_fade_even(&falloff, &radii[0], w, h, deep, &found) {
-        shadow_fade_of(&falloff, &radii[0], center, w, h, &found)
+    var done = false
+    if even && deep * 2 + 1 < h {
+        var slope = rings.slope
+        var known = slope.at != null && slope.is_of(&falloff, radii[0], deep, w, h)
+        if !known { slope = shadow_slope_new(&falloff, &radii[0], w, h, deep) }
+        done = slope.fade(falloff.strength, w, &found)
+        if fades && !known {
+            rings.drop_slope()
+            rings.slope = slope
+            rings.bytes += slope.bytes()
+        }
+        if fades || known { rings.slope.used = rings.frame } else { libc.free(slope.at as anyptr) }
     }
+    if !done { shadow_fade_of(&falloff, &radii[0], center, w, h, &found) }
     var strength = found.strength
     var between = found.between
     var top = found.top
@@ -268,38 +299,88 @@ fn shadow_fade_of(ptr<falloff_t> falloff, ptr<f32> radii, f32 center, int w, int
     *out = shadow_fade_t{strength: strength, between: between, top: top, bottom: h - past, left: left, right: right}
 }
 
-// Of one with the same corners all around, from a quarter of it: `deep` rows at the top and one in the middle, whose right
-// halves and the rows at the bottom are their mirror images. False when it is too narrow for that.
-fn shadow_fade_even(ptr<falloff_t> falloff, ptr<f32> radii, int w, int h, int deep, ptr<shadow_fade_t> out):bool {
-    var middle = shadow_middle(falloff)
-    var left = 4
+// What is left of the color of a shadow with the same corners all around, at the pixels of its top left corner: `deep` rows
+// and one of those in the middle, each up to where it stays the same. It is the same for every opacity, and for every box
+// that is large enough: what fades in is another shadow each frame, of one slope.
+type shadow_slope_t = struct {
+    ptr<f32> at
+    f32 radius
+    f32 blur
+    int deep
+    int cols
+    // The box it was worked out for, with its shadow.
+    int width
+    int height
+    u32 used
+}
+
+// Whether it is that of a box, `w` by `h` with its shadow. The size does not matter where all sums are exact.
+fn shadow_slope_t.is_of(*self, ptr<falloff_t> falloff, f32 radius, int deep, int w, int h):bool {
+    if self.radius != radius || self.blur != falloff.blur || self.deep != deep { return false }
+    if self.width == w && self.height == h { return true }
+    var steps = radius * 256.0
+    return steps == libc.floorf(steps) && self.cols == deep + 1 && shadow_middle(falloff) as int >= deep
+}
+
+fn shadow_slope_t.bytes(*self):int { return (self.deep + 1) * self.cols * 4 }
+
+fn shadow_slope_new(ptr<falloff_t> falloff, ptr<f32> radii, int w, int h, int deep):shadow_slope_t {
+    var middle = shadow_middle(falloff) as int
+    var cols = deep + 1
+    if middle < deep { cols = middle + 1 }
+    var at = libc.malloc(((deep + 1) * cols * 4) as u64) as ptr<f32>
+    var i = 0
     var y = 0
     for y <= deep {
         var row = y
         if y == deep { row = h / 2 }
         shadow_ring_row(falloff, radii, 0.0, row)
-        var first = shadow_partition_lt(*falloff, 0, middle, falloff.at(middle)) as int
-        if first > left { left = first }
+        var x = 0
+        for x < cols {
+            var column = x
+            if x == cols - 1 { column = middle }
+            *((at as anyptr as int + i * 4) as anyptr as ptr<f32>) = falloff.slope(column as i32)
+            i += 1
+            x += 1
+        }
         y += 1
     }
-    if left * 2 > w { return false }
+    return shadow_slope_t{at: at, radius: canvas_f32_at(radii, 0), blur: falloff.blur, deep: deep, cols: cols, width: w, height: h}
+}
+
+// The strength for an opacity: the right halves of the rows and the rows at the bottom are mirror images. False when it is
+// too narrow for that.
+fn shadow_slope_t.fade(*self, f32 opacity, int w, ptr<shadow_fade_t> out):bool {
+    var deep = self.deep
+    var left = 4
+    var y = 0
+    for y <= deep {
+        var peak = falloff_of(opacity, self.get(y, self.cols - 1))
+        // The first column as strong as the middle.
+        var from = 0
+        var to = self.cols - 1
+        for from < to {
+            var half = (from + to) / 2
+            if falloff_of(opacity, self.get(y, half)) < peak { from = half + 1 } else { to = half }
+        }
+        if from > left { left = from }
+        y += 1
+    }
+    if left * 2 > w || left > self.cols { return false }
     var cols = left * 2
     var most = deep * 2 + 1
     var strength = libc.malloc((most * cols) as u64) as ptr<u8>
     var between = libc.malloc((most * 4) as u64) as ptr<u32>
     y = 0
     for y <= deep {
-        var row = y
-        if y == deep { row = h / 2 }
-        shadow_ring_row(falloff, radii, 0.0, row)
         var x = 0
         for x < left {
-            var a = falloff.at(x as i32)
+            var a = falloff_of(opacity, self.get(y, x))
             shadow_strength_set(strength, y * cols + x, a)
             shadow_strength_set(strength, y * cols + cols - 1 - x, a)
             x += 1
         }
-        *((between as anyptr as int + y * 4) as anyptr as ptr<u32>) = falloff.at(middle)
+        *((between as anyptr as int + y * 4) as anyptr as ptr<u32>) = falloff_of(opacity, self.get(y, self.cols - 1))
         y += 1
     }
     var top = deep
@@ -315,6 +396,10 @@ fn shadow_fade_even(ptr<falloff_t> falloff, ptr<f32> radii, int w, int h, int de
     }
     *out = shadow_fade_t{strength: strength, between: between, top: top, bottom: top, left: left, right: left}
     return true
+}
+
+fn shadow_slope_t.get(*self, int y, int x):f32 {
+    return *((self.at as anyptr as int + (y * self.cols + x) * 4) as anyptr as ptr<f32>)
 }
 
 fn shadow_strength_set(ptr<u8> strength, int i, u32 a):void {
@@ -485,18 +570,21 @@ fn frame_t.draw_kept_shadow(*self, irect_t area, ptr<f32> radii, f32 blur, u32 c
     ptr<shadow_ring_t> pixels = null
     ptr<shadow_ring_t> strength = null
     if flat { pixels = rings.find(&key) }
+    // While it fades its pixels are others in each frame, and blended from how strong it is.
+    if pixels == null { rough = true }
     if rough {
         key.color = color & 0xff000000
         key.under = 0
         key.strength = 1
         strength = rings.find(&key)
     }
-    if (flat && pixels == null) || (rough && strength == null) { return false }
+    if rough && strength == null { return false }
     var i = 0
     for i < count {
         var part = &parts[i]
         i += 1
         var ring = strength
+        if pixels == null { part.flat = false }
         if part.flat { ring = pixels }
         if self.pending != null {
             self.pending.push_shadow(&self.canvas, ring as anyptr, area, part.area, color, part.flat)
