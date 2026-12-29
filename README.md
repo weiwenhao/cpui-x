@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
+  <a href="#performance"><strong>Performance</strong></a> ·
   <a href="#quick-start"><strong>Quick start</strong></a> ·
   <a href="#widgets"><strong>Widgets</strong></a> ·
   <a href="examples"><strong>Examples</strong></a> ·
-  <a href="benchmark"><strong>Benchmark</strong></a> ·
   <a href="README_CN.md"><strong>简体中文</strong></a>
 </p>
 
@@ -27,6 +27,34 @@
 </p>
 
 CPUI-X is a UI library for desktop applications. It needs no GPU: a small window takes 16 MB of memory, and its program is 3 MB. Its interface and look follow [CPUI](https://github.com/DEEIX-AI/cpui), which is written in Rust.
+
+## Performance
+
+CPUI 0.4.3 and CPUI-X, on the same 46 screens of tables, editors, charts and dialogs:
+
+**Mac mini M4**
+
+| | CPUI | CPUI-X | |
+|---|---:|---:|---:|
+| Frame rate | 4,400 FPS | **20,200 FPS** | x4.6 |
+| Startup time | 8.7 ms | **3.9 ms** | x2.2 |
+| Memory usage | 17.4 MB | **15.8 MB** | x1.1 |
+| CPU usage at 60 FPS | 9.2% | **4.3%** | x2.1 |
+| Program size | 3.4 MB | **3.0 MB** | x1.1 |
+| Build time | 39.8 s | **0.9 s** | x44 |
+
+**Core i5-10500, Linux**
+
+| | CPUI | CPUI-X | |
+|---|---:|---:|---:|
+| Frame rate | 1,690 FPS | **7,800 FPS** | x4.6 |
+| Startup time | 14.7 ms | **4.5 ms** | x3.3 |
+| Memory usage | 26.5 MB | **21.3 MB** | x1.2 |
+| CPU usage at 60 FPS | 5.3% | **2.2%** | x2.4 |
+| Program size | 5.1 MB | **4.3 MB** | x1.2 |
+| Build time | 82.7 s | **2.1 s** | x39 |
+
+The first four rows are geometric means over the screens, and no screen is slower than in CPUI. The screens are drawn without a window: the frame rate does not wait for the display, and the startup time leaves out what the system takes to open a window. CPU usage is that of one core. Program size and build time, from nothing, are those of the program with the 46 screens. Every screen, and how to run it: [benchmark](benchmark).
 
 ## Features
 
@@ -122,34 +150,6 @@ nax build -o build/list examples/list.x          # a list of 100,000 rows
 ```
 
 [nacoo](https://github.com/weiwenhao/nacoo), a launcher for macOS, is an application written with CPUI-X.
-
-## Performance
-
-CPUI 0.4.3 and CPUI-X, on the same 46 screens of tables, editors, charts and dialogs:
-
-**Mac mini M4**
-
-| | CPUI | CPUI-X | |
-|---|---:|---:|---:|
-| Frame rate | 4,400 FPS | **20,200 FPS** | x4.6 |
-| Startup time | 8.7 ms | **3.9 ms** | x2.2 |
-| Memory usage | 17.4 MB | **15.8 MB** | x1.1 |
-| CPU usage at 60 FPS | 9.2% | **4.3%** | x2.1 |
-| Program size | 3.4 MB | **3.0 MB** | x1.1 |
-| Build time | 39.8 s | **0.9 s** | x44 |
-
-**Core i5-10500, Linux**
-
-| | CPUI | CPUI-X | |
-|---|---:|---:|---:|
-| Frame rate | 1,690 FPS | **7,800 FPS** | x4.6 |
-| Startup time | 14.7 ms | **4.5 ms** | x3.3 |
-| Memory usage | 26.5 MB | **21.3 MB** | x1.2 |
-| CPU usage at 60 FPS | 5.3% | **2.2%** | x2.4 |
-| Program size | 5.1 MB | **4.3 MB** | x1.2 |
-| Build time | 82.7 s | **2.1 s** | x39 |
-
-The first four rows are geometric means over the screens, and no screen is slower than in CPUI. The screens are drawn without a window: the frame rate does not wait for the display, and the startup time leaves out what the system takes to open a window. CPU usage is that of one core. Program size and build time, from nothing, are those of the program with the 46 screens. Every screen, and how to run it: [benchmark](benchmark).
 
 ## Platforms
 
