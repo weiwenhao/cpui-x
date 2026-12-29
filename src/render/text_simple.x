@@ -202,7 +202,7 @@ fn text_simple_next<T>(ptr<vec<T>> v, T zero):ptr<T> {
 
 // Pass 1 of text_system_layout_features: the characters with their fonts and scripts, how many there are; -1 for text
 // that needs more than this.
-fn text_simple_chars(ptr<font_system_t> system, int kind, int custom_index, bool italic, string text, ptr<bool> letters):int {
+fn text_simple_chars(ptr<font_system_t> system, int kind, int custom_index, bool italic, f32 size, string text, ptr<bool> letters):int {
     var bytes = text.ref()
     var len = text.len()
     var a = &g_text_simple
@@ -247,7 +247,7 @@ fn text_simple_chars(ptr<font_system_t> system, int kind, int custom_index, bool
         var slot = ((hit >> 16) & 0xff) as u8
         var glyph = (hit & 0xffff) as u16
         if hit == 0 {
-            var got = system.resolve(kind, custom_index, italic, c)
+            var got = system.resolve_at(kind, custom_index, italic, c, size)
             if !got.found { return -1 }
             slot = got.slot
             glyph = got.glyph
@@ -440,7 +440,7 @@ fn text_simple_layout(ptr<font_system_t> system, int kind, int custom_index, int
     text_simple_start()
     var a = &g_text_simple
     var letters = false
-    var n = text_simple_chars(system, kind, custom_index, italic, text, &letters)
+    var n = text_simple_chars(system, kind, custom_index, italic, size, text, &letters)
     if n <= 0 { return false }
     var chars = &a.chars[0]
     var logical = font_quantize(size)[1]

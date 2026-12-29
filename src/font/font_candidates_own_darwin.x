@@ -13,6 +13,7 @@ pub fn font_candidates_own_for_char(int platform, int c, string windows_fonts_di
     return system_font_for_char(c)
 }
 
-pub fn font_candidates_by_language_files():vec<font_file_t> {
+pub fn font_candidates_by_language_files(int cut):vec<font_file_t> {
+    if cut == FONT_CUT_SYMBOLS { return font_candidates_symbols(font_candidates_han_of_user()) }
     return font_candidates_apple_han(font_candidates_han_of_user())
 }

@@ -222,6 +222,16 @@ pub fn font_candidates_han_preferred(vec<string> user_languages, bool has_app, s
     return FONT_HAN_SIMPLIFIED
 }
 
+// The forms the first of the user's languages has, -1 for one without Han. Text in it has some marks of the font for them.
+fn font_candidates_han_first():int {
+    var languages = system_languages()
+    var han = -1
+    if languages.len() > 0 { han = font_candidates_han_of(languages[0]) }
+    for i in 0..languages.len() { languages[i].deinit() }
+    languages.deinit()
+    return han
+}
+
 // The one the languages of the system's settings ask for.
 fn font_candidates_han_of_user():int {
     var languages = system_languages()
@@ -376,13 +386,40 @@ fn font_candidates_apple_han(int han):vec<font_file_t> {
     return files
 }
 
-// PingFang by the names of its cut for interfaces, which the system's own text is drawn with up to 19 points: letters
-// somewhat narrower than those of the PingFang that programs find.
-fn font_candidates_native(vec<font_file_t> files):void {
+// What a slot of a fallback is for besides the characters that no font before it has (font_set_t.native).
+pub const FONT_CUT_NONE = 0
+// Han from 20 points up.
+pub const FONT_CUT_LARGE = 1
+// Marks that the system takes from a font of its own.
+pub const FONT_CUT_SYMBOLS = 2
+
+// The files by the names that the system's own text is drawn with, PingFang in its cut for interfaces and for the size.
+fn font_candidates_native(vec<font_file_t> files, int cut):vec<font_file_t> {
+    var out = font_system_files_new()
     for i in 0..files.len() {
-        var f = &files[i]
-        if f.postscript == 'PingFangSC-Regular' { f.postscript = '.PingFangUITextSC-Regular' } else if f.postscript == 'PingFangTC-Regular' { f.postscript = '.PingFangUITextTC-Regular' } else if f.postscript == 'PingFangHK-Regular' { f.postscript = '.PingFangUITextHK-Regular' }
+        var f = files[i]
+        if cut == FONT_CUT_LARGE {
+            if f.postscript == 'PingFangSC-Regular' { f.postscript = '.PingFangUIDisplaySC-Regular' } else if f.postscript == 'PingFangTC-Regular' { f.postscript = '.PingFangUIDisplayTC-Regular' } else if f.postscript == 'PingFangHK-Regular' { f.postscript = '.PingFangUIDisplayHK-Regular' } else { continue }
+        } else {
+            if f.postscript == 'PingFangSC-Regular' { f.postscript = '.PingFangUITextSC-Regular' } else if f.postscript == 'PingFangTC-Regular' { f.postscript = '.PingFangUITextTC-Regular' } else if f.postscript == 'PingFangHK-Regular' { f.postscript = '.PingFangUITextHK-Regular' } else if f.path == '/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc' {
+                f.has_postscript = true
+                f.postscript = '.HiraKakuInterface-W4'
+            }
+        }
+        out.push(f)
     }
+    return out
+}
+
+// The font the system takes some marks from, in the forms of `han`; none for Japanese and Korean.
+fn font_candidates_symbols(int han):vec<font_file_t> {
+    var files = font_system_files_new()
+    var name = ''
+    if han == FONT_HAN_SIMPLIFIED { name = '.CJKSymbolsFallbackSC-Regular' }
+    if han == FONT_HAN_TRADITIONAL { name = '.CJKSymbolsFallbackTC-Regular' }
+    if han == FONT_HAN_HONGKONG { name = '.CJKSymbolsFallbackHK-Regular' }
+    if name.len() > 0 { font_files_add_face(&files, '/System/Library/Fonts/CJKSymbolsFallback.ttc', name) }
+    return files
 }
 
 pub fn font_candidates_apple(int han):font_candidates_t {

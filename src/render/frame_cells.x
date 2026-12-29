@@ -82,7 +82,7 @@ pub fn font_system_t.lookup_styled(*self, font_parts_t parts, int c):resolved_gl
         glyph = weighted.glyph
         widen = weighted.widen as u8
     } else {
-        var found = self.resolve(parts.kind, parts.custom_index, parts.italic, c)
+        var found = self.resolve_at(parts.kind, parts.custom_index, parts.italic, c, parts.size)
         slot = found.slot
         glyph = found.glyph
     }

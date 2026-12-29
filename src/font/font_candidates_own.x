@@ -53,4 +53,4 @@ pub fn font_candidates_own_for_char(int platform, int c, string windows_fonts_di
 }
 
 // The files of a choice that goes by the user's languages (FONT_HAN_USER).
-pub fn font_candidates_by_language_files():vec<font_file_t> { return font_system_files_new() }
+pub fn font_candidates_by_language_files(int cut):vec<font_file_t> { return font_system_files_new() }

@@ -13,4 +13,4 @@ pub fn font_candidates_own_for_char(int platform, int c, string windows_fonts_di
     return font_candidates_windows_for_char(c, windows_fonts_dir)
 }
 
-pub fn font_candidates_by_language_files():vec<font_file_t> { return font_system_files_new() }
+pub fn font_candidates_by_language_files(int cut):vec<font_file_t> { return font_system_files_new() }

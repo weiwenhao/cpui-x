@@ -992,7 +992,38 @@ fn open_type_features_substitute_cell_glyphs() {
     tk.check(other.line.glyphs.len() == 1 && other.line.glyphs[0].id == 2 && close(other.width, 14.0), 'features: other characters keep their glyph')
 }
 
+// The glyphs a frame made, made ahead of the frame of another renderer: it draws the same and makes none itself.
+fn glyphs_made_early_are_drawn_as_those_made_in_the_frame() {
+    var draw = fn(ptr<core.offscreen_t> o) {
+        o.target.state.invalidate()
+        var frame = o.target.begin()
+        frame.fonts = &o.font_system
+        frame.text(font_ui(20.0), 4.0, 30.0, 'AB A', white(), frame.bounds_rect())
+        o.target.end(true)
+    }
+    var fonts = font_set_default()
+    fonts.ui.push(generated(tk.test_font_font_covering('TestEarly', 'Regular', 400, false, chars_of(' AB'))))
+    var one = core.offscreen_with_fonts(100.0, 40.0, 1.0, fonts)
+    r.glyphs_note()
+    draw(&one)
+    var asks = r.glyphs_noted()
+    tk.check(asks.len() == 2, 'early: the frame made two glyphs')
+    var two = core.offscreen_with_fonts(100.0, 40.0, 1.0, fonts)
+    r.glyphs_make_early(&two.font_system, asks)
+    tk.check(r.glyphs_early_waiting() == 2, 'early: they wait')
+    draw(&two)
+    tk.check(r.glyphs_early_waiting() == 0, 'early: the frame took them')
+    r.glyphs_noted().deinit()
+    var a = one.snapshot().pixels
+    var b = two.snapshot().pixels
+    var same = a.len() == b.len()
+    for i in 0..a.len() { if same && a[i] != b[i] { same = false } }
+    tk.check(same, 'early: the frames are the same')
+    asks.deinit()
+}
+
 fn main() {
+    glyphs_made_early_are_drawn_as_those_made_in_the_frame()
     emoji_sequences_are_composed_by_the_emoji_font()
     advances_of_shaped_text_follow_the_line()
     advances_of_unshaped_text_add_up_to_the_measured_width()

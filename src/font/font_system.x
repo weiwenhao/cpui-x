@@ -87,6 +87,9 @@ pub type font_system_picks_t = struct {
     string windows_dir
     vec<font_system_placed_t> fonts
     vec<font_file_t> unopenable
+    // font_candidates_han_first, once asked.
+    bool has_first_han
+    int first_han
     vec<int> miss_blocks
     vec<int> miss_counts
 }
@@ -115,6 +118,9 @@ pub type font_system_slot_t = struct {
     int probe
     // `files` are found when the slot is opened (font_choices_t.by_language).
     bool by_language
+    // FONT_CUT_*, and the slot of the FONT_CUT_LARGE of the same files, 0 without one.
+    u8 cut
+    u8 large
     bool has_loaded
     font_sfnt_t sfnt
     font_system_face_metrics_t face_metrics
@@ -246,6 +252,8 @@ pub type font_system_t = struct {
     ptr<font_resolved_t> resolving
     // font_set_t.native.
     bool native
+    // The slots of FONT_CUT_SYMBOLS, one for each of `fallback_sets`.
+    vec<u8> symbols
 }
 
 // Arc's clone and drop. The copies of a system share what it has, and whoever loaded it holds it: a copy that is to last on its
@@ -281,6 +289,7 @@ pub fn font_system_t.release(*self):void {
     self.families.deinit()
     self.fallbacks.deinit()
     self.fallback_sets.deinit()
+    self.symbols.deinit()
     self.italics.deinit()
     self.shaper.deinit()
     self.advances.deinit()
@@ -430,6 +439,7 @@ pub fn font_system_new():font_system_t {
         emoji_choice: 0,
         emoji: 0,
         fallback_sets: vec<font_system_fbset_t>.alloc(&ac.heap, font_system_fbset_t{}, 0),
+        symbols: font_system_u8_new(),
         italics: vec<font_system_italic_t>.alloc(&ac.heap, font_system_italic_t{}, 0),
         shaper: vec<ot_shaper_t>.alloc(&ac.heap, ot_shaper_new(), 1),
         advances: vec<font_advance_cache_t>.alloc(&ac.heap, font_advance_cache_new(), 1),
@@ -489,7 +499,21 @@ pub fn font_system_t.fallback_slot_ids(*self, i16 shift):vec<u8> {
             self.slots.push(ac.new(font_system_slot_t{files: files, shift: shift, fallback: true, missing: false, has_probe: self.fallbacks[i].has_probe, probe: self.fallbacks[i].probe, by_language: self.fallbacks[i].by_language}))
             self.counted()
             ids.push(id)
+            if self.native && (self.fallbacks[i].by_language || (files.len() > 0 && files[0].has_postscript)) && self.slots.len() < FONT_SYSTEM_SLOT_LIMIT {
+                self.slots[id as int].large = self.slots.len() as u8
+                self.slots.push(ac.new(font_system_slot_t{files: files, shift: shift, fallback: true, by_language: self.fallbacks[i].by_language, cut: FONT_CUT_LARGE as u8}))
+                self.counted()
+            }
         }
+    }
+    if self.native {
+        var id = 0 as u8
+        if self.slots.len() < FONT_SYSTEM_SLOT_LIMIT {
+            id = self.slots.len() as u8
+            self.slots.push(ac.new(font_system_slot_t{shift: shift, fallback: true, by_language: true, cut: FONT_CUT_SYMBOLS as u8}))
+            self.counted()
+        }
+        self.symbols.push(id)
     }
     if first {
         if self.emoji_choice < ids.len() {
@@ -1218,6 +1242,7 @@ pub fn font_system_t.weighted(*self, u8 slot, int step):int {
         var drawn = face.system == null || system_outline_ready(face.system)
         if face.has_loaded && drawn && (face.gained - self.slots[sid].gained) * font_system_step_toward(step) > (0.0 as f32) {
             face.derived = true
+            if self.slots[sid].cut == FONT_CUT_SYMBOLS as u8 { face.optical_axis = -1 }
             face.slanted = slanted
             self.slots.push(ac.new(face))
             derived = self.slots.len() - 1

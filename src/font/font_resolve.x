@@ -215,15 +215,17 @@ fn font_system_t.first_color_emoji(*self, vec<font_file_t> files, i16 shift):fon
 pub fn font_system_t.ensure_loaded(*self, int sid):void {
     if sid < 0 || sid >= self.slots.len() { return }
     if self.slots[sid].has_loaded || self.slots[sid].missing { return }
-    if self.slots[sid].by_language && self.slots[sid].files.len() == 0 { self.slots[sid].files = font_candidates_by_language_files() }
+    if self.slots[sid].by_language && self.slots[sid].files.len() == 0 { self.slots[sid].files = font_candidates_by_language_files(self.slots[sid].cut as int) }
     var files = self.slots[sid].files
-    if self.native { font_candidates_native(files) }
+    if self.native { files = font_candidates_native(files, self.slots[sid].cut as int) }
+    defer { if self.native { files.deinit() } }
     var shift = self.slots[sid].shift
     var face = font_system_slot_t{}
     if self.slots[sid].colored {
         face = self.first_color_emoji(files, shift)
     } else {
         face = self.open_file(files, self.slots[sid].has_probe, self.slots[sid].probe, shift)
+        if self.slots[sid].cut == FONT_CUT_SYMBOLS as u8 && face.has_loaded { self.as_instance(&face) }
     }
     if !face.has_loaded {
         self.slots[sid].missing = true
@@ -234,6 +236,22 @@ pub fn font_system_t.ensure_loaded(*self, int sid):void {
         var advances = &self.advances[0]
         advances.clear()
     }
+}
+
+// The font for marks as its instance `Regular`, whose weight is not 400. The system draws it at every size as at 20 points,
+// which the instance says too.
+fn font_system_t.as_instance(*self, ptr<font_system_slot_t> face):void {
+    var catalog = &self.catalog
+    if face.picked { catalog = font_system_picked_catalog() }
+    var named = font_catalog_named_instance(face.sfnt, face.request)
+    if named >= 0 {
+        var one = font_system_open_at(catalog, face.origin - 1, named, face.request, face.shift)
+        face.coords = one.coords
+        face.gained = one.gained
+        face.embolden = one.embolden
+        face.instance = named
+    }
+    face.optical_axis = -1
 }
 
 // Fonts::face: whether `slot` holds a face.
@@ -481,6 +499,13 @@ pub fn font_system_t.resolve(*self, int kind, int custom_index, bool italic, int
             done = true
         }
     }
+    if !done && self.native && font_system_is_mark(c) {
+        var found = self.mark_font(entry.shift, c)
+        if found.found {
+            result = found
+            done = true
+        }
+    }
     var i = 0
     for !done && i < entry.chain.len() {
         if self.picks.platform == FONT_PLATFORM_UNIX && i > 0 && !entry.monospaced && self.is_mono_file(entry.chain[i]) {
@@ -504,6 +529,51 @@ pub fn font_system_t.resolve(*self, int kind, int custom_index, bool italic, int
     }
     state.resolved.insert(key, font_resolved_pack(result))
     return result
+}
+
+// The size from which the system's own text has the larger cut of PingFang.
+const FONT_LARGE_SIZE = 20
+
+// resolve for text of `size` points: the glyphs of the two cuts have the same numbers.
+pub fn font_system_t.resolve_at(*self, int kind, int custom_index, bool italic, int c, f32 size):font_system_resolved_glyph_t {
+    var got = self.resolve(kind, custom_index, italic, c)
+    if size < (FONT_LARGE_SIZE as f32) || !got.found { return got }
+    var large = self.slots[got.slot as int].large
+    if large == 0 { return got }
+    if self.glyph_in(large, c) == got.glyph { got.slot = large }
+    return got
+}
+
+// Whether the system may show `c` with its font for marks although the first font has it, or PingFang.
+fn font_system_is_mark(int c):bool {
+    return c == 0xb7 || c == 0x201a || (c >= 0x201c && c <= 0x201e) || (c >= 0x2460 && c <= 0x2468) || font_system_is_kana(c)
+}
+
+// Kana, and marks beside them.
+fn font_system_is_kana(int c):bool {
+    return (c >= 0x3005 && c <= 0x3007) || c == 0x3012 || c == 0x3013 || (c >= 0x3041 && c <= 0x30fe)
+}
+
+// The glyph of the mark `c` in that font: kana for all who do not read Japanese, double quotes for those whose first
+// language is simplified Chinese, the others for Chinese of any form.
+fn font_system_t.mark_font(*self, i16 shift, int c):font_system_resolved_glyph_t {
+    var none = font_system_resolved_glyph_t{}
+    if !font_system_is_kana(c) {
+        var picks = self.picks
+        if !picks.has_first_han {
+            picks.first_han = font_candidates_han_first()
+            picks.has_first_han = true
+        }
+        var han = picks.first_han
+        if han != FONT_HAN_SIMPLIFIED && (c >> 8 == 0x20 && c != 0x201a || (han != FONT_HAN_TRADITIONAL && han != FONT_HAN_HONGKONG)) { return none }
+    }
+    for i in 0..self.fallback_sets.len() {
+        if self.fallback_sets[i].shift != shift || i >= self.symbols.len() || self.symbols[i] == 0 { continue }
+        var glyph = self.glyph_in(self.symbols[i], c)
+        if glyph == 0 { return none }
+        return font_resolved_glyph(self.symbols[i], glyph)
+    }
+    return none
 }
 
 // The table of the ASCII characters resolve reads for these, 0 for those it looks for; null without one.

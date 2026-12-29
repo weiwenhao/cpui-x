@@ -1399,7 +1399,7 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
                 }
             }
         }
-        var got = system.resolve(kind, custom_index, italic, c)
+        var got = system.resolve_at(kind, custom_index, italic, c, logical)
         // Shaping hides default ignorables such as bidi controls.
         if !got.found && !text_char_default_ignorable(c) { missing += 1 }
         var cwiden = -1

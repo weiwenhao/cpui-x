@@ -239,7 +239,7 @@ fn text_known_word(ptr<font_system_t> system, ptr<text_run_t> r, ptr<text_known_
 fn text_known_character(ptr<font_system_t> system, ptr<text_run_t> r, ptr<text_known_t> k, int from, int len, int how):bool {
     var c = canvas_byte_at(from as anyptr, 0) as int
     if len == 3 { c = text_known_cp3(from) }
-    var got = system.resolve(r.kind, r.custom_index, r.italic, c)
+    var got = system.resolve_at(r.kind, r.custom_index, r.italic, c, r.logical)
     if !got.found || system.is_emoji_slot(got.slot) { return false }
     if how != TEXT_KNOWN_ALONE && got.slot == r.base {
         r.shared = true

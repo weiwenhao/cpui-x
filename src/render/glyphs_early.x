@@ -33,7 +33,18 @@ pub fn glyphs_noted():vec<glyph_ask_t> {
         ac.free(g_glyphs_early)
         g_glyphs_early = null
     }
-    return g_glyphs_noted
+    var noted = g_glyphs_noted
+    g_glyphs_noted = vec<glyph_ask_t>.alloc(&ac.heap, glyph_ask_t{}, 0)
+    return noted
+}
+
+// How many wait for the frame that wants them.
+pub fn glyphs_early_waiting():int {
+    if g_glyphs_early == null { return 0 }
+    var n = 0
+    var made = &g_glyphs_early.glyphs.new_gen
+    for i in 0..made.entries.len() { if !made.entries[i].gone { n += 1 } }
+    return n
 }
 
 // Makes glyphs of `system`, which nothing else uses meanwhile.
