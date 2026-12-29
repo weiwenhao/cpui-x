@@ -10,7 +10,7 @@ import cpui.src.testkit as tk
 // families map to system fonts; bold, italic, fallback and system-picked fonts all give
 // outlines; built-in fonts work as the others do.
 //
-// Rust builds in Inter Regular and SemiBold; cpui-x ships no fonts, so two generated faces of
+// Rust builds in Inter Regular and SemiBold; CPUI-X ships no fonts, so two generated faces of
 // one family stand in for them: the semibold one wider, both with `A`, `a` and `l`.
 
 vec<vec<u8>> g_fonts = []

@@ -10,7 +10,7 @@ mod bench
 //   args.x      cpui-bench command line parsing (--window/--at/--size/--skip-window)
 //   trace.x     CPUI_TRACE log parsing, window stats budgets, footprint/ps parsers
 //   report.x    reference-compatible frame/window/binary report formatting
-//   compare.x   same-scenario CPUI vs cpui-x comparison model and report
+//   compare.x   same-scenario CPUI vs CPUI-X comparison model and report
 //   timer.x     timespec_get-based nanosecond clock for real offscreen runs
 //   font_file.x CJK system-font file loader for the single-face Hello scene
 //   hello_scene.x  Hello app (state + app_runner Ui callback)

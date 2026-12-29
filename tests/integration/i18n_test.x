@@ -6,7 +6,7 @@ import cpui.src.testkit as tk
 // that the framework's own text follows.
 //
 // the_example_translations_are_complete is not ported: it checks Rust's
-// examples/locales/{en-US,zh-CN}/app.ftl, and cpui-x has no example translations.
+// examples/locales/{en-US,zh-CN}/app.ftl, and CPUI-X has no example translations.
 
 const EN = 'title = Notes\nsave = Save\n    .tooltip = Save the note\nfiles = { $count ->\n    [one] One file\n   *[other] { $count } files\n}\nonly-english = Only in English\n'
 

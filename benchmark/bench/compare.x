@@ -3,7 +3,7 @@ mod bench
 import allocator as ac
 
 // Same-scenario comparison harness: baseline (CPUI reference measurements) and
-// candidate (cpui-x measurements of the SAME scene ids and budgets) are joined
+// candidate (CPUI-X measurements of the SAME scene ids and budgets) are joined
 // by scene id. Values must be supplied from real runs; missing/unmeasured rows
 // stay explicitly non-comparable.
 

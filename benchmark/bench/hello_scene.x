@@ -4,7 +4,7 @@ import cpui.src.core
 import cpui.src.render
 
 // Port of cpui-bench's Hello app (the same widget tree as main.rs::Hello) onto
-// the current cpui-x Ui: column.p(24).gap(14), heading, muted body, row with
+// the current CPUI-X Ui: column.p(24).gap(14), heading, muted body, row with
 // primary button + other button + checkbox, row w(420) with text_input +
 // send button, muted content text. The state mirrors Hello's fields and is
 // driven by bench_runner for the idle, hover, typing and full-redraw scenes.

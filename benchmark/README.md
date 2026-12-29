@@ -1,6 +1,6 @@
 # Benchmark
 
-cpui-x against [CPUI](https://github.com/DEEIX-AI/cpui) 0.4.3, measured on 2026-12-29 on a Mac mini M4 and on a Core i5-10500 with Linux. cpui-x was built with nax [#437](https://github.com/naxlang/nax/pull/437), merged into `master` the day before.
+CPUI-X against [CPUI](https://github.com/DEEIX-AI/cpui) 0.4.3, measured on 2026-12-29 on a Mac mini M4 and on a Core i5-10500 with Linux. CPUI-X was built with nax [#437](https://github.com/naxlang/nax/pull/437), merged into `master` the day before.
 
 - **Speed**: the time to handle the input of a frame, lay it out and draw it at 800×600 points and twice that many pixels, the median of 240 frames, in µs.
 - **Start**: from starting the process to the end of its first frame, without a window, in ms.
@@ -13,44 +13,42 @@ The 46 screens in [screens.x](screens.x) are written line by line the same in Ru
 
 **Mac mini M4**
 
-| | CPUI | cpui-x | Ratio |
+| | CPUI | CPUI-X | |
 |---|---:|---:|---:|
-| Time to draw a frame | 227 µs | **49 µs** | x4.6 |
-| Start to the first frame | 8.7 ms | **3.9 ms** | x2.2 |
-| Peak memory | 17.4 MB | **15.8 MB** | x1.1 |
-| CPU at 60 frames a second | 9.2% | **4.3%** | x2.1 |
-| Program size, hello world | 2.8 MB | **2.5 MB** | x1.1 |
-| Program size, 46 screens | 3.4 MB | **3.0 MB** | x1.1 |
-| Time to build from nothing | 39.8 s | **0.9 s** | x44 |
+| Frame rate | 4,400 FPS | **20,200 FPS** | x4.6 |
+| Startup time | 8.7 ms | **3.9 ms** | x2.2 |
+| Memory usage | 17.4 MB | **15.8 MB** | x1.1 |
+| CPU usage at 60 FPS | 9.2% | **4.3%** | x2.1 |
+| Program size | 3.4 MB | **3.0 MB** | x1.1 |
+| Build time | 39.8 s | **0.9 s** | x44 |
 
 **Core i5-10500, Linux**
 
-| | CPUI | cpui-x | Ratio |
+| | CPUI | CPUI-X | |
 |---|---:|---:|---:|
-| Time to draw a frame | 593 µs | **128 µs** | x4.6 |
-| Start to the first frame | 14.7 ms | **4.5 ms** | x3.3 |
-| Peak memory | 26.5 MB | **21.3 MB** | x1.2 |
-| CPU at 60 frames a second | 5.3% | **2.2%** | x2.4 |
-| Program size, hello world | 8.0 MB | **3.6 MB** | x2.2 |
-| Program size, 46 screens | 5.1 MB | **4.3 MB** | x1.2 |
-| Time to build from nothing | 82.7 s | **2.1 s** | x39 |
+| Frame rate | 1,690 FPS | **7,800 FPS** | x4.6 |
+| Startup time | 14.7 ms | **4.5 ms** | x3.3 |
+| Memory usage | 26.5 MB | **21.3 MB** | x1.2 |
+| CPU usage at 60 FPS | 5.3% | **2.2%** | x2.4 |
+| Program size | 5.1 MB | **4.3 MB** | x1.2 |
+| Build time | 82.7 s | **2.1 s** | x39 |
 
-The first four rows are geometric means over the screens. The hello world is [hello.x](hello.x), a window with a line of text. The CPU is that of one core. The build is that of the 46 screens. Programs are built as they are released, without the names of functions.
+The first four rows are geometric means over the screens. They are drawn without a window: the frame rate, one second divided by the median time of a frame, does not wait for the display, and the startup time, up to the end of the first frame, leaves out what the system takes to open a window. Memory usage is the peak. CPU usage is that of one core. Program size and build time, from nothing, are those of the program with the 46 screens, built as it is released, without the names of functions.
 
-The 46 screens are drawn without a window, so the start leaves out the time the system takes to open one. The hello world of CPUI has one, and on Linux with it the code for X11, Wayland, screen readers and dialogs, of which cpui-x has Wayland only: that is why it is larger there than the 46 screens.
+A hello world, [hello.x](hello.x), is a window with a line of text: 2.8 MB in CPUI and 2.5 MB in CPUI-X on the M4, 8.0 MB and 3.6 MB on the i5. On Linux CPUI's window brings the code for X11, Wayland, screen readers and dialogs, of which CPUI-X has Wayland only.
 
-On the M4 the 13 screens without Chinese have the same pixels as CPUI's. In the others the edges of Chinese characters differ slightly, in at most 1 % of the pixels of the frames looked at and by 4 of 255 on average: CPUI has macOS draw the glyphs of PingFang, cpui-x draws them itself. On Linux most screens differ, because the two pick other weights of the system's fonts there.
+On the M4 the 13 screens without Chinese have the same pixels as CPUI's. In the others the edges of Chinese characters differ slightly, in at most 1 % of the pixels of the frames looked at and by 4 of 255 on average: CPUI has macOS draw the glyphs of PingFang, CPUI-X draws them itself. On Linux most screens differ, because the two pick other weights of the system's fonts there.
 
-The peak resident set on Linux counts the pixels of cpui-x twice once a screen has scrolled: they are one piece of memory that is mapped a second time behind itself.
+The peak resident set on Linux counts the pixels of CPUI-X twice once a screen has scrolled: they are one piece of memory that is mapped a second time behind itself.
 
 An animation that leaves most of its time idle is drawn by one thread, which costs less than four. On the M4 macOS runs such a program on its efficiency cores: `chart path` keeps a core busier than in CPUI (50 % against 40 %), for a twentieth of the energy.
 
 <details>
 <summary>All 46 screens</summary>
 
-Start and memory are CPUI / cpui-x.
+The columns CPUI and CPUI-X are the median time of a frame in µs. Start, in ms, and memory, in MB, are CPUI / CPUI-X.
 
-| Screen | M4: CPUI | cpui-x | faster | start | memory | i5: CPUI | cpui-x | faster | start | memory |
+| Screen | M4: CPUI | CPUI-X | faster | start | memory | i5: CPUI | CPUI-X | faster | start | memory |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | launcher type | 375 | 38.8 | 9.7× | 8.9 / 3.4 | 15 / 12 | 1384 | 114 | 12.2× | 13.4 / 3.7 | 24 / 17 |
 | launcher select | 114 | 50.0 | 2.3× | 8.6 / 3.4 | 15 / 12 | 332 | 138 | 2.4× | 13.5 / 3.7 | 23 / 17 |
@@ -105,7 +103,7 @@ Start and memory are CPUI / cpui-x.
 
 [window.x](window.x) opens a window of 800×600 points with a few widgets, on the M4. The time ends when the window is on the screen; memory and CPU time are those of the process 0.6 s later.
 
-| | CPUI | cpui-x |
+| | CPUI | CPUI-X |
 |---|---:|---:|
 | On the screen | 170 ms | 133 ms |
 | Memory | 23.4 MB | 21.4 MB |
@@ -120,7 +118,7 @@ An empty window of AppKit takes 127 ms.
 <details>
 <summary>All 14 scenes</summary>
 
-| Scene | M4: CPUI | cpui-x | faster | i5: CPUI | cpui-x | faster |
+| Scene | M4: CPUI | CPUI-X | faster | i5: CPUI | CPUI-X | faster |
 |---|---:|---:|---:|---:|---:|---:|
 | idle frame 800×600 | 3.0 | 1.2 | 2.4× | 6.0 | 3.6 | 1.7× |
 | hover 800×600 | 10.0 | 4.8 | 2.1× | 30.0 | 15.0 | 2.0× |

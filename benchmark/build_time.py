@@ -33,7 +33,7 @@ try:
         rows.append((name, 'CPUI', *took, os.path.getsize(os.path.join(target, 'release', bin))))
         flags, out = '-s -no_exported_symbols' if sys.platform == 'darwin' else '-s', os.path.join(tmp, name)
         all = [timed([nax, 'build', '--ldflags', flags, '-o', out, 'benchmark/%s.x' % name], here) for _ in range(rounds)]
-        rows.append((name, 'cpui-x', *(statistics.median(x[k] for x in all) for k in range(2)), os.path.getsize(out)))
+        rows.append((name, 'CPUI-X', *(statistics.median(x[k] for x in all) for k in range(2)), os.path.getsize(out)))
 finally:
     shutil.rmtree(tmp)
 print('| program | | seconds | CPU | MB |\n|---|---|---:|---:|---:|')

@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>cpui-x</h1>
+  <h1>CPUI-X</h1>
   <p>Native desktop apps in <a href="https://github.com/naxlang/nax">nax</a>, drawn on the CPU.</p>
   <p>
     <a href="#quick-start">Quick start</a> ·
@@ -11,7 +11,7 @@
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"></a></p>
 </div>
 
-cpui-x is a UI library for desktop applications. It needs no GPU: a small window takes 16 MB of memory, and its program is 3 MB. Its interface and look follow [CPUI](https://github.com/DEEIX-AI/cpui), which is written in Rust.
+CPUI-X is a UI library for desktop applications. It needs no GPU: a small window takes 16 MB of memory, and its program is 3 MB. Its interface and look follow [CPUI](https://github.com/DEEIX-AI/cpui), which is written in Rust.
 
 <p>
   <img src="docs/images/gallery-light.png" width="49%" alt="The widget gallery in the light theme">
@@ -72,7 +72,7 @@ fn main() {
 Build and run it:
 
 ```bash
-npkg sync      # comes with nax; downloads cpui-x
+npkg sync      # comes with nax; downloads CPUI-X
 nax build -o counter main.x
 ./counter
 ```
@@ -106,37 +106,35 @@ nax build -o build/counter examples/counter.x    # the program from the quick st
 nax build -o build/list examples/list.x          # a list of 100,000 rows
 ```
 
-[nacoo](https://github.com/weiwenhao/nacoo), a launcher for macOS, is an application written with cpui-x.
+[nacoo](https://github.com/weiwenhao/nacoo), a launcher for macOS, is an application written with CPUI-X.
 
 ## Performance
 
-CPUI 0.4.3 and cpui-x, on the same 46 screens of tables, editors, charts and dialogs:
+CPUI 0.4.3 and CPUI-X, on the same 46 screens of tables, editors, charts and dialogs:
 
 **Mac mini M4**
 
-| | CPUI | cpui-x | Ratio |
+| | CPUI | CPUI-X | |
 |---|---:|---:|---:|
-| Time to draw a frame | 227 µs | **49 µs** | x4.6 |
-| Start to the first frame | 8.7 ms | **3.9 ms** | x2.2 |
-| Peak memory | 17.4 MB | **15.8 MB** | x1.1 |
-| CPU at 60 frames a second | 9.2% | **4.3%** | x2.1 |
-| Program size, hello world | 2.8 MB | **2.5 MB** | x1.1 |
-| Program size, 46 screens | 3.4 MB | **3.0 MB** | x1.1 |
-| Time to build from nothing | 39.8 s | **0.9 s** | x44 |
+| Frame rate | 4,400 FPS | **20,200 FPS** | x4.6 |
+| Startup time | 8.7 ms | **3.9 ms** | x2.2 |
+| Memory usage | 17.4 MB | **15.8 MB** | x1.1 |
+| CPU usage at 60 FPS | 9.2% | **4.3%** | x2.1 |
+| Program size | 3.4 MB | **3.0 MB** | x1.1 |
+| Build time | 39.8 s | **0.9 s** | x44 |
 
 **Core i5-10500, Linux**
 
-| | CPUI | cpui-x | Ratio |
+| | CPUI | CPUI-X | |
 |---|---:|---:|---:|
-| Time to draw a frame | 593 µs | **128 µs** | x4.6 |
-| Start to the first frame | 14.7 ms | **4.5 ms** | x3.3 |
-| Peak memory | 26.5 MB | **21.3 MB** | x1.2 |
-| CPU at 60 frames a second | 5.3% | **2.2%** | x2.4 |
-| Program size, hello world | 8.0 MB | **3.6 MB** | x2.2 |
-| Program size, 46 screens | 5.1 MB | **4.3 MB** | x1.2 |
-| Time to build from nothing | 82.7 s | **2.1 s** | x39 |
+| Frame rate | 1,690 FPS | **7,800 FPS** | x4.6 |
+| Startup time | 14.7 ms | **4.5 ms** | x3.3 |
+| Memory usage | 26.5 MB | **21.3 MB** | x1.2 |
+| CPU usage at 60 FPS | 5.3% | **2.2%** | x2.4 |
+| Program size | 5.1 MB | **4.3 MB** | x1.2 |
+| Build time | 82.7 s | **2.1 s** | x39 |
 
-The first four rows are geometric means over the screens, and no screen is slower than in CPUI. The screens are drawn without a window, so the start leaves out the time the system takes to open one. The CPU is that of one core. The build is that of the 46 screens. On Linux CPUI's hello world also holds what cpui-x does not have yet, such as X11. Every screen, and how to run it: [benchmark](benchmark).
+The first four rows are geometric means over the screens, and no screen is slower than in CPUI. The screens are drawn without a window: the frame rate does not wait for the display, and the startup time leaves out what the system takes to open a window. CPU usage is that of one core. Program size and build time, from nothing, are those of the program with the 46 screens. Every screen, and how to run it: [benchmark](benchmark).
 
 ## Platforms
 
@@ -146,7 +144,7 @@ The first four rows are geometric means over the screens, and no screen is slowe
 | Windows, x64 | Experimental: builds, but the latest changes have not been run there |
 | Linux, x64 | Windows on Wayland, tried on GNOME, KDE and Hyprland, with IBus and Fcitx5 for Chinese; no X11, file dialogs or drag and drop from other programs |
 
-cpui-x is young, and names and functions still change.
+CPUI-X is young, and names and functions still change.
 
 ## Contributing
 
@@ -154,8 +152,8 @@ Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) describes the fold
 
 ## Acknowledgements
 
-cpui-x would not exist without [CPUI](https://github.com/DEEIX-AI/cpui). Text and images rest on ports of [HarfRust](https://github.com/harfbuzz/harfrust), [Skrifa](https://github.com/googlefonts/fontations), [zeno](https://github.com/dfrg/zeno), [zune-jpeg](https://github.com/etemesi254/zune-image) and [image-webp](https://github.com/image-rs/image-webp); see [THIRD_PARTY.md](THIRD_PARTY.md).
+CPUI-X would not exist without [CPUI](https://github.com/DEEIX-AI/cpui). Text and images rest on ports of [HarfRust](https://github.com/harfbuzz/harfrust), [Skrifa](https://github.com/googlefonts/fontations), [zeno](https://github.com/dfrg/zeno), [zune-jpeg](https://github.com/etemesi254/zune-image) and [image-webp](https://github.com/image-rs/image-webp); see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). cpui-x is a separate project, neither made nor endorsed by the authors of CPUI.
+Licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). CPUI-X is a separate project, neither made nor endorsed by the authors of CPUI.

@@ -11,7 +11,7 @@ import cpui.src.testkit as tk
 // glyphs stay on their cells and ligatures need one font; and of glyphs/tests.rs
 // a_ligature_asked_for_again_is_the_one_shaped. Renderer::offscreen_with is core's offscreen with
 // a font set and a black background; one per scale is kept and cleared before each draw.
-// cpui-x ships no Inter: the arrow ligature comes from a generated font that draws `->` as one
+// CPUI-X ships no Inter: the arrow ligature comes from a generated font that draws `->` as one
 // glyph, as Inter does.
 
 // The generated fonts, kept for as long as the test runs.

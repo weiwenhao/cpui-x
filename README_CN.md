@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>cpui-x</h1>
+  <h1>CPUI-X</h1>
   <p>用 <a href="https://github.com/naxlang/nax">nax</a> 编写原生桌面应用，界面全部由 CPU 绘制。</p>
   <p>
     <a href="#快速开始">快速开始</a> ·
@@ -11,7 +11,7 @@
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"></a></p>
 </div>
 
-cpui-x 是一个桌面应用 UI 库，不需要 GPU：一个小窗口占用 16 MB 内存，程序体积 3 MB。接口和外观沿用 Rust 编写的 [CPUI](https://github.com/DEEIX-AI/cpui)。
+CPUI-X 是一个桌面应用 UI 库，不需要 GPU：一个小窗口占用 16 MB 内存，程序体积 3 MB。接口和外观沿用 Rust 编写的 [CPUI](https://github.com/DEEIX-AI/cpui)。
 
 <p>
   <img src="docs/images/gallery-light.png" width="49%" alt="浅色主题下的组件一览">
@@ -72,7 +72,7 @@ fn main() {
 编译并运行：
 
 ```bash
-npkg sync      # nax 自带；会下载 cpui-x
+npkg sync      # nax 自带；会下载 CPUI-X
 nax build -o counter main.x
 ./counter
 ```
@@ -106,37 +106,35 @@ nax build -o build/counter examples/counter.x    # 快速开始里的程序
 nax build -o build/list examples/list.x          # 十万行的列表
 ```
 
-macOS 启动器 [nacoo](https://github.com/weiwenhao/nacoo) 就是用 cpui-x 写的应用。
+macOS 启动器 [nacoo](https://github.com/weiwenhao/nacoo) 就是用 CPUI-X 写的应用。
 
 ## 性能
 
-CPUI 0.4.3 和 cpui-x 跑同样的 46 个画面，包括表格、编辑器、图表、对话框：
+CPUI 0.4.3 和 CPUI-X 跑同样的 46 个画面，包括表格、编辑器、图表、对话框：
 
 **Mac mini M4**
 
-| | CPUI | cpui-x | 倍数 |
+| | CPUI | CPUI-X | |
 |---|---:|---:|---:|
-| 画一帧的时间 | 227 µs | **49 µs** | x4.6 |
-| 启动到画出第一帧 | 8.7 ms | **3.9 ms** | x2.2 |
+| 帧率 | 4,400 FPS | **20,200 FPS** | x4.6 |
+| 启动时间 | 8.7 ms | **3.9 ms** | x2.2 |
 | 内存占用 | 17.4 MB | **15.8 MB** | x1.1 |
-| 每秒 60 帧时的 CPU 占用 | 9.2% | **4.3%** | x2.1 |
-| 程序体积，hello world | 2.8 MB | **2.5 MB** | x1.1 |
-| 程序体积，46 个画面 | 3.4 MB | **3.0 MB** | x1.1 |
-| 从零编译的时间 | 39.8 秒 | **0.9 秒** | x44 |
+| 60 FPS 时的 CPU 占用 | 9.2% | **4.3%** | x2.1 |
+| 程序体积 | 3.4 MB | **3.0 MB** | x1.1 |
+| 编译时间 | 39.8 秒 | **0.9 秒** | x44 |
 
 **Core i5-10500，Linux**
 
-| | CPUI | cpui-x | 倍数 |
+| | CPUI | CPUI-X | |
 |---|---:|---:|---:|
-| 画一帧的时间 | 593 µs | **128 µs** | x4.6 |
-| 启动到画出第一帧 | 14.7 ms | **4.5 ms** | x3.3 |
+| 帧率 | 1,690 FPS | **7,800 FPS** | x4.6 |
+| 启动时间 | 14.7 ms | **4.5 ms** | x3.3 |
 | 内存占用 | 26.5 MB | **21.3 MB** | x1.2 |
-| 每秒 60 帧时的 CPU 占用 | 5.3% | **2.2%** | x2.4 |
-| 程序体积，hello world | 8.0 MB | **3.6 MB** | x2.2 |
-| 程序体积，46 个画面 | 5.1 MB | **4.3 MB** | x1.2 |
-| 从零编译的时间 | 82.7 秒 | **2.1 秒** | x39 |
+| 60 FPS 时的 CPU 占用 | 5.3% | **2.2%** | x2.4 |
+| 程序体积 | 5.1 MB | **4.3 MB** | x1.2 |
+| 编译时间 | 82.7 秒 | **2.1 秒** | x39 |
 
-前四行是 46 个画面的几何平均值，没有一个画面比 CPUI 慢。这些画面不开窗口，所以启动不含系统打开窗口的时间。CPU 占用按一个核心算。编译的是 46 个画面的程序。Linux 上 CPUI 的 hello world 还包含 cpui-x 暂时没有的功能，比如 X11。每个画面的数据和测试方法见 [benchmark](benchmark)。
+前四行是 46 个画面的几何平均值，没有一个画面比 CPUI 慢。测试时不开窗口，所以帧率不受屏幕刷新限制，启动时间不含系统打开窗口的那部分。CPU 占用按一个核心算。程序体积和从零编译的时间，都是包含这 46 个画面的程序的。每个画面的数据和测试方法见 [benchmark](benchmark)。
 
 ## 平台
 
@@ -146,7 +144,7 @@ CPUI 0.4.3 和 cpui-x 跑同样的 46 个画面，包括表格、编辑器、图
 | Windows，x64 | 实验性：能编译，最近的改动还没有在上面运行过 |
 | Linux，x64 | 支持 Wayland 窗口，在 GNOME、KDE、Hyprland 上试过，中文输入试过 IBus 和 Fcitx5；还没有 X11、文件对话框、从其他程序拖放 |
 
-cpui-x 还很年轻，名称和函数仍会变化。
+CPUI-X 还很年轻，名称和函数仍会变化。
 
 ## 参与贡献
 
@@ -154,8 +152,8 @@ cpui-x 还很年轻，名称和函数仍会变化。
 
 ## 致谢
 
-没有 [CPUI](https://github.com/DEEIX-AI/cpui) 就没有 cpui-x。文字和图片部分移植自 [HarfRust](https://github.com/harfbuzz/harfrust)、[Skrifa](https://github.com/googlefonts/fontations)、[zeno](https://github.com/dfrg/zeno)、[zune-jpeg](https://github.com/etemesi254/zune-image) 和 [image-webp](https://github.com/image-rs/image-webp)，见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+没有 [CPUI](https://github.com/DEEIX-AI/cpui) 就没有 CPUI-X。文字和图片部分移植自 [HarfRust](https://github.com/harfbuzz/harfrust)、[Skrifa](https://github.com/googlefonts/fontations)、[zeno](https://github.com/dfrg/zeno)、[zune-jpeg](https://github.com/etemesi254/zune-image) 和 [image-webp](https://github.com/image-rs/image-webp)，见 [THIRD_PARTY.md](THIRD_PARTY.md)。
 
 ## 许可证
 
-[Apache License 2.0](LICENSE)，另见 [NOTICE](NOTICE)。cpui-x 是独立的项目，不由 CPUI 的作者开发，也未获其背书。
+[Apache License 2.0](LICENSE)，另见 [NOTICE](NOTICE)。CPUI-X 是独立的项目，不由 CPUI 的作者开发，也未获其背书。

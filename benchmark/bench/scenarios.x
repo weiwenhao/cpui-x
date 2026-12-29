@@ -3,7 +3,7 @@ mod bench
 // Table port of tools/cpui-bench/src/main.rs frame_timings() and its constants.
 // Values use f64 because Nax x float literals are f64; backend hooks convert
 // sizes to f32 when constructing Offscreen/Options. Scene ids are the stable
-// identifiers used by reports and by the CPUI-vs-cpui-x comparison harness.
+// identifiers used by reports and by the CPUI-vs-CPUI-X comparison harness.
 
 pub const BENCH_FRAMES = 240
 pub const BENCH_WARMUP = 20

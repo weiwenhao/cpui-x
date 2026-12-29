@@ -1,6 +1,6 @@
 name = "cpui"
 version = "0.3.0"
-authors = ["cpui-x contributors"]
+authors = ["CPUI-X contributors"]
 description = "A library for desktop programs in nax, drawn by the processor alone; based on CPUI"
 license = "Apache-2.0"
 type = "lib"

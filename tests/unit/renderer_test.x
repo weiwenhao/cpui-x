@@ -18,7 +18,7 @@ import cpui.src.testkit as tk
 // begin and end. gradients_follow_their_shape_blend_premultiplied_and_dither,
 // paths_too_long_to_dash_stroke_solid and paths_of_no_length_draw_their_caps are in
 // frame_path_draw_test.x. Left out: hangul_shows_on_windows_in_text_and_outlines (Windows only).
-// cpui-x ships no Inter: built_in_fonts_reach_other_weights and tabular_figures_give_digits_one_width
+// CPUI-X ships no Inter: built_in_fonts_reach_other_weights and tabular_figures_give_digits_one_width
 // use generated fonts with the same properties (a regular and a semibold face of one family; a
 // `tnum` substitution giving 1 the width of 8).
 

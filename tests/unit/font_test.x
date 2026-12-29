@@ -961,7 +961,7 @@ fn missing_configured_fonts_are_no_error() {
 // A character only the other kind's configured font has still shows: that font comes after
 // the platform's, which a browser lacks altogether.
 //
-// Rust configures its built-in Inter and Geist Mono; cpui-x ships no fonts, so two generated
+// Rust configures its built-in Inter and Geist Mono; CPUI-X ships no fonts, so two generated
 // text fonts stand in for them.
 fn a_configured_font_is_the_other_kinds_last_resort() {
     var letters = vec<int>.alloc(&ac.heap, 0, 0)

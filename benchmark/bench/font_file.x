@@ -3,7 +3,7 @@ mod bench
 import allocator as ac
 import libc
 
-// Reads an installed CJK font file into bytes of its own. The candidate paths are in one place: cpui-x does not
+// Reads an installed CJK font file into bytes of its own. The candidate paths are in one place: CPUI-X does not
 // scan the font files of the system.
 
 pub fn bench_font_load_file(string path, ptr<vec<u8>> out_bytes):bool {

@@ -1,6 +1,6 @@
 # Third-party code
 
-Parts of cpui-x were ported to nax from these projects. Those under two licenses are used under the MIT License.
+Parts of CPUI-X were ported to nax from these projects. Those under two licenses are used under the MIT License.
 
 | project | version | what | where |
 |---|---|---|---|

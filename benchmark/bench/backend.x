@@ -42,7 +42,7 @@ pub fn bench_backend_offscreen_blocker():string {
 }
 
 pub fn bench_backend_window_blocker():string {
-    return 'needs cpui-x platform window/event/present layer (App::run, CPUI_TRACE emission) and child-process sampling'
+    return 'needs CPUI-X platform window/event/present layer (App::run, CPUI_TRACE emission) and child-process sampling'
 }
 
 pub fn bench_backend_binary_blocker():string {
