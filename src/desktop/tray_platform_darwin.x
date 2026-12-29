@@ -20,13 +20,13 @@ anyptr g_tr_target_class = null
 // Events not yet taken: null for Clicked, else the picked item's id, retained.
 [ns.ns_string_t; 64] g_tr_events = []
 int g_tr_events_n = 0
-u64 g_tr_waker_cell = 0
+ptr<core.waker_t> g_tr_waker = null
 
 fn tr_push(ns.ns_string_t event):void {
     if g_tr_events_n >= TR_EVENTS { return }
     g_tr_events[g_tr_events_n] = objc.retain(event as anyptr) as ns.ns_string_t
     g_tr_events_n += 1
-    if g_tr_waker_cell != 0 { (*(g_tr_waker_cell as anyptr as ptr<core.waker_t>)).wake() }
+    if g_tr_waker != null { g_tr_waker.wake() }
 }
 
 // Target clicked: the icon was clicked (it has no menu).
@@ -103,14 +103,14 @@ fn tr_menu_item(string title, objc.sel_t action):ak.ns_menu_item_t {
     return objc.autorelease(item as anyptr) as ak.ns_menu_item_t
 }
 
-// menu: the entries from `root` along the list; disabled items stay as given, not as the
-// system's validation sees them.
-fn tr_menu(tray_menu_t menu, int root):ak.ns_menu_t {
+// menu: the entries that end with `last`, put in from the last to the first; disabled items stay as
+// given, not as the system's validation sees them.
+fn tr_menu(tray_menu_t menu, int last):ak.ns_menu_t {
     var out = ak.ns_menu_t.new()
     out.set_autoenables_items(false)
-    var at = root
+    var at = last
     for at >= 0 {
-        var node = menu.nodes[at]
+        var node = (*menu.nodes)[at]
         var item = ak.ns_menu_item_t.separator_item()
         if node.kind == TRAY_ENTRY_ITEM {
             item = tr_menu_item(node.item.label, objc.sel('picked:'))
@@ -121,22 +121,20 @@ fn tr_menu(tray_menu_t menu, int root):ak.ns_menu_t {
             item = tr_menu_item(node.label, null)
             item.set_submenu(tr_menu(menu, node.child))
         }
-        out.add_item(item)
-        at = node.next
+        out.insert_item_at_index(item, 0)
+        at = node.previous
     }
     return objc.autorelease(out as anyptr) as ak.ns_menu_t
 }
 
 fn tray_backend_set_menu(tray_menu_t menu):void {
     ak.ns_menu_t made = null
-    if menu.root >= 0 { made = tr_menu(menu, menu.root) }
+    if menu.last >= 0 { made = tr_menu(menu, menu.last) }
     g_tr_item.set_menu(made)
 }
 
 fn tray_backend_wake_with(core.waker_t waker):void {
-    if g_tr_waker_cell != 0 { return }
-    var cell = vec<core.waker_t>.alloc(&ac.heap, waker, 1)
-    g_tr_waker_cell = &cell[0] as anyptr as u64
+    if g_tr_waker == null { g_tr_waker = ac.new(waker) }
 }
 
 fn tray_backend_take():vec<tray_event_t> {
@@ -164,5 +162,10 @@ fn tray_backend_drop():void {
     objc.release(g_tr_target)
     g_tr_item = null
     g_tr_target = null
-    g_tr_waker_cell = 0
+    ac.free(g_tr_waker)
+    g_tr_waker = null
+    for var i = 0; i < g_tr_events_n; i += 1 {
+        if g_tr_events[i] != null { objc.release(g_tr_events[i] as anyptr) }
+    }
+    g_tr_events_n = 0
 }

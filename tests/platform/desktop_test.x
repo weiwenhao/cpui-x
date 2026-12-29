@@ -45,7 +45,7 @@ fn main() {
     check(desktop.tray_menu_node_at(menu, 2, &n2) && n2.kind == desktop.TRAY_ENTRY_SEPARATOR, 'menu separator 2')
     var n3 = desktop.tray_node_t{}
     check(desktop.tray_menu_node_at(menu, 3, &n3) && n3.kind == desktop.TRAY_ENTRY_SUBMENU && n3.label == 'Recent', 'menu submenu 3')
-    check(n3.child >= 0 && menu.nodes[n3.child].kind == desktop.TRAY_ENTRY_ITEM && menu.nodes[n3.child].item.id == 'a', 'submenu child root linked')
+    check(n3.child >= 0 && (*menu.nodes)[n3.child].kind == desktop.TRAY_ENTRY_ITEM && (*menu.nodes)[n3.child].item.id == 'a', 'submenu child linked')
     var n4 = desktop.tray_node_t{}
     check(desktop.tray_menu_node_at(menu, 4, &n4) && n4.item.id == 'quit' && n4.item.disabled, 'menu item 4 disabled')
     var oob = desktop.tray_node_t{}
@@ -53,6 +53,18 @@ fn main() {
     check(desktop.tray_menu_count(recent) == 1 && recent.nodes.len() == 1, 'submenu source unchanged by embedding')
     var empty_node = desktop.tray_node_t{}
     check(!desktop.tray_menu_node_at(desktop.tray_menu_new(), 0, &empty_node), 'empty menu has no node')
+
+    // A menu that is the start of two others keeps its entries, and so do they. All three share a list.
+    var left = recent.with_item(desktop.tray_item_new('b', 'b.txt')).with_separator()
+    var right = recent.with_submenu('Self', recent).with_item(desktop.tray_item_new('c', 'c.txt'))
+    check(desktop.tray_menu_count(recent) == 1 && desktop.tray_menu_count(left) == 3 && desktop.tray_menu_count(right) == 3, 'a menu is the start of two')
+    var last = desktop.tray_node_t{}
+    check(desktop.tray_menu_node_at(left, 1, &last) && last.item.id == 'b' && desktop.tray_menu_node_at(right, 2, &last) && last.item.id == 'c', 'each has its own entries')
+    check(desktop.tray_menu_node_at(right, 1, &last) && (*right.nodes)[last.child].item.id == 'a' && (*right.nodes)[last.child].previous == -1, 'a menu under itself')
+    check(left.nodes == recent.nodes && right.nodes == recent.nodes && menu.nodes != recent.nodes, 'one list for a menu and those made from it')
+    recent.deinit()
+    menu.deinit()
+    check(desktop.tray_menu_count(recent) == 0, 'freed menu is empty')
 
     // Error Display strings.
     check(desktop.desktop_error_message(desktop.desktop_error_t{kind: desktop.DESKTOP_ERROR_UNAVAILABLE, message: 'no tray'}) == 'unavailable: no tray', 'unavailable error text')

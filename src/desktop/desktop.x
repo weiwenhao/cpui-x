@@ -46,102 +46,86 @@ pub type tray_node_t = struct {
     int kind
     tray_item_t item
     string label
+    // The last entry of the submenu, -1 for none.
     int child
-    int next
+    // The entry before this one, -1 for the first: what follows it may differ from menu to menu.
+    int previous
 }
 
+// A menu is its last entry, in a list that it shares with the menus made from it: entries are only added to the list, so one
+// menu can be the start of several.
 pub type tray_menu_t = struct {
-    vec<tray_node_t> nodes
-    int root
+    ptr<vec<tray_node_t>> nodes
+    int last
 }
 
-pub fn tray_menu_new():tray_menu_t {
-    return tray_menu_t{nodes: vec<tray_node_t>.alloc(&ac.heap, tray_node_t{}, 0), root: -1}
+pub fn tray_menu_new():tray_menu_t { return tray_menu_t{last: -1} }
+
+// Frees the list, so also the menus made from this one and those it was made from: one call for all that share it. with_submenu
+// and the tray copy the menu they are given, which is freed on its own. The texts stay the program's.
+pub fn tray_menu_t.deinit(*self):void {
+    if self.nodes == null { return }
+    self.nodes.deinit()
+    ac.free(self.nodes)
+    self.nodes = null
+    self.last = -1
 }
 
-fn tray_clone_nodes(vec<tray_node_t> src):vec<tray_node_t> {
-    var out = vec<tray_node_t>.alloc(&ac.heap, tray_node_t{}, 0)
-    for var i = 0; i < src.len(); i += 1 {
-        out.push(src[i])
-    }
-    return out
-}
-
-fn tray_link_last(vec<tray_node_t> nodes, int root, int added):void {
-    if root < 0 { return }
-    var at = root
-    for nodes[at].next >= 0 {
-        at = nodes[at].next
-    }
-    nodes[at].next = added
+fn tray_menu_t.with_node(self, tray_node_t added):tray_menu_t {
+    var menu = self
+    if menu.nodes == null { menu.nodes = ac.new(vec<tray_node_t>.alloc(&ac.heap, tray_node_t{}, 0)) }
+    var node = added
+    node.previous = self.last
+    menu.nodes.push(node)
+    menu.last = menu.nodes.len() - 1
+    return menu
 }
 
 pub fn tray_menu_t.with_item(self, tray_item_t item):tray_menu_t {
-    var nodes = tray_clone_nodes(self.nodes)
-    var at = nodes.len()
-    nodes.push(tray_node_t{kind: TRAY_ENTRY_ITEM, item: item, next: -1})
-    if self.root < 0 {
-        return tray_menu_t{nodes: nodes, root: at}
-    }
-    tray_link_last(nodes, self.root, at)
-    return tray_menu_t{nodes: nodes, root: self.root}
+    return self.with_node(tray_node_t{kind: TRAY_ENTRY_ITEM, item: item, child: -1})
 }
 
 pub fn tray_menu_t.with_separator(self):tray_menu_t {
-    var nodes = tray_clone_nodes(self.nodes)
-    var at = nodes.len()
-    nodes.push(tray_node_t{kind: TRAY_ENTRY_SEPARATOR, next: -1})
-    if self.root < 0 {
-        return tray_menu_t{nodes: nodes, root: at}
-    }
-    tray_link_last(nodes, self.root, at)
-    return tray_menu_t{nodes: nodes, root: self.root}
+    return self.with_node(tray_node_t{kind: TRAY_ENTRY_SEPARATOR, child: -1})
 }
 
 pub fn tray_menu_t.with_submenu(self, string label, tray_menu_t child):tray_menu_t {
-    var nodes = tray_clone_nodes(self.nodes)
-    var offset = nodes.len()
-    var child_root = -1
-    if child.root >= 0 { child_root = child.root + offset }
-    for var i = 0; i < child.nodes.len(); i += 1 {
-        var c = child.nodes[i]
-        if c.next >= 0 { c.next = c.next + offset }
-        if c.child >= 0 { c.child = c.child + offset }
-        nodes.push(c)
+    var menu = self
+    var last = -1
+    if child.last >= 0 {
+        if menu.nodes == null { menu.nodes = ac.new(vec<tray_node_t>.alloc(&ac.heap, tray_node_t{}, 0)) }
+        var offset = menu.nodes.len()
+        last = child.last + offset
+        // All its entries come before its last one.
+        for var i = 0; i <= child.last; i += 1 {
+            var node = (*child.nodes)[i]
+            if node.previous >= 0 { node.previous += offset }
+            if node.child >= 0 { node.child += offset }
+            menu.nodes.push(node)
+        }
     }
-    var at = nodes.len()
-    nodes.push(tray_node_t{kind: TRAY_ENTRY_SUBMENU, label: label, child: child_root, next: -1})
-    if self.root < 0 {
-        return tray_menu_t{nodes: nodes, root: at}
-    }
-    tray_link_last(nodes, self.root, at)
-    return tray_menu_t{nodes: nodes, root: self.root}
+    return menu.with_node(tray_node_t{kind: TRAY_ENTRY_SUBMENU, label: label, child: last})
 }
 
 pub fn tray_menu_count(tray_menu_t menu):int {
     var n = 0
-    var at = menu.root
+    var at = menu.last
     for at >= 0 {
         n += 1
-        at = menu.nodes[at].next
+        at = (*menu.nodes)[at].previous
     }
     return n
 }
 
-// Writes the i-th entry along this menu's linked list into `out`; false if
-// out of range. Submenu entries carry label and the root node of `menu.nodes`.
+// Writes the i-th entry of this menu into `out`; false if out of range. Submenu entries carry label and the last node of theirs
+// in `menu.nodes`.
 pub fn tray_menu_node_at(tray_menu_t menu, int index, ptr<tray_node_t> out):bool {
-    var at = menu.root
-    var i = 0
-    for at >= 0 {
-        if i == index {
-            *out = menu.nodes[at]
-            return true
-        }
-        at = menu.nodes[at].next
-        i += 1
-    }
-    return false
+    var after = tray_menu_count(menu) - 1 - index
+    if index < 0 || after < 0 { return false }
+    var at = menu.last
+    for var i = 0; i < after; i += 1 { at = (*menu.nodes)[at].previous }
+    *out = (*menu.nodes)[at]
+    return true
 }
 
 pub const DESKTOP_ERROR_UNAVAILABLE = 0

@@ -26,7 +26,8 @@ pub fn tray_t.set_tooltip(*self, string tooltip):void {
     if self.live { tray_backend_set_tooltip(tooltip) }
 }
 
-// Tray::set_menu: an empty menu shows none, and a click on the icon is an event.
+// Tray::set_menu: an empty menu shows none, and a click on the icon is an event. The menu is copied: free it when it is not
+// needed (tray_menu_t.deinit).
 pub fn tray_t.set_menu(*self, tray_menu_t menu):void {
     if self.live { tray_backend_set_menu(menu) }
 }
@@ -35,7 +36,7 @@ pub fn tray_t.wake_with(*self, core.waker_t waker):void {
     tray_backend_wake_with(waker)
 }
 
-// Tray::events: what happened since the last call, oldest first.
+// Tray::events: what happened since the last call, oldest first. The list and the ids in it are the caller's to free.
 pub fn tray_t.events(*self):vec<tray_event_t> {
     return tray_backend_take()
 }
