@@ -113,7 +113,7 @@ fn ui_core_t.touch_edit_menu(*self, touch_end_t front, touch_end_t back, bool ed
     var pad = ui_size_padding(UI_SIZE_SMALL, t)
     var width = 0.0 as f32
     for var i = 0; i < count; i += 1 {
-        var mr = self.measure_text(font_ui(font), text_menu_text(&self.locale, commands[i]))
+        var mr = self.measure_text(font_ui(font), text_menu_text(self.locale, commands[i]))
         var w = 0.0 as f32
         if mr.status == 1 { w = mr.width }
         width += w + (2.0 as f32) * pad
@@ -135,7 +135,7 @@ fn ui_core_t.touch_edit_menu(*self, touch_end_t front, touch_end_t back, bool ed
     var chosen = -1
     self.float_layer_begin(ui_overlay_place(place_at(middle - width / (2.0 as f32), y)), style, true)
     for var i = 0; i < count; i += 1 {
-        if self.button(text_menu_text(&self.locale, commands[i])).ghost().small().clicked() { chosen = commands[i] }
+        if self.button(text_menu_text(self.locale, commands[i])).ghost().small().clicked() { chosen = commands[i] }
     }
     self.float_layer_end()
     var touch = &self.ctx.touch

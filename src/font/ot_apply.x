@@ -74,7 +74,7 @@ type ot_apply_t = struct {
 }
 
 fn ot_apply_new():ot_apply_t {
-    return ot_apply_t{positions: vec<u32>.alloc(&ac.heap, 0 as u32, 64 * (OT_MAX_NESTING_LEVEL + 2))}
+    return ot_apply_t{positions: vec<u32>.alloc(&ac.heap, 0 as u32, 0)}
 }
 
 // Resets the context for a table pass over buffer with face.
@@ -95,6 +95,8 @@ fn ot_apply_t.start(*self, font_sfnt_t face, ptr<ot_buffer_t> buffer, bool gpos)
     self.random_state = 1
     self.last_base = -1
     self.last_base_until = 0
+    // Not before a text is shaped: a program may have the system draw all of its text.
+    if self.positions.len() == 0 { self.positions = vec<u32>.alloc(&ac.heap, 0 as u32, 64 * (OT_MAX_NESTING_LEVEL + 2)) }
     self.pos_base = 0
     self.match_positions_len = 0
     self.has_glyph_classes = ot_has_glyph_classes(face)

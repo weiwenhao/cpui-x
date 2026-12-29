@@ -96,7 +96,7 @@ pub fn ui_core_t.text_menu(*self):void {
             var skip = !menu.editable && (command == EDIT_COMMAND_CUT || command == EDIT_COMMAND_PASTE)
             if !skip {
                 if command == EDIT_COMMAND_SELECT_ALL { self.menu_separator() }
-                var item = self.menu_item(text_menu_text(&self.locale, command))
+                var item = self.menu_item(text_menu_text(self.locale, command))
                 item = item.shortcut(shortcut_command(keycode_char(text_menu_key(command)), self.is_apple))
                 if item.disabled(!text_menu_command_on(&menu, command)).clicked() { chosen = command }
             }

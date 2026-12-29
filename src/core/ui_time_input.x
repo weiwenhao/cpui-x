@@ -254,7 +254,7 @@ fn ui_core_t.time_input_show(*self, ptr<ui_time_input_t> b):ui_core_response_t {
     self.ctx.composite = true
     var id = self.next_id(UI_KIND_NUMBER)
     var t = &self.theme
-    var locale = &self.locale
+    var locale = self.locale
     var disabled = self.disabled
     var response = self.respond(id, !disabled)
     var twelve = locale.twelve_hour_clock

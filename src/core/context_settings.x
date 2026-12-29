@@ -11,7 +11,6 @@ import cpui.src.render
 pub fn context_core_t.set_locale(*self, locale_t locale):void {
     if !locale.eq(self.settings.locale) { self.focus.settle = true }
     self.settings.locale = locale
-    self.settings.locale_changes += 1
 }
 
 // Context::locale: the text the framework shows by itself.

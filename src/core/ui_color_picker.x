@@ -576,7 +576,7 @@ fn ui_core_t.ui_color_picker_bar(*self, f32 at_in, int kind, render.color_t soli
 // color, and which.
 fn ui_core_t.ui_color_picker_panel(*self, ptr<ui_color_picker_t> c, u64 button, render.color_t color):(bool, render.color_t) {
     var t = &self.theme
-    var locale = &self.locale
+    var locale = self.locale
     var has_alpha = c.has_alpha
     var kept = self.local_mut_str('hsv', ui_color_picker_hsv_of(color))
     var state = *kept

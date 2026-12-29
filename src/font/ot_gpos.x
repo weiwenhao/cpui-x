@@ -1,5 +1,7 @@
 mod font
 
+import allocator as ac
+
 // GPOS lookups, ported from harfrust 0.16.2 src/ot/lookup/gpos.rs and
 // src/ot/gpos/mod.rs. Positions are in font units times 64 (cpui scales by
 // upem * 64), so scale_x(v) = v * 64.
@@ -292,6 +294,7 @@ fn ot_apply_t.reverse_cursive_minor_offset(*self, int start, int new_parent):voi
     var len = buffer.len
     var horizontal = ot_dir_is_horizontal(buffer.direction)
     // (i, j, chain, type) links, at most MAX_NESTING_LEVEL + 1 of them.
+    if buffer.links.len() == 0 { buffer.links = vec<int>.alloc(&ac.heap, 0, 4 * (OT_MAX_NESTING_LEVEL + 2)) }
     var n = 0
     var i = start
     for var step = 0; step <= OT_MAX_NESTING_LEVEL; step += 1 {

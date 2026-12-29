@@ -270,7 +270,7 @@ fn ot_buffer_new():ot_buffer_t {
         pos: vec<ot_pos_t>.alloc(&ac.heap, ot_pos_t{}, 0),
         out_buf: vec<ot_info_t>.alloc(&ac.heap, ot_info_t{}, 0),
         sums: vec<i64>.alloc(&ac.heap, 0 as i64, 0),
-        links: vec<int>.alloc(&ac.heap, 0, 4 * (OT_MAX_NESTING_LEVEL + 2)),
+        links: vec<int>.alloc(&ac.heap, 0, 0),
         successful: true,
         max_len: 0x3FFFFFFF,
         max_ops: 0x3FFFFFFF,

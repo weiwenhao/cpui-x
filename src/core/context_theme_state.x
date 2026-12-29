@@ -27,8 +27,6 @@ pub type context_theme_state_t = struct {
     u32 changes
     // The text the framework shows by itself (settings.rs `locale`).
     locale_t locale
-    // Counts set_locale calls, so a Ui copies the locale only after one.
-    u32 locale_changes
 }
 
 pub fn context_theme_state_new(theme_t theme_in):context_theme_state_t {

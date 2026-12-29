@@ -323,6 +323,7 @@ pub fn glyph_cache_t.raster(*self, u8 slot, u32 quarters, text_antialias_t antia
 // Grows frame_t.try_cached_line's scratch to hold the sprites of n glyphs.
 pub fn glyph_cache_t.visible_room(*self, int n) {
     var room = self.visible.len() * 2
+    if room < FRAME_TEXT_VISIBLE { room = FRAME_TEXT_VISIBLE }
     if room < n { room = n }
     self.visible.deinit()
     self.visible = vec<visible_glyph_t>.alloc(&ac.heap, visible_glyph_t{}, room)
@@ -342,7 +343,7 @@ pub fn glyph_cache_t.use_hinting(*self) {
 // A cache that does not hint, before use_hinting.
 pub fn glyph_cache_unhinted():glyph_cache_t {
     return glyph_cache_t{
-        visible: vec<visible_glyph_t>.alloc(&ac.heap, visible_glyph_t{}, FRAME_TEXT_VISIBLE),
+        visible: vec<visible_glyph_t>.alloc(&ac.heap, visible_glyph_t{}, 0),
         revision: 1 as u64,
         glyphs: glyph_generations_new(),
         opticals: vec<glyph_optical_entry_t>.alloc(&ac.heap, glyph_optical_entry_t{}, 0),

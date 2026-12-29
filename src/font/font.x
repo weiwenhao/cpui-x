@@ -161,6 +161,9 @@ pub fn text_direction_of(string text):int {
 // the caller's, deinit leaves the bytes alone (no allocator), and the bytes are not NUL-terminated.
 // Valid while the header and the bytes are.
 pub fn text_view(ptr<vec_t> header, anyptr data, int len):string {
-    *header = vec_t{data: data, length: len, capacity: len, element_size: 1, hash: @reflect_hash(string), allocator: 0 as anyptr}
+    *(header as anyptr as ptr<string>) = ''
+    header.data = data
+    header.length = len
+    header.capacity = len
     return header as anyptr as string
 }

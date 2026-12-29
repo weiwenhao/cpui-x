@@ -650,9 +650,8 @@ pub type ui_core_t = struct {
     label_cache_t labels
     // Where the texts of one line that do not fit are cut (wrap_texts): only the lines of its entries mean something.
     label_cache_t cuts
-    locale_t locale
-    // The settings' locale_changes when `locale` was copied from them.
-    u32 locale_seen
+    // The context's, there from the first build on.
+    ptr<locale_t> locale
     vec<ui_core_edit_t> edits
     // Popups, floating layers, menus and tooltips (ui_popup.x): Context::popups and the overlay
     // anchors, and the Ui's menu scope.
@@ -719,7 +718,6 @@ pub fn ui_core_new(theme_t theme_in):ui_core_t {
         spans: vec<paint_span_t>.alloc(&ac.heap, paint_span_t{}, 0),
         labels: label_cache_new(),
         cuts: label_cache_new(),
-        locale: locale_en(),
         edits: vec<ui_core_edit_t>.alloc(&ac.heap, ui_core_edit_t{}, 0),
         popup: ui_popup_state_new(),
         element_sets: vec<ui_element_set_t>.alloc(&ac.heap, ui_element_set_t{}, 0),
@@ -735,11 +733,8 @@ pub fn ui_core_new(theme_t theme_in):ui_core_t {
 }
 
 // Ui::set_locale: the framework's own text, effective immediately. The context keeps it
-// (settings.rs); `self.locale` is the copy the widgets read, as `self.theme` is.
-pub fn ui_core_t.set_locale(*self, locale_t loc):void {
-    self.ctx.set_locale(loc)
-    self.locale = loc
-}
+// (settings.rs), where the widgets read it.
+pub fn ui_core_t.set_locale(*self, locale_t loc):void { self.ctx.set_locale(loc) }
 
 // Ui::set_language: switches the installed translations to the language that best matches
 // `tag`, and the framework's text with them; whether one matched.
@@ -971,11 +966,7 @@ pub fn ui_core_t.begin_build(*self, f32 width, f32 height):u32 {
     frame_vec_clear(&self.theme_scopes)
     self.theme_depth = 0
     self.theme = self.ctx.settings.theme
-    // Rust's Ui reads the context's locale; this copy is refreshed only after it changed.
-    if self.locale_seen != self.ctx.settings.locale_changes {
-        self.locale = self.ctx.settings.locale
-        self.locale_seen = self.ctx.settings.locale_changes
-    }
+    self.locale = &self.ctx.settings.locale
     var root_style = style_column()
     root_style.width = sizing_fixed(width)
     root_style.height = sizing_fixed(height)

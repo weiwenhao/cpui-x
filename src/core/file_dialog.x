@@ -187,7 +187,7 @@ pub fn file_dialog_linux_like():bool {
 // later frame, through file_dialog_result or file_dialog_outcome. One dialog per window at a time. The dialog stays the
 // application's, which may free it (file_dialog_t.deinit) once it closed.
 pub fn ui_core_t.show_file_dialog(*self, string key, file_dialog_t dialog):void {
-    self.ctx.window_state.file_dialog = file_dialog_pending_new(file_dialog_id_str(key), dialog, self.locale, file_dialog_linux_like())
+    self.ctx.window_state.file_dialog = file_dialog_pending_new(file_dialog_id_str(key), dialog, *self.locale, file_dialog_linux_like())
 }
 
 // Ui::file_dialog_outcome: how the dialog shown with `key` closed this frame

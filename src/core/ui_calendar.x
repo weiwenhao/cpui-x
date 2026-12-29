@@ -326,7 +326,7 @@ fn ui_core_t.ui_calendar_month(*self, ui_calendar_pick_t pick, ptr<ui_calendar_l
     var disabled = self.disabled
     var response = self.respond(id, !disabled)
     var t = &self.theme
-    var locale = &self.locale
+    var locale = self.locale
     var today = date_today()
     var ranged = pick.range != null
     var appears = self.ctx.rect_at(id) < 0
