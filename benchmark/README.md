@@ -101,15 +101,15 @@ The columns CPUI and CPUI-X are the median time of a frame in µs. Start, in ms,
 
 ## A window
 
-[window.x](window.x) opens a window of 800×600 points with a few widgets, on the M4. The time ends when the window is on the screen; memory and CPU time are those of the process 0.6 s later.
+[window.x](window.x) opens a window of 800×600 points with a few widgets, on the M4. The time ends when the window is on the screen; memory and CPU time are those of the process 2 s later, when the window rests.
 
 | | CPUI | CPUI-X |
 |---|---:|---:|
-| On the screen | 170 ms | 133 ms |
-| Memory | 23.4 MB | 21.4 MB |
-| CPU time | 131 ms | 118 ms |
+| On the screen | 171 ms | 130 ms |
+| Memory | 23.6 MB | 14.6 MB |
+| CPU time | 128 ms | 119 ms |
 
-An empty window of AppKit takes 127 ms.
+An empty window of AppKit, made and shown the usual way, takes 174 ms and 13.1 MB.
 
 ## Scenes of CPUI's own benchmark
 

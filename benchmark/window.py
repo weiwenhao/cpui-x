@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # window.py <rounds> <program>...: opens the window of each program (window.x, cpui/src/bin/window.rs) in turn, and prints
 # for each the time from starting the process to its window being on the screen (ms), and the memory (MB) and the CPU
-# time (ms) of the process 0.6 s later, all medians. macOS only; ZH=1 has the texts of the window in Chinese.
+# time (ms) of the process 2 s later, when the window rests, all medians. macOS only; ZH=1 has the texts of the window in Chinese.
 import ctypes
 import os
 import signal
@@ -61,7 +61,7 @@ def measure(path):
                 sys.exit(f'{path}: no window')
             time.sleep(0.0002)
         shown = (time.monotonic() - began) * 1000
-        time.sleep(0.6)
+        time.sleep(2)
         return shown, *used(p.pid)
     finally:
         p.send_signal(signal.SIGKILL)
