@@ -74,10 +74,7 @@ fn wl_outputs_ask():bool {
     for var i = 0; i < WL_OUTPUTS; i += 1 {
         if g_wl_outputs[i].name != 0 { wl_output_ask(&g_wl_outputs[i]) }
     }
-    g_wl_sync = wl_new_id()
-    wl_call1(1, 0, g_wl_sync)
-    wl_flush()
-    for g_wl_sync != 0 { wl_read(-1) }
+    wl_roundtrip()
     g_wl_outputs_changed = false
     return true
 }

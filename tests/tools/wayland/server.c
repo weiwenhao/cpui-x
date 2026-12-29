@@ -3,6 +3,8 @@
 //   server <socket> <step>...
 // Steps: enter,X,Y (the window) part,N,X,Y (its Nth subsurface) leave move,X,Y click down up rclick wheel,N focus blur key,N
 // hold,N,MS release,N mods,N layout,N size,W,H,STATE... wait,MS save,FILE close clip,TEXT fill,N (a clipboard of N letters) unclip paste
+// offer,TYPE,TEXT,... (another program copies; to a program that watches the clipboard also without the keyboard; TEXT may be
+// @FILE) paste,TYPE (what the program copied, in that type)
 // drop (asks for the copied text and does not read it) preedit,TEXT,BEGIN,END
 // commit,TEXT pick,X,Y,TEXT (a click that commits) scale,120THS
 // screen (a second one comes, or goes) on,N (the window comes to screen N)
@@ -22,11 +24,13 @@
 #include <wayland-server.h>
 #include "cursor-shape-v1.h"
 #include "ext-background-effect-v1.h"
+#include "ext-data-control-v1.h"
 #include "fractional-scale-v1.h"
 #include "hyprland-focus-grab-v1.h"
 #include "tablet-v2.h"
 #include "text-input-unstable-v3.h"
 #include "viewporter.h"
+#include "wlr-data-control-unstable-v1.h"
 #include "wlr-layer-shell-unstable-v1.h"
 #include "xdg-decoration-unstable-v1.h"
 #include "xdg-foreign-unstable-v2.h"
@@ -51,7 +55,7 @@ static Surface *window, *parts[64];
 static int part_count, scale = 120, decoration = 2, acked, sent, mapped, step, steps, geometry[4];
 static int layer_width, layer_height;
 static char **script, *keymap, *copied;
-static Res *decoration_res, *xdg_surface, *toplevel, *pointer, *keyboard, *data_device, *source, *text_input, *fraction, *seat_res, *layer, *grab;
+static Res *decoration_res, *xdg_surface, *toplevel, *pointer, *keyboard, *data_device, *control, *source, *text_input, *fraction, *seat_res, *layer, *grab;
 static struct wl_event_source *step_timer, *frame_timer;
 static double began;
 
@@ -244,7 +248,8 @@ static void set_shape(Client *c, Res *r, u32 n, u32 shape) { say("cursor %u", sh
 static const struct wp_cursor_shape_device_v1_interface shape_calls = {destroy, set_shape};
 static void get_shape(Client *c, Res *r, u32 id, Res *p) { make(c, &wp_cursor_shape_device_v1_interface, 1, id, &shape_calls, 0); }
 static const struct wp_cursor_shape_manager_v1_interface shapes_calls = {destroy, get_shape, (void *)nothing};
-static void source_offer(Client *c, Res *r, const char *type) { say("offers %s", type); }
+// All but the mark by which a program that watches the clipboard knows its own copies.
+static void source_offer(Client *c, Res *r, const char *type) { if (strncmp(type, "x-cpui", 6)) say("offers %s", type); }
 static void source_destroy(Client *c, Res *r) { if (source == r) source = 0; wl_resource_destroy(r); }
 static const struct wl_data_source_interface source_calls = {source_offer, source_destroy, (void *)nothing};
 static void create_source(Client *c, Res *r, u32 id) { make(c, &wl_data_source_interface, 3, id, &source_calls, 0); }
@@ -261,6 +266,47 @@ static void offer_receive(Client *c, Res *r, const char *type, int fd) {
 }
 static void offer_destroy(Client *c, Res *r) { say("offer given back"); wl_resource_destroy(r); }
 static const struct wl_data_offer_interface offer_calls = {(void *)nothing, offer_receive, offer_destroy, (void *)nothing, (void *)nothing};
+// What another program offers, in up to four types: OFFER sends the events of the clipboard or of either protocol of data control.
+static char *offered[8];
+static int offered_count, control_is_ext;
+static void offered_receive(Client *c, Res *r, const char *type, int fd) {
+    say("asked for %s", type);
+    wl_client_flush(c);
+    for (int i = 0; i + 1 < offered_count; i += 2) if (!strcmp(offered[i], type)) {
+        if (offered[i + 1][0] != '@') { write(fd, offered[i + 1], strlen(offered[i + 1])); continue; }
+        char part[65536];
+        long got;
+        FILE *f = fopen(offered[i + 1] + 1, "rb");
+        while (f && (got = fread(part, 1, sizeof part, f)) > 0) write(fd, part, got);
+        if (f) fclose(f); else say("ERROR no file %s", offered[i + 1] + 1);
+    }
+    close(fd);
+}
+static const struct wl_data_offer_interface offered_calls = {(void *)nothing, offered_receive, destroy, (void *)nothing, (void *)nothing};
+static const struct ext_data_control_offer_v1_interface control_offer_calls = {offered_receive, destroy};
+static void offer_all(void) {
+    Res *to = control ? control : data_device;
+    const struct wl_interface *kind = !control ? &wl_data_offer_interface : control_is_ext ? &ext_data_control_offer_v1_interface : &zwlr_data_control_offer_v1_interface;
+    Res *offer = make(wl_resource_get_client(to), kind, control ? 1 : 3, 0, control ? (void *)&control_offer_calls : (void *)&offered_calls, 0);
+    // The events have the same numbers in both protocols of data control.
+    wl_resource_post_event(to, 0, offer);
+    for (int i = 0; i < offered_count; i += 2) wl_resource_post_event(offer, 0, offered[i]);
+    wl_resource_post_event(to, control ? 1 : 5, offer);
+}
+static void control_selection(Client *c, Res *r, Res *s) { source = s; say("copied"); }
+static void control_gone(Res *r) { if (control == r) control = 0; say("no longer watched"); }
+static const struct ext_data_control_device_v1_interface control_calls = {control_selection, destroy, (void *)nothing};
+static const struct ext_data_control_source_v1_interface control_source_calls = {source_offer, source_destroy};
+static void create_control_source(Client *c, Res *r, u32 id) { make(c, control_is_ext ? &ext_data_control_source_v1_interface : &zwlr_data_control_source_v1_interface, 1, id, &control_source_calls, 0); }
+static void get_control(Client *c, Res *r, u32 id, Res *s) {
+    control_is_ext = !strcmp(wl_resource_get_class(r), "ext_data_control_manager_v1");
+    control = make(c, control_is_ext ? &ext_data_control_device_v1_interface : &zwlr_data_control_device_v1_interface, 1, id, &control_calls, 0);
+    wl_resource_set_destructor(control, control_gone);
+    say("watched with %s", wl_resource_get_class(r));
+    // What is there already.
+    if (offered_count) offer_all(); else wl_resource_post_event(control, 1, 0);
+}
+static const struct ext_data_control_manager_v1_interface controls_calls = {create_control_source, get_control, destroy};
 static void text_enable(Client *c, Res *r) { say("text on"); }
 static void text_disable(Client *c, Res *r) { say("text off"); }
 static void text_area(Client *c, Res *r, int x, int y, int width, int height) { say("text at %d %d %d %d", x, y, width, height); }
@@ -300,6 +346,8 @@ static struct { const char *name; const struct wl_interface *interface; int vers
     {"xdg_wm_base", &xdg_wm_base_interface, 6, &wm_calls},
     {"wl_seat", &wl_seat_interface, 5, &seat_calls},
     {"wl_data_device_manager", &wl_data_device_manager_interface, 3, &data_calls},
+    {"ext_data_control_manager_v1", &ext_data_control_manager_v1_interface, 1, &controls_calls},
+    {"zwlr_data_control_manager_v1", &zwlr_data_control_manager_v1_interface, 1, &controls_calls},
     {"wp_viewporter", &wp_viewporter_interface, 1, &viewporter_calls},
     {"wp_fractional_scale_manager_v1", &wp_fractional_scale_manager_v1_interface, 1, &fractions_calls},
     {"zxdg_decoration_manager_v1", &zxdg_decoration_manager_v1_interface, 1, &decorations_calls},
@@ -381,6 +429,13 @@ static int play(void *d) {
         wl_data_offer_send_offer(offer, "text/plain;charset=utf-8");
         wl_data_device_send_selection(data_device, offer);
     }
+    else if (IS("offer")) {
+        offered_count = 0;
+        for (char *p = strtok(rest, ","); p && offered_count < 8; p = strtok(0, ",")) offered[offered_count++] = p;
+        if (source) wl_resource_post_event(source, control ? 1 : 2);
+        source = 0;
+        offer_all();
+    }
     else if (IS("unclip")) wl_data_device_send_selection(data_device, 0);
     else if (IS("drop")) {
         int fds[2];
@@ -397,12 +452,13 @@ static int play(void *d) {
         if (!source) say("nothing copied");
         else {
             pipe(fds);
-            wl_data_source_send_send(source, "text/plain;charset=utf-8", fds[1]);
+            wl_resource_post_event(source, control ? 0 : 1, *rest ? rest : "text/plain;charset=utf-8", fds[1]);
             wl_client_flush(wl_resource_get_client(source));
             close(fds[1]);
             for (;;) { struct pollfd p = {fds[0], POLLIN}; if (poll(&p, 1, 2000) <= 0) { say("ERROR no answer"); break; } got = read(fds[0], text + (all < 65000 ? all : 0), 500); if (got <= 0) break; all += got; }
             close(fds[0]);
             text[all < 65000 ? all : 0] = 0;
+            for (char *p = text; *p; p++) if (*p == '\r') *p = '|'; else if (*p == '\n') *p = '/';
             say("pasted %ld bytes: %.60s", all, text);
         }
     }

@@ -9,7 +9,8 @@ protocols="$(pkg-config --variable=pkgdatadir wayland-protocols)"
 names=()
 for path in stable/xdg-shell/xdg-shell stable/viewporter/viewporter stable/tablet/tablet-v2 staging/fractional-scale/fractional-scale-v1 \
     staging/cursor-shape/cursor-shape-v1 unstable/xdg-decoration/xdg-decoration-unstable-v1 unstable/text-input/text-input-unstable-v3 \
-    unstable/xdg-foreign/xdg-foreign-unstable-v2 unstable/xdg-output/xdg-output-unstable-v1 staging/ext-background-effect/ext-background-effect-v1 "$ROOT"/tests/tools/wayland/protocols/*.xml; do
+    unstable/xdg-foreign/xdg-foreign-unstable-v2 unstable/xdg-output/xdg-output-unstable-v1 staging/ext-background-effect/ext-background-effect-v1 \
+    staging/ext-data-control/ext-data-control-v1 "$ROOT"/tests/tools/wayland/protocols/*.xml; do
     name="$(basename "$path" .xml)"
     names+=("$OUT/$name.c")
     [ -f "$path" ] || path="$protocols/$path.xml"
@@ -49,6 +50,7 @@ nax="${NAX_BIN:-nax}"
 "$nax" build -o "$OUT/dialogs" tests/tools/wayland/dialogs.x
 "$nax" build -o "$OUT/layer" tests/tools/wayland/layer.x
 "$nax" build -o "$OUT/screens" tests/tools/wayland/screens.x
+"$nax" build -o "$OUT/clipboard" tests/tools/wayland/clipboard.x
 failed=0
 # check <what> <times> <line> <program> <step>...: the line comes so many times, and nothing goes wrong.
 check() {
@@ -83,6 +85,64 @@ DECORATION=1 check "a window as small as its title bar" 1 "window 160x1 in 160x1
     counter size,160,35,4 wait,100 save,/dev/null close
 check "input methods in a second window" 2 "text on" windows focus close focus close
 check "what was meant for a closed window" 1 "window 2 focus" windows close,2 focus close
+
+# The clipboard as managers of it have it, without the keyboard; then as other programs have it.
+clipboard() {
+    local what="$1" lines="$2" log="$OUT/case.log"
+    shift 2
+    run "$OUT/clipboard" "$@" >"$log" 2>&1 || true
+    if diff <(echo "$lines") <(grep -v '^first frame\|^smallest\|^largest\|^cursor' "$log"); then echo "passed: $what"; else echo "FAILED: $what"; failed=1; fi
+}
+picture="$OUT/picture.png"
+python3 - "$picture" <<'END'
+import struct, sys, zlib
+part = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+open(sys.argv[1], 'wb').write(b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', 3, 2, 8, 2, 0, 0, 0)) + part(b'IDAT', zlib.compress(bytes(20))) + part(b'IEND', b''))
+END
+copies=(offer,text/plain,ab wait,100 "offer,image/png,@$picture" wait,100 offer,text/plain,/x,text/uri-list,file:///x wait,100
+    offer,text/plain,pw,x-kde-passwordManagerHint,secret wait,100)
+said="asked for text/plain
+text ab
+asked for image/png
+image 3 2
+asked for text/uri-list
+files file:///x
+asked for text/plain
+text /x
+a secret"
+own="offers image/png
+copied
+pasted $(stat -c %s "$picture") bytes: $(printf '\x89PNG|/\x1a/')
+offers text/uri-list
+offers x-special/gnome-copied-files
+offers text/plain;charset=utf-8
+offers UTF8_STRING
+offers text/plain
+copied
+pasted 26 bytes: file:///a%20b|/file:///c|/
+pasted 31 bytes: copy/file:///a%20b|/file:///c|/
+pasted 7 bytes: /a b//c
+offers text/plain;charset=utf-8
+offers UTF8_STRING
+offers text/plain
+copied
+pasted 3 bytes: own"
+clicks=(enter,10,10 click wait,100 paste,image/png click wait,100 paste,text/uri-list paste,x-special/gnome-copied-files paste click wait,100 paste)
+clipboard "every copy, and copying, without the keyboard" "watched with ext_data_control_manager_v1
+told of all true
+$said
+$own
+no longer watched
+program ended" "${copies[@]}" "${clicks[@]}" close
+HIDE=ext_data_control_manager_v1 clipboard "the same with wlroots' protocol" "watched with zwlr_data_control_manager_v1
+told of all true
+$said
+no longer watched
+program ended" "${copies[@]}" close
+HIDE=ext_data_control_manager_v1,zwlr_data_control_manager_v1 clipboard "the same as an ordinary program" "told of all false
+$said
+$own
+program ended" focus "${copies[@]}" "${clicks[@]}" close
 
 # The screens: what the program says is these lines and no other.
 screens() {

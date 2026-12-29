@@ -52,6 +52,8 @@ pub const PLATFORM_NATIVE_EVENT_OCCLUDED = 29
 pub const PLATFORM_NATIVE_EVENT_QUIT = 30
 // The user opened the application again while it runs (Event::Reopen).
 pub const PLATFORM_NATIVE_EVENT_REOPEN = 31
+// Another program copied something, once platform_native_watch_clipboard asked. Linux only.
+pub const PLATFORM_NATIVE_EVENT_CLIPBOARD = 32
 pub const PLATFORM_MOD_CMD = 1
 pub const PLATFORM_MOD_CTRL = 2
 pub const PLATFORM_MOD_ALT = 4

@@ -227,13 +227,28 @@ pub fn platform_native_clipboard_text():(bool, string) {
     return wl_clipboard_read()
 }
 
-pub fn platform_native_set_clipboard_text(string text):bool { return wl_clipboard_write(text) }
+pub fn platform_native_set_clipboard_text(string text):bool { return wl_clipboard_write(PLATFORM_CLIPBOARD_TEXT, text.ref(), text.len(), '') }
 
-pub fn platform_native_clipboard_image():clipboard_image_result_t {
-    return clipboard_image_result_t{image: clipboard_image_empty()}
+pub fn platform_native_clipboard_image():clipboard_image_result_t { return wl_clipboard_image() }
+
+pub fn platform_native_set_clipboard_image(clipboard_image_t image):bool {
+    if image.png_data.len() == 0 { return false }
+    return wl_clipboard_write(PLATFORM_CLIPBOARD_PNG, &image.png_data[0] as anyptr, image.png_data.len(), '')
 }
 
-pub fn platform_native_set_clipboard_image(clipboard_image_t image):bool { return false }
+// Files by their URIs, a line each, and what is pasted of them into a text. Linux only.
+pub fn platform_native_set_clipboard_files(string uris, string text):bool { return wl_clipboard_write(PLATFORM_CLIPBOARD_FILES, uris.ref(), uris.len(), text) }
+
+// Whether the clipboard has one of PLATFORM_CLIPBOARD_*. Linux only.
+pub fn platform_native_clipboard_has(int what):bool { return wl_clipboard_has(what) }
+
+// Asks for what another program copied, and gives a pipe to read it from, for the caller to close; -1 when it is not there. The other
+// program takes its time to write it. Linux only.
+pub fn platform_native_clipboard_open(int what):i32 { return wl_clipboard_open(what) }
+
+// Has CLIPBOARD events come when another program copies something, or no more. False when the compositor tells that only while a window
+// of this program has the keyboard. Linux only.
+pub fn platform_native_watch_clipboard(bool on):bool { return wl_clipboard_watch(on) }
 
 pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool resizable):bool {
     var w = wl_window_at(h)

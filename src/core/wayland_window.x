@@ -202,6 +202,14 @@ fn wl_ready():bool {
     return g_wl_state == WL_CONNECTED
 }
 
+// Waits until the compositor has answered all that was asked so far.
+fn wl_roundtrip():void {
+    g_wl_sync = wl_new_id()
+    wl_call1(1, 0, g_wl_sync)
+    wl_flush()
+    for g_wl_sync != 0 { wl_read(-1) }
+}
+
 fn wl_is(int at, string what):bool {
     if wl_word(at) as int != what.len() + 1 { return false }
     return libc.memcmp(&g_wl_in.at[at + 4] as anyptr, what.ref(), what.len() as u64) == 0
@@ -239,6 +247,8 @@ fn wl_global(int at):void {
     if wl_is(name, 'wl_subcompositor') { g_wl_subcompositor = wl_bind(at, 'wl_subcompositor', 1) }
     if wl_is(name, 'wl_compositor') { g_wl_compositor = wl_bind(at, 'wl_compositor', 6) }
     if wl_is(name, 'wl_data_device_manager') { g_wl_data_manager = wl_bind(at, 'wl_data_device_manager', 3) }
+    if wl_is(name, 'ext_data_control_manager_v1') { wl_control_global(wl_word(at), true) }
+    if wl_is(name, 'zwlr_data_control_manager_v1') { wl_control_global(wl_word(at), false) }
     if wl_is(name, 'zwp_text_input_manager_v3') { g_wl_text_manager = wl_bind(at, 'zwp_text_input_manager_v3', 1) }
     if wl_is(name, 'wl_shm') { g_wl_shm = wl_bind(at, 'wl_shm', 1) }
     if wl_is(name, 'xdg_wm_base') { g_wl_wm = wl_bind(at, 'xdg_wm_base', 1) }
@@ -296,6 +306,10 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
     }
     if object == g_wl_data_device && object != 0 {
         wl_data_event(opcode, at)
+        return
+    }
+    if object == g_wl_control_device && object != 0 {
+        wl_control_event(opcode, at)
         return
     }
     if object == g_wl_source && object != 0 {
