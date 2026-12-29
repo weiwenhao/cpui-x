@@ -23,6 +23,12 @@ pub type file_filter_t = struct {
     vec<string> extensions
 }
 
+fn file_filter_t.deinit(*self):void {
+    self.name.deinit()
+    for i in 0..self.extensions.len() { self.extensions[i].deinit() }
+    self.extensions.deinit()
+}
+
 pub fn file_filter_new(string name):file_filter_t {
     return file_filter_t{name: name, extensions: vec<string>.alloc(&ac.heap, '', 0)}
 }
@@ -58,14 +64,20 @@ pub fn file_dialog_t.with_directory(self, string directory):file_dialog_t { var 
 
 pub fn file_dialog_t.with_file_name(self, string name):file_dialog_t { var d = self; d.has_file_name = true; d.file_name = name; return d }
 
+// The dialog copies the name and the extensions, as Rust's does.
 pub fn file_dialog_t.with_filter(self, string name, vec<string> extensions):file_dialog_t {
     var d = self
-    d.filters.push(file_filter_t{name: name, extensions: extensions})
+    var filter = file_filter_new(string.alloc(&ac.heap, name.ref(), name.len()))
+    for i in 0..extensions.len() { filter.extensions.push(string.alloc(&ac.heap, extensions[i].ref(), extensions[i].len())) }
+    d.filters.push(filter)
     return d
 }
 
-// Frees the list of filters; the names and extensions in it stay the application's.
-pub fn file_dialog_t.deinit(*self):void { self.filters.deinit() }
+// Frees the filters; the title, the directory and the file's name stay the application's.
+pub fn file_dialog_t.deinit(*self):void {
+    for i in 0..self.filters.len() { self.filters[i].deinit() }
+    self.filters.deinit()
+}
 
 // Rust cfg!(all(unix, not(any(target_vendor = "apple", target_os = "android"))))
 // decides whether the locale supplies the title. This port takes that
