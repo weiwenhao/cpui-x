@@ -79,6 +79,24 @@ fn wl_layer_keyboard(ptr<wl_window_t> w):void {
     wl_call1(w.layer, 4, mode as u32)
 }
 
+// `unfocused` has changed.
+fn wl_layer_refocus(ptr<wl_window_t> w):void {
+    if w.unfocused && w.grab != 0 {
+        wl_call(w.grab, 3)
+        w.grab = 0
+    }
+    if !w.unfocused && w.mapped {
+        // On demand is a click, or its first showing: to get it now it has to insist.
+        wl_call1(w.layer, 4, WL_KEYBOARD_EXCLUSIVE)
+        wl_call(w.surface, 6)
+    }
+    wl_layer_keyboard(w)
+    if w.mapped {
+        wl_call(w.surface, 6)
+        wl_flush()
+    }
+}
+
 // Whether `w` had the event.
 fn wl_layer_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bool {
     if object == w.grab {

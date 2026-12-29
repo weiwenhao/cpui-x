@@ -265,6 +265,7 @@ pub fn platform_native_toplevel_close(u32 id):bool { return wl_toplevel_call(id,
 // key's name in XKB, such as v; `code`: the number it has on most keyboards in the kernel's input-event-codes.h, by which some programs
 // go. False when the compositor does not let programs do that. Linux only.
 pub fn platform_native_press_key(string name, int code, int mods):bool { return wl_press_key(name, code, mods) }
+pub fn platform_native_can_press_keys():bool { return wl_can_press() }
 
 pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool resizable):bool {
     var w = wl_window_at(h)
@@ -487,16 +488,13 @@ pub fn platform_native_window_scale(platform_native_handle_t h):f32 {
 pub fn platform_native_window_has_focus(platform_native_handle_t h):bool {
     return wl_window_at(h) != null && g_wl_focus == h.id as int - 1
 }
-// Only a window on a layer has a say in whether it takes the keyboard.
+// Only a window on a layer has a say in whether it takes the keyboard. One that shows already gives it back, or gets it again.
 pub fn platform_native_window_show_focused(platform_native_handle_t h, bool focused):bool {
     var w = wl_window_at(h)
     if w == null { return false }
     if w.unfocused == focused {
         w.unfocused = !focused
-        if w.layer != 0 {
-            wl_layer_keyboard(w)
-            if w.mapped { wl_call(w.surface, 6) }
-        }
+        if w.layer != 0 { wl_layer_refocus(w) }
     }
     if focused && w.mapped { wl_layer_grab(w) }
     return platform_native_window_show(h)

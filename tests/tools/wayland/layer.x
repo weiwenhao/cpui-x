@@ -3,7 +3,7 @@ import cpui.src.render
 import libc
 
 // For scripts/test-wayland.sh: a window over all others. It leaves when it loses the keyboard and comes back larger; Space moves
-// it and makes it larger while it shows; a click at its left edge ends the program. Says what comes.
+// it, makes it larger and has it give the keyboard back and get it again; a click at its left edge ends the program. Says what comes.
 
 core.platform_native_handle_t window = core.platform_native_handle_t{}
 
@@ -55,6 +55,8 @@ fn main() {
                 core.platform_native_window_resize(window, 200, 180)
                 core.platform_native_window_set_position(window, 10, 20)
                 draw()
+                core.platform_native_window_show_focused(window, false)
+                core.platform_native_window_show_focused(window, true)
             }
             if ev.kind == core.PLATFORM_NATIVE_EVENT_MOUSE_DOWN {
                 println('click', ev.a, ev.b)

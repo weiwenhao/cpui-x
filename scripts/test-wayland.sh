@@ -218,6 +218,10 @@ focus
 anchor 5
 margins 10 20
 layer size 200x180
+keyboard mode 0
+keyboard mode 1
+keyboard mode 2
+grab
 click 0 10
 program ended" focus elsewhere wait,200 unplug wait,200 focus key,57 wait,100 enter,0,10 click wait,200 
 HIDE=zwlr_layer_shell_v1 over "the same without layers" "blur, last 0 8 200 84

@@ -99,10 +99,12 @@ fn wl_toplevel_call(u32 id, bool close):bool {
     return false
 }
 
+fn wl_can_press():bool { return wl_ready() && g_wl_virtual_name != 0 && g_wl_seat != 0 }
+
 // Presses and lets go a key with `mods`, PLATFORM_MOD_*, for whoever has the keyboard. `name`: the key's in XKB, such as v; `code`: the
 // one of the kernel's input-event-codes.h that has it on most keyboards, by which some programs go.
 fn wl_press_key(string name, int code, int mods):bool {
-    if !wl_ready() || g_wl_virtual_name == 0 || g_wl_seat == 0 { return false }
+    if !wl_can_press() { return false }
     // A keymap of this one key, and the numbers of the modifiers every keymap has.
     var text = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     defer text.deinit()
