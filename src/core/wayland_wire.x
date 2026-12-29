@@ -258,10 +258,12 @@ fn wl_call_string(u32 object, int opcode, string s):void {
 
 fn wl_word(int at):u32 { return *(&g_wl_in.at[at] as anyptr as ptr<u32>) }
 
-// Waits for the compositor, and for the answers of open file dialogs, which are read here.
-fn wl_wait_readable(int timeout_ms):bool {
-    if g_wl_fd < 0 { return false }
-    [wl_pollfd_t; 9] p = []
+// Waits for the compositor, for the answers of open file dialogs, which are read here, and for the file `beside`, if it is one:
+// whether the first and the last have something to read.
+fn wl_wait_readable(int timeout_ms, i32 beside):(bool, bool) {
+    if g_wl_fd < 0 { return (false, false) }
+    [wl_pollfd_t; 10] p = []
+    p[9] = wl_pollfd_t{fd: beside, events: 1}
     p[0] = wl_pollfd_t{fd: g_wl_fd, events: 1}
     for i in 0..WL_WINDOWS {
         // poll goes past those without a file.
@@ -269,17 +271,29 @@ fn wl_wait_readable(int timeout_ms):bool {
         var d = g_wl_windows[i].dialog
         if d != null { p[i + 1].fd = d.bus.fd }
     }
-    if wl_c_poll(&p[0] as anyptr, 9, timeout_ms as i32) <= 0 { return false }
+    if wl_c_poll(&p[0] as anyptr, 10, timeout_ms as i32) <= 0 { return (false, false) }
     for i in 0..WL_WINDOWS {
         if p[i + 1].revents != 0 { portal_dialog_read(i) }
     }
-    return p[0].revents != 0
+    return (p[0].revents != 0, p[9].revents != 0)
 }
 
-// Reads once what has come, waiting at most `timeout_ms`, and hands each whole message to wl_event.
+// Reads once what has come, waiting at most `timeout_ms`; whether something had.
 fn wl_read(int timeout_ms):bool {
     wl_flush()
-    if !wl_wait_readable(timeout_ms) { return false }
+    return wl_wait_readable(timeout_ms, -1)[0] && wl_take()
+}
+
+// As wl_read, waiting for the file `beside` too; whether that has something to read.
+fn wl_read_beside(int timeout_ms, i32 beside):bool {
+    wl_flush()
+    var (ours, other) = wl_wait_readable(timeout_ms, beside)
+    if ours { wl_take() }
+    return other
+}
+
+// Takes what has come and hands each whole message to wl_event.
+fn wl_take():bool {
     var iov = wl_iovec_t{base: &g_wl_in.at[g_wl_in_len] as anyptr, len: (WL_BUF - g_wl_in_len) as u64}
     var control = wl_control_t{}
     var msg = wl_msghdr_t{iov: &iov as anyptr, iov_len: 1, control: &control as anyptr, control_len: 128}

@@ -5,6 +5,7 @@
 // hold,N,MS release,N mods,N layout,N size,W,H,STATE... wait,MS save,FILE close clip,TEXT fill,N (a clipboard of N letters) unclip paste
 // drop (asks for the copied text and does not read it) preedit,TEXT,BEGIN,END
 // commit,TEXT pick,X,Y,TEXT (a click that commits) scale,120THS
+// elsewhere (a click outside of the window) unplug (the screen of a window over all others)
 // HIDE=a,b leaves out these globals; KEYMAP is a file with an XKB keymap; SCALE the scale in 120ths; DECORATION=1 answers that
 // windows draw their own title bars.
 #define _GNU_SOURCE
@@ -19,10 +20,13 @@
 #include <unistd.h>
 #include <wayland-server.h>
 #include "cursor-shape-v1.h"
+#include "ext-background-effect-v1.h"
 #include "fractional-scale-v1.h"
+#include "hyprland-focus-grab-v1.h"
 #include "tablet-v2.h"
 #include "text-input-unstable-v3.h"
 #include "viewporter.h"
+#include "wlr-layer-shell-unstable-v1.h"
 #include "xdg-decoration-unstable-v1.h"
 #include "xdg-foreign-unstable-v2.h"
 #include "xdg-shell.h"
@@ -43,8 +47,9 @@ typedef struct Surface {
 static struct wl_display *display;
 static Surface *window, *parts[64];
 static int part_count, scale = 120, decoration = 2, acked, sent, mapped, step, steps, geometry[4];
+static int layer_width, layer_height;
 static char **script, *keymap, *copied;
-static Res *decoration_res, *xdg_surface, *toplevel, *pointer, *keyboard, *data_device, *source, *text_input, *fraction, *seat_res;
+static Res *decoration_res, *xdg_surface, *toplevel, *pointer, *keyboard, *data_device, *source, *text_input, *fraction, *seat_res, *layer, *grab;
 static struct wl_event_source *step_timer, *frame_timer;
 static double began;
 
@@ -84,7 +89,8 @@ static void surface_commit(Client *c, Res *r) {
     s->commits++;
     if (s == window && !mapped && !(s->attached && s->next_buffer)) {
         if (fraction && scale != 120) wp_fractional_scale_v1_send_preferred_scale(fraction, scale);
-        configure(0, 0, 1, (u32[]){4});
+        if (layer) zwlr_layer_surface_v1_send_configure(layer, sent = serial(), layer_width, layer_height);
+        else configure(0, 0, 1, (u32[]){4});
         return;
     }
     if (!s->attached) return;
@@ -109,7 +115,7 @@ static void surface_commit(Client *c, Res *r) {
     wl_buffer_send_release(s->next_buffer);
     if (s != window) return;
     wl_event_source_timer_update(frame_timer, 16);
-    if (!mapped) { mapped = 1; say("first frame %dx%d", width, height); fprintf(stderr, "first frame after %.1f ms\n", now() - began); wl_event_source_timer_update(step_timer, 100); }
+    if (!mapped) { mapped = 1; say("first frame %dx%d%s", width, height, wl_shm_buffer_get_format(b) == WL_SHM_FORMAT_ARGB8888 ? " transparent" : ""); fprintf(stderr, "first frame after %.1f ms\n", now() - began); wl_event_source_timer_update(step_timer, 100); }
 }
 static const struct wl_surface_interface surface_calls = {destroy, surface_attach, (void *)nothing, surface_frame, (void *)nothing, surface_input, surface_commit, (void *)nothing, surface_scale, surface_damage};
 static void surface_gone(Res *r) { Surface *s = wl_resource_get_user_data(r); if (s == window) window = 0; for (int i = 0; i < part_count; i++) if (parts[i] == s) parts[i] = parts[--part_count]; }
@@ -186,6 +192,32 @@ static const struct zxdg_toplevel_decoration_v1_interface decoration_calls = {de
 static void get_decoration(Client *c, Res *r, u32 id, Res *t) { decoration_res = make(c, &zxdg_toplevel_decoration_v1_interface, 1, id, &decoration_calls, 0); }
 static const struct zxdg_decoration_manager_v1_interface decorations_calls = {destroy, get_decoration};
 
+// Windows over all others.
+static void layer_size(Client *c, Res *r, u32 width, u32 height) { say("layer size %ux%u", width, height); layer_width = width; layer_height = height; }
+static void layer_anchor(Client *c, Res *r, u32 anchor) { say("anchor %u", anchor); }
+static void layer_margin(Client *c, Res *r, int top, int right, int bottom, int left) { say("margins %d %d", left, top); }
+static void layer_keyboard(Client *c, Res *r, u32 mode) { say("keyboard mode %u", mode); }
+static void layer_gone(Res *r) { if (layer == r) layer = 0; }
+static const struct zwlr_layer_surface_v1_interface layer_calls = {layer_size, layer_anchor, (void *)nothing, layer_margin, layer_keyboard, (void *)nothing, ack, destroy, (void *)nothing, (void *)nothing};
+static void get_layer(Client *c, Res *r, u32 id, Res *s, Res *output, u32 which, const char *name) {
+    window = wl_resource_get_user_data(s);
+    mapped = acked = 0;
+    layer = make(c, &zwlr_layer_surface_v1_interface, wl_resource_get_version(r), id, &layer_calls, 0);
+    wl_resource_set_destructor(layer, layer_gone);
+    say("layer %u named %s", which, name);
+}
+static const struct zwlr_layer_shell_v1_interface layers_calls = {get_layer, destroy};
+static void grab_commit(Client *c, Res *r) { say("grab"); }
+static void grab_gone(Res *r) { if (grab == r) grab = 0; }
+static const struct hyprland_focus_grab_v1_interface grab_calls = {(void *)nothing, (void *)nothing, grab_commit, destroy};
+static void create_grab(Client *c, Res *r, u32 id) { grab = make(c, &hyprland_focus_grab_v1_interface, 1, id, &grab_calls, 0); wl_resource_set_destructor(grab, grab_gone); }
+static const struct hyprland_focus_grab_manager_v1_interface grabs_calls = {create_grab, destroy};
+
+static void blur_region(Client *c, Res *r, Res *region) { int v[4] = {0}; if (region) memcpy(v, wl_resource_get_user_data(region), 16); say("blur, last %d %d %d %d", v[0], v[1], v[2], v[3]); }
+static const struct ext_background_effect_surface_v1_interface blur_calls = {destroy, blur_region};
+static void get_effect(Client *c, Res *r, u32 id, Res *s) { make(c, &ext_background_effect_surface_v1_interface, 1, id, &blur_calls, 0); }
+static const struct ext_background_effect_manager_v1_interface effects_calls = {destroy, get_effect};
+
 // The seat, the shapes of the pointer, the clipboard and the input method.
 static void set_cursor(Client *c, Res *r, u32 n, Res *s, int x, int y) {
     Surface *image = s ? wl_resource_get_user_data(s) : 0;
@@ -249,6 +281,9 @@ static struct { const char *name; const struct wl_interface *interface; int vers
     {"zxdg_decoration_manager_v1", &zxdg_decoration_manager_v1_interface, 1, &decorations_calls},
     {"wp_cursor_shape_manager_v1", &wp_cursor_shape_manager_v1_interface, 1, &shapes_calls},
     {"zwp_text_input_manager_v3", &zwp_text_input_manager_v3_interface, 1, &texts_calls},
+    {"zwlr_layer_shell_v1", &zwlr_layer_shell_v1_interface, 4, &layers_calls},
+    {"hyprland_focus_grab_manager_v1", &hyprland_focus_grab_manager_v1_interface, 1, &grabs_calls},
+    {"ext_background_effect_manager_v1", &ext_background_effect_manager_v1_interface, 1, &effects_calls},
     {"zxdg_exporter_v2", &zxdg_exporter_v2_interface, 1, &exporter_calls},
 };
 static void bind_global(Client *c, void *d, u32 version, u32 id) {
@@ -289,6 +324,9 @@ static int play(void *d) {
         if (text_input) zwp_text_input_v3_send_enter(text_input, window->res);
     }
     else if (IS("blur")) { wl_keyboard_send_leave(keyboard, serial(), window->res); if (text_input) zwp_text_input_v3_send_leave(text_input, window->res); }
+    // A click elsewhere, and the screen of a layer pulled out.
+    else if (IS("elsewhere")) { if (grab) hyprland_focus_grab_v1_send_cleared(grab); wl_keyboard_send_leave(keyboard, serial(), window->res); }
+    else if (IS("unplug")) zwlr_layer_surface_v1_send_closed(layer);
     else if (IS("key")) { n = atoi(rest); wl_keyboard_send_key(keyboard, serial(), now(), n, 1); wl_keyboard_send_key(keyboard, serial(), now(), n, 0); wait = 20; }
     else if (IS("hold") && sscanf(rest, "%d,%d", &n, &wait) == 2) wl_keyboard_send_key(keyboard, serial(), now(), n, 1);
     else if (IS("release")) wl_keyboard_send_key(keyboard, serial(), now(), atoi(rest), 0);

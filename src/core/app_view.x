@@ -17,10 +17,9 @@ pub fn options_t.fills_screen(self):bool {
     return self.maximized && !self.fullscreen
 }
 
-// platform::shows_alpha on macOS and Windows: a window created transparent shows what is behind.
+// platform::shows_alpha: a window created transparent shows what is behind.
 fn app_view_shows_alpha():bool {
-    var backend = platform_native_backend_name()
-    return backend == 'appkit-dynamic' || backend == 'win32-user32'
+    return platform_native_available()
 }
 
 fn app_view_windows():bool {
@@ -294,6 +293,11 @@ pub fn app_runner_native_t.show(*self):void {
 // View::move_to_middle: moves the window, with its title bar and border, to the middle of the main
 // screen's work area, kept on the screen the middle is on.
 pub fn app_runner_native_t.move_to_middle(*self):void {
+    // The compositor knows the screen it will show on.
+    if platform_native_backend_name() == 'wayland' {
+        platform_native_window_center(self.handle)
+        return
+    }
     var (monitors, bounds) = platform_monitors(self.handle)
     defer {
         monitors.deinit()

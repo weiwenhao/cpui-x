@@ -3,6 +3,9 @@ mod core
 // What the windows of every system tell and are told in: the events, the modifier keys, the types of the calls
 // platform_native_*.
 
+// For platform_native_window_set_position on Wayland: in the middle of the screen, across or down.
+pub const PLATFORM_CENTERED = -2147483648
+
 pub const PLATFORM_NATIVE_EVENT_NONE = 0
 pub const PLATFORM_NATIVE_EVENT_CLOSE = 1
 pub const PLATFORM_NATIVE_EVENT_DESTROY = 2

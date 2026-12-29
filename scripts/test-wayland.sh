@@ -9,12 +9,13 @@ protocols="$(pkg-config --variable=pkgdatadir wayland-protocols)"
 names=()
 for path in stable/xdg-shell/xdg-shell stable/viewporter/viewporter stable/tablet/tablet-v2 staging/fractional-scale/fractional-scale-v1 \
     staging/cursor-shape/cursor-shape-v1 unstable/xdg-decoration/xdg-decoration-unstable-v1 unstable/text-input/text-input-unstable-v3 \
-    unstable/xdg-foreign/xdg-foreign-unstable-v2; do
-    name="$(basename "$path")"
+    unstable/xdg-foreign/xdg-foreign-unstable-v2 staging/ext-background-effect/ext-background-effect-v1 "$ROOT"/tests/tools/wayland/protocols/*.xml; do
+    name="$(basename "$path" .xml)"
     names+=("$OUT/$name.c")
+    [ -f "$path" ] || path="$protocols/$path.xml"
     if [ ! -f "$OUT/$name.c" ]; then
-        wayland-scanner server-header "$protocols/$path.xml" "$OUT/$name.h"
-        wayland-scanner private-code "$protocols/$path.xml" "$OUT/$name.c"
+        wayland-scanner server-header "$path" "$OUT/$name.h"
+        wayland-scanner private-code "$path" "$OUT/$name.c"
     fi
 done
 if [ "$ROOT/tests/tools/wayland/server.c" -nt "$OUT/server" ]; then
@@ -46,6 +47,7 @@ nax="${NAX_BIN:-nax}"
 "$nax" build -o "$OUT/counter" examples/counter.x
 "$nax" build -o "$OUT/windows" tests/tools/wayland/windows.x
 "$nax" build -o "$OUT/dialogs" tests/tools/wayland/dialogs.x
+"$nax" build -o "$OUT/layer" tests/tools/wayland/layer.x
 failed=0
 # check <what> <times> <line> <program> <step>...: the line comes so many times, and nothing goes wrong.
 check() {
@@ -80,6 +82,39 @@ DECORATION=1 check "a window as small as its title bar" 1 "window 160x1 in 160x1
     counter size,160,35,4 wait,100 save,/dev/null close
 check "input methods in a second window" 2 "text on" windows focus close focus close
 check "what was meant for a closed window" 1 "window 2 focus" windows close,2 focus close
+
+# A window over all others: lines <what> <the lines that must come, in this order> <step>...
+over() {
+    local what="$1" lines="$2" log="$OUT/case.log"
+    shift 2
+    run "$OUT/layer" "$@" >"$log" 2>&1 || true
+    # When it is woken by its own file is not in order with what the compositor says.
+    if diff <(echo "$lines") <(grep -v '^first frame after\|^cursor\|^app id\|^smallest\|^largest\|^woken' "$log") && grep -q '^woken' "$log"; then echo "passed: $what"; else echo "FAILED: $what"; failed=1; fi
+}
+shown="layer 3 named cpui-layer
+layer size 200x100
+anchor 1
+margins 0 40
+keyboard mode 2
+blur, last 0 8 200 84
+first frame 200x100 transparent
+grab"
+over "a window over all others: it leaves with the keyboard, comes back larger, and goes to another screen" "$shown
+focus
+blur
+${shown//100/150}
+${shown//100/150}
+focus
+anchor 5
+margins 10 20
+layer size 200x180
+click 0 10
+program ended" focus elsewhere wait,200 unplug wait,200 focus key,57 wait,100 enter,0,10 click wait,200 
+HIDE=zwlr_layer_shell_v1 over "the same without layers" "blur, last 0 8 200 84
+first frame 200x100 transparent
+focus
+click 0 10
+program ended" focus enter,0,10 click wait,200
 
 # File dialogs, with a stand-in for the desktop portal on a bus of their own.
 cat >"$OUT/dialogs-portal" <<END

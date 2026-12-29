@@ -36,6 +36,8 @@ type wl_buffer_t = struct {
 }
 
 type wl_window_t = struct {
+    bool used
+    // 0 while it is hidden on a layer.
     u32 surface
     u32 xdg_surface
     u32 toplevel
@@ -80,6 +82,28 @@ type wl_window_t = struct {
     bool ime
     [i32; 4] ime_area
     [wl_buffer_t; 3] buffers
+    // Lets through what is behind it.
+    bool alpha
+    // Always on top; `layered` is one on a layer above the others, with its surface there: core/wayland_layer.x.
+    bool top
+    bool layered
+    u32 layer
+    // The size it was told, and where the window is on its screen.
+    i32 layer_width
+    i32 layer_height
+    i32 x
+    i32 y
+    // It does not take the keyboard; if it does, what keeps it there.
+    bool unfocused
+    u32 grab
+    bool click_through
+    bool has_input_area
+    [i32; 4] input_area
+    // What is behind this part, whose corners are round, is blurred.
+    bool has_blur
+    [i32; 4] blur_area
+    i32 blur_radius
+    u32 blur
     // The file dialog over it, or null: core/file_dialog_portal.x.
     ptr<portal_dialog_t> dialog
 }
@@ -126,11 +150,13 @@ int g_wl_layout = 0
 int g_wl_repeat_rate = 25
 int g_wl_repeat_delay = 600
 int g_wl_repeat_key = -1
+// A file of the program's, or -1: platform_native_watch_fd.
+i32 g_wl_watched = -1
 u64 g_wl_repeat_at = 0
 
 fn wl_window_at(platform_native_handle_t h):ptr<wl_window_t> {
     var i = h.id as int - 1
-    if g_wl_fd < 0 || i < 0 || i >= WL_WINDOWS || g_wl_windows[i].surface == 0 { return null }
+    if g_wl_fd < 0 || i < 0 || i >= WL_WINDOWS || !g_wl_windows[i].used { return null }
     return &g_wl_windows[i]
 }
 
@@ -214,6 +240,12 @@ fn wl_global(int at):void {
     if wl_is(name, 'wp_viewporter') { g_wl_viewporter = wl_bind(at, 'wp_viewporter', 1) }
     if wl_is(name, 'wp_fractional_scale_manager_v1') { g_wl_fractions = wl_bind(at, 'wp_fractional_scale_manager_v1', 1) }
     if wl_is(name, 'zxdg_exporter_v2') { g_wl_exporter = wl_bind(at, 'zxdg_exporter_v2', 1) }
+    if wl_is(name, 'zwlr_layer_shell_v1') {
+        g_wl_layers = wl_bind(at, 'zwlr_layer_shell_v1', 4)
+        g_wl_layers_version = wl_word(name + 4 + (wl_word(name) as int + 3) / 4 * 4)
+    }
+    if wl_is(name, 'ext_background_effect_manager_v1') { g_wl_effects = wl_bind(at, 'ext_background_effect_manager_v1', 1) }
+    if wl_is(name, 'hyprland_focus_grab_manager_v1') { g_wl_grabs = wl_bind(at, 'hyprland_focus_grab_manager_v1', 1) }
     if wl_is(name, 'wp_cursor_shape_manager_v1') { g_wl_cursors = wl_bind(at, 'wp_cursor_shape_manager_v1', 1) }
 }
 
@@ -235,6 +267,10 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
     }
     if object == g_wl_wm {
         wl_call1(g_wl_wm, 3, wl_word(at))
+        return
+    }
+    if object == g_wl_effects {
+        g_wl_blurs = (wl_word(at) & 1) != 0
         return
     }
     if object == g_wl_seat {
@@ -333,6 +369,7 @@ fn wl_scale(int i, u32 scale):void {
 }
 
 fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bool {
+    if w.layered && wl_layer_event(i, w, object, opcode, at) { return true }
     if object == w.frame {
         w.frame = 0
         return true
@@ -600,22 +637,18 @@ fn wl_repeat():void {
 
 fn wl_window_new(i32 width, i32 height, bool decorations):int {
     var i = 0
-    for i < WL_WINDOWS && g_wl_windows[i].surface != 0 { i += 1 }
+    for i < WL_WINDOWS && g_wl_windows[i].used { i += 1 }
     if i == WL_WINDOWS { return -1 }
-    g_wl_windows[i] = wl_window_t{width: width, height: height, free_width: width, free_height: height, scale: 120, resizable: true, title: '', appearance: APPEARANCE_SYSTEM}
-    var w = &g_wl_windows[i]
+    g_wl_windows[i] = wl_window_t{used: true, width: width, height: height, free_width: width, free_height: height, scale: 120, decorated: decorations, resizable: true, title: '', appearance: APPEARANCE_SYSTEM, x: PLATFORM_CENTERED, y: PLATFORM_CENTERED}
+    wl_window_open(&g_wl_windows[i])
+    return i
+}
+
+// The window's surface and its role, for what the window is like now.
+fn wl_window_open(ptr<wl_window_t> w):void {
     w.surface = wl_new_id()
     wl_call1(g_wl_compositor, 0, w.surface)
-    w.xdg_surface = wl_new_id()
-    wl_call2(g_wl_wm, 2, w.xdg_surface, w.surface)
-    w.toplevel = wl_new_id()
-    wl_call1(w.xdg_surface, 1, w.toplevel)
-    if g_wl_app_id.len() > 0 { wl_call_string(w.toplevel, 3, g_wl_app_id) }
-    if g_wl_decorations != 0 {
-        w.decoration = wl_new_id()
-        wl_call2(g_wl_decorations, 1, w.decoration, w.toplevel)
-    }
-    wl_decorate(w, decorations)
+    if w.layered { wl_layer_open(w) } else { wl_toplevel_open(w) }
     if g_wl_viewporter != 0 {
         w.viewport = wl_new_id()
         wl_call2(g_wl_viewporter, 1, w.viewport, w.surface)
@@ -624,27 +657,43 @@ fn wl_window_new(i32 width, i32 height, bool decorations):int {
             wl_call2(g_wl_fractions, 1, w.fraction, w.surface)
         }
     }
+    if w.click_through || w.has_input_area { wl_input_area(w) }
+    if w.has_blur { wl_blur(w) }
     // Asks for the first configure, which comes while the first frame is laid out.
     wl_call(w.surface, 6)
     wl_flush()
-    return i
+}
+
+fn wl_toplevel_open(ptr<wl_window_t> w):void {
+    w.xdg_surface = wl_new_id()
+    wl_call2(g_wl_wm, 2, w.xdg_surface, w.surface)
+    w.toplevel = wl_new_id()
+    wl_call1(w.xdg_surface, 1, w.toplevel)
+    if g_wl_app_id.len() > 0 { wl_call_string(w.toplevel, 3, g_wl_app_id) }
+    if w.title.len() > 0 { wl_call_string(w.toplevel, 2, w.title) }
+    if g_wl_decorations != 0 {
+        w.decoration = wl_new_id()
+        wl_call2(g_wl_decorations, 1, w.decoration, w.toplevel)
+    }
+    if !w.resizable || w.min_width > 0 || w.min_height > 0 || w.max_width > 0 || w.max_height > 0 { wl_limits(w) }
+    wl_decorate(w)
 }
 
 // Whether the window has a title bar and edges. The compositor is asked to draw them, if it can; its answer comes before the
 // next configure.
-fn wl_decorate(ptr<wl_window_t> w, bool on):void {
-    w.decorated = on
+fn wl_decorate(ptr<wl_window_t> w):void {
     if w.decoration == 0 {
         wl_frame_follow(w)
         return
     }
     var mode = 1 as u32
-    if on { mode = 2 }
+    if w.decorated { mode = 2 }
     wl_call1(w.decoration, 1, mode)
 }
 
 // The smallest and the largest size, 0 for no largest; those of the compositor include the title bar.
 fn wl_limits(ptr<wl_window_t> w):void {
+    if w.toplevel == 0 { return }
     var header = wl_header_height(w)
     var min_width = w.min_width
     var min_height = w.min_height
@@ -670,29 +719,69 @@ fn wl_buffer_drop(ptr<wl_buffer_t> b):void {
     *b = wl_buffer_t{}
 }
 
-fn wl_window_close(int i):void {
-    var w = &g_wl_windows[i]
+fn wl_buffers_drop(ptr<wl_window_t> w):void {
     for var k = 0; k < WL_BUFFERS; k += 1 {
         wl_buffer_drop(&w.buffers[k])
     }
+}
+
+// Takes the window's surface away, with all that belongs to it: the window can get another.
+fn wl_window_shut(int i):void {
+    var w = &g_wl_windows[i]
+    if w.surface == 0 { return }
+    wl_buffers_drop(w)
     wl_frame_close(w)
-    portal_dialog_drop(w)
-    if w.title.len() > 0 { w.title.deinit() }
     if w.fraction != 0 { wl_call(w.fraction, 0) }
     if w.viewport != 0 { wl_call(w.viewport, 0) }
     if w.decoration != 0 { wl_call(w.decoration, 0) }
-    wl_call(w.toplevel, 0)
-    wl_call(w.xdg_surface, 0)
+    if w.grab != 0 { wl_call(w.grab, 3) }
+    if w.blur != 0 { wl_call(w.blur, 0) }
+    if w.layer != 0 {
+        wl_call(w.layer, 7)
+    } else {
+        wl_call(w.toplevel, 0)
+        wl_call(w.xdg_surface, 0)
+    }
     wl_call(w.surface, 0)
     wl_flush()
-    *w = wl_window_t{}
     // The compositor may say nothing more about a window that is gone.
     if g_wl_over == i { g_wl_over = -1 }
-    if g_wl_focus == i { wl_keyboard_left() }
-    if g_wl_text_window == i {
-        g_wl_text_window = -1
-        wl_preedit_set('', -1, -1)
+    if g_wl_focus == i {
+        wl_mods(0)
+        g_wl_focus = -1
+        wl_keyboard_left()
     }
+    if g_wl_text_window == i {
+        wl_preedit_set('', -1, -1)
+        g_wl_text_window = -1
+    }
+    w.surface = 0
+    w.xdg_surface = 0
+    w.toplevel = 0
+    w.layer = 0
+    w.grab = 0
+    w.blur = 0
+    w.decoration = 0
+    w.server_mode = 0
+    w.fraction = 0
+    w.viewport = 0
+    w.frame = 0
+    w.next_width = 0
+    w.next_height = 0
+    w.has_serial = false
+    w.configured = false
+    w.mapped = false
+    w.active = false
+    w.maximized = false
+    w.fullscreen = false
+}
+
+fn wl_window_close(int i):void {
+    var w = &g_wl_windows[i]
+    portal_dialog_drop(w)
+    wl_window_shut(i)
+    if w.title.len() > 0 { w.title.deinit() }
+    *w = wl_window_t{}
     wl_events_drop(i)
 }
 
@@ -768,10 +857,13 @@ fn wl_buffer_free(ptr<[wl_buffer_t; 3]> buffers, i32 width, i32 height, int form
 }
 
 fn wl_present_begin(ptr<wl_window_t> w, i32 width, i32 height):platform_native_canvas_t {
+    if w.surface == 0 { return platform_native_canvas_t{} }
     for g_wl_fd >= 0 && !w.configured { wl_read(-1) }
+    var format = WL_XRGB
+    if w.alpha { format = WL_ARGB }
     // All three with the compositor: it gives one back when it shows the next, unless the window is hidden.
-    var at = wl_buffer_free(&w.buffers, width, height, WL_XRGB)
-    if at < 0 && wl_read(100) { at = wl_buffer_free(&w.buffers, width, height, WL_XRGB) }
+    var at = wl_buffer_free(&w.buffers, width, height, format)
+    if at < 0 && wl_read(100) { at = wl_buffer_free(&w.buffers, width, height, format) }
     if g_wl_fd < 0 || at < 0 { return platform_native_canvas_t{} }
     var b = &w.buffers[at]
     return platform_native_canvas_t{ok: true, index: at, base: b.base, stride: width as int, kept: b.kept}
@@ -781,7 +873,9 @@ fn wl_present_end(ptr<wl_window_t> w, int index):bool {
     var b = &w.buffers[index]
     b.kept = true
     b.busy = true
+    var first = !w.mapped
     w.mapped = true
+    if w.layered && (w.layer_width != w.width || w.layer_height != w.height) { wl_layer_size(w) }
     if w.has_serial {
         wl_call1(w.xdg_surface, 4, w.serial)
         w.has_serial = false
@@ -798,12 +892,14 @@ fn wl_present_end(ptr<wl_window_t> w, int index):bool {
     }
     wl_frame_draw(w)
     wl_call(w.surface, 6)
+    if first { wl_layer_grab(w) }
     wl_flush()
     return g_wl_fd >= 0
 }
 
 // Waits for the compositor, at most `timeout_ms`; with a frame on its way, until that is shown, so that an animation runs at
-// the screen's pace (a tenth of a second at most: a hidden window's are not shown).
+// the screen's pace (a tenth of a second at most: a hidden window's are not shown). Ends too when the program's own file has
+// something to read.
 fn wl_wait(int timeout_ms):int {
     var until = monotonic_now_ns() + (timeout_ms * 1000000) as u64
     var shown_by = monotonic_now_ns() + 100000000
@@ -820,7 +916,7 @@ fn wl_wait(int timeout_ms):int {
         if g_wl_repeat_key >= 0 && g_wl_repeat_at < to { to = g_wl_repeat_at }
         var ms = 0
         if to > now { ms = ((to - now + 999999) / 1000000) as int }
-        wl_read(ms)
+        if wl_read_beside(ms, g_wl_watched) { break }
         wl_repeat()
         if g_wl_repeat_key >= 0 && !pending && g_wl_events_len > 0 { break }
     }

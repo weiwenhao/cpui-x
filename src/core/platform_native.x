@@ -9,7 +9,7 @@ import cpui.src.render
 // backend: platform_native_available() is false and no window is made.
 //
 // What returns false below is not done here yet, or not possible: Wayland tells a window neither where it is nor lets it
-// choose, and does not let it take the focus.
+// choose, and does not let it take the focus, unless it is one over all others (core/wayland_layer.x).
 
 pub fn platform_native_available():bool {
     return wl_ready()
@@ -62,12 +62,21 @@ pub fn platform_native_window_show(platform_native_handle_t h):bool {
     // As the other systems, a window just shown asks to be drawn.
     if !w.visible { wl_push(h.id as int - 1, PLATFORM_NATIVE_EVENT_PAINT, 0, 0, 0) }
     w.visible = true
+    if w.surface == 0 {
+        wl_window_open(w)
+        // The scale of the screen it shows on comes before: the first frame is drawn for it.
+        for g_wl_fd >= 0 && !w.configured { wl_read(-1) }
+    }
     return true
 }
 pub fn platform_native_window_hide(platform_native_handle_t h):bool {
     var w = wl_window_at(h)
     if w == null { return false }
     w.visible = false
+    if w.layered {
+        wl_window_shut(h.id as int - 1)
+        return true
+    }
     // Without a buffer the surface is off the screen; it takes a new configure to be on it again.
     wl_begin(w.surface, 1, 0)
     wl_put(0)
@@ -78,6 +87,9 @@ pub fn platform_native_window_hide(platform_native_handle_t h):bool {
     w.configured = false
     w.mapped = false
     w.has_serial = false
+    // No frame is on its way any more, and what was drawn is not needed again: it is drawn anew when shown.
+    w.frame = 0
+    wl_buffers_drop(w)
     wl_call(w.surface, 6)
     wl_flush()
     return true
@@ -85,13 +97,27 @@ pub fn platform_native_window_hide(platform_native_handle_t h):bool {
 pub fn platform_native_window_set_title(platform_native_handle_t h, string title):bool {
     var w = wl_window_at(h)
     if w == null { return false }
-    wl_call_string(w.toplevel, 2, title)
+    if w.toplevel != 0 { wl_call_string(w.toplevel, 2, title) }
     if w.title.len() > 0 { w.title.deinit() }
     w.title = string.alloc(&ac.heap, title.ref(), title.len())
     wl_frame_changed(w)
     return true
 }
-pub fn platform_native_window_set_position(platform_native_handle_t h, i32 x, i32 y):bool { return false }
+// On a layer (core/wayland_layer.x): from the corner of the screen it is on, which the compositor chooses. Of the others it does.
+pub fn platform_native_window_set_position(platform_native_handle_t h, i32 x, i32 y):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.x = x
+    w.y = y
+    if w.layer != 0 {
+        wl_layer_place(w)
+        if w.mapped {
+            wl_call(w.surface, 6)
+            wl_flush()
+        }
+    }
+    return w.layered
+}
 pub fn platform_native_window_resize(platform_native_handle_t h, i32 width, i32 height):bool {
     var w = wl_window_at(h)
     if w == null { return false }
@@ -163,7 +189,7 @@ pub const PLATFORM_NATIVE_DAMAGE = true
 
 pub fn platform_native_present_damage(platform_native_handle_t h, i32 x, i32 y, i32 width, i32 height):void {
     var w = wl_window_at(h)
-    if w != null { wl_call4(w.surface, 9, x as u32, y as u32, width as u32, height as u32) }
+    if w != null && w.surface != 0 { wl_call4(w.surface, 9, x as u32, y as u32, width as u32, height as u32) }
 }
 
 pub fn platform_native_present_begin(platform_native_handle_t h, i32 width, i32 height):platform_native_canvas_t {
@@ -189,6 +215,9 @@ pub fn platform_native_surface_present_memory_bgra(platform_native_handle_t h, a
 pub fn platform_native_test_post_mouse_move(i32 x, i32 y):bool { return false }
 pub fn platform_native_test_post_key(i32 keycode, i32 flags, string chars):bool { return false }
 pub fn platform_native_test_post_keycode(i32 keycode, i32 key_down):bool { return false }
+
+// platform_native_wait_events ends too when `fd` has something to read, which is left to the program; -1 for none. Linux only.
+pub fn platform_native_watch_fd(i32 fd):void { g_wl_watched = fd }
 
 pub fn platform_native_wait_events(i32 timeout_ms):int {
     return wl_wait(timeout_ms as int)
@@ -216,7 +245,9 @@ pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool res
 pub fn platform_native_window_set_decorations(platform_native_handle_t h, bool decorations):bool {
     var w = wl_window_at(h)
     if w == null { return false }
-    wl_decorate(w, decorations)
+    w.decorated = decorations
+    wl_layer_follow(h.id as int - 1)
+    if w.toplevel != 0 { wl_decorate(w) }
     return true
 }
 pub fn platform_native_window_flags(platform_native_handle_t h):int { return 0 }
@@ -243,7 +274,7 @@ pub fn platform_native_window_size_limits(platform_native_handle_t h):(i32, i32,
 }
 pub fn platform_native_window_set_maximized(platform_native_handle_t h, bool maximized):bool {
     var w = wl_window_at(h)
-    if w == null { return false }
+    if w == null || w.toplevel == 0 { return false }
     var opcode = 10
     if maximized { opcode = 9 }
     wl_call(w.toplevel, opcode)
@@ -256,7 +287,7 @@ pub fn platform_native_window_is_maximized(platform_native_handle_t h):bool {
 }
 pub fn platform_native_window_set_minimized(platform_native_handle_t h, bool minimized):bool {
     var w = wl_window_at(h)
-    if w == null { return false }
+    if w == null || w.toplevel == 0 { return false }
     if !minimized { return false }
     wl_call(w.toplevel, 13)
     return true
@@ -264,7 +295,7 @@ pub fn platform_native_window_set_minimized(platform_native_handle_t h, bool min
 pub fn platform_native_window_is_minimized(platform_native_handle_t h):bool { return false }
 pub fn platform_native_window_set_fullscreen(platform_native_handle_t h, bool fullscreen):bool {
     var w = wl_window_at(h)
-    if w == null { return false }
+    if w == null || w.toplevel == 0 { return false }
     if fullscreen { wl_call1(w.toplevel, 11, 0) } else { wl_call(w.toplevel, 12) }
     return true
 }
@@ -273,10 +304,55 @@ pub fn platform_native_window_is_fullscreen(platform_native_handle_t h):bool {
     if w == null { return false }
     return w.fullscreen
 }
-pub fn platform_native_window_set_always_on_top(platform_native_handle_t h, bool top):bool { return false }
-pub fn platform_native_window_is_always_on_top(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_set_click_through(platform_native_handle_t h, bool through):bool { return false }
-pub fn platform_native_window_is_click_through(platform_native_handle_t h):bool { return false }
+// Only for windows without decorations, and not on GNOME: core/wayland_layer.x.
+pub fn platform_native_window_set_always_on_top(platform_native_handle_t h, bool top):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.top = top
+    wl_layer_follow(h.id as int - 1)
+    return w.layered == top
+}
+pub fn platform_native_window_is_always_on_top(platform_native_handle_t h):bool {
+    var w = wl_window_at(h)
+    return w != null && w.layered
+}
+pub fn platform_native_window_set_click_through(platform_native_handle_t h, bool through):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.click_through = through
+    wl_input_changed(w)
+    return true
+}
+pub fn platform_native_window_is_click_through(platform_native_handle_t h):bool {
+    var w = wl_window_at(h)
+    return w != null && w.click_through
+}
+// The part of the window that takes the pointer, as without the shadow drawn around it; all of it if not `has`. Linux only.
+pub fn platform_native_window_set_input_area(platform_native_handle_t h, bool has, render.rect_t area):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    w.has_input_area = has
+    w.input_area = [area.x as i32, area.y as i32, area.w as i32, area.h as i32]
+    wl_input_changed(w)
+    return true
+}
+// Blurs what is behind `area` of the window, whose corners are round, from the next frame on. False if the compositor does not do
+// that, or only by rules of its user. Linux only.
+pub fn platform_native_window_set_blur(platform_native_handle_t h, bool has, render.rect_t area, f32 radius):bool {
+    var w = wl_window_at(h)
+    if w == null || g_wl_effects == 0 || !g_wl_blurs { return false }
+    [i32; 4] to = [area.x as i32, area.y as i32, area.w as i32, area.h as i32]
+    var same = has == w.has_blur && radius as i32 == w.blur_radius
+    for i in 0..4 {
+        if to[i] != w.blur_area[i] { same = false }
+    }
+    if same { return true }
+    w.has_blur = has
+    w.blur_area = to
+    w.blur_radius = radius as i32
+    if w.surface != 0 { wl_blur(w) }
+    return true
+}
 pub fn platform_native_window_set_title_visible(platform_native_handle_t h, bool visible):bool { return false }
 pub fn platform_native_window_title_visible(platform_native_handle_t h):bool { return false }
 pub fn platform_native_window_set_titlebar_transparent(platform_native_handle_t h, bool transparent):bool { return false }
@@ -305,7 +381,7 @@ pub fn platform_native_set_badge(bool has, string text, render.color_t fill, ren
 pub fn platform_native_badge():(bool, string) { return (false, '') }
 pub fn platform_native_window_drag(platform_native_handle_t h):bool {
     var w = wl_window_at(h)
-    if w == null { return false }
+    if w == null || w.toplevel == 0 { return false }
     if g_wl_seat == 0 { return false }
     wl_call2(w.toplevel, 5, g_wl_seat, g_wl_input_serial)
     return true
@@ -313,7 +389,7 @@ pub fn platform_native_window_drag(platform_native_handle_t h):bool {
 pub fn platform_native_title_bar_double_click_action():int { return PLATFORM_DOUBLE_CLICK_ZOOM }
 pub fn platform_native_window_show_menu(platform_native_handle_t h, i32 x, i32 y):bool {
     var w = wl_window_at(h)
-    if w == null { return false }
+    if w == null || w.toplevel == 0 { return false }
     if g_wl_seat == 0 { return false }
     // In logical pixels.
     var left = (x as int) * 120 / (w.scale as int)
@@ -332,9 +408,18 @@ pub fn platform_native_window_outer_rect(platform_native_handle_t h):platform_na
     if w != null { rect.height += wl_header_height(w) }
     return rect
 }
-pub fn platform_native_window_center(platform_native_handle_t h):bool { return false }
-pub fn platform_native_window_set_transparent(platform_native_handle_t h, bool transparent):bool { return false }
-pub fn platform_native_window_is_opaque(platform_native_handle_t h):bool { return true }
+pub fn platform_native_window_center(platform_native_handle_t h):bool { return platform_native_window_set_position(h, PLATFORM_CENTERED, PLATFORM_CENTERED) }
+pub fn platform_native_window_set_transparent(platform_native_handle_t h, bool transparent):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    if w.alpha != transparent { wl_buffers_drop(w) }
+    w.alpha = transparent
+    return true
+}
+pub fn platform_native_window_is_opaque(platform_native_handle_t h):bool {
+    var w = wl_window_at(h)
+    return w == null || !w.alpha
+}
 pub fn platform_native_window_set_has_shadow(platform_native_handle_t h, bool shadow):bool { return false }
 pub fn platform_native_window_has_shadow(platform_native_handle_t h):bool { return false }
 pub fn platform_native_window_set_fullsize_content(platform_native_handle_t h, bool fullsize):bool { return false }
@@ -362,7 +447,18 @@ pub fn platform_native_window_scale(platform_native_handle_t h):f32 {
 pub fn platform_native_window_has_focus(platform_native_handle_t h):bool {
     return wl_window_at(h) != null && g_wl_focus == h.id as int - 1
 }
+// Only a window on a layer has a say in whether it takes the keyboard.
 pub fn platform_native_window_show_focused(platform_native_handle_t h, bool focused):bool {
+    var w = wl_window_at(h)
+    if w == null { return false }
+    if w.unfocused == focused {
+        w.unfocused = !focused
+        if w.layer != 0 {
+            wl_layer_keyboard(w)
+            if w.mapped { wl_call(w.surface, 6) }
+        }
+    }
+    if focused && w.mapped { wl_layer_grab(w) }
     return platform_native_window_show(h)
 }
 pub fn platform_native_window_set_skip_taskbar(platform_native_handle_t h, bool skip):bool { return false }
