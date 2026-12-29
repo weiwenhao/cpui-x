@@ -51,6 +51,7 @@ nax="${NAX_BIN:-nax}"
 "$nax" build -o "$OUT/layer" tests/tools/wayland/layer.x
 "$nax" build -o "$OUT/screens" tests/tools/wayland/screens.x
 "$nax" build -o "$OUT/clipboard" tests/tools/wayland/clipboard.x
+"$nax" build -o "$OUT/programs" tests/tools/wayland/programs.x
 failed=0
 # check <what> <times> <line> <program> <step>...: the line comes so many times, and nothing goes wrong.
 check() {
@@ -86,13 +87,15 @@ DECORATION=1 check "a window as small as its title bar" 1 "window 160x1 in 160x1
 check "input methods in a second window" 2 "text on" windows focus close focus close
 check "what was meant for a closed window" 1 "window 2 focus" windows close,2 focus close
 
-# The clipboard as managers of it have it, without the keyboard; then as other programs have it.
-clipboard() {
-    local what="$1" lines="$2" log="$OUT/case.log"
-    shift 2
-    run "$OUT/clipboard" "$@" >"$log" 2>&1 || true
-    if diff <(echo "$lines") <(grep -v '^first frame\|^smallest\|^largest\|^cursor' "$log"); then echo "passed: $what"; else echo "FAILED: $what"; failed=1; fi
+# says <program> <what> <lines> <step>...: what is said is these lines and no other, but for what the engine does with any window.
+says() {
+    local program="$1" what="$2" lines="$3" log="$OUT/case.log"
+    shift 3
+    run "$OUT/$program" "$@" >"$log" 2>&1 || true
+    if diff <(echo "$lines") <(grep -v '^first frame\|^smallest\|^largest\|^cursor\|^buffer scale' "$log"); then echo "passed: $what"; else echo "FAILED: $what"; failed=1; fi
 }
+
+# The clipboard as managers of it have it, without the keyboard; then as other programs have it.
 picture="$OUT/picture.png"
 python3 - "$picture" <<'END'
 import struct, sys, zlib
@@ -128,30 +131,56 @@ offers text/plain
 copied
 pasted 3 bytes: own"
 clicks=(enter,10,10 click wait,100 paste,image/png click wait,100 paste,text/uri-list paste,x-special/gnome-copied-files paste click wait,100 paste)
-clipboard "every copy, and copying, without the keyboard" "watched with ext_data_control_manager_v1
+says clipboard "every copy, and copying, without the keyboard" "watched with ext_data_control_manager_v1
 told of all true
 $said
 $own
 no longer watched
 program ended" "${copies[@]}" "${clicks[@]}" close
-HIDE=ext_data_control_manager_v1 clipboard "the same with wlroots' protocol" "watched with zwlr_data_control_manager_v1
+HIDE=ext_data_control_manager_v1 says clipboard "the same with wlroots' protocol" "watched with zwlr_data_control_manager_v1
 told of all true
 $said
 no longer watched
 program ended" "${copies[@]}" close
-HIDE=ext_data_control_manager_v1,zwlr_data_control_manager_v1 clipboard "the same as an ordinary program" "told of all false
+HIDE=ext_data_control_manager_v1,zwlr_data_control_manager_v1 says clipboard "the same as an ordinary program" "told of all false
 $said
 $own
 program ended" focus "${copies[@]}" "${clicks[@]}" close
 
-# The screens: what the program says is these lines and no other.
-screens() {
-    local what="$1" lines="$2" log="$OUT/case.log"
-    shift 2
-    run "$OUT/screens" "$@" >"$log" 2>&1 || true
-    if diff <(echo "$lines") <(grep '^screen\|^on \|^changed\|ERROR\|the program ended' "$log"); then echo "passed: $what"; else echo "FAILED: $what"; failed=1; fi
-}
-screens "two screens, the second comes and goes" "screen 0 0 2400 1500 scale 1.500000
+says programs "the windows of other programs, and a key pressed for one" "told true
+one false
+two true
+2 windows
+one false
+two true
+three false
+3 windows
+one true
+two false
+three false
+3 windows
+one true
+two false
+three false
+3 windows
+activate one
+close three
+keymap key <K> { [ v ] }; }; };
+key 47 down with 5
+key 47 up with 5
+pressed true
+one true
+three false
+2 windows
+windows no longer watched
+program ended" program,one program,two active,1 enter,10,10 click program,three wait,100 active,0 wait,100 click wait,100 gone,1 wait,100 click program,four wait,100 close
+HIDE=zwlr_foreign_toplevel_manager_v1,zwp_virtual_keyboard_manager_v1 says programs "a compositor that has neither" "told false
+0 windows
+pressed false
+program ended" enter,10,10 click click click wait,50 close
+
+# The screens.
+says screens "two screens, the second comes and goes" "screen 0 0 2400 1500 scale 1.500000
 changed
 screen 0 0 2400 1500 scale 1.500000
 screen 1600 0 1080 1920 scale 1.000000
@@ -159,8 +188,10 @@ screen 0 0 2400 1500 scale 1.500000
 screen 1600 0 1080 1920 scale 1.000000
 on the one at 1600 0
 changed
-screen 0 0 2400 1500 scale 1.500000" screen wait,100 on,1 enter,10,10 click screen wait,100 close
-HIDE=zxdg_output_manager_v1 screens "a compositor that tells no size in points" "screen 0 0 2400 1500 scale 2.000000" wait,50 close
+screen 0 0 2400 1500 scale 1.500000
+program ended" screen wait,100 on,1 enter,10,10 click screen wait,100 close
+HIDE=zxdg_output_manager_v1 says screens "a compositor that tells no size in points" "screen 0 0 2400 1500 scale 2.000000
+program ended" wait,50 close
 
 # A window over all others: lines <what> <the lines that must come, in this order> <step>...
 over() {

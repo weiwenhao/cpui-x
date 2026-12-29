@@ -9,6 +9,7 @@
 // commit,TEXT pick,X,Y,TEXT (a click that commits) scale,120THS
 // screen (a second one comes, or goes) on,N (the window comes to screen N)
 // elsewhere (a click outside of the window) unplug (the screen of a window over all others)
+// program,ID (a window of another program comes) active,N (its Nth gets the keyboard) gone,N
 // HIDE=a,b leaves out these globals; KEYMAP is a file with an XKB keymap; SCALE the scale in 120ths; DECORATION=1 answers that
 // windows draw their own title bars.
 #define _GNU_SOURCE
@@ -30,6 +31,8 @@
 #include "tablet-v2.h"
 #include "text-input-unstable-v3.h"
 #include "viewporter.h"
+#include "virtual-keyboard-unstable-v1.h"
+#include "wlr-foreign-toplevel-management-unstable-v1.h"
 #include "wlr-data-control-unstable-v1.h"
 #include "wlr-layer-shell-unstable-v1.h"
 #include "xdg-decoration-unstable-v1.h"
@@ -340,6 +343,43 @@ static void get_xdg_output(Client *c, Res *r, u32 id, Res *output) {
 }
 static const struct zxdg_output_manager_v1_interface xdg_outputs_calls = {destroy, get_xdg_output};
 
+// The windows of other programs, and keys pressed by the program for them.
+static struct { const char *id; int active; Res *res; } programs[8];
+static int program_count;
+static Res *toplevels;
+static void program_state(int i) {
+    struct wl_array a;
+    wl_array_init(&a);
+    if (programs[i].active) *(u32 *)wl_array_add(&a, 4) = 2;
+    zwlr_foreign_toplevel_handle_v1_send_state(programs[i].res, &a);
+    zwlr_foreign_toplevel_handle_v1_send_done(programs[i].res);
+}
+static const char *program_name(Res *r) { for (int i = 0; i < program_count; i++) if (programs[i].res == r) return programs[i].id; return "nothing"; }
+static void program_activate(Client *c, Res *r, Res *seat) { say("activate %s", program_name(r)); }
+static void program_close(Client *c, Res *r) { say("close %s", program_name(r)); }
+static const struct zwlr_foreign_toplevel_handle_v1_interface program_calls = {(void *)nothing, (void *)nothing, (void *)nothing, (void *)nothing, program_activate, program_close, (void *)nothing, destroy};
+static void program_tell(int i) {
+    Res *r = programs[i].res = make(wl_resource_get_client(toplevels), &zwlr_foreign_toplevel_handle_v1_interface, 1, 0, &program_calls, 0);
+    zwlr_foreign_toplevel_manager_v1_send_toplevel(toplevels, r);
+    zwlr_foreign_toplevel_handle_v1_send_title(r, "a title");
+    zwlr_foreign_toplevel_handle_v1_send_app_id(r, programs[i].id);
+    program_state(i);
+}
+static void toplevels_stop(Client *c, Res *r) { say("windows no longer watched"); zwlr_foreign_toplevel_manager_v1_send_finished(r); wl_resource_destroy(r); toplevels = 0; }
+static const struct zwlr_foreign_toplevel_manager_v1_interface toplevels_calls = {toplevels_stop};
+static u32 pressed_mods;
+static void press_keymap(Client *c, Res *r, u32 format, int fd, u32 size) {
+    char text[4096] = "";
+    read(fd, text, sizeof text - 1);
+    close(fd);
+    say("keymap %s%s", strlen(text) + 1 == size ? "" : "of another size: ", strstr(text, "key <"));
+}
+static void press_key(Client *c, Res *r, u32 time, u32 key, u32 state) { say("key %u %s with %u", key, state ? "down" : "up", pressed_mods); }
+static void press_modifiers(Client *c, Res *r, u32 held, u32 latched, u32 locked, u32 group) { pressed_mods = held; }
+static const struct zwp_virtual_keyboard_v1_interface press_calls = {press_keymap, press_key, press_modifiers, destroy};
+static void create_press(Client *c, Res *r, Res *seat, u32 id) { make(c, &zwp_virtual_keyboard_v1_interface, 1, id, &press_calls, 0); }
+static const struct zwp_virtual_keyboard_manager_v1_interface presses_calls = {create_press};
+
 static struct { const char *name; const struct wl_interface *interface; int version; const void *calls; } globals[] = {
     {"wl_compositor", &wl_compositor_interface, 4, &compositor_calls},
     {"wl_subcompositor", &wl_subcompositor_interface, 1, &subcompositor_calls},
@@ -348,6 +388,8 @@ static struct { const char *name; const struct wl_interface *interface; int vers
     {"wl_data_device_manager", &wl_data_device_manager_interface, 3, &data_calls},
     {"ext_data_control_manager_v1", &ext_data_control_manager_v1_interface, 1, &controls_calls},
     {"zwlr_data_control_manager_v1", &zwlr_data_control_manager_v1_interface, 1, &controls_calls},
+    {"zwlr_foreign_toplevel_manager_v1", &zwlr_foreign_toplevel_manager_v1_interface, 1, &toplevels_calls},
+    {"zwp_virtual_keyboard_manager_v1", &zwp_virtual_keyboard_manager_v1_interface, 1, &presses_calls},
     {"wp_viewporter", &wp_viewporter_interface, 1, &viewporter_calls},
     {"wp_fractional_scale_manager_v1", &wp_fractional_scale_manager_v1_interface, 1, &fractions_calls},
     {"zxdg_decoration_manager_v1", &zxdg_decoration_manager_v1_interface, 1, &decorations_calls},
@@ -363,6 +405,7 @@ static void bind_global(Client *c, void *d, u32 version, u32 id) {
     long i = (long)d;
     Res *r = make(c, globals[i].interface, version, id, globals[i].calls, 0);
     if (globals[i].interface == &wl_seat_interface) { seat_res = r; wl_seat_send_capabilities(r, 3); }
+    if (globals[i].interface == &zwlr_foreign_toplevel_manager_v1_interface) { toplevels = r; for (int k = 0; k < program_count; k++) program_tell(k); }
     if (globals[i].interface == &xdg_wm_base_interface) xdg_wm_base_send_ping(r, 7);
 }
 
@@ -403,6 +446,9 @@ static int play(void *d) {
         if (second) wl_global_destroy(second);
         second = second ? 0 : wl_global_create(display, &wl_output_interface, 3, (void *)1, bind_output);
     }
+    else if (IS("program")) { programs[program_count].id = rest; programs[program_count++].active = 0; if (toplevels) program_tell(program_count - 1); }
+    else if (IS("active")) for (n = 0; n < program_count; n++) { if (programs[n].active != (n == atoi(rest))) { programs[n].active = !programs[n].active; if (toplevels) program_state(n); } }
+    else if (IS("gone")) { zwlr_foreign_toplevel_handle_v1_send_closed(programs[atoi(rest)].res); programs[atoi(rest)].res = 0; }
     else if (IS("on")) wl_surface_send_enter(window->res, screens[atoi(rest)].res);
     else if (IS("unplug")) zwlr_layer_surface_v1_send_closed(layer);
     else if (IS("key")) { n = atoi(rest); wl_keyboard_send_key(keyboard, serial(), now(), n, 1); wl_keyboard_send_key(keyboard, serial(), now(), n, 0); wait = 20; }

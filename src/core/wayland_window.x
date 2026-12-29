@@ -264,6 +264,8 @@ fn wl_global(int at):void {
     if wl_is(name, 'ext_background_effect_manager_v1') { g_wl_effects = wl_bind(at, 'ext_background_effect_manager_v1', 1) }
     if wl_is(name, 'hyprland_focus_grab_manager_v1') { g_wl_grabs = wl_bind(at, 'hyprland_focus_grab_manager_v1', 1) }
     if wl_is(name, 'wl_output') { wl_output_global(wl_word(at), wl_global_version(at)) }
+    if wl_is(name, 'zwlr_foreign_toplevel_manager_v1') { g_wl_toplevels_name = wl_word(at) }
+    if wl_is(name, 'zwp_virtual_keyboard_manager_v1') { g_wl_virtual_name = wl_word(at) }
     if wl_is(name, 'zxdg_output_manager_v1') { g_wl_xdg_outputs_name = wl_word(at) }
     if wl_is(name, 'wp_cursor_shape_manager_v1') { g_wl_cursors = wl_bind(at, 'wp_cursor_shape_manager_v1', 1) }
 }
@@ -328,7 +330,7 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
     for var i = 0; i < WL_WINDOWS; i += 1 {
         if g_wl_windows[i].surface != 0 && wl_window_event(i, &g_wl_windows[i], object, opcode, at) { return }
     }
-    if wl_output_event(object, opcode, at) { return }
+    if wl_output_event(object, opcode, at) || wl_toplevels_event(object, opcode, at) { return }
     wl_zombie_event(object, opcode)
 }
 

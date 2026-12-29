@@ -250,6 +250,22 @@ pub fn platform_native_clipboard_open(int what):i32 { return wl_clipboard_open(w
 // of this program has the keyboard. Linux only.
 pub fn platform_native_watch_clipboard(bool on):bool { return wl_clipboard_watch(on) }
 
+// Has the windows of all programs told, and TOPLEVELS events come when they change; or no more. False when the compositor does not tell
+// them. The list is there when this returns. Linux only.
+pub fn platform_native_watch_toplevels(bool on):bool { return wl_toplevels_watch(on) }
+
+// These windows, for the caller to copy what it keeps: they are good until events are read. Linux only.
+pub fn platform_native_toplevels():vec<platform_native_toplevel_t> { return g_wl_programs }
+
+// Gives one the keyboard, or asks it to close. False when it is gone. Linux only.
+pub fn platform_native_toplevel_activate(u32 id):bool { return wl_toplevel_call(id, false) }
+pub fn platform_native_toplevel_close(u32 id):bool { return wl_toplevel_call(id, true) }
+
+// Presses and lets go a key with `mods`, PLATFORM_MOD_*, for the window that has the keyboard, whichever program's it is. `name`: the
+// key's name in XKB, such as v; `code`: the number it has on most keyboards in the kernel's input-event-codes.h, by which some programs
+// go. False when the compositor does not let programs do that. Linux only.
+pub fn platform_native_press_key(string name, int code, int mods):bool { return wl_press_key(name, code, mods) }
+
 pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool resizable):bool {
     var w = wl_window_at(h)
     if w == null { return false }

@@ -54,6 +54,8 @@ pub const PLATFORM_NATIVE_EVENT_QUIT = 30
 pub const PLATFORM_NATIVE_EVENT_REOPEN = 31
 // Another program copied something, once platform_native_watch_clipboard asked. Linux only.
 pub const PLATFORM_NATIVE_EVENT_CLIPBOARD = 32
+// A window of another program came, went or got the keyboard, once platform_native_watch_toplevels asked. Linux only.
+pub const PLATFORM_NATIVE_EVENT_TOPLEVELS = 33
 pub const PLATFORM_MOD_CMD = 1
 pub const PLATFORM_MOD_CTRL = 2
 pub const PLATFORM_MOD_ALT = 4
