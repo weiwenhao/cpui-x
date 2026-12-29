@@ -399,9 +399,9 @@ pub fn platform_native_window_show_menu(platform_native_handle_t h, i32 x, i32 y
     var w = wl_window_at(h)
     if w == null { return false }
     if g_wl_seat == 0 { return false }
-    // From the title bar's corner, in logical pixels.
+    // In logical pixels.
     var left = (x as int) * 120 / (w.scale as int)
-    var top = (y as int) * 120 / (w.scale as int) + wl_header_height(w) as int
+    var top = (y as int) * 120 / (w.scale as int)
     wl_call4(w.toplevel, 4, g_wl_seat, g_wl_input_serial, left as u32, top as u32)
     return true
 }

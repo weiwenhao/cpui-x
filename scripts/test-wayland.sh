@@ -69,6 +69,7 @@ check "a late request for a text copied before" 1 "pasted 1 bytes: a" \
     counter "${field[@]}" key,30 "${copy[@]}" mods,4 late,46 mods,0 wait,100 paste close
 check "a late keymap for a keyboard that is gone" 1 "pasted 1 bytes: a" \
     counter "${field[@]}" replug focus key,30 "${copy[@]}" paste close
+DECORATION=1 check "the window menu under the pointer" 1 "window menu 100 -25" counter part,8,100,10 rclick close
 check "input methods in a second window" 2 "text on" windows focus close focus close
 check "what was meant for a closed window" 1 "window 2 focus" windows close,2 focus close
 exit $failed

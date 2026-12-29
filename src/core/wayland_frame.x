@@ -494,7 +494,8 @@ fn wl_frame_button(u32 button, bool down, u32 serial, u32 time):void {
     var f = w.own_frame
     if button == WL_BUTTON_RIGHT {
         f.pressed_at = 0
-        if down && g_wl_part == WL_PART_HEADER { wl_call4(w.toplevel, 4, g_wl_seat, serial, g_wl_part_x as u32, g_wl_part_y as u32) }
+        // Its place is told from the window's own corner, which is below the title bar.
+        if down && g_wl_part == WL_PART_HEADER { wl_call4(w.toplevel, 4, g_wl_seat, serial, g_wl_part_x as u32, (g_wl_part_y - WL_HEADER as i32) as u32) }
         return
     }
     if button != WL_BUTTON_LEFT { return }
