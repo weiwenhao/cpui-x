@@ -804,6 +804,9 @@ fn mac_usleep(u32 micros):i32
 // shorter than the caret blink. In Rust the spare has two seconds (SPARE_IDLE), because one that was purged costs a
 // frame drawn in full. Only a system short of memory purges, and then one such frame for each blink is little.
 const MAC_PURGEABLE_IDLE = 0.1
+// How long nothing is drawn before the picture is cut into parts: longer than the caret blinks and than one waits
+// between two keys.
+const MAC_REST_IDLE = 0.6
 
 // Presenter per window: Presenter { layer, surfaces, next, width, height, shown, spare, serial }.
 [u64; 16] g_mac_pr_win = []
@@ -823,6 +826,14 @@ const MAC_PURGEABLE_IDLE = 0.1
 // Presenter::unseen: out of sight since the last frame. The window server then keeps what it had until it shows the window again,
 // though of all that only the displayed surface can come on the screen.
 [bool; 16] g_mac_pr_unseen = []
+// While the window rests: when that begins, 0 with nothing to wait for; then the layer that shows the parts of the picture
+// that hold something (resting_picture.x), in the presenter's own, which shows nothing; and the sheet they are in.
+[f64; 16] g_mac_pr_rest_at = []
+[ca.ca_layer_t; 16] g_mac_pr_rest = []
+[io.io_surface_t; 16] g_mac_pr_sheet = []
+[bool; 16] g_mac_pr_sheet_purgeable = []
+// Whether the picture has no holes, which the presenter's layer says while it shows it.
+[bool; 16] g_mac_pr_opaque = []
 int g_mac_pr_n = 0
 // Surface k of presenter p at p * MAC_MAX_SURFACES + k: Surface { surface, stride, drawn }.
 [io.io_surface_t; 48] g_mac_sf_ref = []
@@ -872,6 +883,7 @@ fn mac_presenter_new(ak.ns_window_t win):int {
     layer.set_anchor_point(objc.point(0.0, 0.0))
     layer.set_geometry_flipped(true)
     layer.set_contents_gravity(ca.ca_gravity_top_left())
+    g_mac_pr_opaque[g_mac_pr_n] = win.is_opaque()
     layer.set_opaque(win.is_opaque())
     view.layer().add_sublayer(layer)
     var p = g_mac_pr_n
@@ -889,6 +901,9 @@ fn mac_presenter_new(ak.ns_window_t win):int {
     g_mac_pr_has_idle[p] = false
     g_mac_pr_idle[p] = 0.0
     g_mac_pr_reclaimed[p] = 0
+    g_mac_pr_rest_at[p] = 0.0
+    g_mac_pr_rest[p] = null
+    g_mac_pr_sheet[p] = null
     return p
 }
 
@@ -938,7 +953,7 @@ fn mac_presenter_resize(int p, i32 width, i32 height, f64 scale):void {
 
 // Presenter::is_free.
 fn mac_presenter_is_free(int p, int k):bool {
-    return (g_mac_pr_unseen[p] && g_mac_pr_shown[p] != k) || !g_mac_sf_ref[p * MAC_MAX_SURFACES + k].is_in_use()
+    return (g_mac_pr_unseen[p] && (g_mac_pr_shown[p] != k || g_mac_pr_rest[p] != null)) || !g_mac_sf_ref[p * MAC_MAX_SURFACES + k].is_in_use()
 }
 
 fn mac_presenter_all_in_use(int p):bool {
@@ -1044,6 +1059,7 @@ fn mac_presenter_show(int p, int index):void {
     var surface = g_mac_sf_ref[at]
     surface.unlock_with_options_seed(0, null)
     mac_transaction_begin()
+    if g_mac_pr_rest[p] != null { mac_presenter_end_rest(p) }
     // Setting the same contents object does not refresh, so clear it first.
     g_mac_pr_layer[p].set_contents(null)
     g_mac_pr_layer[p].set_contents(surface as anyptr)
@@ -1057,6 +1073,83 @@ fn mac_presenter_show(int p, int index):void {
     g_mac_pr_unseen[p] = false
     g_mac_pr_has_idle[p] = true
     g_mac_pr_idle[p] = app_run_now()
+    g_mac_pr_rest_at[p] = g_mac_pr_idle[p] + MAC_REST_IDLE
+}
+
+// Shows the parts of the picture that hold something instead of the picture, whose memory the system may have until the next
+// frame. In that one the picture is still there, unless the system took it: then all of it is drawn.
+fn mac_presenter_rest(int p):void {
+    g_mac_pr_rest_at[p] = 0.0
+    var shown = g_mac_pr_shown[p]
+    if shown < 0 { return }
+    var at = p * MAC_MAX_SURFACES + shown
+    var surface = g_mac_sf_ref[at]
+    if surface.lock_with_options_seed(io.IO_SURFACE_LOCK_READ_ONLY, null) != 0 { return }
+    var parts = rest_parts(surface.base_address(), g_mac_sf_stride[at], g_mac_pr_width[p] as int, g_mac_pr_height[p] as int, g_mac_pr_opaque[p])
+    io.io_surface_t sheet = null
+    if parts.parts.len() > 0 { sheet = mac_surface_new(parts.width, parts.height) }
+    if sheet != null {
+        sheet.lock_with_options_seed(0, null)
+        parts.fill(sheet.base_address(), sheet.bytes_per_row() / 4, surface.base_address(), g_mac_sf_stride[at])
+        sheet.unlock_with_options_seed(0, null)
+    }
+    surface.unlock_with_options_seed(io.IO_SURFACE_LOCK_READ_ONLY, null)
+    if sheet != null {
+        mac_transaction_begin()
+        var layer = g_mac_pr_layer[p]
+        var all = ca.ca_layer_t.new()
+        for var i = 0; i < parts.parts.len(); i += 1 { mac_rest_layer(all, parts, i, sheet, g_mac_pr_scale[p]) }
+        layer.set_contents(null)
+        layer.set_opaque(false)
+        layer.add_sublayer(all)
+        ca.ca_transaction_t.commit()
+        g_mac_pr_rest[p] = all
+        g_mac_pr_sheet[p] = sheet
+        g_mac_pr_sheet_purgeable[p] = false
+        mac_surface_set_purgeable(at, true)
+        // The next frame changes the least in it.
+        g_mac_pr_spare[p] = shown
+    }
+    parts.deinit()
+}
+
+// Part `i` of the sheet as a layer in `all`.
+fn mac_rest_layer(ca.ca_layer_t all, rest_sheet_t parts, int i, io.io_surface_t sheet, f64 scale):void {
+    var part = parts.parts[i]
+    var w = parts.width as f64
+    var h = parts.height as f64
+    var layer = ca.ca_layer_t.new()
+    layer.set_anchor_point(objc.point(0.0, 0.0))
+    layer.set_frame(objc.rect(part.area.x0 as f64 / scale, part.area.y0 as f64 / scale, (part.area.x1 - part.area.x0) as f64 / scale, (part.area.y1 - part.area.y0) as f64 / scale))
+    layer.set_contents_gravity(ca.ca_gravity_resize())
+    layer.set_contents_rect(objc.rect(part.sheet_x as f64 / w, part.sheet_y as f64 / h, part.sheet_w as f64 / w, part.sheet_h as f64 / h))
+    layer.set_magnification_filter(ca.ca_filter_nearest())
+    layer.set_minification_filter(ca.ca_filter_nearest())
+    layer.set_edge_antialiasing_mask(0)
+    layer.set_opaque(parts.opaque)
+    layer.set_contents(sheet as anyptr)
+    all.add_sublayer(layer)
+    objc.release(layer as anyptr)
+}
+
+fn mac_presenter_end_rest(int p):void {
+    g_mac_pr_rest[p].remove_from_superlayer()
+    objc.release(g_mac_pr_rest[p] as anyptr)
+    objc.release(g_mac_pr_sheet[p] as anyptr)
+    g_mac_pr_rest[p] = null
+    g_mac_pr_sheet[p] = null
+    g_mac_pr_layer[p].set_opaque(g_mac_pr_opaque[p])
+}
+
+// The same as mac_surface_set_purgeable for what a window at rest shows.
+fn mac_sheet_set_purgeable(int p, bool purgeable):bool {
+    if g_mac_pr_sheet_purgeable[p] == purgeable { return false }
+    io.io_surface_purgeability_state_t state = io.IO_SURFACE_PURGEABLE_NON_VOLATILE
+    if purgeable { state = io.IO_SURFACE_PURGEABLE_VOLATILE }
+    io.io_surface_purgeability_state_t old = 0
+    g_mac_pr_sheet[p].set_purgeable_old_state(state, &old)
+    g_mac_pr_sheet_purgeable[p] = purgeable
+    return !purgeable && old == io.IO_SURFACE_PURGEABLE_EMPTY
 }
 
 // Presenter::set_foreground: going to the background marks idle surfaces purgeable at once.
@@ -1074,11 +1167,14 @@ fn mac_presenter_set_occluded(int p, bool occluded):bool {
     if occluded {
         g_mac_pr_unseen[p] = true
         g_mac_pr_has_idle[p] = false
+        g_mac_pr_rest_at[p] = 0.0
         for var k = 0; k < g_mac_pr_count[p]; k += 1 {
             mac_surface_set_purgeable(p * MAC_MAX_SURFACES + k, true)
         }
+        if g_mac_pr_rest[p] != null { mac_sheet_set_purgeable(p, true) }
         return false
     }
+    if g_mac_pr_rest[p] != null { return mac_sheet_set_purgeable(p, false) }
     var shown = g_mac_pr_shown[p]
     if shown < 0 || shown >= g_mac_pr_count[p] { return false }
     return mac_surface_set_purgeable(p * MAC_MAX_SURFACES + shown, false)
@@ -1088,13 +1184,13 @@ fn mac_presenter_pending(int p, int k):bool {
     return k != g_mac_pr_shown[p] && !g_mac_sf_purgeable[p * MAC_MAX_SURFACES + k]
 }
 
-// Presenter::purgeable_at: when to mark idle surfaces purgeable; (false, _) once all are.
+// Presenter::purgeable_at: when to mark idle surfaces purgeable, and then when the rest begins; (false, _) after that.
 fn mac_presenter_purgeable_at(int p):(bool, f64) {
     var pending = false
     for var k = 0; k < g_mac_pr_count[p]; k += 1 {
         if mac_presenter_pending(p, k) { pending = true }
     }
-    if !pending { return (false, 0.0) }
+    if !pending { return (g_mac_pr_rest_at[p] > 0.0, g_mac_pr_rest_at[p]) }
     if !g_mac_pr_has_idle[p] { return (true, app_run_now()) }
     return (true, g_mac_pr_idle[p] + MAC_PURGEABLE_IDLE)
 }
@@ -1103,6 +1199,7 @@ fn mac_presenter_purgeable_at(int p):(bool, f64) {
 // an idle start. Busy ones are retried.
 fn mac_presenter_make_idle_purgeable(int p):void {
     var now = app_run_now()
+    if g_mac_pr_rest_at[p] > 0.0 && now >= g_mac_pr_rest_at[p] { mac_presenter_rest(p) }
     if g_mac_pr_has_idle[p] && now - g_mac_pr_idle[p] < MAC_PURGEABLE_IDLE { return }
     g_mac_pr_has_idle[p] = false
     for var k = 0; k < g_mac_pr_count[p]; k += 1 {
@@ -1121,7 +1218,9 @@ fn mac_presenter_make_idle_purgeable(int p):void {
 // Presenter::set_transparent: shows the alpha of the frames or covers what is behind the layer.
 fn mac_presenter_set_opaque(u64 win, bool opaque):void {
     var p = mac_presenter_find(win)
-    if p >= 0 { g_mac_pr_layer[p].set_opaque(opaque) }
+    if p < 0 { return }
+    g_mac_pr_opaque[p] = opaque
+    if g_mac_pr_rest[p] == null { g_mac_pr_layer[p].set_opaque(opaque) }
 }
 
 // Dropping the Presenter with its window: the surfaces and the sublayer go.
@@ -1129,6 +1228,7 @@ fn mac_presenter_forget(u64 win):void {
     var p = mac_presenter_find(win)
     if p < 0 { return }
     mac_presenter_clear_surfaces(p)
+    if g_mac_pr_rest[p] != null { mac_presenter_end_rest(p) }
     g_mac_pr_layer[p].remove_from_superlayer()
     objc.release(g_mac_pr_layer[p] as anyptr)
     var last = g_mac_pr_n - 1
@@ -1147,6 +1247,11 @@ fn mac_presenter_forget(u64 win):void {
         g_mac_pr_idle[p] = g_mac_pr_idle[last]
         g_mac_pr_reclaimed[p] = g_mac_pr_reclaimed[last]
         g_mac_pr_unseen[p] = g_mac_pr_unseen[last]
+        g_mac_pr_rest_at[p] = g_mac_pr_rest_at[last]
+        g_mac_pr_rest[p] = g_mac_pr_rest[last]
+        g_mac_pr_sheet[p] = g_mac_pr_sheet[last]
+        g_mac_pr_sheet_purgeable[p] = g_mac_pr_sheet_purgeable[last]
+        g_mac_pr_opaque[p] = g_mac_pr_opaque[last]
         for var k = 0; k < MAC_MAX_SURFACES; k += 1 {
             g_mac_sf_ref[p * MAC_MAX_SURFACES + k] = g_mac_sf_ref[last * MAC_MAX_SURFACES + k]
             g_mac_sf_stride[p * MAC_MAX_SURFACES + k] = g_mac_sf_stride[last * MAC_MAX_SURFACES + k]
