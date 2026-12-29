@@ -28,6 +28,13 @@ pub type activation_t = struct {
     string token
 }
 
+pub fn activation_t.deinit(*self):void {
+    for i in 0..self.args.len() { self.args[i].deinit() }
+    self.args.deinit()
+    self.cwd.deinit()
+    self.token.deinit()
+}
+
 // Acquired, or the Error: Held(instance), Forwarded, or failed with `error`.
 pub type si_acquired_t = struct {
     int kind

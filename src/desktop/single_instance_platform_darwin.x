@@ -92,9 +92,8 @@ type si_endpoint_t = struct {
     core.waker_t waker
 }
 
-// Endpoints of the instances held, by slot: each the element of a vec of one, never grown or
-// freed while held, so it stays put.
-[u64; 8] g_si_endpoints = []
+// Endpoints of the instances held, by slot.
+[ptr<si_endpoint_t>; 8] g_si_endpoints = []
 
 fn si_errno():i32 {
     return *(si_errno_at() as ptr<i32>)
@@ -302,7 +301,7 @@ fn si_serve(anyptr arg):anyptr {
 
 fn si_free_slot():int {
     for var slot = 0; slot < 8; slot += 1 {
-        if g_si_endpoints[slot] == 0 { return slot }
+        if g_si_endpoints[slot] == null { return slot }
     }
     return -1
 }
@@ -334,18 +333,15 @@ fn si_claim(string id):si_acquired_t {
         si_close(file)
         return si_failed(DESKTOP_ERROR_UNAVAILABLE, 'cannot listen on the socket')
     }
-    var keep = vec<si_endpoint_t>.alloc(&ac.heap, si_endpoint_t{waker: core.waker_none()}, 1)
-    var ep = &keep[0]
-    ep.listener = listener
-    ep.lock_fd = file
+    var ep = ac.new(si_endpoint_t{listener: listener, lock_fd: file, waker: core.waker_none()})
     if si_pthread_create(&ep.thread as anyptr, 0 as anyptr, libc.to_cfn(si_serve as anyptr), ep as anyptr) != 0 {
         si_close(listener)
         si_close(file)
         si_unlink(gs_cstr(socket))
-        keep.deinit()
+        ac.free(ep)
         return si_failed(DESKTOP_ERROR_UNAVAILABLE, 'cannot start the thread')
     }
-    g_si_endpoints[slot] = ep as anyptr as u64
+    g_si_endpoints[slot] = ep
     held = true
     return si_acquired_t{kind: SI_HELD, instance: single_instance_t{live: true, slot: slot, socket: socket}}
 }
@@ -384,7 +380,7 @@ fn si_forward(string id, vec<u8> message):(bool, desktop_error_t) {
 }
 
 fn si_endpoint(single_instance_t s):ptr<si_endpoint_t> {
-    return g_si_endpoints[s.slot] as anyptr as ptr<si_endpoint_t>
+    return g_si_endpoints[s.slot]
 }
 
 // SingleInstance::wake_with: the waker called after each activation; the first one set stays.
@@ -399,7 +395,8 @@ pub fn single_instance_t.wake_with(*self, core.waker_t waker):void {
     si_unlock(&ep.lock as anyptr)
 }
 
-// SingleInstance::activations: what later launches handed over since the last call, oldest first.
+// SingleInstance::activations: what later launches handed over since the last call, oldest first. The list and the activations
+// are the caller's to free.
 pub fn single_instance_t.activations(*self):vec<activation_t> {
     var out = vec<activation_t>.alloc(&ac.heap, activation_t{args: vec<string>.alloc(&ac.heap, '', 0)}, 0)
     if !self.live { return out }
@@ -444,5 +441,7 @@ pub fn single_instance_t.drop(*self):void {
     for var i = 0; i < ep.count; i += 1 {
         si_free(ep.bodies[i] as anyptr)
     }
-    g_si_endpoints[self.slot] = 0
+    ac.free(ep)
+    g_si_endpoints[self.slot] = null
+    self.socket.deinit()
 }

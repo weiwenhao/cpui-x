@@ -56,8 +56,8 @@ u32 g_gs_next = 1
 // Hot key ids pressed, oldest first, not yet taken.
 [u32; 64] g_gs_pressed = []
 int g_gs_pressed_n = 0
-// The waker, the element of a vec of one kept for good; 0 without.
-u64 g_gs_waker_cell = 0
+// The waker, null without.
+ptr<core.waker_t> g_gs_waker = null
 
 fn gs_cstr(string s):anyptr {
     var c = s.to_cstr()
@@ -98,7 +98,7 @@ fn gs_pressed(anyptr call, anyptr event, anyptr data):i32 {
     if g_gs_pressed_n >= GS_INBOX { return GS_NOT_HANDLED as i32 }
     g_gs_pressed[g_gs_pressed_n] = id[1]
     g_gs_pressed_n += 1
-    if g_gs_waker_cell != 0 { (*(g_gs_waker_cell as anyptr as ptr<core.waker_t>)).wake() }
+    if g_gs_waker != null { g_gs_waker.wake() }
     return 0
 }
 
@@ -227,9 +227,7 @@ fn gs_backend_take():vec<u32> {
 }
 
 fn gs_backend_wake_with(core.waker_t waker):void {
-    if g_gs_waker_cell != 0 { return }
-    var cell = vec<core.waker_t>.alloc(&ac.heap, waker, 1)
-    g_gs_waker_cell = &cell[0] as anyptr as u64
+    if g_gs_waker == null { g_gs_waker = ac.new(waker) }
 }
 
 fn gs_backend_drop():void {
@@ -238,5 +236,6 @@ fn gs_backend_drop():void {
     var f = (&c as anyptr) as gs_remove_fn_t
     f(g_gs_handler as anyptr)
     g_gs_handler = 0
-    g_gs_waker_cell = 0
+    ac.free(g_gs_waker)
+    g_gs_waker = null
 }

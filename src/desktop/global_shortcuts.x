@@ -151,5 +151,8 @@ pub fn global_shortcuts_t.drop(*self):void {
         gs_backend_unregister(self.hot_keys[i])
     }
     gs_backend_drop()
-    self.live = false
+    self.held.deinit()
+    self.ids.deinit()
+    self.hot_keys.deinit()
+    *self = global_shortcuts_t{}
 }
