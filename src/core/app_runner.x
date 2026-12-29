@@ -357,9 +357,7 @@ pub fn app_runner_claim_shortcut(ptr<ui_core_t> ui, shortcut_t shortcut, bool is
     // cannot trigger it again, and claim its editing key when it has one.
     var kept = vec<shortcut_t>.alloc(&ac.heap, shortcut_t{}, 0)
     for var i = 0; i < (*ui).ctx.input.shortcuts.len(); i += 1 {
-        if !app_runner_shortcut_eq((*ui).ctx.input.shortcuts[i], shortcut) {
-            kept.push((*ui).ctx.input.shortcuts[i])
-        }
+        if !app_runner_shortcut_eq((*ui).ctx.input.shortcuts[i], shortcut) { kept.push((*ui).ctx.input.shortcuts[i]) }
     }
     (*ui).ctx.input.shortcuts.deinit()
     (*ui).ctx.input.shortcuts = kept
@@ -783,9 +781,7 @@ pub fn app_runner_closing(vec<app_window_entry_t> windows, window_t window):vec<
     for var next = 0; next < closing.len(); next += 1 {
         var parent = closing[next]
         for var i = 0; i < windows.len(); i += 1 {
-            if windows[i].has_parent && windows[i].parent.same(parent) {
-                closing.push(windows[i].window)
-            }
+            if windows[i].has_parent && windows[i].parent.same(parent) { closing.push(windows[i].window) }
         }
     }
     var reversed = vec<window_t>.alloc(&ac.heap, window_t{}, 0)
@@ -942,9 +938,7 @@ pub fn app_runner_t.run_pass(*self):void {
     self.ui.ctx.begin_build()
     self.ui.begin_build(self.width, self.height)
     self.ui.frame_requests = &self.frame_requests
-    if self.app.has_ui {
-        self.app.ui_fn(self.app.state, &self.ui, &self.frame_requests)
-    }
+    if self.app.has_ui { self.app.ui_fn(self.app.state, &self.ui, &self.frame_requests) }
     // Ui::new(..).toasts(), after the app's build (context.rs frame).
     self.ui.toasts()
     self.ui.frame_requests = null
@@ -1057,15 +1051,12 @@ fn app_runner_t.finish_rendered_frame(*self, bool drawn, f32 damaged):frame_outp
         self.ui.ctx.drags.has_drag_out = false
         self.ui.ctx.drags.drag_out = drag_out_none()
     }
-    var repaint = false
-    if cout.repaint { repaint = true }
+    var repaint = cout.repaint
     out.repaint = repaint
-    var has_clipboard = false
-    if cout.has_clipboard { has_clipboard = true }
+    var has_clipboard = cout.has_clipboard
     out.has_clipboard = has_clipboard
     out.clipboard = cout.clipboard
-    var has_clipboard_image = false
-    if cout.has_clipboard_image { has_clipboard_image = true }
+    var has_clipboard_image = cout.has_clipboard_image
     out.has_clipboard_image = has_clipboard_image
     out.clipboard_image = cout.clipboard_image
     // finish_output: the input method is on while an editable input has the focus.
@@ -1074,12 +1065,9 @@ fn app_runner_t.finish_rendered_frame(*self, bool drawn, f32 damaged):frame_outp
     if out.ime_restart { out.repaint = true }
     out.has_ime_area = self.ui.ctx.text_inputs.ime_area_set
     out.ime_area = self.ui.ctx.text_inputs.ime_area
-    var has_wake = false
-    if cout.has_wake { has_wake = true }
+    var has_wake = cout.has_wake
     if self.frame_requests.has_wake {
-        if !has_wake || self.frame_requests.wake_at < cout.wake {
-            cout.wake = self.frame_requests.wake_at
-        }
+        if !has_wake || self.frame_requests.wake_at < cout.wake { cout.wake = self.frame_requests.wake_at }
         has_wake = true
     }
     out.has_wake = has_wake
@@ -1097,9 +1085,7 @@ fn app_runner_t.finish_rendered_frame(*self, bool drawn, f32 damaged):frame_outp
     out.minimize_window = self.frame_requests.minimize_window
     self.ui.ctx.window_requests.take_into(&out)
     self.ui.ctx.window_state.take_into(&out)
-    if self.app.has_finish {
-        self.app.finish_fn(self.app.state, &out)
-    }
+    if self.app.has_finish { self.app.finish_fn(self.app.state, &out) }
     if !self.managed {
         self.apply_requests(self.frame_requests.quit, self.frame_requests.close_window, self.frame_requests.request_close, self.frame_requests.hide_window, self.frame_requests.focus_window, self.frame_requests.minimize_window, false, false, false)
     }
@@ -1117,8 +1103,7 @@ pub fn app_runner_t.run_frame_with_source(*self, f64 now, ptr<render.renderer_so
 
 fn app_runner_t.run_frame_on_target(*self, f64 now, ptr<render.renderer_software_t> target, ptr<paint_text_source_t> source, bool present, platform_native_handle_t handle):frame_output_t {
     if !self.running || !self.window_open || !self.window_visible {
-        var empty = frame_output_new()
-        return empty
+        return frame_output_new()
     }
     if target != null {
         if target.width <= 0 || target.height <= 0 || target.state.scale <= 0.0 { return frame_output_new() }
@@ -1228,11 +1213,9 @@ pub fn app_runner_t.run_headless(*self, f64 start_time, f64 step, int max_frames
     for keep_going && frames < max_frames && self.running && self.window_open && self.window_visible {
         var out = self.run_frame(now)
         frames += 1
-        var work = false
-        if out.repaint { work = true }
+        var work = out.repaint
         if out.has_wake { work = true }
-        var quit_now = false
-        if out.quit { quit_now = true }
+        var quit_now = out.quit
         if quit_now { keep_going = false }
         if !self.running || !self.window_open || !self.window_visible { keep_going = false }
         if work {

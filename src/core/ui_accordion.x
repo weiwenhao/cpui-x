@@ -21,25 +21,13 @@ pub fn ui_core_t.accordion(*self):ui_accordion_t {
 }
 
 // Accordion::multiple: each section opens and closes on its own.
-pub fn ui_accordion_t.multiple(self):ui_accordion_t {
-    var a = self
-    a.is_multiple = true
-    return a
-}
+pub fn ui_accordion_t.multiple(self):ui_accordion_t { var a = self; a.is_multiple = true; return a }
 
 // Accordion::value: the app keeps which section is open (-1 for none).
-pub fn ui_accordion_t.value(self, ptr<int> value):ui_accordion_t {
-    var a = self
-    a.bound = value
-    return a
-}
+pub fn ui_accordion_t.value(self, ptr<int> value):ui_accordion_t { var a = self; a.bound = value; return a }
 
 // Accordion::default_open: the section open at first.
-pub fn ui_accordion_t.default_open(self, int index):ui_accordion_t {
-    var a = self
-    a.default_index = index
-    return a
-}
+pub fn ui_accordion_t.default_open(self, int index):ui_accordion_t { var a = self; a.default_index = index; return a }
 
 // AccordionUi: declares the sections of an accordion with `item`.
 pub type ui_accordion_ui_t = struct {

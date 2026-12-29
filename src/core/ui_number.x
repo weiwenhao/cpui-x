@@ -388,60 +388,27 @@ pub fn ui_number_input_t.step(self, f64 step):ui_number_input_t {
 }
 
 // Decimal places for floats, by default 0 with a whole step and 2 otherwise.
-pub fn ui_number_input_t.decimals(self, int decimals):ui_number_input_t {
-    var n = self
-    n.has_decimals = true
-    n.decimals_value = decimals
-    return n
-}
+pub fn ui_number_input_t.decimals(self, int decimals):ui_number_input_t { var n = self; n.has_decimals = true; n.decimals_value = decimals; return n }
 
 // Puts the − and + buttons before the field.
-pub fn ui_number_input_t.steppers_start(self):ui_number_input_t {
-    var n = self
-    n.steppers = NUMBER_STEPPERS_START
-    return n
-}
+pub fn ui_number_input_t.steppers_start(self):ui_number_input_t { var n = self; n.steppers = NUMBER_STEPPERS_START; return n }
 
 // Puts the − and + buttons after the field. This is the default.
-pub fn ui_number_input_t.steppers_end(self):ui_number_input_t {
-    var n = self
-    n.steppers = NUMBER_STEPPERS_END
-    return n
-}
+pub fn ui_number_input_t.steppers_end(self):ui_number_input_t { var n = self; n.steppers = NUMBER_STEPPERS_END; return n }
 
 // Puts the − button before the field and the + button after it.
-pub fn ui_number_input_t.steppers_around(self):ui_number_input_t {
-    var n = self
-    n.steppers = NUMBER_STEPPERS_AROUND
-    return n
-}
+pub fn ui_number_input_t.steppers_around(self):ui_number_input_t { var n = self; n.steppers = NUMBER_STEPPERS_AROUND; return n }
 
 // Omits the − and + buttons; Up and Down still step the value.
-pub fn ui_number_input_t.no_steppers(self):ui_number_input_t {
-    var n = self
-    n.steppers = NUMBER_STEPPERS_NONE
-    return n
-}
+pub fn ui_number_input_t.no_steppers(self):ui_number_input_t { var n = self; n.steppers = NUMBER_STEPPERS_NONE; return n }
 
-pub fn ui_number_input_t.small(self):ui_number_input_t {
-    var n = self
-    n.size = UI_SIZE_SMALL
-    return n
-}
+pub fn ui_number_input_t.small(self):ui_number_input_t { var n = self; n.size = UI_SIZE_SMALL; return n }
 
-pub fn ui_number_input_t.large(self):ui_number_input_t {
-    var n = self
-    n.size = UI_SIZE_LARGE
-    return n
-}
+pub fn ui_number_input_t.large(self):ui_number_input_t { var n = self; n.size = UI_SIZE_LARGE; return n }
 
 // The width. A fixed width or fit sizes the value field; other rules size the whole widget, the
 // field taking the space beside the buttons.
-pub fn ui_number_input_t.w(self, sizing_t width):ui_number_input_t {
-    var n = self
-    n.width = width
-    return n
-}
+pub fn ui_number_input_t.w(self, sizing_t width):ui_number_input_t { var n = self; n.width = width; return n }
 
 // Takes the remaining width. This is the default.
 pub fn ui_number_input_t.w_fill(self):ui_number_input_t {

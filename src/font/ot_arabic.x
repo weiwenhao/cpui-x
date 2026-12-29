@@ -119,24 +119,19 @@ fn ot_arabic_data_create(ptr<ot_plan_t> plan):void {
 fn ot_arabic_joining(ptr<ot_buffer_t> buffer):void {
     var prev = -1
     var state = 0
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
         var t = ot_arabic_joining_type(info.glyph as int, info.gc())
         if t == OT_JT_T {
             info.aux = OT_AA_NONE as u8
-            i += 1
             continue
         }
         var entry = (state * 6 + t) * 3
         var prev_action = ot_arabic_states[entry] as int
-        if prev_action != OT_AA_NONE && prev >= 0 {
-            buffer.info[prev].aux = prev_action as u8
-        }
+        if prev_action != OT_AA_NONE && prev >= 0 { buffer.info[prev].aux = prev_action as u8 }
         buffer.info[i].aux = ot_arabic_states[entry + 1]
         prev = i
         state = ot_arabic_states[entry + 2] as int
-        i += 1
     }
 }
 
@@ -188,8 +183,7 @@ fn ot_clamp_i32(i64 v):int {
 
 fn ot_arabic_apply_stch(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer, bool rtl):void {
     var extra = 0
-    var step = 0
-    for step < 2 {
+    for var step = 0; step < 2; step += 1 {
         var new_len = buffer.len + extra
         var i = buffer.len
         var j = new_len
@@ -290,7 +284,6 @@ fn ot_arabic_apply_stch(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer, bool rtl):
         } else {
             buffer.len = new_len
         }
-        step += 1
     }
 }
 

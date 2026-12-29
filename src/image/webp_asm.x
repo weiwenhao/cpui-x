@@ -1291,12 +1291,8 @@ fn wp_predict_run(int p, int start, int end, int width, int mode) {
 #target arm64
 fn wp_color_run(int row, int width, int tf_row, int size_bits) {
     var n = width & ~3
-    if n > 0 {
-        wp_color_row_arm64(row as anyptr, n, tf_row as anyptr, size_bits)
-    }
-    if n < width {
-        wp_color_pixels(row, n, width, tf_row, size_bits)
-    }
+    if n > 0 { wp_color_row_arm64(row as anyptr, n, tf_row as anyptr, size_bits) }
+    if n < width { wp_color_pixels(row, n, width, tf_row, size_bits) }
 }
 
 #target amd64, riscv64

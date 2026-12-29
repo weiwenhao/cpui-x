@@ -63,39 +63,17 @@ type wp_dec_t = struct {
 }
 
 fn wp_kind(u32 fourcc):int {
-    if fourcc == 0x46464952 {
-        return WP_RIFF
-    }
-    if fourcc == 0x50424557 {
-        return WP_WEBP
-    }
-    if fourcc == 0x20385056 {
-        return WP_VP8
-    }
-    if fourcc == 0x4c385056 {
-        return WP_VP8L
-    }
-    if fourcc == 0x58385056 {
-        return WP_VP8X
-    }
-    if fourcc == 0x4d494e41 {
-        return WP_ANIM
-    }
-    if fourcc == 0x464d4e41 {
-        return WP_ANMF
-    }
-    if fourcc == 0x48504c41 {
-        return WP_ALPH
-    }
-    if fourcc == 0x50434349 {
-        return WP_ICCP
-    }
-    if fourcc == 0x46495845 {
-        return WP_EXIF
-    }
-    if fourcc == 0x20504d58 {
-        return WP_XMP
-    }
+    if fourcc == 0x46464952 { return WP_RIFF }
+    if fourcc == 0x50424557 { return WP_WEBP }
+    if fourcc == 0x20385056 { return WP_VP8 }
+    if fourcc == 0x4c385056 { return WP_VP8L }
+    if fourcc == 0x58385056 { return WP_VP8X }
+    if fourcc == 0x4d494e41 { return WP_ANIM }
+    if fourcc == 0x464d4e41 { return WP_ANMF }
+    if fourcc == 0x48504c41 { return WP_ALPH }
+    if fourcc == 0x50434349 { return WP_ICCP }
+    if fourcc == 0x46495845 { return WP_EXIF }
+    if fourcc == 0x20504d58 { return WP_XMP }
     return -1
 }
 
@@ -132,41 +110,29 @@ fn wp_dec_t.u24_at(*self, int at):int {
 // read_chunk_header: (fourcc, size, rounded size), or false with an IO error.
 fn wp_dec_t.chunk_header(*self, ptr<u32> fourcc, ptr<int> size, ptr<int> rounded):bool {
     var at = self.read(4)
-    if at < 0 {
-        return false
-    }
+    if at < 0 { return false }
     var s = self.read(4)
-    if s < 0 {
-        return false
-    }
+    if s < 0 { return false }
     *fourcc = self.u32_at(at)
     var n = self.u32_at(s) as int
     *size = n
     // chunk_size.saturating_add(chunk_size & 1)
     var r = n + (n & 1)
-    if r > 0xffffffff {
-        r = 0xffffffff
-    }
+    if r > 0xffffffff { r = 0xffffffff }
     *rounded = r
     return true
 }
 
 // The bytes a Take of `n` bytes from `at` reads: how many of them there are.
 fn wp_dec_t.avail(*self, int at, int n):int {
-    if at >= self.len {
-        return 0
-    }
+    if at >= self.len { return 0 }
     var left = self.len - at
-    if n < left {
-        return n
-    }
+    if n < left { return n }
     return left
 }
 
 fn wp_dec_t.or_insert(*self, int kind, int start, int end) {
-    if kind < 0 || self.chunks[kind].has {
-        return
-    }
+    if kind < 0 || self.chunks[kind].has { return }
     self.chunks[kind] = wp_range_t{has: true, start: start, end: end}
 }
 
@@ -175,114 +141,70 @@ fn wp_dec_t.read_data(*self):bool {
     u32 fourcc = 0
     var size = 0
     var rounded = 0
-    if !self.chunk_header(&fourcc, &size, &rounded) {
-        return false
-    }
-    if fourcc != WP_FOURCC_RIFF {
-        return self.fail(WP_ERR_CHUNK_HEADER, WP_FOURCC_RIFF)
-    }
+    if !self.chunk_header(&fourcc, &size, &rounded) { return false }
+    if fourcc != WP_FOURCC_RIFF { return self.fail(WP_ERR_CHUNK_HEADER, WP_FOURCC_RIFF) }
     var riff_size = size
     var w = self.read(4)
-    if w < 0 {
-        return false
-    }
+    if w < 0 { return false }
     var webp = self.u32_at(w)
-    if webp != 0x50424557 {
-        return self.fail(WP_ERR_WEBP_SIGNATURE, webp)
-    }
-    if !self.chunk_header(&fourcc, &size, &rounded) {
-        return false
-    }
+    if webp != 0x50424557 { return self.fail(WP_ERR_WEBP_SIGNATURE, webp) }
+    if !self.chunk_header(&fourcc, &size, &rounded) { return false }
     var start = self.pos
     var kind = wp_kind(fourcc)
     if kind == WP_VP8 {
         var t = self.read(3)
-        if t < 0 {
-            return false
-        }
-        if (self.u8_at(t) & 1) != 0 {
-            return self.fail(WP_ERR_NON_KEYFRAME, 0)
-        }
+        if t < 0 { return false }
+        if (self.u8_at(t) & 1) != 0 { return self.fail(WP_ERR_NON_KEYFRAME, 0) }
         var m = self.read(3)
-        if m < 0 {
-            return false
-        }
+        if m < 0 { return false }
         var magic = self.u24_at(m) as u32
-        if magic != 0x2a019d {
-            return self.fail(WP_ERR_VP8_MAGIC, magic)
-        }
+        if magic != 0x2a019d { return self.fail(WP_ERR_VP8_MAGIC, magic) }
         var d = self.read(4)
-        if d < 0 {
-            return false
-        }
+        if d < 0 { return false }
         self.width = (self.u8_at(d) | (self.u8_at(d + 1) << 8)) & 0x3fff
         self.height = (self.u8_at(d + 2) | (self.u8_at(d + 3) << 8)) & 0x3fff
-        if self.width == 0 || self.height == 0 {
-            return self.fail(WP_ERR_SIZES, 0)
-        }
+        if self.width == 0 || self.height == 0 { return self.fail(WP_ERR_SIZES, 0) }
         self.chunks[WP_VP8] = wp_range_t{has: true, start: start, end: start + size}
         self.is_lossy = true
         return true
     }
     if kind == WP_VP8L {
         var s = self.read(1)
-        if s < 0 {
-            return false
-        }
+        if s < 0 { return false }
         var signature = self.u8_at(s)
-        if signature != 0x2f {
-            return self.fail(WP_ERR_LOSSLESS_SIGNATURE, signature as u32)
-        }
+        if signature != 0x2f { return self.fail(WP_ERR_LOSSLESS_SIGNATURE, signature as u32) }
         var h = self.read(4)
-        if h < 0 {
-            return false
-        }
+        if h < 0 { return false }
         var header = self.u32_at(h) as int
         var version = header >> 29
-        if version != 0 {
-            return self.fail(WP_ERR_VERSION, version as u32)
-        }
+        if version != 0 { return self.fail(WP_ERR_VERSION, version as u32) }
         self.width = (header & 0x3fff) + 1
         self.height = ((header >> 14) & 0x3fff) + 1
         self.chunks[WP_VP8L] = wp_range_t{has: true, start: start, end: start + size}
         self.has_alpha = ((header >> 28) & 1) != 0
         return true
     }
-    if kind != WP_VP8X {
-        return self.fail(WP_ERR_CHUNK_HEADER, fourcc)
-    }
+    if kind != WP_VP8X { return self.fail(WP_ERR_CHUNK_HEADER, fourcc) }
     // read_extended_header
     var x = self.read(1)
-    if x < 0 {
-        return false
-    }
+    if x < 0 { return false }
     var flags = self.u8_at(x)
-    if self.read(3) < 0 {
-        return false
-    }
+    if self.read(3) < 0 { return false }
     var cw = self.read(3)
-    if cw < 0 {
-        return false
-    }
+    if cw < 0 { return false }
     var ch = self.read(3)
-    if ch < 0 {
-        return false
-    }
+    if ch < 0 { return false }
     var alpha = (flags & 0x10) != 0
     var exif = (flags & 0x08) != 0
     var xmp = (flags & 0x04) != 0
     var animation = (flags & 0x02) != 0
     self.width = self.u24_at(cw) + 1
     self.height = self.u24_at(ch) + 1
-    if self.width * self.height > 0xffffffff {
-        return self.fail(WP_ERR_TOO_LARGE, 0)
-    }
+    if self.width * self.height > 0xffffffff { return self.fail(WP_ERR_TOO_LARGE, 0) }
     self.extended = true
     var position = start + rounded
     var riff_rest = riff_size - 12
-    if riff_rest < 0 {
-        riff_rest = 0
-    }
+    if riff_rest < 0 { riff_rest = 0 }
     var max_position = position + riff_rest
     self.pos = position
     for position < max_position {
@@ -297,24 +219,16 @@ fn wp_dec_t.read_data(*self):bool {
         position += 8 + rounded
         self.or_insert(ck, range_start, range_start + size)
         if ck == WP_ANMF {
-            if size < 24 {
-                return self.fail(WP_ERR_CHUNK_SIZE, 0)
-            }
+            if size < 24 { return self.fail(WP_ERR_CHUNK_SIZE, 0) }
             self.pos += 12
-            if self.read(4) < 0 {
-                return false
-            }
+            if self.read(4) < 0 { return false }
             if !self.is_lossy {
                 u32 sub = 0
                 var sub_size = 0
                 var sub_rounded = 0
-                if !self.chunk_header(&sub, &sub_size, &sub_rounded) {
-                    return false
-                }
+                if !self.chunk_header(&sub, &sub_size, &sub_rounded) { return false }
                 var sk = wp_kind(sub)
-                if sk == WP_VP8 || sk == WP_ALPH {
-                    self.is_lossy = true
-                }
+                if sk == WP_VP8 || sk == WP_ALPH { self.is_lossy = true }
                 self.pos += rounded - 24
             } else {
                 self.pos += rounded - 16
@@ -330,16 +244,10 @@ fn wp_dec_t.read_data(*self):bool {
         // read_chunk(ANIM, 6): the background colour and the loop count
         var anim = self.chunks[WP_ANIM]
         var n = anim.end - anim.start
-        if n > 6 {
-            return self.fail(WP_ERR_CHUNK_SIZE, 0)
-        }
+        if n > 6 { return self.fail(WP_ERR_CHUNK_SIZE, 0) }
         self.pos = anim.start
-        if self.read(n) < 0 {
-            return false
-        }
-        if n < 6 {
-            return self.fail(WP_ERR_IO, 0)
-        }
+        if self.read(n) < 0 { return false }
+        if n < 6 { return self.fail(WP_ERR_IO, 0) }
     }
     if self.chunks[WP_ANMF].has {
         var anmf = self.chunks[WP_ANMF]
@@ -349,14 +257,10 @@ fn wp_dec_t.read_data(*self):bool {
             u32 sub = 0
             var sub_size = 0
             var sub_rounded = 0
-            if !self.chunk_header(&sub, &sub_size, &sub_rounded) {
-                return false
-            }
+            if !self.chunk_header(&sub, &sub_size, &sub_rounded) { return false }
             self.or_insert(wp_kind(sub), p + 8, p + 8 + sub_size)
             p += 8 + sub_rounded
-            if p + 8 > anmf.end {
-                break
-            }
+            if p + 8 > anmf.end { break }
         }
     }
     self.has_alpha = alpha
@@ -369,27 +273,19 @@ fn wp_dec_t.read_data(*self):bool {
 // chunk was read for (width and height as u16), which the loop may run past only where Rust panics.
 fn wp_dec_t.apply_alpha(*self, int at, int n, int chunk_w, int chunk_h, anyptr buf, int width, int height):bool {
     var avail = self.avail(at, n)
-    if avail < 1 {
-        return self.fail(WP_ERR_IO, 0)
-    }
+    if avail < 1 { return self.fail(WP_ERR_IO, 0) }
     var info = self.u8_at(at)
     var preprocessing = (info >> 4) & 3
     var filtering = (info >> 2) & 3
     var compression = info & 3
-    if preprocessing > 1 {
-        return self.fail(WP_ERR_ALPHA_PREPROCESSING, 0)
-    }
-    if compression > 1 {
-        return self.fail(WP_ERR_COMPRESSION, 0)
-    }
+    if preprocessing > 1 { return self.fail(WP_ERR_ALPHA_PREPROCESSING, 0) }
+    if compression > 1 { return self.fail(WP_ERR_COMPRESSION, 0) }
     var count = (chunk_w & 0xffff) * (chunk_h & 0xffff)
     var alpha = vec<u8>.alloc(&ac.heap, 0, count)
     if compression == 1 {
         var rgba = vec<u8>.alloc(&ac.heap, 0, count * 4)
         var p = 0 as anyptr
-        if count > 0 {
-            p = &rgba[0] as anyptr
-        }
+        if count > 0 { p = &rgba[0] as anyptr }
         int e = 0
         u32 ea = 0
         if !wp_lossless_decode((self.data as int + at + 1) as anyptr, avail - 1, chunk_w, chunk_h, true, p, &e, &ea) {
@@ -406,18 +302,14 @@ fn wp_dec_t.apply_alpha(*self, int at, int n, int chunk_w, int chunk_h, anyptr b
             alpha.deinit()
             return self.fail(WP_ERR_IO, 0)
         }
-        if count > 0 {
-            libc.memcpy(&alpha[0] as anyptr, (self.data as int + at + 1) as anyptr, count as u64)
-        }
+        if count > 0 { libc.memcpy(&alpha[0] as anyptr, (self.data as int + at + 1) as anyptr, count as u64) }
     }
     var pixels = width * height
     if pixels > count {
         alpha.deinit()
         return self.fail(WP_ERR_PANIC, 0)
     }
-    if pixels > 0 {
-        wp_unfilter_alpha(buf, &alpha[0] as anyptr, width, height, filtering)
-    }
+    if pixels > 0 { wp_unfilter_alpha(buf, &alpha[0] as anyptr, width, height, filtering) }
     alpha.deinit()
     return true
 }
@@ -447,12 +339,8 @@ fn wp_unfilter_alpha(anyptr buf, anyptr alpha, int width, int height, int filter
             } else if filtering == 3 {
                 if x > 0 && y > 0 {
                     pred = wp_ldb(row, (x - 1) * 4) + wp_ldb(up, x * 4) - wp_ldb(up, (x - 1) * 4)
-                    if pred < 0 {
-                        pred = 0
-                    }
-                    if pred > 255 {
-                        pred = 255
-                    }
+                    if pred < 0 { pred = 0 }
+                    if pred > 255 { pred = 255 }
                 } else if y > 0 {
                     pred = wp_ldb(up, 0)
                 } else if x > 0 {
@@ -468,9 +356,7 @@ fn wp_unfilter_alpha(anyptr buf, anyptr alpha, int width, int height, int filter
 fn wp_dec_t.vp8(*self, int at, int n, ptr<wp_frame_t> frame):bool {
     int e = 0
     u32 ea = 0
-    if !wp_vp8_decode((self.data as int + at) as anyptr, self.avail(at, n), frame, &e, &ea) {
-        return self.fail(e, ea)
-    }
+    if !wp_vp8_decode((self.data as int + at) as anyptr, self.avail(at, n), frame, &e, &ea) { return self.fail(e, ea) }
     return true
 }
 
@@ -485,27 +371,17 @@ fn wp_dec_t.lossless_into(*self, int at, int n, int width, int height, anyptr bu
 
 // read_image into `buf`, width * height RGBA pixels, zero.
 fn wp_dec_t.read_image(*self, anyptr buf):bool {
-    if self.extended && self.animation {
-        return self.read_frame(buf)
-    }
+    if self.extended && self.animation { return self.read_frame(buf) }
     if self.chunks[WP_VP8L].has {
         var r = self.chunks[WP_VP8L]
-        if !self.lossless_into(r.start, r.end - r.start, self.width, self.height, buf) {
-            return false
-        }
-        if !self.has_alpha {
-            wp_alpha_255(buf, self.width * self.height)
-        }
+        if !self.lossless_into(r.start, r.end - r.start, self.width, self.height, buf) { return false }
+        if !self.has_alpha { wp_alpha_255(buf, self.width * self.height) }
         return true
     }
-    if !self.chunks[WP_VP8].has {
-        return self.fail(WP_ERR_CHUNK_MISSING, 0)
-    }
+    if !self.chunks[WP_VP8].has { return self.fail(WP_ERR_CHUNK_MISSING, 0) }
     var r = self.chunks[WP_VP8]
     var frame = wp_frame_t{}
-    if !self.vp8(r.start, r.end - r.start, &frame) {
-        return false
-    }
+    if !self.vp8(r.start, r.end - r.start, &frame) { return false }
     if frame.width != self.width || frame.height != self.height {
         frame.deinit()
         return self.fail(WP_ERR_SIZES, 0)
@@ -513,9 +389,7 @@ fn wp_dec_t.read_image(*self, anyptr buf):bool {
     if self.has_alpha {
         wp_fill_rgba(&frame, buf, false)
         frame.deinit()
-        if !self.chunks[WP_ALPH].has {
-            return self.fail(WP_ERR_CHUNK_MISSING, 0)
-        }
+        if !self.chunks[WP_ALPH].has { return self.fail(WP_ERR_CHUNK_MISSING, 0) }
         var a = self.chunks[WP_ALPH]
         return self.apply_alpha(a.start, a.end - a.start, self.width, self.height, buf, self.width, self.height)
     }
@@ -537,39 +411,23 @@ fn wp_dec_t.read_frame(*self, anyptr buf):bool {
     u32 fourcc = 0
     var size = 0
     var rounded = 0
-    if !self.chunk_header(&fourcc, &size, &rounded) {
-        return false
-    }
-    if fourcc != WP_FOURCC_ANMF || size < 32 {
-        return self.fail(WP_ERR_CHUNK_HEADER, WP_FOURCC_ANMF)
-    }
+    if !self.chunk_header(&fourcc, &size, &rounded) { return false }
+    if fourcc != WP_FOURCC_ANMF || size < 32 { return self.fail(WP_ERR_CHUNK_HEADER, WP_FOURCC_ANMF) }
     var anmf_size = size
     var f = self.read(12)
-    if f < 0 {
-        return false
-    }
+    if f < 0 { return false }
     var fx = self.u24_at(f) * 2
     var fy = self.u24_at(f + 3) * 2
     var fw = self.u24_at(f + 6) + 1
     var fh = self.u24_at(f + 9) + 1
-    if fw > 16384 || fh > 16384 {
-        return self.fail(WP_ERR_TOO_LARGE, 0)
-    }
-    if fx + fw > self.width || fy + fh > self.height {
-        return self.fail(WP_ERR_OUTSIDE, 0)
-    }
+    if fw > 16384 || fh > 16384 { return self.fail(WP_ERR_TOO_LARGE, 0) }
+    if fx + fw > self.width || fy + fh > self.height { return self.fail(WP_ERR_OUTSIDE, 0) }
     var t = self.read(4)
-    if t < 0 {
-        return false
-    }
+    if t < 0 { return false }
     var frame_info = self.u8_at(t + 3)
     var blend = (frame_info & 2) == 0
-    if !self.chunk_header(&fourcc, &size, &rounded) {
-        return false
-    }
-    if rounded + 24 > anmf_size {
-        return self.fail(WP_ERR_CHUNK_HEADER, fourcc)
-    }
+    if !self.chunk_header(&fourcc, &size, &rounded) { return false }
+    if rounded + 24 > anmf_size { return self.fail(WP_ERR_CHUNK_HEADER, fourcc) }
     var kind = wp_kind(fourcc)
     var frame_rgba = vec<u8>.alloc(&ac.heap, 0, fw * fh * 4)
     var fbuf = &frame_rgba[0] as anyptr
@@ -659,9 +517,7 @@ fn wp_dec_t.read_frame(*self, anyptr buf):bool {
             frame_rgba.deinit()
             return self.fail(WP_ERR_PANIC, 0)
         }
-        if pixels > 0 {
-            wp_unfilter_alpha(fbuf, &alpha.data[0] as anyptr, w, h, alpha.filtering)
-        }
+        if pixels > 0 { wp_unfilter_alpha(fbuf, &alpha.data[0] as anyptr, w, h, alpha.filtering) }
         alpha.data.deinit()
     } else {
         frame_rgba.deinit()
@@ -669,9 +525,7 @@ fn wp_dec_t.read_frame(*self, anyptr buf):bool {
     }
     wp_composite(buf, self.width, fbuf, fx, fy, fw, fh, frame_alpha, blend)
     frame_rgba.deinit()
-    if !self.has_alpha {
-        wp_alpha_255(buf, self.width * self.height)
-    }
+    if !self.has_alpha { wp_alpha_255(buf, self.width * self.height) }
     return true
 }
 
@@ -690,9 +544,7 @@ fn wp_dec_t.read_alpha(*self, int at, int n, int width, int height, ptr<wp_alpha
     if (info & 3) == 1 {
         var rgba = vec<u8>.alloc(&ac.heap, 0, count * 4)
         var p = 0 as anyptr
-        if count > 0 {
-            p = &rgba[0] as anyptr
-        }
+        if count > 0 { p = &rgba[0] as anyptr }
         int e = 0
         u32 ea = 0
         if !wp_lossless_decode((self.data as int + at + 1) as anyptr, avail - 1, width, height, true, p, &e, &ea) {
@@ -710,9 +562,7 @@ fn wp_dec_t.read_alpha(*self, int at, int n, int width, int height, ptr<wp_alpha
         out.data.deinit()
         return self.fail(WP_ERR_IO, 0)
     }
-    if count > 0 {
-        libc.memcpy(&out.data[0] as anyptr, (self.data as int + at + 1) as anyptr, count as u64)
-    }
+    if count > 0 { libc.memcpy(&out.data[0] as anyptr, (self.data as int + at + 1) as anyptr, count as u64) }
     return true
 }
 
@@ -742,12 +592,8 @@ fn wp_div255(int v):int {
 // blend_pixel_nonpremult, on little endian RGBA words.
 fn wp_blend(u32 src, u32 dst):u32 {
     var src_a = (src >> 24) as int
-    if src_a == 255 {
-        return src
-    }
-    if src_a == 0 {
-        return dst
-    }
+    if src_a == 255 { return src }
+    if src_a == 0 { return dst }
     var dst_a = (dst >> 24) as int
     var dst_factor = wp_div255(dst_a * (255 - src_a))
     var blend_a = src_a + dst_factor
@@ -767,63 +613,25 @@ fn wp_blend(u32 src, u32 dst):u32 {
 
 // The text of a DecodingError.
 fn wp_error_text(int err, u32 arg):string {
-    if err == WP_ERR_IO {
-        return 'IO Error: failed to fill whole buffer'
-    }
-    if err == WP_ERR_WEBP_SIGNATURE {
-        return wp_text_bytes('Invalid WebP signature: ', arg, 4)
-    }
-    if err == WP_ERR_CHUNK_MISSING {
-        return 'An expected chunk was missing'
-    }
-    if err == WP_ERR_CHUNK_HEADER {
-        return wp_text_bytes('Invalid Chunk header: ', arg, 4)
-    }
-    if err == WP_ERR_ALPHA_PREPROCESSING {
-        return 'Alpha chunk preprocessing flag invalid'
-    }
-    if err == WP_ERR_COMPRESSION {
-        return 'Invalid compression method'
-    }
-    if err == WP_ERR_TOO_LARGE {
-        return 'Image too large'
-    }
-    if err == WP_ERR_OUTSIDE {
-        return 'Frame outside image'
-    }
-    if err == WP_ERR_LOSSLESS_SIGNATURE {
-        return wp_text_number('Invalid lossless signature: ', arg, 16)
-    }
-    if err == WP_ERR_VERSION {
-        return wp_text_number('Invalid lossless version number: ', arg, 10)
-    }
-    if err == WP_ERR_CACHE_BITS {
-        return wp_text_number('Invalid color cache bits: ', arg, 10)
-    }
-    if err == WP_ERR_HUFFMAN {
-        return 'Invalid Huffman code'
-    }
-    if err == WP_ERR_BITSTREAM {
-        return 'Corrupt bitstream'
-    }
-    if err == WP_ERR_TRANSFORM {
-        return 'Invalid transform'
-    }
-    if err == WP_ERR_VP8_MAGIC {
-        return wp_text_bytes('Invalid VP8 magic: ', arg, 3)
-    }
-    if err == WP_ERR_COLOR_SPACE {
-        return wp_text_number('Invalid VP8 color space: ', arg, 10)
-    }
-    if err == WP_ERR_SIZES {
-        return 'Inconsistent image sizes'
-    }
-    if err == WP_ERR_NON_KEYFRAME {
-        return 'Unsupported feature: Non-keyframe frames'
-    }
-    if err == WP_ERR_CHUNK_SIZE {
-        return 'Invalid chunk size'
-    }
+    if err == WP_ERR_IO { return 'IO Error: failed to fill whole buffer' }
+    if err == WP_ERR_WEBP_SIGNATURE { return wp_text_bytes('Invalid WebP signature: ', arg, 4) }
+    if err == WP_ERR_CHUNK_MISSING { return 'An expected chunk was missing' }
+    if err == WP_ERR_CHUNK_HEADER { return wp_text_bytes('Invalid Chunk header: ', arg, 4) }
+    if err == WP_ERR_ALPHA_PREPROCESSING { return 'Alpha chunk preprocessing flag invalid' }
+    if err == WP_ERR_COMPRESSION { return 'Invalid compression method' }
+    if err == WP_ERR_TOO_LARGE { return 'Image too large' }
+    if err == WP_ERR_OUTSIDE { return 'Frame outside image' }
+    if err == WP_ERR_LOSSLESS_SIGNATURE { return wp_text_number('Invalid lossless signature: ', arg, 16) }
+    if err == WP_ERR_VERSION { return wp_text_number('Invalid lossless version number: ', arg, 10) }
+    if err == WP_ERR_CACHE_BITS { return wp_text_number('Invalid color cache bits: ', arg, 10) }
+    if err == WP_ERR_HUFFMAN { return 'Invalid Huffman code' }
+    if err == WP_ERR_BITSTREAM { return 'Corrupt bitstream' }
+    if err == WP_ERR_TRANSFORM { return 'Invalid transform' }
+    if err == WP_ERR_VP8_MAGIC { return wp_text_bytes('Invalid VP8 magic: ', arg, 3) }
+    if err == WP_ERR_COLOR_SPACE { return wp_text_number('Invalid VP8 color space: ', arg, 10) }
+    if err == WP_ERR_SIZES { return 'Inconsistent image sizes' }
+    if err == WP_ERR_NON_KEYFRAME { return 'Unsupported feature: Non-keyframe frames' }
+    if err == WP_ERR_CHUNK_SIZE { return 'Invalid chunk size' }
     return 'the decoder panicked'
 }
 
@@ -850,9 +658,7 @@ fn wp_push_number(ptr<webp_text_t> t, int n, int base) {
         }
         count += 1
         n = n / base
-        if n == 0 {
-            break
-        }
+        if n == 0 { break }
     }
     for count > 0 {
         count -= 1

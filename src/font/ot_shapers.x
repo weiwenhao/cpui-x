@@ -159,8 +159,7 @@ fn ot_thai_do_pua_shaping(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer):void {
     var above = ot_thai_above_start[OT_THAI_NOT_CONSONANT] as int
     var below = ot_thai_below_start[OT_THAI_NOT_CONSONANT] as int
     var base = 0
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var glyph = buffer.info[i].glyph as int
         var mt = ot_thai_mark_type(glyph)
         if mt == OT_THAI_NOT_MARK {
@@ -168,7 +167,6 @@ fn ot_thai_do_pua_shaping(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer):void {
             above = ot_thai_above_start[ct] as int
             below = ot_thai_below_start[ct] as int
             base = i
-            i += 1
             continue
         }
         var ae = (above * 3 + mt) * 2
@@ -182,7 +180,6 @@ fn ot_thai_do_pua_shaping(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer):void {
         var target = i
         if action == OT_THAI_RD { target = base }
         buffer.info[target].glyph = ot_thai_pua_shape(buffer.info[target].glyph as int, action, font) as u32
-        i += 1
     }
 }
 

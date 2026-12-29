@@ -60,24 +60,11 @@ pub fn notification_new(string title):notification_t {
     return notification_t{title: title}
 }
 
-pub fn notification_t.with_body(self, string body):notification_t {
-    var n = self
-    n.has_body = true
-    n.body = body
-    return n
-}
+pub fn notification_t.with_body(self, string body):notification_t { var n = self; n.has_body = true; n.body = body; return n }
 
-pub fn notification_t.with_show_in_front(self, bool show):notification_t {
-    var n = self
-    n.show_in_front = show
-    return n
-}
+pub fn notification_t.with_show_in_front(self, bool show):notification_t { var n = self; n.show_in_front = show; return n }
 
-pub fn notification_t.with_silent(self, bool silent):notification_t {
-    var n = self
-    n.silent = silent
-    return n
-}
+pub fn notification_t.with_silent(self, bool silent):notification_t { var n = self; n.silent = silent; return n }
 
 pub type notify_error_t = struct {
     int kind

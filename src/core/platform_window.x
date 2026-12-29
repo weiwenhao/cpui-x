@@ -44,9 +44,7 @@ pub fn platform_attention_state_t.ask(*self, bool has_wanted, int wanted):(bool,
     if has_wanted == self.has_on {
         if !has_wanted || wanted == self.on { same = true }
     }
-    if same || (has_wanted && self.focused) {
-        return (false, false, 0)
-    }
+    if same || (has_wanted && self.focused) { return (false, false, 0) }
     self.has_on = has_wanted
     self.on = wanted
     return (true, has_wanted, wanted)

@@ -61,9 +61,7 @@ pub fn app_windows_new(options_t options, app_runner_app_t app, bool main, bool 
         style_zoom: options.zoom,
         keymap: options.keymap.clone(),
     }
-    if main {
-        r.views.push(r.view_new(window_main(), options))
-    }
+    if main { r.views.push(r.view_new(window_main(), options)) }
     r.sync_windows()
     return r
 }
@@ -172,9 +170,7 @@ pub fn app_windows_t.update(*self, bool reopened):void {
     self.apply(control.requests)
     // Again after it closed windows, as after one closes from its own frame: by default this is
     // where the application quits once none is open. Only while fewer are, so it ends.
-    if self.views.len() < open && !self.exiting {
-        self.update(false)
-    }
+    if self.views.len() < open && !self.exiting { self.update(false) }
 }
 
 // Runner::apply: carries out what a frame or App::update asked for. Returns whether a window
@@ -217,9 +213,7 @@ pub fn app_windows_t.apply(*self, app_requests_t requests):bool {
         var at = self.index(requests.minimize[i])
         if at >= 0 {
             var view = self.views[at]
-            if view.runner.window_visible && view.shown && view.has_window {
-                platform_minimize(view.handle)
-            }
+            if view.runner.window_visible && view.shown && view.has_window { platform_minimize(view.handle) }
         }
     }
     for var i = 0; i < requests.focus.len(); i += 1 {
@@ -490,16 +484,12 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
         requests.show_visible.push(false)
     }
     requests.quit = out.quit
-    if self.apply(requests) {
-        self.update(false)
-    }
+    if self.apply(requests) { self.update(false) }
     // A frame drawn while it asks for another (repaint) is followed by one.
     var at = self.index(key)
     if at >= 0 && out.repaint { self.views[at].redraw = true }
     // A first frame that resized the window shows it with the next, drawn at that size.
-    if parent_shown && at >= 0 && self.views[at].held {
-        self.frame(at, now, false)
-    }
+    if parent_shown && at >= 0 && self.views[at].held { self.frame(at, now, false) }
     // The windows over it that waited for it show now.
     if shown {
         var waiting = vec<window_t>.alloc(&ac.heap, window_t{}, 0)

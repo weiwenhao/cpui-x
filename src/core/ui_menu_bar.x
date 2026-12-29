@@ -59,9 +59,7 @@ pub fn ui_menu_bar_t.begin(self):ui_menu_bar_frame_t {
     var ui = self.ui
     var id = ui.next_id(UI_KIND_CONTAINER)
     var state = ui.local(id, ui_menu_bar_state_t{})
-    if state.has_open {
-        ui.ctx.claim_keys(input_keyset_of(KEY_LEFT) | input_keyset_of(KEY_RIGHT))
-    }
+    if state.has_open { ui.ctx.claim_keys(input_keyset_of(KEY_LEFT) | input_keyset_of(KEY_RIGHT)) }
     var node = ui.open_plain(style_column().w_fill().bg(ui.theme.background))
     ui.describe(id, node, ACCESS_ROLE_MENU_BAR)
     ui.open_plain(style_row().w_fill().with_gap(2.0).px(4.0).py(2.0))

@@ -69,9 +69,7 @@ pub fn app_runner_native_new_options(app_runner_app_t app, options_t options, bo
     nat.center = options.centered_flag && !options.has_position && !options.fills_screen()
     nat.decorations = options.decorations
     nat.applied_decorations = options.decorations
-    if nat.has_window {
-        nat.create()
-    }
+    if nat.has_window { nat.create() }
     return nat
 }
 

@@ -79,12 +79,8 @@ fn jp_upsample_v(anyptr input, anyptr near, anyptr far, int len, anyptr output) 
 
 #inline always
 fn jp_clamp(i32 v):i16 {
-    if v < 0 {
-        return 0
-    }
-    if v > 255 {
-        return 255
-    }
+    if v < 0 { return 0 }
+    if v > 255 { return 255 }
     return v as i16
 }
 
@@ -105,9 +101,7 @@ fn jp_idct_1x1_scalar(anyptr inp, anyptr out, int out_len, int stride) {
 
 #inline always
 fn jp_store_row(anyptr out, int out_len, int at, i32 v0, i32 v1, i32 v2, i32 v3, i32 v4, i32 v5, i32 v6, i32 v7) {
-    if at + 8 > out_len {
-        return
-    }
+    if at + 8 > out_len { return }
     jp_set(out, at, jp_clamp(v0 >> 17))
     jp_set(out, at + 1, jp_clamp(v1 >> 17))
     jp_set(out, at + 2, jp_clamp(v2 >> 17))
@@ -318,9 +312,7 @@ fn jp_upsample_hv(anyptr input, anyptr near, anyptr far, int len, anyptr scratch
 // upsample_generic: each sample repeated out_len / len times
 fn jp_upsample_generic(anyptr input, int len, anyptr output, int out_len) {
     var difference = out_len / len
-    if difference <= 0 {
-        return
-    }
+    if difference <= 0 { return }
     for x in 0..len {
         var v = jp_get(input, x)
         for k in 0..difference {

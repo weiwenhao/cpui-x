@@ -86,11 +86,7 @@ pub fn offscreen_t.set_font_system(*self, ptr<font_system_t> fonts):void {
 }
 
 // Renderer::offscreen's background: the color the image is cleared to.
-pub fn offscreen_t.background(self, render.color_t color):offscreen_t {
-    var o = self
-    o.target.state.set_background(color)
-    return o
-}
+pub fn offscreen_t.background(self, render.color_t color):offscreen_t { var o = self; o.target.state.set_background(color); return o }
 
 // Renderer::set_text_antialias, on the renderer and its target.
 pub fn offscreen_t.set_text_antialias(*self, text_antialias_t antialias):void {
@@ -138,11 +134,7 @@ pub fn offscreen_with_preload(f32 width, f32 height, f32 scale, render.color_t b
 }
 
 // Offscreen::transparent(mut self, transparent) -> Offscreen.
-pub fn offscreen_t.transparent(self, bool transparent):offscreen_t {
-    var o = self
-    o.target.state.set_transparent(transparent)
-    return o
-}
+pub fn offscreen_t.transparent(self, bool transparent):offscreen_t { var o = self; o.target.state.set_transparent(transparent); return o }
 
 pub fn offscreen_t.is_transparent(self):bool {
     return self.target.state.is_transparent()
@@ -201,11 +193,7 @@ pub fn offscreen_t.with_hinting(self, bool hinting):offscreen_t {
 }
 
 // Offscreen::with_threads(self, threads) -> Offscreen.
-pub fn offscreen_t.with_threads(self, int threads):offscreen_t {
-    var o = self
-    o.target.state.with_threads(threads)
-    return o
-}
+pub fn offscreen_t.with_threads(self, int threads):offscreen_t { var o = self; o.target.state.with_threads(threads); return o }
 
 // Offscreen::with_buffers(self, buffers) -> Offscreen.
 pub fn offscreen_t.with_buffers(self, int buffers):offscreen_t {

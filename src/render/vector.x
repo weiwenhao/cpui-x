@@ -81,23 +81,11 @@ pub fn stroke_style_default():stroke_style_t {
     return stroke_style_new(1.0)
 }
 
-pub fn stroke_style_t.cap(self, int cap):stroke_style_t {
-    var style = self
-    style.cap_kind = cap
-    return style
-}
+pub fn stroke_style_t.cap(self, int cap):stroke_style_t { var style = self; style.cap_kind = cap; return style }
 
-pub fn stroke_style_t.join(self, int join):stroke_style_t {
-    var style = self
-    style.join_kind = join
-    return style
-}
+pub fn stroke_style_t.join(self, int join):stroke_style_t { var style = self; style.join_kind = join; return style }
 
-pub fn stroke_style_t.miter_limit(self, f32 limit):stroke_style_t {
-    var style = self
-    style.miter = limit
-    return style
-}
+pub fn stroke_style_t.miter_limit(self, f32 limit):stroke_style_t { var style = self; style.miter = limit; return style }
 
 pub fn stroke_style_t.dash(self, ptr<f32> dashes, int count, f32 offset):stroke_style_t {
     var style = self
@@ -243,18 +231,14 @@ pub fn path_t.line_to(*self, f32 x, f32 y) {
 }
 
 pub fn path_t.quad_to(*self, f32 cx, f32 cy, f32 x, f32 y) {
-    if !self.open {
-        self.move_to(cx, cy)
-    }
+    if !self.open { self.move_to(cx, cy) }
     self.verbs.push(PATH_VERB_QUAD_TO)
     self.points.push(vpoint_new(cx, cy))
     self.points.push(vpoint_new(x, y))
 }
 
 pub fn path_t.cubic_to(*self, f32 c1x, f32 c1y, f32 c2x, f32 c2y, f32 x, f32 y) {
-    if !self.open {
-        self.move_to(c1x, c1y)
-    }
+    if !self.open { self.move_to(c1x, c1y) }
     self.verbs.push(PATH_VERB_CURVE_TO)
     self.points.push(vpoint_new(c1x, c1y))
     self.points.push(vpoint_new(c2x, c2y))
@@ -264,9 +248,7 @@ pub fn path_t.cubic_to(*self, f32 c1x, f32 c1y, f32 c2x, f32 c2y, f32 x, f32 y) 
 // Appends a circular arc approximated with at most 4 cubic Bezier segments
 // (max 90 degrees each), exactly as vector.rs::push_arc.
 fn vector_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy, f32 radius, f32 from, f32 to, bool connect, bool close_full) {
-    if !vector_f32_finite(radius) || radius < 0.0 || !vector_f32_finite(from) || !vector_f32_finite(to) {
-        return
-    }
+    if !vector_f32_finite(radius) || radius < 0.0 || !vector_f32_finite(from) || !vector_f32_finite(to) { return }
     if radius == 0.0 {
         var p = vpoint_new(cx, cy)
         if connect {
@@ -327,9 +309,7 @@ fn vector_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy
             cos1 = sc1[1]
         }
         var p3 = vpoint_new(cx + radius * cos1, cy + radius * sin1)
-        if full && last {
-            p3 = start
-        }
+        if full && last { p3 = start }
         var cp1 = vpoint_new(p0.x - k * radius * sin0, p0.y + k * radius * cos0)
         var cp2 = vpoint_new(p3.x + k * radius * sin1, p3.y - k * radius * cos1)
         verbs.push(PATH_VERB_CURVE_TO)
@@ -340,17 +320,13 @@ fn vector_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy
         cos0 = cos1
         p0 = p3
     }
-    if full && close_full {
-        verbs.push(PATH_VERB_CLOSE)
-    }
+    if full && close_full { verbs.push(PATH_VERB_CLOSE) }
 }
 
 pub fn path_t.arc(*self, f32 cx, f32 cy, f32 radius, f32 from, f32 to) {
     var len = self.verbs.len()
     vector_push_arc(&self.verbs, &self.points, cx, cy, radius, from, to, self.open, false)
-    if self.verbs.len() > len {
-        self.open = true
-    }
+    if self.verbs.len() > len { self.open = true }
 }
 
 pub fn path_t.close(*self) {
@@ -719,9 +695,7 @@ pub fn vector_with_dots(ptr<vpoint_t> points_in, int point_count, ptr<u8> verbs_
         var own_points = count
         var remaining1 = point_count - point_cursor
         if remaining1 < 0 { remaining1 = 0 }
-        if own_points > remaining1 {
-            own_points = remaining1
-        }
+        if own_points > remaining1 { own_points = remaining1 }
         if vector_subpath_is_dot(points_in, point_cursor, own_points, verbs_in, verb_start, own_end - verb_start, reach) {
             any_dot = true
         }
@@ -749,9 +723,7 @@ pub fn vector_with_dots(ptr<vpoint_t> points_in, int point_count, ptr<u8> verbs_
         var own_points = count
         var remaining2 = point_count - point_cursor
         if remaining2 < 0 { remaining2 = 0 }
-        if own_points > remaining2 {
-            own_points = remaining2
-        }
+        if own_points > remaining2 { own_points = remaining2 }
         if vector_subpath_is_dot(points_in, point_cursor, own_points, verbs_in, verb_start, own_end - verb_start, reach) {
             vector_push_dot(verbs_out, points_out, vector_point_at(points_in, point_cursor))
         } else {

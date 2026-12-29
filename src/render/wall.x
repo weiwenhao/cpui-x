@@ -49,9 +49,7 @@ pub fn tint_none():tinted_t {
 pub fn tinted_t.at(self, i32 x, i32 y):u32 {
     var wall = self.wall
     var span = wall.span
-    if x < span.x0 || x >= span.x1 || y < span.y0 || y >= span.y1 {
-        return self.plain
-    }
+    if x < span.x0 || x >= span.x1 || y < span.y0 || y >= span.y1 { return self.plain }
     var ym = *canvas_px_ptr(wall.ymap, y as int) as int
     var xm = *canvas_px_ptr(wall.xmap, x as int) as int
     var idx = ym * wall.width + xm

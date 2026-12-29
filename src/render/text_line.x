@@ -14,9 +14,7 @@ import cpui.src.font.{
 pub fn text_tab_size():f32 { return 4.0 as f32 }
 pub fn text_tab_stop(f32 x, f32 digit):f32 {
     var tab = text_tab_size() * digit
-    if tab > (0.0 as f32) {
-        return (libc.floorf((x + digit / (2.0 as f32)) / tab) + (1.0 as f32)) * tab
-    }
+    if tab > (0.0 as f32) { return (libc.floorf((x + digit / (2.0 as f32)) / tab) + (1.0 as f32)) * tab }
     return x
 }
 
@@ -76,8 +74,7 @@ fn text_line_complex_char(int c):bool {
     if (c >= 0x2000 && c <= 0x2070) { return c == 0x200e || c == 0x200f || (c >= 0x202a && c <= 0x202f) || (c >= 0x2066 && c <= 0x206a) }
     if (c >= 0x590 && c <= 0x7bf) { return true }
     if (c >= 0x8a0 && c <= 0x8ff) { return true }
-    if (c >= 0xfb1d && c <= 0xfdff) { return true }
-    return false
+    return (c >= 0xfb1d && c <= 0xfdff)
 }
 
 fn text_line_ascii_alpha(int c):bool { return (c >= 65 && c <= 90) || (c >= 97 && c <= 122) }

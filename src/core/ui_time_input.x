@@ -65,18 +65,10 @@ pub fn ui_core_t.time_input(*self, ptr<time_t> value):ui_time_input_t {
 
 // The earliest time: one typed or stepped before it becomes it. A range does not reach over
 // midnight.
-pub fn ui_time_input_t.min(self, time_t time):ui_time_input_t {
-    var b = self
-    b.min_time = time
-    return b
-}
+pub fn ui_time_input_t.min(self, time_t time):ui_time_input_t { var b = self; b.min_time = time; return b }
 
 // The latest time: one typed or stepped after it becomes it.
-pub fn ui_time_input_t.max(self, time_t time):ui_time_input_t {
-    var b = self
-    b.max_time = time
-    return b
-}
+pub fn ui_time_input_t.max(self, time_t time):ui_time_input_t { var b = self; b.max_time = time; return b }
 
 // The minutes Up and Down go by, from the full hour. Any minute can still be typed.
 pub fn ui_time_input_t.step(self, int minutes):ui_time_input_t {
@@ -89,35 +81,18 @@ pub fn ui_time_input_t.step(self, int minutes):ui_time_input_t {
 }
 
 // The field's width, which is otherwise the segments'; the buttons stay beside it.
-pub fn ui_time_input_t.w(self, sizing_t width):ui_time_input_t {
-    var b = self
-    b.has_width = true
-    b.width = width
-    return b
-}
+pub fn ui_time_input_t.w(self, sizing_t width):ui_time_input_t { var b = self; b.has_width = true; b.width = width; return b }
 
 pub fn ui_time_input_t.w_fill(self):ui_time_input_t {
     return self.w(sizing_fill())
 }
 
-pub fn ui_time_input_t.small(self):ui_time_input_t {
-    var b = self
-    b.size = UI_SIZE_SMALL
-    return b
-}
+pub fn ui_time_input_t.small(self):ui_time_input_t { var b = self; b.size = UI_SIZE_SMALL; return b }
 
-pub fn ui_time_input_t.large(self):ui_time_input_t {
-    var b = self
-    b.size = UI_SIZE_LARGE
-    return b
-}
+pub fn ui_time_input_t.large(self):ui_time_input_t { var b = self; b.size = UI_SIZE_LARGE; return b }
 
 // Omits the − and + buttons beside the field; the keyboard still types and steps the segments.
-pub fn ui_time_input_t.no_steppers(self):ui_time_input_t {
-    var b = self
-    b.steppers = false
-    return b
-}
+pub fn ui_time_input_t.no_steppers(self):ui_time_input_t { var b = self; b.steppers = false; return b }
 
 @ui_element(ui_time_input_t, self, time_input_show)
 

@@ -99,8 +99,7 @@ fn parallel_claim_all():void {
 fn parallel_pool_worker(anyptr arg):anyptr {
     parallel_thread_begin()
     var seen = 0
-    var guards = 0
-    for guards < 1000000000 {
+    for var guards = 0; guards < 1000000000; guards += 1 {
         var rounds = 0
         for g_pp_drawing != 0 && rounds < PARALLEL_ROUNDS && parallel_spin(&g_pp_serial as anyptr, seen, PARALLEL_LOOKS) == 0 {
             rounds += 1
@@ -111,7 +110,6 @@ fn parallel_pool_worker(anyptr arg):anyptr {
             parallel_sync_wait_job(g_pp_sync)
             if !g_pp_posted || g_pp_serial == seen {
                 parallel_sync_unlock(g_pp_sync)
-                guards += 1
                 continue
             }
         }
@@ -123,7 +121,6 @@ fn parallel_pool_worker(anyptr arg):anyptr {
         g_pp_active -= 1
         parallel_sync_unlock(g_pp_sync)
         parallel_sync_signal_done(g_pp_sync)
-        guards += 1
     }
     return 0 as anyptr
 }

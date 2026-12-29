@@ -94,13 +94,9 @@ fn context_damage_state_t.declare_differences(*self, ptr<ui_core_t> ui, ptr<rend
         }
         var step = self.next_agreement(i, j, &looks)
         if step.now != step.before { self.resteps += 1 }
-        var k = 0
-        for k < step.now || k < step.before {
+        for var k = 0; k < step.now || k < step.before; k += 1 {
             // Between two that differ, the same in the same place.
-            if i + k < n && j + k < m && self.paints[i + k].hash == self.painted[j + k].hash {
-                k += 1
-                continue
-            }
+            if i + k < n && j + k < m && self.paints[i + k].hash == self.painted[j + k].hash { continue }
             var here = k < step.now && i + k < n && self.inked(ui, i + k)
             var there = k < step.before && j + k < m && self.was_inked(ui, j + k)
             if here && there {
@@ -110,7 +106,6 @@ fn context_damage_state_t.declare_differences(*self, ptr<ui_core_t> ui, ptr<rend
             } else if there {
                 area += context_damage_add(rr, self.painted[j + k].ink)
             }
-            k += 1
         }
         i += step.now
         j += step.before

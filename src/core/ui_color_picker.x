@@ -68,11 +68,7 @@ pub fn ui_core_t.color_picker(*self, ptr<render.color_t> value):ui_color_picker_
 }
 
 // Adds a bar for opacity, and shows it in the hex code.
-pub fn ui_color_picker_t.alpha(self):ui_color_picker_t {
-    var c = self
-    c.has_alpha = true
-    return c
-}
+pub fn ui_color_picker_t.alpha(self):ui_color_picker_t { var c = self; c.has_alpha = true; return c }
 
 // Colors to choose with one click, under the hex code.
 pub fn ui_color_picker_t.presets(self, vec<render.color_t> colors):ui_color_picker_t {
@@ -802,6 +798,5 @@ fn ui_core_t.color_picker_show(*self, ptr<ui_color_picker_t> c):ui_core_response
     // Written only when chosen, so a color the picker cannot show exactly stays as it is.
     button.response.changed = chosen && !ui_color_picker_same(color, before)
     if button.response.changed { *c.value = color }
-    var response = button.response
-    return response
+    return button.response
 }

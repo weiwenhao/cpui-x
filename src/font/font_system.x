@@ -401,9 +401,7 @@ pub fn font_system_t.place(*self, font_file_t file, i16 shift):int {
 pub fn font_system_t.slot_for(*self, font_file_t file, i16 shift):int {
     for var i = 0; i < self.placed.len(); i += 1 {
         var known = self.placed[i]
-        if known.shift == shift && font_candidates_file_equal(known.file, file) {
-            return known.slot as int
-        }
+        if known.shift == shift && font_candidates_file_equal(known.file, file) { return known.slot as int }
     }
     if self.slots.len() >= FONT_SYSTEM_SLOT_LIMIT { return -1 }
     var files = font_system_files_new()
@@ -419,9 +417,7 @@ pub fn font_system_t.slot_for(*self, font_file_t file, i16 shift):int {
 // weight set (and created by the first set).
 pub fn font_system_t.fallback_slot_ids(*self, i16 shift):vec<u8> {
     for var s = 0; s < self.fallback_sets.len(); s += 1 {
-        if self.fallback_sets[s].shift == shift {
-            return font_system_dup_u8(self.fallback_sets[s].slots)
-        }
+        if self.fallback_sets[s].shift == shift { return font_system_dup_u8(self.fallback_sets[s].slots) }
     }
     var first = self.fallback_sets.len() == 0
     var ids = font_system_u8_new()
@@ -479,9 +475,7 @@ pub fn font_system_t.add_family_catalog(*self, vec<font_file_t> own, vec<font_fi
     for var i = 0; i < files.len(); i += 1 {
         var file = files[i]
         var sid = self.slot_for(file, shift)
-        if sid >= 0 && !self.slots[sid].missing && !font_system_chain_contains(chain, sid) {
-            chain.push(sid as u8)
-        }
+        if sid >= 0 && !self.slots[sid].missing && !font_system_chain_contains(chain, sid) { chain.push(sid as u8) }
     }
     var fallback_ids = self.fallback_slot_ids(shift)
     for var i = 0; i < fallback_ids.len(); i += 1 {
@@ -489,9 +483,7 @@ pub fn font_system_t.add_family_catalog(*self, vec<font_file_t> own, vec<font_fi
     }
     for var i = 0; i < last_files.len(); i += 1 {
         var sid = self.slot_for(last_files[i], shift)
-        if sid >= 0 && !font_system_chain_contains(chain, sid) {
-            chain.push(sid as u8)
-        }
+        if sid >= 0 && !font_system_chain_contains(chain, sid) { chain.push(sid as u8) }
     }
     // Mapped now: metrics need the primary, and a monospaced family its own
     // italic (italic_of).

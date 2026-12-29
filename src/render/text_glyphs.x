@@ -721,9 +721,7 @@ pub fn glyph_cache_t.store_system_glyph_bold(*self, glyph_key_t key, i16 optical
         if key.raster == RASTER_MONOCHROME && sprite.data.len() > 0 {
             antialias_threshold(&sprite.data[0] as anyptr, sprite.data.len())
         }
-        if sprite.data.len() > 0 {
-            self.gamma_apply(key.dark, &sprite.data[0] as anyptr, sprite.data.len())
-        }
+        if sprite.data.len() > 0 { self.gamma_apply(key.dark, &sprite.data[0] as anyptr, sprite.data.len()) }
     }
     self.store_glyph(key, optical, sprite)
     return self.lookup_glyph(key, optical)

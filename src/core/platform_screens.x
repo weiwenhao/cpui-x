@@ -63,20 +63,12 @@ pub fn platform_screens_beside(platform_screen_t parent, platform_screen_t child
     var c_right = child.physical.x + cw
     var c_bottom = child.physical.y + ch
     if child.physical.y < p_bottom && parent.physical.y < c_bottom {
-        if child.physical.x == p_right {
-            return (true, parent.logical.x + parent.logical.w, y)
-        }
-        if c_right == parent.physical.x {
-            return (true, parent.logical.x - cw_logical, y)
-        }
+        if child.physical.x == p_right { return (true, parent.logical.x + parent.logical.w, y) }
+        if c_right == parent.physical.x { return (true, parent.logical.x - cw_logical, y) }
     }
     if child.physical.x < p_right && parent.physical.x < c_right {
-        if child.physical.y == p_bottom {
-            return (true, x, parent.logical.y + parent.logical.h)
-        }
-        if c_bottom == parent.physical.y {
-            return (true, x, parent.logical.y - ch_logical)
-        }
+        if child.physical.y == p_bottom { return (true, x, parent.logical.y + parent.logical.h) }
+        if c_bottom == parent.physical.y { return (true, x, parent.logical.y - ch_logical) }
     }
     return (false, 0.0, 0.0)
 }

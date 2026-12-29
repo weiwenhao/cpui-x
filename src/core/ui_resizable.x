@@ -52,41 +52,20 @@ pub fn ui_core_t.resizable(*self, ptr<f32> size):ui_resizable_t {
 }
 
 // Stacks the panes, first on top. `size` is then a height.
-pub fn ui_resizable_t.vertical(self):ui_resizable_t {
-    var r = self
-    r.is_vertical = true
-    return r
-}
+pub fn ui_resizable_t.vertical(self):ui_resizable_t { var r = self; r.is_vertical = true; return r }
 
 // Makes `size` the second pane's, with the first taking the rest.
-pub fn ui_resizable_t.size_second(self):ui_resizable_t {
-    var r = self
-    r.sized_second = true
-    return r
-}
+pub fn ui_resizable_t.size_second(self):ui_resizable_t { var r = self; r.sized_second = true; return r }
 
 // The smallest size of the pane `size` is of. The other keeps at least the same, unless min_rest
 // says otherwise.
-pub fn ui_resizable_t.min(self, f32 size):ui_resizable_t {
-    var r = self
-    r.min_px = size
-    return r
-}
+pub fn ui_resizable_t.min(self, f32 size):ui_resizable_t { var r = self; r.min_px = size; return r }
 
 // The largest size of the pane `size` is of.
-pub fn ui_resizable_t.max(self, f32 size):ui_resizable_t {
-    var r = self
-    r.max_px = size
-    return r
-}
+pub fn ui_resizable_t.max(self, f32 size):ui_resizable_t { var r = self; r.max_px = size; return r }
 
 // The smallest size of the pane that takes the rest, where it differs from min.
-pub fn ui_resizable_t.min_rest(self, f32 size):ui_resizable_t {
-    var r = self
-    r.has_min_rest = true
-    r.min_rest_px = size
-    return r
-}
+pub fn ui_resizable_t.min_rest(self, f32 size):ui_resizable_t { var r = self; r.has_min_rest = true; r.min_rest_px = size; return r }
 
 // A pane `size` long along the split, or else taking the rest of it.
 fn ui_resizable_pane(bool vertical, bool has_size, f32 size):style_t {

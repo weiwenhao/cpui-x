@@ -944,9 +944,7 @@ fn fv_load_simple(font_sfnt_t f, font_coords_t coords, int gid, int base, int li
     var dx = vec<int>.alloc(&ac.heap, 0, n + 4)
     var dy = vec<int>.alloc(&ac.heap, 0, n + 4)
     out.phantom = phantom
-    if fv_glyph_deltas(f, gid, coords, n + 4, &p, dx, dy) {
-        out.phantom = phantom + fv_phantom_delta(f, dx[n])
-    }
+    if fv_glyph_deltas(f, gid, coords, n + 4, &p, dx, dy) { out.phantom = phantom + fv_phantom_delta(f, dx[n]) }
     var point_base = out.xs.len()
     for var i = 0; i < n; i += 1 {
         out.xs.push(p.xs[i] + (((dx[i] as f64) / 65536.0) as f32))

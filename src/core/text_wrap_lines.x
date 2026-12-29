@@ -281,8 +281,7 @@ fn text_wrap_no_break_before(int c):bool {
     if c == 0xff01 || c == 0xff09 || (c >= 0xff0c && c <= 0xff0e) { return true }
     if (c >= 0xff1a && c <= 0xff1b) || c == 0xff1f || c == 0xff3d || c == 0xff5d { return true }
     // ｡｣､･
-    if c == 0xff61 || (c >= 0xff63 && c <= 0xff65) { return true }
-    return false
+    return c == 0xff61 || (c >= 0xff63 && c <= 0xff65)
 }
 
 // wrap::first_ink: the end of the first grapheme of text[start..end) that shows ink, or -1.
@@ -461,9 +460,7 @@ fn text_wrap_asked_extent(string text, int base, int pend, bool whole, text_wrap
             unit.end = base + memo.breaks[i + 1]
             i += 1
         }
-        if !whole && has_prev {
-            line = line + text_wrap_joint(text, prev_start, prev_end, unit.start, unit.end, m)
-        }
+        if !whole && has_prev { line = line + text_wrap_joint(text, prev_start, prev_end, unit.start, unit.end, m) }
         var trimmed_end = text_wrap_trim_end(text, unit.start, unit.end)
         var full = text_wrap_measure_width(m, text, unit.start, unit.end)
         f32 visible = full
@@ -472,9 +469,7 @@ fn text_wrap_asked_extent(string text, int base, int pend, bool whole, text_wrap
             indent = indent + full
         } else if has_indent {
             f32 first = indent + visible
-            if whole && indent > 0.0 {
-                first = text_wrap_measure_width(m, text, base, trimmed_end)
-            }
+            if whole && indent > 0.0 { first = text_wrap_measure_width(m, text, base, trimmed_end) }
             if first > out.min_width { out.min_width = first }
             has_indent = false
         } else if visible > out.min_width {
@@ -788,9 +783,7 @@ pub fn text_wrap_paragraphs_t.dir(*self, int at_in):int {
     var at = at_in
     if at < 0 { at = 0 }
     if at > self.text.len() { at = self.text.len() }
-    if self.has_cache && at >= self.cache_start && at < self.cache_end {
-        return self.cache_dir
-    }
+    if self.has_cache && at >= self.cache_start && at < self.cache_end { return self.cache_dir }
     // the paragraph around `at`: from after the '\n' before it to the next one
     var data = self.text.ref()
     var len = self.text.len()

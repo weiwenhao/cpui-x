@@ -142,9 +142,7 @@ fn paint_sw_decorate_direct(ptr<render.frame_t> f, ptr<style_t> style, render.re
     }
     var clip = *clip_p
     var r = rect
-    if style.has_background || style.has_border || style.has_gradient {
-        r = paint_boxed(*style, rect, scale)
-    }
+    if style.has_background || style.has_border || style.has_gradient { r = paint_boxed(*style, rect, scale) }
     var radius = style.radius
     var opaque = style.has_background && style.background.a >= (1.0 as f32)
     paint_sw_decorate_outer(f, style, r, clip, inside)
@@ -163,9 +161,7 @@ fn paint_sw_decorate_direct(ptr<render.frame_t> f, ptr<style_t> style, render.re
             (*f).fill(r, radius, style.border_color, true, clip, false)
             (*f).fill(r.inset(bw, bw), paint_corners_sub(radius, bw), style.background, true, clip, false)
         } else {
-            if style.has_background {
-                (*f).fill(r, radius, style.background, true, clip, false)
-            }
+            if style.has_background { (*f).fill(r, radius, style.background, true, clip, false) }
             if radius.max() > (0.0 as f32) {
                 paint_sw_outline_direct(f, &r, &radius, style.border_color, &clip, bw, scale)
             } else {
@@ -203,9 +199,7 @@ fn paint_sw_ring_inner_direct(ptr<render.frame_t> f, ptr<style_t> style, render.
     var clip = *clip_p
     var w = style.ring_width
     var r = rect
-    if style.has_background || style.has_border || style.has_gradient {
-        r = paint_boxed(*style, rect, scale)
-    }
+    if style.has_background || style.has_border || style.has_gradient { r = paint_boxed(*style, rect, scale) }
     var st = render.stroke_style_new(w).cap(render.LINE_CAP_BUTT)
     (*f).stroke_rounded(r.inset(w / (2.0 as f32), w / (2.0 as f32)), paint_corners_sub(style.radius, w / (2.0 as f32)), st, style.ring_color, clip)
 }
@@ -418,9 +412,7 @@ fn paint_sw_text_direct(ptr<ui_core_t> ui, ptr<render.frame_t> f, ptr<node_t> no
     var scale = (*f).scale
     if lcount <= 1 {
         var range = el.text
-        if lcount == 1 && lstart >= 0 && lstart < (*ui).text_lines.len() {
-            range = (*ui).text_lines[lstart]
-        }
+        if lcount == 1 && lstart >= 0 && lstart < (*ui).text_lines.len() { range = (*ui).text_lines[lstart] }
         var line_h = el.text_line_box.line
         var top = inner.y + (inner.h - line_h) / (2.0 as f32)
         var baseline = paint_round_half_up((top + into) * scale) / scale
@@ -481,9 +473,7 @@ fn paint_sw_rich_text(ptr<render.frame_t> f, font_t font, f32 x, f32 baseline, s
 
 // The shaped line `s` of an input, in its direction.
 fn paint_sw_input_layout(ptr<paint_text_source_t> source, font_t font, string s, int dir):render.text_pipeline_layout_t {
-    if source.has_system {
-        return render.text_system_layout_font(source.system, font, s, dir)
-    }
+    if source.has_system { return render.text_system_layout_font(source.system, font, s, dir) }
     return render.text_pipeline_layout_t{}
 }
 
@@ -529,9 +519,7 @@ fn paint_sw_input_direct(ptr<ui_core_t> ui, ptr<render.frame_t> frame, render.re
     var area = node_clip.intersect(inner)
     var font = el.font
     var m = text_metrics_t{}
-    if source.has_system {
-        m = source.system.metrics_loaded_ref(font.kind, font.custom_index, font.size)
-    }
+    if source.has_system { m = source.system.metrics_loaded_ref(font.kind, font.custom_index, font.size) }
     var line = libc.ceilf(m.ascent + m.descent)
     var color = ui.theme.foreground
     if c.placeholder { color = ui.theme.muted_foreground }
@@ -754,9 +742,7 @@ fn paint_sw_drawing_direct(ptr<ui_core_t> ui, ptr<render.frame_t> f, render.rect
         } else if cmd.kind == UI_DRAW_TEXT {
             // paint.rs: the baseline from the font's metrics, snapped to physical pixels.
             var m = text_metrics_t{}
-            if src.has_system {
-                m = src.system.metrics_loaded_ref(cmd.font.kind, cmd.font.custom_index, cmd.font.size)
-            }
+            if src.has_system { m = src.system.metrics_loaded_ref(cmd.font.kind, cmd.font.custom_index, cmd.font.size) }
             var text = (*ui).text_slice(cmd.text)
             var baseline = paint_baseline_of(cmd.y0 + oy, m, m.ascent + m.descent, f.scale)
             paint_sw_rich_text(f, cmd.font, cmd.x0 + ox, baseline, text, cmd.color, clip, src as anyptr)
@@ -1086,9 +1072,7 @@ fn paint_sw_node(ptr<paint_sw_t> p, int i, render.rect_t rect, render.rect_t cli
         if scope_k > 0 { (*ui).theme = p.app_theme }
     }
     // Over what the node draws, such as a canvas's own hover fill.
-    if inside_ring {
-        paint_sw_ring_inner_direct(f, &node.style, rect, node_scale, &clip)
-    }
+    if inside_ring { paint_sw_ring_inner_direct(f, &node.style, rect, node_scale, &clip) }
 }
 
 // paint.rs paint_rounded_clip: paints a clipping container with rounded corners and its subtree on
@@ -1301,9 +1285,7 @@ fn paint_runner_frame(ptr<render.renderer_software_t> rr, ptr<app_runner_t> runn
             platform_native_present_damage(handle, part.x0, part.y0, part.x1 - part.x0, part.y1 - part.y0)
         }
         paint_ui_software_direct(&(*runner).ui, &f, src, use_based, &(*runner).app, true)
-        if (*runner).ui.ctx.inspection.inspect {
-            paint_inspect(&(*runner).ui, &f, src)
-        }
+        if (*runner).ui.ctx.inspection.inspect { paint_inspect(&(*runner).ui, &f, src) }
     }
     (*rr).end(true)
     if to.ok { return (platform_native_present_end(handle, to.index), damaged) }

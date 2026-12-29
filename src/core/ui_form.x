@@ -54,26 +54,13 @@ pub fn ui_field_t.description(self, string text):ui_field_t {
 
 // An error under the control, in the danger color; the control shows an error frame and is
 // marked invalid.
-pub fn ui_field_t.error(self, string text):ui_field_t {
-    var f = self
-    f.has_error = true
-    f.error_text = (*f.ui).push_text(text)
-    return f
-}
+pub fn ui_field_t.error(self, string text):ui_field_t { var f = self; f.has_error = true; f.error_text = (*f.ui).push_text(text); return f }
 
 // Whether an error also frames the control in the danger color (the default).
-pub fn ui_field_t.error_frame(self, bool on):ui_field_t {
-    var f = self
-    f.frames_error = on
-    return f
-}
+pub fn ui_field_t.error_frame(self, bool on):ui_field_t { var f = self; f.frames_error = on; return f }
 
 // A star after the label, and the control marked required.
-pub fn ui_field_t.required(self):ui_field_t {
-    var f = self
-    f.is_required = true
-    return f
-}
+pub fn ui_field_t.required(self):ui_field_t { var f = self; f.is_required = true; return f }
 
 // Field::when: applies `f` when `condition` is true, as Element::when does.
 pub fn ui_field_t.when(self, bool condition, fn(ui_field_t):ui_field_t f):ui_field_t {

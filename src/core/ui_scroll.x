@@ -307,9 +307,7 @@ fn ui_core_t.container_scroll_begin(*self, ptr<ui_core_container_t> c):u64 {
 fn ui_core_t.container_scroll_end(*self, ptr<ui_core_scope_t> s):ui_core_response_t {
     var id = s.id
     self.scrollbar(id, s.scroll_state, s.scroll_corner, s.scrollbar_show)
-    if s.scroll_both_axes {
-        self.scrollbar(context_across(id), s.scroll_x_state, s.scroll_corner, s.scrollbar_show)
-    }
+    if s.scroll_both_axes { self.scrollbar(context_across(id), s.scroll_x_state, s.scroll_corner, s.scrollbar_show) }
     self.tree.close()
     var response = s.scroll_response
     self.pop_scope()

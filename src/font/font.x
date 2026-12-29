@@ -75,19 +75,11 @@ pub fn finite_spacing(f32 spacing):f32 {
     return spacing
 }
 
-pub fn font_t.with_weight(self, u16 weight):font_t {
-    var f = self
-    f.weight = weight
-    return f
-}
+pub fn font_t.with_weight(self, u16 weight):font_t { var f = self; f.weight = weight; return f }
 pub fn font_t.bold(self):font_t { return self.with_weight(font_weight_bold()) }
 pub fn font_t.italic_text(self):font_t { var f = self; f.italic = true; return f }
 pub fn font_t.with_tabular_nums(self):font_t { var f = self; f.tabular_nums = true; return f }
-pub fn font_t.with_letter_spacing(self, f32 spacing):font_t {
-    var f = self
-    f.letter_spacing = finite_spacing(spacing)
-    return f
-}
+pub fn font_t.with_letter_spacing(self, f32 spacing):font_t { var f = self; f.letter_spacing = finite_spacing(spacing); return f }
 
 pub fn text_oblique_degrees():f32 { return 10.0 }
 pub fn text_bold_ratio():f32 { return 0.041666668 }

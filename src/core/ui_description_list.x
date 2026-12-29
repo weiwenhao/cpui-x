@@ -46,11 +46,7 @@ pub fn ui_core_t.description_list(*self):ui_description_list_t {
 }
 
 // Always puts each label above its value, letting text wrap to the panel's width.
-pub fn ui_description_list_t.vertical(self):ui_description_list_t {
-    var l = self
-    l.is_vertical = true
-    return l
-}
+pub fn ui_description_list_t.vertical(self):ui_description_list_t { var l = self; l.is_vertical = true; return l }
 
 // Declares the items with `f`.
 pub fn ui_description_list_t.children(self, fn(ptr<ui_description_list_ui_t>):void f) {

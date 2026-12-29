@@ -101,121 +101,50 @@ pub fn ui_core_list_t.estimated_row_height(self, f32 height):ui_core_list_t {
     return l
 }
 
-pub fn ui_core_list_t.w(self, sizing_t width):ui_core_list_t {
-    var l = self
-    l.style_value.width = width
-    return l
-}
+pub fn ui_core_list_t.w(self, sizing_t width):ui_core_list_t { var l = self; l.style_value.width = width; return l }
 
-pub fn ui_core_list_t.h(self, sizing_t height):ui_core_list_t {
-    var l = self
-    l.style_value.height = height
-    return l
-}
+pub fn ui_core_list_t.h(self, sizing_t height):ui_core_list_t { var l = self; l.style_value.height = height; return l }
 
-pub fn ui_core_list_t.w_px(self, f32 width):ui_core_list_t {
-    var l = self
-    l.style_value = l.style_value.w_px(width)
-    return l
-}
+pub fn ui_core_list_t.w_px(self, f32 width):ui_core_list_t { var l = self; l.style_value = l.style_value.w_px(width); return l }
 
-pub fn ui_core_list_t.h_px(self, f32 height):ui_core_list_t {
-    var l = self
-    l.style_value = l.style_value.h_px(height)
-    return l
-}
+pub fn ui_core_list_t.h_px(self, f32 height):ui_core_list_t { var l = self; l.style_value = l.style_value.h_px(height); return l }
 
-pub fn ui_core_list_t.w_fill(self):ui_core_list_t {
-    var l = self
-    l.style_value.width = sizing_fill()
-    return l
-}
+pub fn ui_core_list_t.w_fill(self):ui_core_list_t { var l = self; l.style_value.width = sizing_fill(); return l }
 
-pub fn ui_core_list_t.h_fill(self):ui_core_list_t {
-    var l = self
-    l.style_value.height = sizing_fill()
-    return l
-}
+pub fn ui_core_list_t.h_fill(self):ui_core_list_t { var l = self; l.style_value.height = sizing_fill(); return l }
 
-pub fn ui_core_list_t.fill(self):ui_core_list_t {
-    var l = self
-    l.style_value = l.style_value.fill()
-    return l
-}
+pub fn ui_core_list_t.fill(self):ui_core_list_t { var l = self; l.style_value = l.style_value.fill(); return l }
 
 // List::bordered: a one-pixel border in the theme's border color.
-pub fn ui_core_list_t.bordered(self):ui_core_list_t {
-    var l = self
-    l.style_value = l.style_value.border(1.0 as f32, l.ui.theme.border)
-    return l
-}
+pub fn ui_core_list_t.bordered(self):ui_core_list_t { var l = self; l.style_value = l.style_value.border(1.0 as f32, l.ui.theme.border); return l }
 
 // List::rounded_md: rounded corners of the theme's radius.
-pub fn ui_core_list_t.rounded_md(self):ui_core_list_t {
-    var l = self
-    l.style_value = l.style_value.rounded(l.ui.theme.radius)
-    return l
-}
+pub fn ui_core_list_t.rounded_md(self):ui_core_list_t { var l = self; l.style_value = l.style_value.rounded(l.ui.theme.radius); return l }
 
 // List::style: replaces the list's style.
-pub fn ui_core_list_t.style(self, style_t style):ui_core_list_t {
-    var l = self
-    l.style_value = style
-    return l
-}
+pub fn ui_core_list_t.style(self, style_t style):ui_core_list_t { var l = self; l.style_value = style; return l }
 
 // List::stick_to_end: keeps the list at its last row while it is there. Rows added at the end stay
 // in view, as in a chat or a log, until the user scrolls away, and follow again once they scroll
 // back. The list starts at its end.
-pub fn ui_core_list_t.stick_to_end(self):ui_core_list_t {
-    var l = self
-    l.stick = true
-    return l
-}
+pub fn ui_core_list_t.stick_to_end(self):ui_core_list_t { var l = self; l.stick = true; return l }
 
-pub fn ui_core_list_t.scrollbar(self, int show):ui_core_list_t {
-    var l = self
-    l.scrollbar_show = show
-    return l
-}
+pub fn ui_core_list_t.scrollbar(self, int show):ui_core_list_t { var l = self; l.scrollbar_show = show; return l }
 
 // List::scrollbar_gutter: keeps a strip of the list for its scrollbar, so that the bar covers no
 // row.
-pub fn ui_core_list_t.scrollbar_gutter(self):ui_core_list_t {
-    var l = self
-    l.setup.gutter = true
-    return l
-}
+pub fn ui_core_list_t.scrollbar_gutter(self):ui_core_list_t { var l = self; l.setup.gutter = true; return l }
 
 // List::snap_start / snap_center / snap_end: brings the list to rest with a row's start, center or
 // end at its own once the user stops scrolling it.
-pub fn ui_core_list_t.snap_start(self):ui_core_list_t {
-    var l = self
-    l.setup.has_snap = true
-    l.setup.snap = ALIGN_START
-    return l
-}
-pub fn ui_core_list_t.snap_center(self):ui_core_list_t {
-    var l = self
-    l.setup.has_snap = true
-    l.setup.snap = ALIGN_CENTER
-    return l
-}
-pub fn ui_core_list_t.snap_end(self):ui_core_list_t {
-    var l = self
-    l.setup.has_snap = true
-    l.setup.snap = ALIGN_END
-    return l
-}
+pub fn ui_core_list_t.snap_start(self):ui_core_list_t { var l = self; l.setup.has_snap = true; l.setup.snap = ALIGN_START; return l }
+pub fn ui_core_list_t.snap_center(self):ui_core_list_t { var l = self; l.setup.has_snap = true; l.setup.snap = ALIGN_CENTER; return l }
+pub fn ui_core_list_t.snap_end(self):ui_core_list_t { var l = self; l.setup.has_snap = true; l.setup.snap = ALIGN_END; return l }
 
 // List::scroll_smooth: Ui::scroll_to_row and Ui::set_top_row glide there instead of jumping; the
 // wheel, touch and the scrollbar still take it at once, and a window whose theme has no motion
 // jumps.
-pub fn ui_core_list_t.scroll_smooth(self):ui_core_list_t {
-    var l = self
-    l.setup.smooth = true
-    return l
-}
+pub fn ui_core_list_t.scroll_smooth(self):ui_core_list_t { var l = self; l.setup.smooth = true; return l }
 
 // List::show: places the list and returns its interaction result. `row_fn` is called only for the
 // rows near view, each scoped by its index; see row_key for rows that move.
@@ -518,9 +447,7 @@ pub fn ui_core_t.build_rows_end(*self, ptr<ui_list_planned_t> plan, scroll_setup
     var after = style_default().h_px(plan.below)
     self.leaf_box(&after, 0.0 as f32, 0.0 as f32)
     self.scrollbar(plan.id, plan.state, plan.corner, setup.show)
-    if plan.has_width {
-        self.scrollbar(context_across(plan.id), plan.x, plan.corner, setup.show)
-    }
+    if plan.has_width { self.scrollbar(context_across(plan.id), plan.x, plan.corner, setup.show) }
     self.tree.close()
 }
 
@@ -686,9 +613,7 @@ pub fn ui_core_t.end_culled(*self, ui_core_culled_t rows_in):void {
 fn ui_core_t.culled_gap(*self, ptr<ui_core_culled_t> rows):void {
     var h = (rows.skipped as f32) * rows.row_height
     rows.skipped = 0
-    if h > (0.0 as f32) {
-        self.leaf_plain(style_default().w_fill().h_px(h))
-    }
+    if h > (0.0 as f32) { self.leaf_plain(style_default().w_fill().h_px(h)) }
 }
 
 // Context::after_layout for the culled rows of this build: their rects, and another pass when
@@ -856,9 +781,7 @@ fn ui_core_t.request_row(*self, u64 list, int row, int aim, f32 within):void {
         if old.list == list {
             found = true
             // Asked again, it keeps the side it was reached from.
-            if !(old.row == row && old.aim == LIST_AIM_REVEAL && aim == LIST_AIM_REVEAL) {
-                *old = req
-            }
+            if !(old.row == row && old.aim == LIST_AIM_REVEAL && aim == LIST_AIM_REVEAL) { *old = req }
             break
         }
     }

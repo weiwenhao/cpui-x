@@ -38,30 +38,17 @@ pub fn ui_core_t.badge(*self, string text):ui_badge_t {
     return ui_badge_t{ui: self, text: self.push_text(text)}
 }
 
-pub fn ui_badge_t.tone(self, int tone):ui_badge_t {
-    var b = self
-    b.tone_kind = tone
-    return b
-}
+pub fn ui_badge_t.tone(self, int tone):ui_badge_t { var b = self; b.tone_kind = tone; return b }
 pub fn ui_badge_t.primary(self):ui_badge_t { return self.tone(TONE_ACCENT) }
 pub fn ui_badge_t.success(self):ui_badge_t { return self.tone(TONE_SUCCESS) }
 pub fn ui_badge_t.warning(self):ui_badge_t { return self.tone(TONE_WARNING) }
 pub fn ui_badge_t.danger(self):ui_badge_t { return self.tone(TONE_DANGER) }
 
 // An icon before the text: icon_named(icons.ICON_*) or icon_bitmap(bitmap) (impl Into<IconSource>).
-pub fn ui_badge_t.icon(self, icon_source_t icon):ui_badge_t {
-    var b = self
-    b.has_icon = true
-    b.icon_source = icon
-    return b
-}
+pub fn ui_badge_t.icon(self, icon_source_t icon):ui_badge_t { var b = self; b.has_icon = true; b.icon_source = icon; return b }
 
 // A button at the end that closes the badge: `closed` says when it is pressed.
-pub fn ui_badge_t.closable(self):ui_badge_t {
-    var b = self
-    b.is_closable = true
-    return b
-}
+pub fn ui_badge_t.closable(self):ui_badge_t { var b = self; b.is_closable = true; return b }
 
 @ui_element_own(ui_badge_t, self)
 
@@ -82,9 +69,7 @@ fn ui_badge_t.widget_show(*self):ui_core_response_t {
     ui.ctx.register_decoration(id, node)
     if self.has_icon { ui.icon_slot(&self.icon_source, t.font_size_sm + 1.0, fg) }
     ui.text_leaf_range(self.text, t.font_size_sm, fg, false)
-    if self.is_closable {
-        response.closed = feedback_badge_close(ui, ui_core_with_str(id, 'close'), self.text, fg)
-    }
+    if self.is_closable { response.closed = feedback_badge_close(ui, ui_core_with_str(id, 'close'), self.text, fg) }
     ui.tree.close()
     var access = ui.describe(id, node, ACCESS_ROLE_LABEL)
     access.value = self.text
@@ -137,37 +122,19 @@ pub fn ui_core_t.alert(*self, string text):ui_alert_t {
     return ui_alert_t{ui: self, text: self.push_text(text)}
 }
 
-pub fn ui_alert_t.tone(self, int tone):ui_alert_t {
-    var a = self
-    a.tone_kind = tone
-    return a
-}
+pub fn ui_alert_t.tone(self, int tone):ui_alert_t { var a = self; a.tone_kind = tone; return a }
 pub fn ui_alert_t.primary(self):ui_alert_t { return self.tone(TONE_ACCENT) }
 pub fn ui_alert_t.success(self):ui_alert_t { return self.tone(TONE_SUCCESS) }
 pub fn ui_alert_t.warning(self):ui_alert_t { return self.tone(TONE_WARNING) }
 pub fn ui_alert_t.danger(self):ui_alert_t { return self.tone(TONE_DANGER) }
 
 // The icon in place of the tone's: icon_named(icons.ICON_*) or icon_bitmap(bitmap).
-pub fn ui_alert_t.icon(self, icon_source_t icon):ui_alert_t {
-    var a = self
-    a.has_icon = true
-    a.icon_source = icon
-    return a
-}
+pub fn ui_alert_t.icon(self, icon_source_t icon):ui_alert_t { var a = self; a.has_icon = true; a.icon_source = icon; return a }
 
 // A bold first line above the text.
-pub fn ui_alert_t.title(self, string title):ui_alert_t {
-    var a = self
-    a.has_title = true
-    a.title_text = self.ui.push_text(title)
-    return a
-}
+pub fn ui_alert_t.title(self, string title):ui_alert_t { var a = self; a.has_title = true; a.title_text = self.ui.push_text(title); return a }
 
-pub fn ui_alert_t.closable(self):ui_alert_t {
-    var a = self
-    a.is_closable = true
-    return a
-}
+pub fn ui_alert_t.closable(self):ui_alert_t { var a = self; a.is_closable = true; return a }
 
 pub fn ui_alert_t.closed(self):bool {
     return self.response().closed
@@ -235,11 +202,7 @@ pub fn ui_core_t.spinner(*self):ui_spinner_t {
     return ui_spinner_t{ui: self, side: self.theme.font_size + (2.0 as f32)}
 }
 
-pub fn ui_spinner_t.size(self, f32 size):ui_spinner_t {
-    var s = self
-    s.side = size
-    return s
-}
+pub fn ui_spinner_t.size(self, f32 size):ui_spinner_t { var s = self; s.side = size; return s }
 
 @ui_element_own(ui_spinner_t, self)
 
@@ -251,9 +214,7 @@ fn ui_spinner_t.widget_show(*self):ui_core_response_t {
     if ui.has_text_color { color = ui.text_color }
     var response = ui.respond(id, false)
     ui.spinner_leaf(self.side, color)
-    if ui.widgets.len() > 0 {
-        ui.describe(id, ui.widgets[ui.widgets.len() - 1].node, ACCESS_ROLE_PROGRESS_INDICATOR)
-    }
+    if ui.widgets.len() > 0 { ui.describe(id, ui.widgets[ui.widgets.len() - 1].node, ACCESS_ROLE_PROGRESS_INDICATOR) }
     return response
 }
 
@@ -332,19 +293,9 @@ pub fn ui_core_t.empty(*self, string title):ui_empty_t {
 }
 
 // An icon in a tile above the title: icon_named(icons.ICON_*) or icon_bitmap(bitmap).
-pub fn ui_empty_t.icon(self, icon_source_t icon):ui_empty_t {
-    var e = self
-    e.has_icon = true
-    e.icon_source = icon
-    return e
-}
+pub fn ui_empty_t.icon(self, icon_source_t icon):ui_empty_t { var e = self; e.has_icon = true; e.icon_source = icon; return e }
 
-pub fn ui_empty_t.description(self, string text):ui_empty_t {
-    var e = self
-    e.has_description = true
-    e.text = self.ui.push_text(text)
-    return e
-}
+pub fn ui_empty_t.description(self, string text):ui_empty_t { var e = self; e.has_description = true; e.text = self.ui.push_text(text); return e }
 
 // The empty state without actions.
 pub fn ui_empty_t.show(self) {

@@ -21,18 +21,10 @@ pub fn ui_core_t.collapsible(*self, string title):ui_collapsible_t {
 }
 
 // Collapsible::open: the app keeps whether it is open, and a click changes it.
-pub fn ui_collapsible_t.open(self, ptr<bool> open):ui_collapsible_t {
-    var c = self
-    c.bound = open
-    return c
-}
+pub fn ui_collapsible_t.open(self, ptr<bool> open):ui_collapsible_t { var c = self; c.bound = open; return c }
 
 // Collapsible::default_open: whether it starts open, where the context keeps the state.
-pub fn ui_collapsible_t.default_open(self, bool open):ui_collapsible_t {
-    var c = self
-    c.default_is_open = open
-    return c
-}
+pub fn ui_collapsible_t.default_open(self, bool open):ui_collapsible_t { var c = self; c.default_is_open = open; return c }
 
 // Collapsible::children: declares the title, and the content with `f` while open or closing.
 // Returns whether `f` ran (Rust's Option<R>).

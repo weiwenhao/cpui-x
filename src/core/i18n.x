@@ -226,9 +226,7 @@ pub fn translations_t.check(self):vec<string> {
         var found = all[li]
         for var i = 0; i < first.ids.len(); i += 1 {
             var id = first.ids[i]
-            if !i18n_ids_has(found.ids, id) {
-                problems.push(i18n_concat3(tag, ': ', i18n_concat(id, ' is missing')))
-            }
+            if !i18n_ids_has(found.ids, id) { problems.push(i18n_concat3(tag, ': ', i18n_concat(id, ' is missing'))) }
         }
         for var i = 0; i < found.ids.len(); i += 1 {
             var id = found.ids[i]
@@ -268,9 +266,7 @@ pub fn i18n_normalize_tag(string tag):string {
         buf.push(c)
     }
     var out = ''
-    if buf.len() > 0 {
-        out = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len())
-    }
+    if buf.len() > 0 { out = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len()) }
     buf.deinit()
     return out
 }
@@ -293,8 +289,7 @@ pub fn i18n_choose(vec<string> available_tags, vec<string> requested):int {
         var pr = i18n_lang_parse(requested[ri])
         if pr[0] { req.push(pr[1]) }
     }
-    var chosen = i18n_lang_negotiate_lookup(avail, req)
-    return chosen
+    return i18n_lang_negotiate_lookup(avail, req)
 }
 
 // ---- Installed catalog ----
@@ -629,9 +624,7 @@ pub fn i18n_catalog_t.lookup(self, string id, vec<i18n_arg_t> args):string {
         if step == 1 { li = 0 }
         if li >= 0 && li < self.langs.len() {
             var found = self.find_pattern(self.langs[li].messages, name, has_attr, attr)
-            if found[0] {
-                return fluent_format_lang(self.langs[li].messages, found[1], args, self.langs[li].tag)
-            }
+            if found[0] { return fluent_format_lang(self.langs[li].messages, found[1], args, self.langs[li].tag) }
         }
     }
     return id

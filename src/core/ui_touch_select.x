@@ -48,14 +48,10 @@ pub fn ui_core_t.touch_selection(*self):void {
     var scope = self.with_theme_begin(theme)
     self.key_enter_str('cpui-touch-selection')
     var accent = self.theme.accent
-    var end = 0
-    for end < 2 && !collapsed {
+    for var end = 0; end < 2 && !collapsed; end += 1 {
         var point = front
         if end == 1 { point = back }
-        if !point.some {
-            end += 1
-            continue
-        }
+        if !point.some { continue }
         var line = point.bottom - point.top
         if line < (1.0 as f32) { line = 1.0 as f32 }
         var y = point.top
@@ -76,7 +72,6 @@ pub fn ui_core_t.touch_selection(*self):void {
         self.ctx.grabbers.push(layer.id)
         self.ctx.touch.has_handle[end] = true
         self.ctx.touch.handles[end] = layer.id
-        end += 1
     }
     if showing_menu { self.touch_edit_menu(front, back, editable, collapsed) }
     self.key_leave()

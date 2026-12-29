@@ -692,8 +692,7 @@ pub fn text_char_default_ignorable(int c):bool {
     if (c >= 0x17b4 && c <= 0x17b5) || (c >= 0x180b && c <= 0x180f) { return true }
     if (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e) || (c >= 0x2060 && c <= 0x206f) { return true }
     if (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0xfff0 && c <= 0xfff8) { return true }
-    if (c >= 0x1d173 && c <= 0x1d17a) || (c >= 0xe0000 && c <= 0xe0fff) { return true }
-    return false
+    return (c >= 0x1d173 && c <= 0x1d17a) || (c >= 0xe0000 && c <= 0xe0fff)
 }
 
 // Whether HarfBuzz joins `c` to the cluster before (hb_set_unicode_props
@@ -1505,11 +1504,9 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
     // line.rs needs_line: letter spacing lays the text out as a line.
     var plain = text_system_plain(text, dir_override) && spacing == (0.0 as f32)
     if plain {
-        var cp2 = 0
-        for cp2 < nc {
+        for var cp2 = 0; cp2 < nc; cp2 += 1 {
             if in_c_script[cp2] == (TEXT_SEQUENCE_SCRIPT as u32) {
                 text_system_place_sequence(system, &outs, text, in_c_start[cp2], in_c_end[cp2], false, logical)
-                cp2 += 1
                 continue
             }
             var cslot = in_c_slot[cp2]
@@ -1547,14 +1544,12 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
                 outs.g_dy.push(0.0 as f32)
                 outs.g_adv.push(text_system_char_advance(system, cslot, id, logical))
             }
-            cp2 += 1
         }
     }
     var literal_mono = !plain && (*system).is_monospaced(kind, custom_index)
     // line.rs shape_line: the bidi runs in visual order, each split into
     // same-slot/same-script pieces, placed in reverse in a right-to-left run.
-    var rv = 0
-    for rv < runs.starts.len() && !plain {
+    for var rv = 0; rv < runs.starts.len() && !plain; rv += 1 {
         var run_rtl = runs.rtl(rv)
         var lo = text_lower_bound(in_c_start, nc, runs.starts[rv])
         var hi = text_lower_bound(in_c_start, nc, runs.ends[rv])
@@ -1637,7 +1632,6 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
             if shared { scratch.infos = infos } else { infos.deinit() }
         }
         if shared { scratch.piece_at = piece_at } else { piece_at.deinit() }
-        rv += 1
     }
     var out_c_start = outs.c_start
     var out_c_slot = outs.c_slot

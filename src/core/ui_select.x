@@ -56,12 +56,7 @@ pub fn ui_select_t.disabled_options(self, vec<int> values):ui_select_t {
 }
 
 // The width; a fixed sizing is a fixed width.
-pub fn ui_select_t.w(self, sizing_t width):ui_select_t {
-    var s = self
-    s.width = width
-    s.has_width = true
-    return s
-}
+pub fn ui_select_t.w(self, sizing_t width):ui_select_t { var s = self; s.width = width; s.has_width = true; return s }
 
 // Takes the remaining width.
 pub fn ui_select_t.w_fill(self):ui_select_t {
@@ -69,18 +64,10 @@ pub fn ui_select_t.w_fill(self):ui_select_t {
 }
 
 // The theme's small control height and note font size.
-pub fn ui_select_t.small(self):ui_select_t {
-    var s = self
-    s.size = UI_SIZE_SMALL
-    return s
-}
+pub fn ui_select_t.small(self):ui_select_t { var s = self; s.size = UI_SIZE_SMALL; return s }
 
 // The theme's large control height.
-pub fn ui_select_t.large(self):ui_select_t {
-    var s = self
-    s.size = UI_SIZE_LARGE
-    return s
-}
+pub fn ui_select_t.large(self):ui_select_t { var s = self; s.size = UI_SIZE_LARGE; return s }
 
 @ui_element(ui_select_t, self, select_show)
 
@@ -158,8 +145,7 @@ fn ui_core_t.select_show(*self, ptr<ui_select_t> s):ui_core_response_t {
             kept[4] = self.arrow_first(near + 1, len, s.off_start, s.off_end)
         }
         kept[5] = current
-        var i = 0
-        for i < len {
+        for var i = 0; i < len; i += 1 {
             // Ui::culled_row for each option: the rows neither kept nor near view are skipped
             // in one scan.
             var stop = select_kept_from(&kept, i, len)
@@ -168,10 +154,7 @@ fn ui_core_t.select_show(*self, ptr<ui_select_t> s):ui_core_response_t {
             rows.next = n
             if n >= len { break }
             i = n
-            if !self.culled_row(&rows, n == stop) {
-                i += 1
-                continue
-            }
+            if !self.culled_row(&rows, n == stop) { continue }
             var text = self.push_text(options[i].label)
             var row = menu_row(text)
             row.has_checked = true
@@ -185,7 +168,6 @@ fn ui_core_t.select_show(*self, ptr<ui_select_t> s):ui_core_response_t {
             self.set_position(i)
             if r.clicked { chosen = i }
             if r.focused { focused = i }
-            i += 1
         }
         self.end_culled(rows)
         self.menu_panel_end(&panel)

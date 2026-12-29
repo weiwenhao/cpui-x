@@ -114,11 +114,7 @@ fn ui_core_slider_t.step_of(self, ui_num_t step):ui_core_slider_t {
     return s
 }
 
-pub fn ui_core_slider_t.w(self, sizing_t width):ui_core_slider_t {
-    var s = self
-    s.width = width
-    return s
-}
+pub fn ui_core_slider_t.w(self, sizing_t width):ui_core_slider_t { var s = self; s.width = width; return s }
 
 pub fn ui_core_slider_t.w_fill(self):ui_core_slider_t {
     return self.w(sizing_fill())
@@ -126,11 +122,7 @@ pub fn ui_core_slider_t.w_fill(self):ui_core_slider_t {
 
 // The minimum layout and pointer-target height; the track and thumb stay centered. Heights below
 // the thumb (16), or not finite, use the default.
-pub fn ui_core_slider_t.min_h(self, f32 height):ui_core_slider_t {
-    var s = self
-    s.height = ui_slider_height(height)
-    return s
-}
+pub fn ui_core_slider_t.min_h(self, f32 height):ui_core_slider_t { var s = self; s.height = ui_slider_height(height); return s }
 
 @ui_element(ui_core_slider_t, self, slider_el_show)
 
@@ -252,9 +244,7 @@ fn ui_core_t.slider_show(*self, ptr<ui_core_slider_t> sl, ptr<ui_num_t> target):
     var focused = fr[0]
     var ring = fr[1]
     if !disabled { self.grab(before) }
-    if focused {
-        value = ui_slider_nudged(self.ctx.input.widget_keys(), value, lo, hi, has_step, step)
-    }
+    if focused { value = ui_slider_nudged(self.ctx.input.widget_keys(), value, lo, hi, has_step, step) }
     var local = self.ctx.local_pointer_for(id)
     if before.pressed && local[0] {
         var rect = self.ctx.local_rect_or(id, before.last_rect)
@@ -322,21 +312,13 @@ pub fn ui_range_slider_t.step(self, f64 step):ui_range_slider_t {
     return s
 }
 
-pub fn ui_range_slider_t.w(self, sizing_t width):ui_range_slider_t {
-    var s = self
-    s.width = width
-    return s
-}
+pub fn ui_range_slider_t.w(self, sizing_t width):ui_range_slider_t { var s = self; s.width = width; return s }
 
 pub fn ui_range_slider_t.w_fill(self):ui_range_slider_t {
     return self.w(sizing_fill())
 }
 
-pub fn ui_range_slider_t.min_h(self, f32 height):ui_range_slider_t {
-    var s = self
-    s.height = ui_slider_height(height)
-    return s
-}
+pub fn ui_range_slider_t.min_h(self, f32 height):ui_range_slider_t { var s = self; s.height = ui_slider_height(height); return s }
 
 @ui_element(ui_range_slider_t, self, range_slider_show)
 
@@ -387,12 +369,8 @@ fn ui_core_t.range_slider_show(*self, ptr<ui_range_slider_t> rs):ui_core_respons
     var has_focus = !disabled && self.ctx.focus.focus_set
     var on_low = has_focus && self.ctx.focus.focus == id
     var on_high = has_focus && self.ctx.focus.focus == upper
-    if on_low {
-        low = ui_slider_nudge_keys(self.ctx.input.widget_keys(), low, lo, high, is_integer, has_step, step)
-    }
-    if on_high {
-        high = ui_slider_nudge_keys(self.ctx.input.widget_keys(), high, low, hi, is_integer, has_step, step)
-    }
+    if on_low { low = ui_slider_nudge_keys(self.ctx.input.widget_keys(), low, lo, high, is_integer, has_step, step) }
+    if on_high { high = ui_slider_nudge_keys(self.ctx.input.widget_keys(), high, low, hi, is_integer, has_step, step) }
     if before.pressed && has_pointer {
         var value = ui_slider_value_at(x, rect, lo, hi, is_integer, has_step, step)
         var dragged = ui_range_slider_drag(grab_high, value, low, high, lo, hi, is_integer)
@@ -480,11 +458,7 @@ pub fn ui_core_t.progress_unknown(*self):ui_progress_t {
     return ui_progress_t{ui: self, width: sizing_fill()}
 }
 
-pub fn ui_progress_t.w(self, sizing_t width):ui_progress_t {
-    var p = self
-    p.width = width
-    return p
-}
+pub fn ui_progress_t.w(self, sizing_t width):ui_progress_t { var p = self; p.width = width; return p }
 
 pub fn ui_progress_t.w_fill(self):ui_progress_t {
     return self.w(sizing_fill())
@@ -554,9 +528,7 @@ fn ui_slider_paint_track(ptr<painter_t> p, bool disabled):ui_slider_track_t {
 fn ui_slider_paint_thumb(ptr<painter_t> p, f32 x, render.color_t accent, f32 ring, f32 hover):void {
     var h = p.height
     var theme = p.theme()
-    if ring > 0.0 {
-        p.rounded(ui_slider_halo_rect(x, h), 11.0, theme.ring.alpha(theme.ring.a * ring))
-    }
+    if ring > 0.0 { p.rounded(ui_slider_halo_rect(x, h), 11.0, theme.ring.alpha(theme.ring.a * ring)) }
     p.rounded(ui_slider_thumb_rect(x, h), 8.0, accent)
     var core = ui_slider_core_rect(x, h, hover)
     p.rounded(core, core.w / 2.0, theme.surface)

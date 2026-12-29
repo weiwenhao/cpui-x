@@ -803,9 +803,7 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
     for var i = 0; i < n; i += 1 {
         var a = &ctx.access[i]
         var slot = a.node as int
-        if slot < count && owner[slot] == -1 && ctx.layer_of_node(a.node) >= floor {
-            owner[slot] = i
-        }
+        if slot < count && owner[slot] == -1 && ctx.layer_of_node(a.node) >= floor { owner[slot] = i }
     }
     var parents = vec<int>.alloc(&ac.heap, -1, n)
     for var i = 0; i < n; i += 1 {

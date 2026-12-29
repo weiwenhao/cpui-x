@@ -19,9 +19,7 @@ pub fn layout_max_scale():f32 { return 16.0 as f32 }
 
 // Keeps a subtree scale factor finite and within MIN_SCALE..=MAX_SCALE.
 pub fn layout_sanitize_scale(f32 factor):f32 {
-    if float_finite(factor) && factor > 0.0 {
-        return layout_clamp_scale(factor)
-    }
+    if float_finite(factor) && factor > 0.0 { return layout_clamp_scale(factor) }
     return 1.0
 }
 

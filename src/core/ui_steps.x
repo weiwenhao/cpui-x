@@ -51,11 +51,7 @@ pub fn ui_core_t.steps(*self, int current):ui_steps_t {
 }
 
 // One step under another, each with the line down to the next.
-pub fn ui_steps_t.vertical(self):ui_steps_t {
-    var s = self
-    s.is_vertical = true
-    return s
-}
+pub fn ui_steps_t.vertical(self):ui_steps_t { var s = self; s.is_vertical = true; return s }
 
 pub fn ui_steps_t.children(self, fn(ptr<ui_steps_ui_t>):void f) {
     var steps = self.children_begin()
@@ -125,19 +121,10 @@ pub fn ui_step_item_t.description(self, string text):ui_step_item_t {
 
 // An icon in the marker in place of the number or the mark: icon_named(icons.ICON_*) or
 // icon_bitmap(bitmap).
-pub fn ui_step_item_t.icon(self, icon_source_t icon):ui_step_item_t {
-    var s = self
-    s.has_icon = true
-    s.icon_source = icon
-    return s
-}
+pub fn ui_step_item_t.icon(self, icon_source_t icon):ui_step_item_t { var s = self; s.has_icon = true; s.icon_source = icon; return s }
 
 // Marks the step as failed: a cross in a danger marker.
-pub fn ui_step_item_t.failed(self, bool failed):ui_step_item_t {
-    var s = self
-    s.is_failed = failed
-    return s
-}
+pub fn ui_step_item_t.failed(self, bool failed):ui_step_item_t { var s = self; s.is_failed = failed; return s }
 
 @ui_element_own(ui_step_item_t, self)
 

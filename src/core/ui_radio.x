@@ -216,11 +216,7 @@ pub fn ui_core_t.radio_group(*self, ptr<int> value):ui_radio_group_t {
 }
 
 // Side by side, wrapping, instead of one under another.
-pub fn ui_radio_group_t.horizontal(self):ui_radio_group_t {
-    var g = self
-    g.is_horizontal = true
-    return g
-}
+pub fn ui_radio_group_t.horizontal(self):ui_radio_group_t { var g = self; g.is_horizontal = true; return g }
 
 pub fn ui_radio_group_t.aria_label(self, string text):ui_radio_group_t {
     var g = self

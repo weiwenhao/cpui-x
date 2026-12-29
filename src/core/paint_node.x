@@ -59,9 +59,7 @@ pub fn paint_ring_inside(style_t style, render.rect_t rect, render.rect_t window
 
 // paint.rs solid_width: width of a solid border, which a gradient stays inside.
 pub fn paint_solid_width(style_t style, f32 scale):f32 {
-    if style.has_border && style.border_style == BORDER_SOLID {
-        return paint_line_width(style.border_width, scale)
-    }
+    if style.has_border && style.border_style == BORDER_SOLID { return paint_line_width(style.border_width, scale) }
     return 0.0 as f32
 }
 

@@ -64,9 +64,7 @@ fn png_adler32(anyptr p, int len):u32 {
 
 pub fn png_encode(u32 width, u32 height, anyptr rgba, int rgba_len):vec<u8> {
     var expected = (width as int) * (height as int) * 4
-    if rgba_len != expected || width == 0 || height == 0 {
-        return vec<u8>.alloc(&ac.heap, 0, 0)
-    }
+    if rgba_len != expected || width == 0 || height == 0 { return vec<u8>.alloc(&ac.heap, 0, 0) }
     var opaque = true
     var k = 3
     for k < rgba_len {

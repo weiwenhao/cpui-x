@@ -52,26 +52,11 @@ pub fn file_dialog_save_file():file_dialog_t { return file_dialog_new(FILE_DIALO
 
 // Rust: FileDialog::title(mut self, title). Nax refuses a method named like
 // the `title` field, so the builders carry the `with_` prefix.
-pub fn file_dialog_t.with_title(self, string title):file_dialog_t {
-    var d = self
-    d.has_title = true
-    d.title = title
-    return d
-}
+pub fn file_dialog_t.with_title(self, string title):file_dialog_t { var d = self; d.has_title = true; d.title = title; return d }
 
-pub fn file_dialog_t.with_directory(self, string directory):file_dialog_t {
-    var d = self
-    d.has_directory = true
-    d.directory = directory
-    return d
-}
+pub fn file_dialog_t.with_directory(self, string directory):file_dialog_t { var d = self; d.has_directory = true; d.directory = directory; return d }
 
-pub fn file_dialog_t.with_file_name(self, string name):file_dialog_t {
-    var d = self
-    d.has_file_name = true
-    d.file_name = name
-    return d
-}
+pub fn file_dialog_t.with_file_name(self, string name):file_dialog_t { var d = self; d.has_file_name = true; d.file_name = name; return d }
 
 pub fn file_dialog_t.with_filter(self, string name, vec<string> extensions):file_dialog_t {
     var d = self

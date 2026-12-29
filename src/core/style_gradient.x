@@ -30,12 +30,7 @@ pub fn style_gradient_linear(f32 angle, render.color_t from, render.color_t to):
 pub fn style_gradient_radial(render.color_t from, render.color_t to):style_gradient_t {
     return style_gradient_new(render.gradient_radial(), from, to)
 }
-pub fn style_gradient_t.via(self, render.color_t color):style_gradient_t {
-    var g = self
-    g.colors[1] = color.argb()
-    g.has_via = true
-    return g
-}
+pub fn style_gradient_t.via(self, render.color_t color):style_gradient_t { var g = self; g.colors[1] = color.argb(); g.has_via = true; return g }
 pub fn style_gradient_t.from_at(self, f32 at):style_gradient_t { var g = self; g.at[0] = style_gradient_position(at); return g }
 pub fn style_gradient_t.via_at(self, f32 at):style_gradient_t { var g = self; g.at[1] = style_gradient_position(at); return g }
 pub fn style_gradient_t.to_at(self, f32 at):style_gradient_t { var g = self; g.at[2] = style_gradient_position(at); return g }

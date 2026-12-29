@@ -1298,12 +1298,8 @@ fn canvas_t.rounded_runs(*self, i32 y, i32 a, i32 b, i32 split, u32 color, int f
         ptr<rounded_side_t> right) {
     if a >= b { return }
     var m = clamp_i32(split, a, b)
-    if a < m {
-        rounded_edge_span(self.span(y, a, m) as anyptr, (m - a) as int, a, color, flags, left as anyptr)
-    }
-    if m < b {
-        rounded_edge_span(self.span(y, m, b) as anyptr, (b - m) as int, m, color, flags, right as anyptr)
-    }
+    if a < m { rounded_edge_span(self.span(y, a, m) as anyptr, (m - a) as int, a, color, flags, left as anyptr) }
+    if m < b { rounded_edge_span(self.span(y, m, b) as anyptr, (b - m) as int, m, color, flags, right as anyptr) }
 }
 
 // Draws an antialiased rounded rectangle, skipping `covered`; `tint` as in
@@ -1443,9 +1439,7 @@ pub fn canvas_t.round_corners(*self, irect_t area, ptr<f32> radii, u32 color, ir
     [f32; 4] rs = [0.0, 0.0, 0.0, 0.0]
     [irect_t; 4] tiles = [irect_t{}, irect_t{}, irect_t{}, irect_t{}]
     var radius = &rs[0] as anyptr as ptr<f32>
-    if !corner_tiles(area, radii, radius, &tiles[0] as anyptr as ptr<irect_t>) {
-        return
-    }
+    if !corner_tiles(area, radii, radius, &tiles[0] as anyptr as ptr<irect_t>) { return }
     var masked = corner_masks_fit(area, radius)
     if masked { corner_masks_begin() }
     // A corner's columns are no more than CORNER_MASK_MAX where there are masks.
@@ -1453,15 +1447,11 @@ pub fn canvas_t.round_corners(*self, irect_t area, ptr<f32> radii, u32 color, ir
     [u32; 96] colors = [0; 96]
     var flags = BLEND_BY_ALPHA
     if !self.alpha { flags = flags | BLEND_OPAQUE }
-    var ti = 0
-    for ti < 4 {
+    for var ti = 0; ti < 4; ti += 1 {
         var corner = tiles[ti]
         var r = rs[ti]
         var v = self.visible(corner, clip)
-        if v.is_empty() {
-            ti += 1
-            continue
-        }
+        if v.is_empty() { continue }
         var cols = v.width()
         ptr<corner_mask_t> mask = null
         if masked {
@@ -1470,8 +1460,7 @@ pub fn canvas_t.round_corners(*self, irect_t area, ptr<f32> radii, u32 color, ir
                 colors[i] = color
             }
         }
-        var y = v.y0
-        for y < v.y1 {
+        for var y = v.y0; y < v.y1; y += 1 {
             var row = self.span(y, v.x0, v.x1)
             if mask != null {
                 corner_mask_read(mask, area, ti, y, v.x0, cols, &outside[0] as anyptr)
@@ -1480,7 +1469,6 @@ pub fn canvas_t.round_corners(*self, irect_t area, ptr<f32> radii, u32 color, ir
                     if tint.used { colors[i] = tint.at(v.x0 + (i as i32), y) }
                 }
                 blend_row(row, row, &colors[0] as anyptr, &outside[0] as anyptr, cols, flags)
-                y += 1
                 continue
             }
             var side = rounded_side_of(area, r, y)
@@ -1498,9 +1486,7 @@ pub fn canvas_t.round_corners(*self, irect_t area, ptr<f32> radii, u32 color, ir
                     }
                 }
             }
-            y += 1
         }
-        ti += 1
     }
 }
 
@@ -1514,8 +1500,7 @@ pub fn canvas_t.restore_rounded_corners(*self, irect_t area, ptr<f32> radii,
     var flags = 0
     if !self.alpha { flags = BLEND_OPAQUE }
     var kept = 0
-    var ti = 0
-    for ti < 4 {
+    for var ti = 0; ti < 4; ti += 1 {
         var tile = canvas_irect_at(tiles, ti)
         var r = canvas_f32_at(radii, ti)
         if self.surface != null { self.surface.touch(tile) }
@@ -1553,7 +1538,6 @@ pub fn canvas_t.restore_rounded_corners(*self, irect_t area, ptr<f32> radii,
             }
             y += 1
         }
-        ti += 1
     }
 }
 

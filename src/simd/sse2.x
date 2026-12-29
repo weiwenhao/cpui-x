@@ -22,54 +22,36 @@ const fn code_cat([u8] a, [u8] b): [u8] {
 // d = a op b: SSE writes its first operand, so movdqa d, a, then op d, b. When d is b and not a, b goes through
 // xmm15, which the insts below claim, or the op is done in xmm15 when a is there: an input may be in it.
 const fn sse2_code(u8 op, u8 d, u8 a, u8 b): [u8] {
-    if d == a {
-        return sse_code(op, d, b)
-    }
-    if d != b {
-        return code_cat(sse_code(0x6f, d, a), sse_code(op, d, b))
-    }
-    if a == 15 {
-        return code_cat(sse_code(op, 15, b), sse_code(0x6f, d, 15))
-    }
+    if d == a { return sse_code(op, d, b) }
+    if d != b { return code_cat(sse_code(0x6f, d, a), sse_code(op, d, b)) }
+    if a == 15 { return code_cat(sse_code(op, 15, b), sse_code(0x6f, d, 15)) }
     return code_cat(code_cat(sse_code(0x6f, 15, b), sse_code(0x6f, d, a)), sse_code(op, d, 15))
 }
 
 // An SSE op on two xmm registers: the prefix (0 for none), rex, 0f, op, modrm, then imm when it takes one (0..255).
 const fn sse_imm_code(u8 prefix, u8 op, u8 reg, u8 rm, int imm): [u8] {
     [u8] code = []
-    if prefix != 0 {
-        code.push(prefix)
-    }
+    if prefix != 0 { code.push(prefix) }
     code.push(0x40 | ((reg >> 3) << 2) | (rm >> 3))
     code.push(0x0f)
     code.push(op)
     code.push(0xc0 | ((reg & 7) << 3) | (rm & 7))
-    if imm >= 0 {
-        code.push(imm as u8)
-    }
+    if imm >= 0 { code.push(imm as u8) }
     return code
 }
 
 // d = a op b as sse2_code builds it, for an op of any prefix.
 const fn sse_bin_code(u8 prefix, u8 op, u8 d, u8 a, u8 b, int imm): [u8] {
-    if d == a {
-        return sse_imm_code(prefix, op, d, b, imm)
-    }
-    if d != b {
-        return code_cat(sse_code(0x6f, d, a), sse_imm_code(prefix, op, d, b, imm))
-    }
-    if a == 15 {
-        return code_cat(sse_imm_code(prefix, op, 15, b, imm), sse_code(0x6f, d, 15))
-    }
+    if d == a { return sse_imm_code(prefix, op, d, b, imm) }
+    if d != b { return code_cat(sse_code(0x6f, d, a), sse_imm_code(prefix, op, d, b, imm)) }
+    if a == 15 { return code_cat(sse_imm_code(prefix, op, 15, b, imm), sse_code(0x6f, d, 15)) }
     return code_cat(code_cat(sse_code(0x6f, 15, b), sse_code(0x6f, d, a)), sse_imm_code(prefix, op, d, 15, imm))
 }
 
 // d = a shifted by n in each lane: the shift writes its operand, so movdqa d, a first. ext is the reg field of op.
 const fn sse_shift_code(u8 op, u8 ext, u8 d, u8 a, u8 n): [u8] {
     [u8] code = []
-    if d != a {
-        code = sse_code(0x6f, d, a)
-    }
+    if d != a { code = sse_code(0x6f, d, a) }
     [u8] shift = [0x66, 0x40 | (d >> 3), 0x0f, op, 0xc0 | (ext << 3) | (d & 7), n]
     return code_cat(code, shift)
 }
@@ -81,9 +63,7 @@ const fn stnt_code(u8 v, u8 base, int off): [u8] {
     code.push(0x0f)
     code.push(0xe7)
     code.push(0x40 | ((v & 7) << 3) | (base & 7))
-    if (base & 7) == 4 {
-        code.push(0x24)
-    }
+    if (base & 7) == 4 { code.push(0x24) }
     code.push(off as u8)
     return code
 }

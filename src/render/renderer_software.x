@@ -153,9 +153,7 @@ pub fn renderer_software_t.release_scratch(*self):void {
     self.state.wall_rects = vec<rect_color_t>.alloc(&ac.heap, rect_color_t{}, 0)
     self.state.wall_row.deinit()
     self.state.wall_row = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
-    if self.glyph_queue != null {
-        self.glyph_queue.release()
-    }
+    if self.glyph_queue != null { self.glyph_queue.release() }
     if self.glyphs.strips != null { self.glyphs.strips.clear() }
     self.scratch.release()
 }
@@ -467,9 +465,7 @@ pub fn renderer_software_t.begin_planned(*self):int {
             self.pass_partial = true
             self.last_dirty_count = count
             self.last_dirty = dirty_union
-            if self.plan.has_move {
-                self.move_pixels(self.plan.plan_move)
-            }
+            if self.plan.has_move { self.move_pixels(self.plan.plan_move) }
             var pixels = 0
             for var ri = 0; ri < count; ri += 1 {
                 pixels += self.last_dirty_rects[ri].pixels()
@@ -810,9 +806,7 @@ pub fn renderer_software_t.end(*self, bool ran) {
     self.finish_queue()
     self.glyphs.free_outlines()
     self.surface.waiting = null
-    if self.plan.skip {
-        return
-    }
+    if self.plan.skip { return }
     self.drawn_before = self.surface.drawn
     self.surface.drawn = 0
     self.dirty_before = 0

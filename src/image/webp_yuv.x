@@ -13,12 +13,8 @@ fn wp_mulhi(int v, int c):int {
 
 fn wp_clip(int v):int {
     var c = v >> 6
-    if c < 0 {
-        return 0
-    }
-    if c > 255 {
-        return 255
-    }
+    if c < 0 { return 0 }
+    if c > 255 { return 255 }
     return c
 }
 
@@ -135,9 +131,7 @@ pub fn wp_fill_rgba_general(ptr<wp_frame_t> f, anyptr buf, int len):bool {
     var width = f.width
     var height = f.height
     // the size in the frame's own header, which only an image of a single frame is checked for
-    if width == 0 || height == 0 {
-        return false
-    }
+    if width == 0 || height == 0 { return false }
     var bw = f.buffer_width()
     var cbw = bw / 2
     var cw = (width + 1) / 2
@@ -146,22 +140,14 @@ pub fn wp_fill_rgba_general(ptr<wp_frame_t> f, anyptr buf, int len):bool {
     var v = &f.vbuf[0] as anyptr as int
     var out = buf as int
     var row = width * 4
-    if len < row {
-        return false
-    }
-    if !wp_row1_general(out, row, y, u, v, width, cw) {
-        return false
-    }
+    if len < row { return false }
+    if !wp_row1_general(out, row, y, u, v, width, cw) { return false }
     var rest = len - row
     var n = rest / (2 * row)
     var ny = (height - 1) / 2
-    if ny < n {
-        n = ny
-    }
+    if ny < n { n = ny }
     var nw = f.ubuf.len() / cbw - 1
-    if nw < n {
-        n = nw
-    }
+    if nw < n { n = nw }
     for var k = 0; k < n; k += 1 {
         var dst = out + row + k * 2 * row
         var y1 = y + bw + 2 * k * bw
@@ -174,9 +160,7 @@ pub fn wp_fill_rgba_general(ptr<wp_frame_t> f, anyptr buf, int len):bool {
     if remainder > 0 {
         // main_y_chunks.remainder(): what is left of the rows after the first in chunks of two
         var y_rest = ((height - 1) * bw) % (2 * bw)
-        if y_rest < width {
-            return false
-        }
+        if y_rest < width { return false }
         var start = ((height + 1) / 2 - 1) * cbw
         var final_y = y + bw + ((height - 1) / 2) * 2 * bw
         if !wp_row1_general(out + row + (rest / (2 * row)) * 2 * row, remainder, final_y, u + start, v + start, width, cw) {
@@ -188,18 +172,12 @@ pub fn wp_fill_rgba_general(ptr<wp_frame_t> f, anyptr buf, int len):bool {
 
 // fill_row_fancy_with_1_uv_row on a row buffer of `len` bytes.
 fn wp_row1_general(int dst, int len, int y, int u, int v, int width, int cw):bool {
-    if len < 4 {
-        return false
-    }
+    if len < 4 { return false }
     wp_set_pixel(dst, wp_ldb(y, 0), wp_ldb(u, 0), wp_ldb(v, 0))
     var chunks = (len - 4) / 8
     var pairs = (width - 1) / 2
-    if cw - 1 < pairs {
-        pairs = cw - 1
-    }
-    if chunks < pairs {
-        pairs = chunks
-    }
+    if cw - 1 < pairs { pairs = cw - 1 }
+    if chunks < pairs { pairs = chunks }
     for var k = 0; k < pairs; k += 1 {
         var u0 = wp_ldb(u, k)
         var u1 = wp_ldb(u, k + 1)
@@ -212,9 +190,7 @@ fn wp_row1_general(int dst, int len, int y, int u, int v, int width, int cw):boo
     if (width - 1) % 2 == 1 {
         // into_remainder of the row's pixel pairs, which must hold the three bytes written
         var tail = (len - 4) % 8
-        if tail < 3 {
-            return false
-        }
+        if tail < 3 { return false }
         wp_set_pixel(dst + 4 + chunks * 8, wp_ldb(y, width - 1), wp_ldb(u, cw - 1), wp_ldb(v, cw - 1))
     }
     return true

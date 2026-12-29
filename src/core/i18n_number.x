@@ -168,9 +168,7 @@ fn i18n_prefix_inc(string prefix):string {
         k -= 1
     }
     var s = ''
-    if !carry {
-        s = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len())
-    }
+    if !carry { s = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len()) }
     buf.deinit()
     return s
 }
@@ -294,12 +292,8 @@ pub fn i18n_f64_to_string(f64 v):string {
             }
         }
     }
-    if !found {
-        chosen = i18n_format_fixed(digits, exp10)
-    }
-    if negative {
-        return i18n_concat('-', chosen)
-    }
+    if !found { chosen = i18n_format_fixed(digits, exp10) }
+    if negative { return i18n_concat('-', chosen) }
     return chosen
 }
 

@@ -6,137 +6,87 @@ import allocator as ac
 // Do not hand-edit rule conditions; regenerate from the upstream table.
 
 fn i18n_cldr_rule_0(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_1(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_2(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_3(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_4(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 3 && (i) <= 10)) {
-        return 3 as int
-    }
-    if (((i) >= 11 && (i) <= 99)) {
-        return 4 as int
-    }
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
-    if (n == 0.0) {
-        return 0 as int
-    }
+    if (((i) >= 3 && (i) <= 10)) { return 3 as int }
+    if (((i) >= 11 && (i) <= 99)) { return 4 as int }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
+    if (n == 0.0) { return 0 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_5(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 3 && (i) <= 10)) {
-        return 3 as int
-    }
-    if (((i) >= 11 && (i) <= 99)) {
-        return 4 as int
-    }
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
-    if (n == 0.0) {
-        return 0 as int
-    }
+    if (((i) >= 3 && (i) <= 10)) { return 3 as int }
+    if (((i) >= 11 && (i) <= 99)) { return 4 as int }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
+    if (n == 0.0) { return 0 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_6(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_7(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_8(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_9(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_10(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 2 && (i) <= 4) && !((i) >= 12 && (i) <= 14)) {
-        return 3 as int
-    }
-    if (i % 10 == 0) || (((i) >= 5 && (i) <= 9)) || (((i) >= 11 && (i) <= 14)) {
-        return 4 as int
-    }
-    if (i % 10 == 1 && i % 100 != 11) {
-        return 1 as int
-    }
+    if (((i) >= 2 && (i) <= 4) && !((i) >= 12 && (i) <= 14)) { return 3 as int }
+    if (i % 10 == 0) || (((i) >= 5 && (i) <= 9)) || (((i) >= 11 && (i) <= 14)) { return 4 as int }
+    if (i % 10 == 1 && i % 100 != 11) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_11(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_12(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_13(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_14(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) { return 1 as int }
     return 5 as int
 }
 
@@ -145,9 +95,7 @@ fn i18n_cldr_rule_15(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_16(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -159,22 +107,14 @@ fn i18n_cldr_rule_18(f64 n, i64 i, i64 v, i64 f, i64 t):int {
     if ((i % 10 == 9 || ((i) >= 3 && (i) <= 4)) && !((i) >= 10 && (i) <= 19) && !((i) >= 70 && (i) <= 79) && !((i) >= 90 && (i) <= 99)) {
         return 3 as int
     }
-    if (n != 0.0 && i % 1000000 == 0) {
-        return 4 as int
-    }
-    if (i % 10 == 1 && i % 100 != 11 && i % 100 != 71 && i % 100 != 91) {
-        return 1 as int
-    }
-    if (i % 10 == 2 && i % 100 != 12 && i % 100 != 72 && i % 100 != 92) {
-        return 2 as int
-    }
+    if (n != 0.0 && i % 1000000 == 0) { return 4 as int }
+    if (i % 10 == 1 && i % 100 != 11 && i % 100 != 71 && i % 100 != 91) { return 1 as int }
+    if (i % 10 == 2 && i % 100 != 12 && i % 100 != 72 && i % 100 != 92) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_19(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -182,23 +122,17 @@ fn i18n_cldr_rule_20(f64 n, i64 i, i64 v, i64 f, i64 t):int {
     if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) || (((f % 10) >= 2 && (f % 10) <= 4) && !((f % 100) >= 12 && (f % 100) <= 14)) {
         return 3 as int
     }
-    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) {
-        return 1 as int
-    }
+    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_21(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_22(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -210,89 +144,55 @@ fn i18n_cldr_rule_23(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_24(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_25(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_26(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_27(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 2 && (i) <= 4) && v == 0) {
-        return 3 as int
-    }
-    if (v != 0) {
-        return 4 as int
-    }
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (((i) >= 2 && (i) <= 4) && v == 0) { return 3 as int }
+    if (v != 0) { return 4 as int }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_28(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 3.0) {
-        return 3 as int
-    }
-    if (n == 6.0) {
-        return 4 as int
-    }
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
-    if (n == 0.0) {
-        return 0 as int
-    }
+    if (n == 3.0) { return 3 as int }
+    if (n == 6.0) { return 4 as int }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
+    if (n == 0.0) { return 0 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_29(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) || (t != 0 && (i == 0 || i == 1)) {
-        return 1 as int
-    }
+    if (n == 1.0) || (t != 0 && (i == 0 || i == 1)) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_30(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_31(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v == 0 && ((i % 100) >= 3 && (i % 100) <= 4)) || (((f % 100) >= 3 && (f % 100) <= 4)) {
-        return 3 as int
-    }
-    if (v == 0 && i % 100 == 1) || (f % 100 == 1) {
-        return 1 as int
-    }
-    if (v == 0 && i % 100 == 2) || (f % 100 == 2) {
-        return 2 as int
-    }
+    if (v == 0 && ((i % 100) >= 3 && (i % 100) <= 4)) || (((f % 100) >= 3 && (f % 100) <= 4)) { return 3 as int }
+    if (v == 0 && i % 100 == 1) || (f % 100 == 1) { return 1 as int }
+    if (v == 0 && i % 100 == 2) || (f % 100 == 2) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_32(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -301,72 +201,52 @@ fn i18n_cldr_rule_33(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_34(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_35(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_36(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_37(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_38(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_39(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_40(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_41(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_42(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0 || i == 1) {
-        return 1 as int
-    }
+    if (i == 0 || i == 1) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_43(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
@@ -378,87 +258,57 @@ fn i18n_cldr_rule_44(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_45(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_46(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0 || i == 1) {
-        return 1 as int
-    }
+    if (i == 0 || i == 1) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_47(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_48(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_49(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 3 && (i) <= 6) && f == 0) {
-        return 3 as int
-    }
-    if (((i) >= 7 && (i) <= 10) && f == 0) {
-        return 4 as int
-    }
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (((i) >= 3 && (i) <= 6) && f == 0) { return 3 as int }
+    if (((i) >= 7 && (i) <= 10) && f == 0) { return 4 as int }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_50(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 3 && (i) <= 10) && f == 0 || ((i) >= 13 && (i) <= 19) && f == 0) {
-        return 3 as int
-    }
-    if (n == 1.0 || n == 11.0) {
-        return 1 as int
-    }
-    if (n == 2.0 || n == 12.0) {
-        return 2 as int
-    }
+    if (((i) >= 3 && (i) <= 10) && f == 0 || ((i) >= 13 && (i) <= 19) && f == 0) { return 3 as int }
+    if (n == 1.0 || n == 11.0) { return 1 as int }
+    if (n == 2.0 || n == 12.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_51(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_52(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_53(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_54(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) { return 1 as int }
     return 5 as int
 }
 
@@ -466,49 +316,31 @@ fn i18n_cldr_rule_55(f64 n, i64 i, i64 v, i64 f, i64 t):int {
     if (v == 0 && (i % 100 == 0 || i % 100 == 20 || i % 100 == 40 || i % 100 == 60 || i % 100 == 80)) {
         return 3 as int
     }
-    if (v != 0) {
-        return 4 as int
-    }
-    if (v == 0 && i % 10 == 1) {
-        return 1 as int
-    }
-    if (v == 0 && i % 10 == 2) {
-        return 2 as int
-    }
+    if (v != 0) { return 4 as int }
+    if (v == 0 && i % 10 == 1) { return 1 as int }
+    if (v == 0 && i % 10 == 2) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_56(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_57(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_58(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v == 0 && !((i) >= 0 && (i) <= 10) && f == 0 && i % 10 == 0) {
-        return 4 as int
-    }
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
-    if (i == 2 && v == 0) {
-        return 2 as int
-    }
+    if (v == 0 && !((i) >= 0 && (i) <= 10) && f == 0 && i % 10 == 0) { return 4 as int }
+    if (i == 1 && v == 0) { return 1 as int }
+    if (i == 2 && v == 0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_59(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -516,43 +348,29 @@ fn i18n_cldr_rule_60(f64 n, i64 i, i64 v, i64 f, i64 t):int {
     if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) || (((f % 10) >= 2 && (f % 10) <= 4) && !((f % 100) >= 12 && (f % 100) <= 14)) {
         return 3 as int
     }
-    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) {
-        return 1 as int
-    }
+    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_61(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v == 0 && ((i % 100) >= 3 && (i % 100) <= 4)) || (((f % 100) >= 3 && (f % 100) <= 4)) {
-        return 3 as int
-    }
-    if (v == 0 && i % 100 == 1) || (f % 100 == 1) {
-        return 1 as int
-    }
-    if (v == 0 && i % 100 == 2) || (f % 100 == 2) {
-        return 2 as int
-    }
+    if (v == 0 && ((i % 100) >= 3 && (i % 100) <= 4)) || (((f % 100) >= 3 && (f % 100) <= 4)) { return 3 as int }
+    if (v == 0 && i % 100 == 1) || (f % 100 == 1) { return 1 as int }
+    if (v == 0 && i % 100 == 2) || (f % 100 == 2) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_62(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_63(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0 || i == 1) {
-        return 1 as int
-    }
+    if (i == 0 || i == 1) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_64(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
@@ -573,46 +391,30 @@ fn i18n_cldr_rule_68(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_69(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_70(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (t == 0 && i % 10 == 1 && i % 100 != 11) || (t != 0) {
-        return 1 as int
-    }
+    if (t == 0 && i % 10 == 1 && i % 100 != 11) || (t != 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_71(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_72(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_73(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v == 0 && !((i) >= 0 && (i) <= 10) && f == 0 && i % 10 == 0) {
-        return 4 as int
-    }
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
-    if (i == 2 && v == 0) {
-        return 2 as int
-    }
+    if (v == 0 && !((i) >= 0 && (i) <= 10) && f == 0 && i % 10 == 0) { return 4 as int }
+    if (i == 1 && v == 0) { return 1 as int }
+    if (i == 2 && v == 0) { return 2 as int }
     return 5 as int
 }
 
@@ -625,23 +427,17 @@ fn i18n_cldr_rule_75(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_76(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_77(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_78(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -654,30 +450,22 @@ fn i18n_cldr_rule_80(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_81(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_82(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0 || i == 1) {
-        return 1 as int
-    }
+    if (i == 0 || i == 1) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_83(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_84(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -690,23 +478,17 @@ fn i18n_cldr_rule_86(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_87(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_88(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_89(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -715,9 +497,7 @@ fn i18n_cldr_rule_90(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_91(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -726,83 +506,57 @@ fn i18n_cldr_rule_92(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_93(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_94(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_95(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 0.0) {
-        return 0 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 0.0) { return 0 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_96(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_97(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i % 100 == 3 || i % 100 == 23 || i % 100 == 43 || i % 100 == 63 || i % 100 == 83) {
-        return 3 as int
-    }
+    if (i % 100 == 3 || i % 100 == 23 || i % 100 == 43 || i % 100 == 63 || i % 100 == 83) { return 3 as int }
     if (n != 1.0 && (i % 100 == 1 || i % 100 == 21 || i % 100 == 41 || i % 100 == 61 || i % 100 == 81)) {
         return 4 as int
     }
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     if (i % 100 == 2 || i % 100 == 22 || i % 100 == 42 || i % 100 == 62 || i % 100 == 82) || (i % 1000 == 0 && (i % 100000 == 40000 || i % 100000 == 60000 || i % 100000 == 80000 || ((i) >= 1000 && (i) <= 20000))) || (n != 0.0 && i % 1000000 == 100000) {
         return 2 as int
     }
-    if (n == 0.0) {
-        return 0 as int
-    }
+    if (n == 0.0) { return 0 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_98(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_99(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if ((i == 0 || i == 1) && n != 0.0) {
-        return 1 as int
-    }
-    if (n == 0.0) {
-        return 0 as int
-    }
+    if ((i == 0 || i == 1) && n != 0.0) { return 1 as int }
+    if (n == 0.0) { return 0 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_100(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_101(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -811,9 +565,7 @@ fn i18n_cldr_rule_102(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_103(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) { return 1 as int }
     return 5 as int
 }
 
@@ -822,15 +574,9 @@ fn i18n_cldr_rule_104(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_105(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 2 && (i) <= 9) && !((i) >= 11 && (i) <= 19)) {
-        return 3 as int
-    }
-    if (f != 0) {
-        return 4 as int
-    }
-    if (i % 10 == 1 && !((i) >= 11 && (i) <= 19)) {
-        return 1 as int
-    }
+    if (((i) >= 2 && (i) <= 9) && !((i) >= 11 && (i) <= 19)) { return 3 as int }
+    if (f != 0) { return 4 as int }
+    if (i % 10 == 1 && !((i) >= 11 && (i) <= 19)) { return 1 as int }
     return 5 as int
 }
 
@@ -845,61 +591,43 @@ fn i18n_cldr_rule_106(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_107(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_108(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_109(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_110(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) {
-        return 1 as int
-    }
+    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_111(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_112(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_113(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v != 0) || (n == 0.0) || (((i) >= 2 && (i) <= 19)) {
-        return 3 as int
-    }
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (v != 0) || (n == 0.0) || (((i) >= 2 && (i) <= 19)) { return 3 as int }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_114(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -908,15 +636,9 @@ fn i18n_cldr_rule_115(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_116(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 0.0) || (((i) >= 2 && (i) <= 10)) {
-        return 3 as int
-    }
-    if (((i) >= 11 && (i) <= 19)) {
-        return 4 as int
-    }
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 0.0) || (((i) >= 2 && (i) <= 10)) { return 3 as int }
+    if (((i) >= 11 && (i) <= 19)) { return 4 as int }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -925,68 +647,48 @@ fn i18n_cldr_rule_117(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_118(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_119(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_120(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_121(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_122(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_123(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_124(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_125(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_126(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -995,51 +697,37 @@ fn i18n_cldr_rule_127(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_128(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_129(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_130(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_131(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_132(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_133(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_134(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1048,36 +736,26 @@ fn i18n_cldr_rule_135(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_136(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_137(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_138(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_139(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) {
-        return 3 as int
-    }
+    if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) { return 3 as int }
     if (v == 0 && i != 1 && ((i % 10) >= 0 && (i % 10) <= 1)) || (v == 0 && ((i % 10) >= 5 && (i % 10) <= 9)) || (v == 0 && ((i % 100) >= 12 && (i % 100) <= 14)) {
         return 4 as int
     }
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
@@ -1092,67 +770,47 @@ fn i18n_cldr_rule_140(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_141(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_142(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1)) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1)) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_143(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_144(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_145(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v != 0) || (n == 0.0) || (((i) >= 2 && (i) <= 19)) {
-        return 3 as int
-    }
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (v != 0) || (n == 0.0) || (((i) >= 2 && (i) <= 19)) { return 3 as int }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_146(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_147(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) {
-        return 3 as int
-    }
+    if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) { return 3 as int }
     if (v == 0 && i % 10 == 0) || (v == 0 && ((i % 10) >= 5 && (i % 10) <= 9)) || (v == 0 && ((i % 100) >= 11 && (i % 100) <= 14)) {
         return 4 as int
     }
-    if (v == 0 && i % 10 == 1 && i % 100 != 11) {
-        return 1 as int
-    }
+    if (v == 0 && i % 10 == 1 && i % 100 != 11) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_148(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1161,64 +819,44 @@ fn i18n_cldr_rule_149(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_150(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_151(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_152(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_153(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_154(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_155(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_156(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_157(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1234,123 +872,77 @@ fn i18n_cldr_rule_160(f64 n, i64 i, i64 v, i64 f, i64 t):int {
     if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) || (((f % 10) >= 2 && (f % 10) <= 4) && !((f % 100) >= 12 && (f % 100) <= 14)) {
         return 3 as int
     }
-    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) {
-        return 1 as int
-    }
+    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_161(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 2 && (i) <= 10) && f == 0) {
-        return 3 as int
-    }
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (((i) >= 2 && (i) <= 10) && f == 0) { return 3 as int }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_162(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 0.0 || n == 1.0) || (i == 0 && f == 1) {
-        return 1 as int
-    }
+    if (n == 0.0 || n == 1.0) || (i == 0 && f == 1) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_163(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 2 && (i) <= 4) && v == 0) {
-        return 3 as int
-    }
-    if (v != 0) {
-        return 4 as int
-    }
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (((i) >= 2 && (i) <= 4) && v == 0) { return 3 as int }
+    if (v != 0) { return 4 as int }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_164(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v == 0 && ((i % 100) >= 3 && (i % 100) <= 4)) || (v != 0) {
-        return 3 as int
-    }
-    if (v == 0 && i % 100 == 1) {
-        return 1 as int
-    }
-    if (v == 0 && i % 100 == 2) {
-        return 2 as int
-    }
+    if (v == 0 && ((i % 100) >= 3 && (i % 100) <= 4)) || (v != 0) { return 3 as int }
+    if (v == 0 && i % 100 == 1) { return 1 as int }
+    if (v == 0 && i % 100 == 2) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_165(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_166(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_167(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_168(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_169(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
-    if (n == 2.0) {
-        return 2 as int
-    }
+    if (n == 1.0) { return 1 as int }
+    if (n == 2.0) { return 2 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_170(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_171(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_172(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1358,30 +950,22 @@ fn i18n_cldr_rule_173(f64 n, i64 i, i64 v, i64 f, i64 t):int {
     if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) || (((f % 10) >= 2 && (f % 10) <= 4) && !((f % 100) >= 12 && (f % 100) <= 14)) {
         return 3 as int
     }
-    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) {
-        return 1 as int
-    }
+    if (v == 0 && i % 10 == 1 && i % 100 != 11) || (f % 10 == 1 && f % 100 != 11) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_174(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_175(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_176(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1390,44 +974,32 @@ fn i18n_cldr_rule_177(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_178(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_179(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_180(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_181(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_182(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_183(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1436,23 +1008,17 @@ fn i18n_cldr_rule_184(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_185(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_186(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_187(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1464,9 +1030,7 @@ fn i18n_cldr_rule_188(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_189(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1475,64 +1039,46 @@ fn i18n_cldr_rule_190(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_191(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_192(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_193(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) || (((i) >= 11 && (i) <= 99) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) || (((i) >= 11 && (i) <= 99) && f == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_194(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_195(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) {
-        return 3 as int
-    }
+    if (v == 0 && ((i % 10) >= 2 && (i % 10) <= 4) && !((i % 100) >= 12 && (i % 100) <= 14)) { return 3 as int }
     if (v == 0 && i % 10 == 0) || (v == 0 && ((i % 10) >= 5 && (i % 10) <= 9)) || (v == 0 && ((i % 100) >= 11 && (i % 100) <= 14)) {
         return 4 as int
     }
-    if (v == 0 && i % 10 == 1 && i % 100 != 11) {
-        return 1 as int
-    }
+    if (v == 0 && i % 10 == 1 && i % 100 != 11) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_196(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_197(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_198(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1541,30 +1087,22 @@ fn i18n_cldr_rule_199(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_200(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_201(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_202(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (((i) >= 0 && (i) <= 1) && f == 0) {
-        return 1 as int
-    }
+    if (((i) >= 0 && (i) <= 1) && f == 0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_203(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
@@ -1573,23 +1111,17 @@ fn i18n_cldr_rule_204(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_205(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_206(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (n == 1.0) {
-        return 1 as int
-    }
+    if (n == 1.0) { return 1 as int }
     return 5 as int
 }
 
 fn i18n_cldr_rule_207(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 1 && v == 0) {
-        return 1 as int
-    }
+    if (i == 1 && v == 0) { return 1 as int }
     return 5 as int
 }
 
@@ -1606,9 +1138,7 @@ fn i18n_cldr_rule_210(f64 n, i64 i, i64 v, i64 f, i64 t):int {
 }
 
 fn i18n_cldr_rule_211(f64 n, i64 i, i64 v, i64 f, i64 t):int {
-    if (i == 0) || (n == 1.0) {
-        return 1 as int
-    }
+    if (i == 0) || (n == 1.0) { return 1 as int }
     return 5 as int
 }
 

@@ -90,25 +90,13 @@ pub fn ui_core_t.reorderable(*self):ui_reorderable_t {
 }
 
 // Lays the items out in a row, as tabs are, instead of a column.
-pub fn ui_reorderable_t.row(self):ui_reorderable_t {
-    var r = self
-    r.in_row = true
-    return r
-}
+pub fn ui_reorderable_t.row(self):ui_reorderable_t { var r = self; r.in_row = true; return r }
 
 // The space between items.
-pub fn ui_reorderable_t.gap(self, f32 gap):ui_reorderable_t {
-    var r = self
-    r.spacing = gap
-    return r
-}
+pub fn ui_reorderable_t.gap(self, f32 gap):ui_reorderable_t { var r = self; r.spacing = gap; return r }
 
 // Takes the available width.
-pub fn ui_reorderable_t.w_fill(self):ui_reorderable_t {
-    var r = self
-    r.fill = true
-    return r
-}
+pub fn ui_reorderable_t.w_fill(self):ui_reorderable_t { var r = self; r.fill = true; return r }
 
 // The element `i` of a vec reached through a pointer, in place.
 fn ui_reorder_elem<T>(ptr<vec<T>> v, int i):ptr<T> {
@@ -373,8 +361,7 @@ pub fn ui_reorderable_t.show<T>(self, ptr<vec<T>> items, fn(ptr<T>):u64 key, fn(
     var pressed = ui_core_opt_id_t{has: order.has_pressed, id: order.pressed}
     order.has_hovered = false
     order.has_pressed = false
-    var place = 0
-    for place < count {
+    for var place = 0; place < count; place += 1 {
         var index = order.shown[place]
         var l = order.laid[index]
         var item = l.item
@@ -406,7 +393,6 @@ pub fn ui_reorderable_t.show<T>(self, ptr<vec<T>> items, fn(ptr<T>):u64 key, fn(
             float_at = at
             float_raised = raised
             slot = slot + size + gap
-            place += 1
             continue
         }
         var at = slot
@@ -483,7 +469,6 @@ pub fn ui_reorderable_t.show<T>(self, ptr<vec<T>> items, fn(ptr<T>):u64 key, fn(
             }
         }
         slot = slot + size + gap
-        place += 1
     }
     ui.tree.close()
     ui.describe(id, node, ACCESS_ROLE_LIST).set_size_of_set(count)

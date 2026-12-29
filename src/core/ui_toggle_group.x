@@ -131,23 +131,11 @@ pub fn ui_core_t.multi_toggle_group(*self, ptr<vec<int>> values):ui_toggle_group
 }
 
 // A border around the toggles, which sit inside it.
-pub fn ui_toggle_group_t.outline(self):ui_toggle_group_t {
-    var g = self
-    g.is_outline = true
-    return g
-}
+pub fn ui_toggle_group_t.outline(self):ui_toggle_group_t { var g = self; g.is_outline = true; return g }
 
-pub fn ui_toggle_group_t.small(self):ui_toggle_group_t {
-    var g = self
-    g.size = UI_SIZE_SMALL
-    return g
-}
+pub fn ui_toggle_group_t.small(self):ui_toggle_group_t { var g = self; g.size = UI_SIZE_SMALL; return g }
 
-pub fn ui_toggle_group_t.large(self):ui_toggle_group_t {
-    var g = self
-    g.size = UI_SIZE_LARGE
-    return g
-}
+pub fn ui_toggle_group_t.large(self):ui_toggle_group_t { var g = self; g.size = UI_SIZE_LARGE; return g }
 
 pub fn ui_toggle_group_t.aria_label(self, string text):ui_toggle_group_t {
     var g = self
@@ -256,11 +244,7 @@ pub fn ui_toggle_item_t.icon(self, icon_source_t icon):ui_toggle_item_t {
 }
 
 // Only the icon, the text kept for assistive technology. Needs a tooltip.
-pub fn ui_toggle_item_t.icon_only(self):ui_toggle_item_t {
-    var item = self
-    item.face.state.icon_only = true
-    return item
-}
+pub fn ui_toggle_item_t.icon_only(self):ui_toggle_item_t { var item = self; item.face.state.icon_only = true; return item }
 
 @ui_element(ui_toggle_item_t, self, toggle_item_show)
 

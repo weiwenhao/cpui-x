@@ -60,11 +60,7 @@ pub fn ui_core_t.canvas(*self, sizing_t width, sizing_t height):ui_core_canvas_t
 // Takes keyboard focus: it is a Tab stop, a press focuses it, and while focused from the keyboard it
 // shows the theme's focus ring around its box. The response's `focused` tells whether it has focus.
 // Disabled, it takes none.
-pub fn ui_core_canvas_t.focusable(self):ui_core_canvas_t {
-    var c = self
-    c.is_focusable = true
-    return c
-}
+pub fn ui_core_canvas_t.focusable(self):ui_core_canvas_t { var c = self; c.is_focusable = true; return c }
 
 // The `count` keys (KEY_*) at `keys` the canvas handles while it has focus, read with ui.key_pressed_on; the rest of the
 // window no longer sees them then. Also makes it focusable.
@@ -91,12 +87,7 @@ pub fn ui_core_canvas_t.ime(self):ui_core_canvas_t {
 
 // What assistive technology is told the canvas is (an ACCESS_ROLE_*): a slider, a meter, a button.
 // Without one, a canvas given a name or a value is an image.
-pub fn ui_core_canvas_t.aria_role(self, int role):ui_core_canvas_t {
-    var c = self
-    c.has_role = true
-    c.role = role
-    return c
-}
+pub fn ui_core_canvas_t.aria_role(self, int role):ui_core_canvas_t { var c = self; c.has_role = true; c.role = role; return c }
 
 // The name assistive technology reads.
 pub fn ui_core_canvas_t.aria_label(self, string text):ui_core_canvas_t {
@@ -143,28 +134,16 @@ pub fn ui_core_canvas_t.rounded(self, f32 radius):ui_core_canvas_t {
 
 // Lets the pointer pass through to what is under the canvas, such as the row it is drawn in: presses
 // and hover go there, and the canvas reports neither. Keyboard focus is unchanged.
-pub fn ui_core_canvas_t.pointer_events_none(self):ui_core_canvas_t {
-    var c = self
-    c.is_passive = true
-    return c
-}
+pub fn ui_core_canvas_t.pointer_events_none(self):ui_core_canvas_t { var c = self; c.is_passive = true; return c }
 
 // Asks for a frame on every move of the pointer over the canvas, where normally a frame follows only
 // a change of the hovered widget, a drag or a touch. For anything drawn from the pointer's position,
 // read with ui.pointer and ui.set_cursor.
-pub fn ui_core_canvas_t.track_pointer(self):ui_core_canvas_t {
-    var c = self
-    c.tracks_pointer = true
-    return c
-}
+pub fn ui_core_canvas_t.track_pointer(self):ui_core_canvas_t { var c = self; c.tracks_pointer = true; return c }
 
 // Crate-private in Rust: only shows something, as an icon does; in a widget that takes presses they
 // go to that widget, while it is still hovered for a tooltip.
-pub fn ui_core_canvas_t.decoration(self):ui_core_canvas_t {
-    var c = self
-    c.is_decoration = true
-    return c
-}
+pub fn ui_core_canvas_t.decoration(self):ui_core_canvas_t { var c = self; c.is_decoration = true; return c }
 
 // Places the canvas and returns its interaction result. `body` runs immediately and records drawing
 // commands with a painter, which are drawn at the canvas's position after layout. The canvas is not
@@ -183,9 +162,7 @@ fn ui_core_canvas_t.paint_begin(*self, ptr<painter_t> p) {
     var ui = self.ui
     var id = (*ui).next_id(UI_KIND_CANVAS)
     var response = (*ui).respond(id, !ui.disabled)
-    if self.tracks_pointer && response.hovered {
-        ui.ctx.pointer_tracked = true
-    }
+    if self.tracks_pointer && response.hovered { ui.ctx.pointer_tracked = true }
     if self.is_focusable {
         var taken = (*ui).take_focus(id, self.taken_keys)
         response.focused = taken[0]
@@ -221,9 +198,7 @@ fn ui_core_canvas_t.paint_end(*self, ptr<painter_t> p) {
     } else {
         (*ui).widget(id, node, self.is_passive)
     }
-    if self.is_focusable {
-        (*ui).focus_order(id, node)
-    }
+    if self.is_focusable { (*ui).focus_order(id, node) }
     if p.takes_text {
         // Without a caret, candidates open at the canvas.
         var caret = render.rect_new(0.0, 0.0, p.width, p.height)
@@ -241,9 +216,7 @@ fn ui_core_canvas_t.paint_end(*self, ptr<painter_t> p) {
         if self.has_range { access.set_numeric(self.range_value, self.range_min, self.range_max) }
         access.disabled = disabled
     }
-    if p.is_opaque {
-        ui.ctx.damage_mark_opaque(node)
-    }
+    if p.is_opaque { ui.ctx.damage_mark_opaque(node) }
 }
 
 // The style of a canvas or custom area: Style::default().w(width).h(height).rounded(radius).focus_ring(theme, ring).
@@ -315,28 +288,15 @@ pub fn ui_core_t.custom_area(*self, u32 tag, sizing_t width, sizing_t height):ui
 }
 
 // Declares that painting fills the whole area opaquely, so the background fill is skipped.
-pub fn ui_core_custom_area_t.opaque(self):ui_core_custom_area_t {
-    var c = self
-    c.is_opaque = true
-    return c
-}
+pub fn ui_core_custom_area_t.opaque(self):ui_core_custom_area_t { var c = self; c.is_opaque = true; return c }
 
 // The content revision: the area is redrawn only when it or the area's position changes, or something
 // else redraws part of it. Without one, it is redrawn every frame.
-pub fn ui_core_custom_area_t.revision(self, u64 rev):ui_core_custom_area_t {
-    var c = self
-    c.has_rev = true
-    c.rev = rev
-    return c
-}
+pub fn ui_core_custom_area_t.revision(self, u64 rev):ui_core_custom_area_t { var c = self; c.has_rev = true; c.rev = rev; return c }
 
 // Takes keyboard focus: it is a Tab stop, a press focuses it, and while focused from the keyboard it
 // shows the theme's focus ring around its box. Disabled, it takes none.
-pub fn ui_core_custom_area_t.focusable(self):ui_core_custom_area_t {
-    var c = self
-    c.is_focusable = true
-    return c
-}
+pub fn ui_core_custom_area_t.focusable(self):ui_core_custom_area_t { var c = self; c.is_focusable = true; return c }
 
 // The `count` keys (KEY_*) at `keys` the area handles while it has focus, read with ui.key_pressed_on; the rest of the
 // window no longer sees them then. Also makes it focusable.
@@ -369,28 +329,18 @@ pub fn ui_core_custom_area_t.rounded(self, f32 radius):ui_core_custom_area_t {
 
 // Lets the pointer pass through to what is under the area: presses and hover go there, and the area
 // reports neither. Keyboard focus is unchanged.
-pub fn ui_core_custom_area_t.pointer_events_none(self):ui_core_custom_area_t {
-    var c = self
-    c.is_passive = true
-    return c
-}
+pub fn ui_core_custom_area_t.pointer_events_none(self):ui_core_custom_area_t { var c = self; c.is_passive = true; return c }
 
 // Asks for a frame on every move of the pointer over the area, for anything drawn from the pointer's
 // position, read with ui.pointer and ui.set_cursor.
-pub fn ui_core_custom_area_t.track_pointer(self):ui_core_custom_area_t {
-    var c = self
-    c.tracks_pointer = true
-    return c
-}
+pub fn ui_core_custom_area_t.track_pointer(self):ui_core_custom_area_t { var c = self; c.tracks_pointer = true; return c }
 
 // Widget::show for CustomArea; Element places it (ui_element_own).
 fn ui_core_custom_area_t.widget_show(*self):ui_core_response_t {
     var ui = self.ui
     var id = (*ui).next_id(UI_KIND_CUSTOM)
     var response = (*ui).respond(id, !ui.disabled)
-    if self.tracks_pointer && response.hovered {
-        ui.ctx.pointer_tracked = true
-    }
+    if self.tracks_pointer && response.hovered { ui.ctx.pointer_tracked = true }
     if self.is_focusable {
         var taken = (*ui).take_focus(id, self.taken_keys)
         response.focused = taken[0]
@@ -405,17 +355,13 @@ fn ui_core_custom_area_t.widget_show(*self):ui_core_response_t {
     content.custom_has_rev = self.has_rev
     ui.tree.close()
     (*ui).widget(id, node, self.is_passive)
-    if self.is_focusable {
-        (*ui).focus_order(id, node)
-    }
+    if self.is_focusable { (*ui).focus_order(id, node) }
     if self.takes_text && response.focused {
         // Until ui.set_ime_caret, candidates open at the area.
         var area = ui.ctx.local_rect_or(id, response.last_rect)
         ui_canvas_take_text(ui, id, node, render.rect_new(0.0, 0.0, area.w, area.h))
     }
-    if self.is_opaque {
-        ui.ctx.damage_mark_opaque(node)
-    }
+    if self.is_opaque { ui.ctx.damage_mark_opaque(node) }
     return response
 }
 

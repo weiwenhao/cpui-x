@@ -214,9 +214,7 @@ fn jp_set8(anyptr p, int i, u8 v) {
 
 // vec![v; n]
 fn jp_buf_fill(ptr<jp_buf_t> self, int n, i16 v) {
-    if self.p != null {
-        libc.free(self.p)
-    }
+    if self.p != null { libc.free(self.p) }
     self.p = libc.calloc((n + 8) as u64, 2)
     self.len = n
     if v != 0 {
@@ -228,28 +226,18 @@ fn jp_buf_fill(ptr<jp_buf_t> self, int n, i16 v) {
 
 // Vec::resize(n, 0)
 fn jp_buf_resize(ptr<jp_buf_t> self, int n) {
-    if n == self.len {
-        return
-    }
+    if n == self.len { return }
     var q = libc.calloc((n + 8) as u64, 2)
     var keep = self.len
-    if n < keep {
-        keep = n
-    }
-    if keep > 0 {
-        libc.memmove(q, self.p, (keep * 2) as u64)
-    }
-    if self.p != null {
-        libc.free(self.p)
-    }
+    if n < keep { keep = n }
+    if keep > 0 { libc.memmove(q, self.p, (keep * 2) as u64) }
+    if self.p != null { libc.free(self.p) }
     self.p = q
     self.len = n
 }
 
 fn jp_buf_release(ptr<jp_buf_t> self) {
-    if self.p != null {
-        libc.free(self.p)
-    }
+    if self.p != null { libc.free(self.p) }
     self.p = null
     self.len = 0
 }
@@ -289,9 +277,7 @@ fn jp_msg_t.i(*self, int v) {
         digits[n] = (48 + x % 10) as u8
         n += 1
         x = x / 10
-        if x == 0 {
-            break
-        }
+        if x == 0 { break }
     }
     for n > 0 {
         n -= 1
@@ -313,9 +299,7 @@ fn jp_msg_t.x(*self, int v) {
         }
         n += 1
         x = x / 16
-        if x == 0 {
-            break
-        }
+        if x == 0 { break }
     }
     for n > 0 {
         n -= 1
@@ -419,9 +403,7 @@ fn jpeg_decoder_t.u16e(*self):int {
         self.pos += 2
         return v
     }
-    if left < 0 {
-        left = 0
-    }
+    if left < 0 { left = 0 }
     self.fail_io(left, 2)
     return -1
 }
@@ -453,46 +435,32 @@ fn jpeg_decoder_t.u16n(*self):int {
 
 // read_exact_bytes: all n bytes, or the error with the position kept
 fn jpeg_decoder_t.read_exact(*self, anyptr dst, int n):bool {
-    if n == 0 {
-        return true
-    }
+    if n == 0 { return true }
     var left = self.len - self.pos
     if left >= n {
         libc.memmove(dst, (self.data as int + self.pos) as anyptr, n as u64)
         self.pos += n
         return true
     }
-    if left < 0 {
-        left = 0
-    }
+    if left < 0 { left = 0 }
     return self.fail_io(left, n)
 }
 
 // peek_at(position, n)'s error: whether n bytes follow `position` bytes on
 fn jpeg_decoder_t.peek_ok(*self, int position, int n):bool {
-    if n == 0 {
-        return true
-    }
+    if n == 0 { return true }
     var left = self.len - self.pos - position
-    if left >= n {
-        return true
-    }
-    if left < 0 {
-        left = 0
-    }
+    if left >= n { return true }
+    if left < 0 { left = 0 }
     return self.fail_io(left, n)
 }
 
 // whether the bytes at the position are `s`, then a NUL when `nul`; peek_ok has checked they are there
 fn jpeg_decoder_t.peek_eq(*self, string s, bool nul):bool {
     for i in 0..s.len() {
-        if jp_u8(self.data, self.pos + i) != (s[i] as int) {
-            return false
-        }
+        if jp_u8(self.data, self.pos + i) != (s[i] as int) { return false }
     }
-    if nul && jp_u8(self.data, self.pos + s.len()) != 0 {
-        return false
-    }
+    if nul && jp_u8(self.data, self.pos + s.len()) != 0 { return false }
     return true
 }
 
@@ -529,27 +497,17 @@ pub fn jpeg_decoder_t.free(*self) {
 // ColorSpace::num_components of the input colorspace
 fn jpeg_decoder_t.input_components(*self):int {
     var cs = self.input_colorspace
-    if cs == JPEG_CS_LUMA {
-        return 1
-    }
-    if cs == JPEG_CS_CMYK || cs == JPEG_CS_YCCK {
-        return 4
-    }
-    if cs == JPEG_CS_MULTIBAND {
-        return self.multiband
-    }
+    if cs == JPEG_CS_LUMA { return 1 }
+    if cs == JPEG_CS_CMYK || cs == JPEG_CS_YCCK { return 4 }
+    if cs == JPEG_CS_MULTIBAND { return self.multiband }
     return 3
 }
 
 // decode_headers_internal: the markers up to the first SOS
 pub fn jpeg_decoder_t.decode_headers(*self):bool {
-    if self.headers_decoded {
-        return true
-    }
+    if self.headers_decoded { return true }
     var magic = self.u16e()
-    if magic < 0 {
-        return false
-    }
+    if magic < 0 { return false }
     if magic != 0xffd8 {
         var m = jp_msg_t{}
         m.s('Error parsing image. Illegal start bytes:')
@@ -559,23 +517,17 @@ pub fn jpeg_decoder_t.decode_headers(*self):bool {
     var last_byte = 0
     for true {
         var m = self.u8e()
-        if m < 0 {
-            return false
-        }
+        if m < 0 { return false }
         // fill bytes (0xFF) or stuffing (0) between 0xFF and the marker
         if (m == 0xff || m == 0) && last_byte == 0xff {
             for m == 0xff || m == 0 {
                 last_byte = m
                 m = self.u8e()
-                if m < 0 {
-                    return false
-                }
+                if m < 0 { return false }
             }
         }
         if last_byte == 0xff {
-            if !self.parse_marker_inner(m) {
-                return false
-            }
+            if !self.parse_marker_inner(m) { return false }
             if m == 0xda {
                 self.headers_decoded = true
                 // jpegli marks RGB images with the component ids 'R', 'G' and 'B'
@@ -593,87 +545,47 @@ pub fn jpeg_decoder_t.decode_headers(*self):bool {
 // parse_marker_inner(Marker::from_u8(m))
 fn jpeg_decoder_t.parse_marker_inner(*self, int m):bool {
     if m == 0xc0 || m == 0xc1 || m == 0xc2 {
-        if m == 0xc2 {
-            self.is_progressive = true
-        }
+        if m == 0xc2 { self.is_progressive = true }
         return self.parse_start_of_frame()
     }
     if m == 0xe0 {
         var length = self.u16e()
-        if length < 0 {
-            return false
-        }
-        if length < 2 {
-            return self.fail_marker_length(length)
-        }
+        if length < 0 { return false }
+        if length < 2 { return self.fail_marker_length(length) }
         if length > 5 {
             [u8; 5] buffer = [0, 0, 0, 0, 0]
-            if !self.read_exact(&buffer[0] as anyptr, 5) {
-                return false
-            }
+            if !self.read_exact(&buffer[0] as anyptr, 5) { return false }
             if buffer[0] == 65 && buffer[1] == 86 && buffer[2] == 73 && buffer[3] == 49 && buffer[4] == 0 {
                 self.is_mjpeg = true
             }
             length -= 5
         }
-        if length > 2 {
-            self.pos += length - 2
-        }
+        if length > 2 { self.pos += length - 2 }
         return true
     }
-    if m == 0xe1 {
-        return self.parse_app1()
-    }
-    if m == 0xe2 {
-        return self.parse_app2()
-    }
-    if m == 0xdb {
-        return self.parse_dqt()
-    }
-    if m == 0xc4 {
-        return self.parse_huffman()
-    }
-    if m == 0xda {
-        return self.parse_sos()
-    }
-    if m == 0xd9 {
-        return self.fail('Premature End of image')
-    }
-    if m == 0xcc {
-        return self.fail('Parsing of the following header `DAC` is not supported,cannot continue')
-    }
-    if m == 0xdc {
-        return self.fail('Parsing of the following header `DNL` is not supported,cannot continue')
-    }
+    if m == 0xe1 { return self.parse_app1() }
+    if m == 0xe2 { return self.parse_app2() }
+    if m == 0xdb { return self.parse_dqt() }
+    if m == 0xc4 { return self.parse_huffman() }
+    if m == 0xda { return self.parse_sos() }
+    if m == 0xd9 { return self.fail('Premature End of image') }
+    if m == 0xcc { return self.fail('Parsing of the following header `DAC` is not supported,cannot continue') }
+    if m == 0xdc { return self.fail('Parsing of the following header `DNL` is not supported,cannot continue') }
     if m == 0xdd {
         var length = self.u16e()
-        if length < 0 {
-            return false
-        }
-        if length != 4 {
-            return self.fail('Bad DRI length, Corrupt JPEG')
-        }
+        if length < 0 { return false }
+        if length != 4 { return self.fail('Bad DRI length, Corrupt JPEG') }
         var interval = self.u16e()
-        if interval < 0 {
-            return false
-        }
+        if interval < 0 { return false }
         self.restart_interval = interval
         self.todo = interval as u64
         return true
     }
-    if m == 0xee {
-        return self.parse_app14()
-    }
-    if m == 0xed {
-        return self.parse_app13()
-    }
+    if m == 0xee { return self.parse_app14() }
+    if m == 0xed { return self.parse_app13() }
     var length = self.u16e()
-    if length < 0 {
-        return false
-    }
-    if length < 2 {
-        return self.fail_marker_length(length)
-    }
+    if length < 0 { return false }
+    if length < 2 { return self.fail_marker_length(length) }
     self.pos += length - 2
     return true
 }
@@ -693,19 +605,13 @@ fn jpeg_decoder_t.fail_marker_length(*self, int length):bool {
 // B.2.4.2 Huffman table-specification syntax
 fn jpeg_decoder_t.parse_huffman(*self):bool {
     var length = self.u16e()
-    if length < 0 {
-        return false
-    }
-    if length < 2 {
-        return self.fail('Invalid Huffman length in image')
-    }
+    if length < 0 { return false }
+    if length < 2 { return self.fail('Invalid Huffman length in image') }
     var dht_length = length - 2
     var src = jp_dht_t{}
     for dht_length > 16 {
         var ht_info = self.u8e()
-        if ht_info < 0 {
-            return false
-        }
+        if ht_info < 0 { return false }
         var dc_or_ac = (ht_info >> 4) & 15
         var index = ht_info & 15
         if index >= 4 {
@@ -723,17 +629,13 @@ fn jpeg_decoder_t.parse_huffman(*self):bool {
             return self.fail_plain(&m)
         }
         src.bits[0] = 0
-        if !self.read_exact(&src.bits[1] as anyptr, 16) {
-            return false
-        }
+        if !self.read_exact(&src.bits[1] as anyptr, 16) { return false }
         dht_length -= 17
         var symbols_sum = 0
         for i in 1..17 {
             symbols_sum += src.bits[i] as int
         }
-        if symbols_sum > 256 {
-            return self.fail('Encountered Huffman table with excessive length in DHT')
-        }
+        if symbols_sum > 256 { return self.fail('Encountered Huffman table with excessive length in DHT') }
         if symbols_sum > dht_length {
             var m = jp_msg_t{}
             m.s('Error decoding huffman values: Excessive Huffman table of length ')
@@ -746,26 +648,18 @@ fn jpeg_decoder_t.parse_huffman(*self):bool {
         for i in 0..256 {
             src.vals[i] = 0
         }
-        if !self.read_exact(&src.vals[0] as anyptr, symbols_sum) {
-            return false
-        }
+        if !self.read_exact(&src.vals[0] as anyptr, symbols_sum) { return false }
         if dc_or_ac == 0 {
             ptr<jp_huff_t> table = &self.dc_huffman_tables[index]
-            if !table.build(&src, true) {
-                return self.fail_huffman('Bad Huffman Table')
-            }
+            if !table.build(&src, true) { return self.fail_huffman('Bad Huffman Table') }
             self.dc_present[index] = true
         } else {
             ptr<jp_huff_t> table = &self.ac_huffman_tables[index]
-            if !table.build(&src, false) {
-                return self.fail_huffman('Bad Huffman Table')
-            }
+            if !table.build(&src, false) { return self.fail_huffman('Bad Huffman Table') }
             self.ac_present[index] = true
         }
     }
-    if dht_length > 0 {
-        return self.fail('Bogus Huffman table definition')
-    }
+    if dht_length > 0 { return self.fail('Bogus Huffman table definition') }
     return true
 }
 
@@ -804,9 +698,7 @@ fn jp_huff_t.build(*self, ptr<jp_dht_t> src, bool is_dc):bool {
             p += 1
         }
         self.maxcode[si] = (code << ((16 - si) as u32)) as i32
-        if (code as i32) >= ((1 as i32) << (si as i32)) {
-            return false
-        }
+        if (code as i32) >= ((1 as i32) << (si as i32)) { return false }
         code = code << 1
         si += 1
     }
@@ -858,21 +750,15 @@ fn jp_huff_t.build(*self, ptr<jp_dht_t> src, bool is_dc):bool {
                 if mag_bits != 0 && len + mag_bits <= 9 {
                     var k = ((i << len) & 511) >> (9 - mag_bits)
                     var m = 1 << (mag_bits - 1)
-                    if k < m {
-                        k += (-1 << mag_bits) + 1
-                    }
-                    if k >= -128 && k <= 127 {
-                        self.ac_lookup[i] = ((k << 8) + (run << 4) + (len + mag_bits)) as i16
-                    }
+                    if k < m { k += (-1 << mag_bits) + 1 }
+                    if k >= -128 && k <= 127 { self.ac_lookup[i] = ((k << 8) + (run << 4) + (len + mag_bits)) as i16 }
                 }
             }
         }
     }
     if is_dc {
         for i in 0..num_symbols {
-            if self.values[i] > 15 {
-                return false
-            }
+            if self.values[i] > 15 { return false }
         }
     }
     return true
@@ -881,21 +767,15 @@ fn jp_huff_t.build(*self, ptr<jp_dht_t> src, bool is_dc):bool {
 // B.2.4.1 Quantization table-specification syntax
 fn jpeg_decoder_t.parse_dqt(*self):bool {
     var length = self.u16e()
-    if length < 0 {
-        return false
-    }
-    if length < 2 {
-        return self.fail('Invalid DQT length. Length should be greater than 2')
-    }
+    if length < 0 { return false }
+    if length < 2 { return self.fail('Invalid DQT length. Length should be greater than 2') }
     var qt_length = length - 2
     [u8; 64] raw = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     var table = jp_qt_t{}
     for qt_length > 0 {
         var qt_info = self.u8e()
-        if qt_info < 0 {
-            return false
-        }
+        if qt_info < 0 { return false }
         var precision = qt_info >> 4
         var table_position = qt_info & 15
         var precision_value = 64 * (precision + 1)
@@ -909,9 +789,7 @@ fn jpeg_decoder_t.parse_dqt(*self):bool {
             return self.fail_plain(&m)
         }
         if precision == 0 {
-            if !self.read_exact(&raw[0] as anyptr, 64) {
-                return false
-            }
+            if !self.read_exact(&raw[0] as anyptr, 64) { return false }
             qt_length -= precision_value + 1
             for i in 0..64 {
                 table.v[jp_un_zigzag[i]] = raw[i] as i32
@@ -919,9 +797,7 @@ fn jpeg_decoder_t.parse_dqt(*self):bool {
         } else if precision == 1 {
             for i in 0..64 {
                 var v = self.u16e()
-                if v < 0 {
-                    return false
-                }
+                if v < 0 { return false }
                 table.v[jp_un_zigzag[i]] = v as i32
             }
             qt_length -= precision_value + 1
@@ -972,13 +848,9 @@ fn jpeg_decoder_t.parse_start_of_frame(*self):bool {
         return self.fail_sof(&r)
     }
     var length = self.u16e()
-    if length < 0 {
-        return false
-    }
+    if length < 0 { return false }
     var dt_precision = self.u8e()
-    if dt_precision < 0 {
-        return false
-    }
+    if dt_precision < 0 { return false }
     if dt_precision != 8 {
         var r = jp_msg_t{}
         r.s('The library can only parse 8-bit images, the image has ')
@@ -987,14 +859,10 @@ fn jpeg_decoder_t.parse_start_of_frame(*self):bool {
         return self.fail_sof(&r)
     }
     var img_height = self.u16e()
-    if img_height < 0 {
-        return false
-    }
+    if img_height < 0 { return false }
     self.height = img_height
     var img_width = self.u16e()
-    if img_width < 0 {
-        return false
-    }
+    if img_width < 0 { return false }
     self.width = img_width
     if img_width > 16384 {
         var m = jp_msg_t{}
@@ -1015,9 +883,7 @@ fn jpeg_decoder_t.parse_start_of_frame(*self):bool {
         return false
     }
     var num_components = self.u8e()
-    if num_components < 0 {
-        return false
-    }
+    if num_components < 0 { return false }
     if num_components == 0 {
         var r = jp_msg_t{}
         r.s('Number of components cannot be zero.')
@@ -1032,18 +898,12 @@ fn jpeg_decoder_t.parse_start_of_frame(*self):bool {
         r.i(length)
         return self.fail_sof(&r)
     }
-    if num_components == 1 {
-        self.input_colorspace = JPEG_CS_LUMA
-    }
-    if num_components == 4 && self.input_colorspace == JPEG_CS_YCBCR {
-        self.input_colorspace = JPEG_CS_CMYK
-    }
+    if num_components == 1 { self.input_colorspace = JPEG_CS_LUMA }
+    if num_components == 4 && self.input_colorspace == JPEG_CS_YCBCR { self.input_colorspace = JPEG_CS_CMYK }
     self.info_components = num_components
     [u8; 3] temp = [0, 0, 0]
     for pos in 0..num_components {
-        if !self.read_exact(&temp[0] as anyptr, 3) {
-            return false
-        }
+        if !self.read_exact(&temp[0] as anyptr, 3) { return false }
         // Components::from(temp, pos)
         if pos > 3 {
             var m = jp_msg_t{}
@@ -1081,9 +941,7 @@ fn jpeg_decoder_t.parse_start_of_frame(*self):bool {
             m.s(') cannot decode')
             return self.fail_quoted(&m)
         }
-        if vertical_sample == 0 {
-            return self.fail('Vertical sample is zero')
-        }
+        if vertical_sample == 0 { return self.fail('Vertical sample is zero') }
         ptr<jp_comp_t> c = &self.components[pos]
         c.component_id = pos
         c.vertical_sample = vertical_sample
@@ -1105,12 +963,8 @@ fn jpeg_decoder_t.parse_start_of_frame(*self):bool {
     var h_max = 1
     var v_max = 1
     for k in 0..self.ncomp {
-        if self.components[k].horizontal_sample > h_max {
-            h_max = self.components[k].horizontal_sample
-        }
-        if self.components[k].vertical_sample > v_max {
-            v_max = self.components[k].vertical_sample
-        }
+        if self.components[k].horizontal_sample > h_max { h_max = self.components[k].horizontal_sample }
+        if self.components[k].vertical_sample > v_max { v_max = self.components[k].vertical_sample }
     }
     self.info_sample_ratio = jp_sample_ratio(h_max, v_max)
     self.info_sr_h = h_max
@@ -1119,45 +973,27 @@ fn jpeg_decoder_t.parse_start_of_frame(*self):bool {
 }
 
 fn jp_sample_ratio(int h, int v):int {
-    if h == 1 && v == 1 {
-        return JP_SR_NONE
-    }
-    if h == 1 && v == 2 {
-        return JP_SR_V
-    }
-    if h == 2 && v == 1 {
-        return JP_SR_H
-    }
-    if h == 2 && v == 2 {
-        return JP_SR_HV
-    }
+    if h == 1 && v == 1 { return JP_SR_NONE }
+    if h == 1 && v == 2 { return JP_SR_V }
+    if h == 2 && v == 1 { return JP_SR_H }
+    if h == 2 && v == 2 { return JP_SR_HV }
     return JP_SR_GENERIC
 }
 
 // SampleRatios::sample
 fn jp_sample_count(int ratio, int h, int v):int {
-    if ratio == JP_SR_HV {
-        return 4
-    }
-    if ratio == JP_SR_V || ratio == JP_SR_H {
-        return 2
-    }
-    if ratio == JP_SR_GENERIC {
-        return h * v
-    }
+    if ratio == JP_SR_HV { return 4 }
+    if ratio == JP_SR_V || ratio == JP_SR_H { return 2 }
+    if ratio == JP_SR_GENERIC { return h * v }
     return 1
 }
 
 // Start of scan
 fn jpeg_decoder_t.parse_sos(*self):bool {
     var ls = self.u16e()
-    if ls < 0 {
-        return false
-    }
+    if ls < 0 { return false }
     var ns = self.u8e()
-    if ns < 0 {
-        return false
-    }
+    if ns < 0 { return false }
     [int; 5] seen = [-1, -1, -1, -1, -1]
     self.num_scans = ns
     var smallest_size = 6 + 2 * ns
@@ -1175,15 +1011,11 @@ fn jpeg_decoder_t.parse_sos(*self):bool {
         r.s(', expected in range 1..5')
         return self.fail_sos(&r)
     }
-    if self.info_components == 0 {
-        return self.fail('Error decoding SOF Marker, Number of components cannot be zero.')
-    }
+    if self.info_components == 0 { return self.fail('Error decoding SOF Marker, Number of components cannot be zero.') }
     self.scan_subsampled = false
     for i in 0..ns {
         var id = self.u8e()
-        if id < 0 {
-            return false
-        }
+        if id < 0 { return false }
         for s in 0..5 {
             if seen[s] == id {
                 var r = jp_msg_t{}
@@ -1195,14 +1027,10 @@ fn jpeg_decoder_t.parse_sos(*self):bool {
         }
         seen[i] = id
         var y = self.u8e()
-        if y < 0 {
-            return false
-        }
+        if y < 0 { return false }
         var j = 0
         for j < self.info_components {
-            if self.components[j].id == id {
-                break
-            }
+            if self.components[j].id == id { break }
             j += 1
         }
         if j == self.info_components {
@@ -1211,9 +1039,7 @@ fn jpeg_decoder_t.parse_sos(*self):bool {
             r.i(id)
             r.s(', expected one one of [')
             for k in 0..self.ncomp {
-                if k > 0 {
-                    r.s(', ')
-                }
+                if k > 0 { r.s(', ') }
                 r.i(self.components[k].id)
             }
             r.s(']')
@@ -1223,24 +1049,16 @@ fn jpeg_decoder_t.parse_sos(*self):bool {
         c.dc_huff_table = (y >> 4) & 15
         c.ac_huff_table = y & 15
         self.z_order[i] = j
-        if c.vertical_sample != 1 || c.horizontal_sample != 1 {
-            self.scan_subsampled = true
-        }
+        if c.vertical_sample != 1 || c.horizontal_sample != 1 { self.scan_subsampled = true }
     }
     var ss = self.u8e()
-    if ss < 0 {
-        return false
-    }
+    if ss < 0 { return false }
     self.spec_start = ss
     var se = self.u8e()
-    if se < 0 {
-        return false
-    }
+    if se < 0 { return false }
     self.spec_end = se
     var bit_approx = self.u8e()
-    if bit_approx < 0 {
-        return false
-    }
+    if bit_approx < 0 { return false }
     self.succ_high = bit_approx >> 4
     if self.spec_end > 63 {
         var r = jp_msg_t{}
@@ -1278,20 +1096,14 @@ fn jpeg_decoder_t.parse_sos(*self):bool {
 // The APP13 (IPTC) segment
 fn jpeg_decoder_t.parse_app13(*self):bool {
     var length = self.u16n()
-    if length < 2 {
-        return self.fail('Too small APP13 length')
-    }
+    if length < 2 { return self.fail('Too small APP13 length') }
     length -= 2
     if length > 14 {
-        if !self.peek_ok(0, 14) {
-            return false
-        }
+        if !self.peek_ok(0, 14) { return false }
         if self.peek_eq('Photoshop 3.0', true) {
             self.pos += 14
             length -= 14
-            if !self.peek_ok(0, length) {
-                return false
-            }
+            if !self.peek_ok(0, length) { return false }
         }
     }
     self.pos += length
@@ -1301,16 +1113,10 @@ fn jpeg_decoder_t.parse_app13(*self):bool {
 // The Adobe APP14 segment, whose transform says the colorspace
 fn jpeg_decoder_t.parse_app14(*self):bool {
     var length = self.u16n()
-    if length < 2 {
-        return self.fail('Too small APP14 length')
-    }
-    if !self.peek_ok(0, 5) {
-        return false
-    }
+    if length < 2 { return self.fail('Too small APP14 length') }
+    if !self.peek_ok(0, 5) { return false }
     if self.peek_eq('Adobe', false) {
-        if length < 14 {
-            return self.fail('Too short of a length for App14 segment')
-        }
+        if length < 14 { return self.fail('Too short of a length for App14 segment') }
         self.pos += 11
         var transform = self.u8n()
         if transform == 0 {
@@ -1336,64 +1142,40 @@ fn jpeg_decoder_t.parse_app14(*self):bool {
 // The APP1 segment: EXIF, XMP or extended XMP
 fn jpeg_decoder_t.parse_app1(*self):bool {
     var length = self.u16n()
-    if length < 2 {
-        return self.fail('Too small app1 length')
-    }
+    if length < 2 { return self.fail('Too small app1 length') }
     length -= 2
     var exif = 0
     if length > 6 {
         exif = self.peek_match(6, 'Exif', true)
-        if exif == 1 && jp_u8(self.data, self.pos + 5) != 0 {
-            exif = 0
-        }
+        if exif == 1 && jp_u8(self.data, self.pos + 5) != 0 { exif = 0 }
     }
-    if exif < 0 {
-        return false
-    }
+    if exif < 0 { return false }
     if exif == 1 {
         self.pos += 6
         length -= 6
-        if !self.peek_ok(0, length) {
-            return false
-        }
+        if !self.peek_ok(0, length) { return false }
         self.pos += length
         return true
     }
     var xmp = 0
-    if length > 29 {
-        xmp = self.peek_match(29, 'http://ns.adobe.com/xap/1.0/', true)
-    }
-    if xmp < 0 {
-        return false
-    }
+    if length > 29 { xmp = self.peek_match(29, 'http://ns.adobe.com/xap/1.0/', true) }
+    if xmp < 0 { return false }
     if xmp == 1 {
         self.pos += 29
         length -= 29
-        if !self.peek_ok(0, length) {
-            return false
-        }
+        if !self.peek_ok(0, length) { return false }
         self.pos += length
         return true
     }
     var extended = 0
-    if length > 35 {
-        extended = self.peek_match(35, 'http://ns.adobe.com/xmp/extension/', true)
-    }
-    if extended < 0 {
-        return false
-    }
+    if length > 35 { extended = self.peek_match(35, 'http://ns.adobe.com/xmp/extension/', true) }
+    if extended < 0 { return false }
     if extended == 1 {
         self.pos += 35
         length -= 35
-        if length < 40 {
-            return self.fail('Too small Extended XMP segment')
-        }
-        if !self.peek_ok(0, 40) {
-            return false
-        }
-        if !self.peek_ok(40, length - 40) {
-            return false
-        }
+        if length < 40 { return self.fail('Too small Extended XMP segment') }
+        if !self.peek_ok(0, 40) { return false }
+        if !self.peek_ok(40, length - 40) { return false }
     }
     self.pos += length
     return true
@@ -1401,48 +1183,32 @@ fn jpeg_decoder_t.parse_app1(*self):bool {
 
 // peek_at(0, n)? == prefix (and a NUL): 1 when it is, 0 when not, -1 when the n bytes are not there
 fn jpeg_decoder_t.peek_match(*self, int n, string prefix, bool nul):int {
-    if !self.peek_ok(0, n) {
-        return -1
-    }
-    if self.peek_eq(prefix, nul) {
-        return 1
-    }
+    if !self.peek_ok(0, n) { return -1 }
+    if self.peek_eq(prefix, nul) { return 1 }
     return 0
 }
 
 // The APP2 segment: ICC profile, gain map metadata or MPF
 fn jpeg_decoder_t.parse_app2(*self):bool {
     var length = self.u16n()
-    if length < 2 {
-        return self.fail('Too small app2 segment')
-    }
+    if length < 2 { return self.fail('Too small app2 segment') }
     length -= 2
     var icc = 0
-    if length > 14 {
-        icc = self.peek_match(12, 'ICC_PROFILE', true)
-    }
-    if icc < 0 {
-        return false
-    }
+    if length > 14 { icc = self.peek_match(12, 'ICC_PROFILE', true) }
+    if icc < 0 { return false }
     if icc == 1 {
         length -= 12
         self.pos += 12
         self.u8n()
         self.u8n()
         length -= 2
-        if !self.peek_ok(0, length) {
-            return false
-        }
+        if !self.peek_ok(0, length) { return false }
         self.pos += length
         return true
     }
     var gain = 0
-    if length > 28 {
-        gain = self.peek_match(28, 'urn:iso:std:iso:ts:21496:-1', true)
-    }
-    if gain < 0 {
-        return false
-    }
+    if length > 28 { gain = self.peek_match(28, 'urn:iso:std:iso:ts:21496:-1', true) }
+    if gain < 0 { return false }
     if gain == 1 {
         length -= 28
         self.pos += 28
@@ -1451,9 +1217,7 @@ fn jpeg_decoder_t.parse_app2(*self):bool {
             self.u16n()
             length -= 4
         } else if length > 4 {
-            if !self.peek_ok(0, length) {
-                return false
-            }
+            if !self.peek_ok(0, length) { return false }
             self.pos += length
             length = 0
         }
@@ -1461,18 +1225,12 @@ fn jpeg_decoder_t.parse_app2(*self):bool {
         return true
     }
     var mpf = 0
-    if length > 4 {
-        mpf = self.peek_match(4, 'MPF', true)
-    }
-    if mpf < 0 {
-        return false
-    }
+    if length > 4 { mpf = self.peek_match(4, 'MPF', true) }
+    if mpf < 0 { return false }
     if mpf == 1 {
         length -= 4
         self.pos += 4
-        if !self.peek_ok(0, length) {
-            return false
-        }
+        if !self.peek_ok(0, length) { return false }
         self.pos += length
         length = 0
     }
@@ -1487,24 +1245,16 @@ fn jpeg_decoder_t.parse_app2(*self):bool {
 fn jpeg_decoder_t.setup_component_params(*self):bool {
     var img_width = self.width
     var img_height = self.height
-    if self.ncomp == 3 && self.input_colorspace == JPEG_CS_CMYK {
-        self.input_colorspace = JPEG_CS_RGB
-    }
+    if self.ncomp == 3 && self.input_colorspace == JPEG_CS_CMYK { self.input_colorspace = JPEG_CS_RGB }
     for k in 0..self.ncomp {
         ptr<jp_comp_t> c = &self.components[k]
-        if c.horizontal_sample > self.h_max {
-            self.h_max = c.horizontal_sample
-        }
-        if c.vertical_sample > self.v_max {
-            self.v_max = c.vertical_sample
-        }
+        if c.horizontal_sample > self.h_max { self.h_max = c.horizontal_sample }
+        if c.vertical_sample > self.v_max { self.v_max = c.vertical_sample }
         self.mcu_width = self.h_max * 8
         self.mcu_height = self.v_max * 8
         self.mcu_x = (self.width + self.mcu_width - 1) / self.mcu_width
         self.mcu_y = (self.height + self.mcu_height - 1) / self.mcu_height
-        if self.h_max != 1 || self.v_max != 1 {
-            self.is_interleaved = true
-        }
+        if self.h_max != 1 || self.v_max != 1 { self.is_interleaved = true }
         if !self.qt_present[c.quantization_table_number] {
             var m = jp_msg_t{}
             m.s('Error parsing DQT segment. Reason:No quantization table for component ')
@@ -1529,14 +1279,10 @@ fn jpeg_decoder_t.setup_component_params(*self):bool {
     if self.ncomp > 0 && (self.components[0].horizontal_sample == 2 || self.components[0].vertical_sample == 2) {
         for k in 1..self.ncomp {
             ptr<jp_comp_t> c = &self.components[k]
-            if c.horizontal_sample != 1 || c.vertical_sample != 1 {
-                c.fix_an_annoying_bug = 2
-            }
+            if c.horizontal_sample != 1 || c.vertical_sample != 1 { c.fix_an_annoying_bug = 2 }
         }
     }
-    if self.is_mjpeg {
-        self.fill_default_mjpeg_tables()
-    }
+    if self.is_mjpeg { self.fill_default_mjpeg_tables() }
     if self.input_components() > self.ncomp {
         if self.input_colorspace == JPEG_CS_YCCK {
             self.input_colorspace = JPEG_CS_YCBCR
@@ -1549,17 +1295,11 @@ fn jpeg_decoder_t.setup_component_params(*self):bool {
 }
 
 fn jp_padded_width(int actual_width, int ratio, int h):int {
-    if ratio == JP_SR_NONE || ratio == JP_SR_V {
-        return ((actual_width + 7) / 8) * 8
-    }
-    if ratio == JP_SR_H || ratio == JP_SR_HV {
-        return ((actual_width + 15) / 16) * 16
-    }
+    if ratio == JP_SR_NONE || ratio == JP_SR_V { return ((actual_width + 7) / 8) * 8 }
+    if ratio == JP_SR_H || ratio == JP_SR_HV { return ((actual_width + 15) / 16) * 16 }
     var unit = h * 8
     var less = unit - 1
-    if less < 0 {
-        less = 0
-    }
+    if less < 0 { less = 0 }
     return ((actual_width + less) / unit) * unit
 }
 
@@ -1658,9 +1398,7 @@ fn jpeg_decoder_t.fill_default_mjpeg_tables(*self) {
 
 // decoder.rs set_upsampling
 fn jpeg_decoder_t.set_upsampling(*self) {
-    if self.h_max == self.v_max && self.h_max == 1 {
-        return
-    }
+    if self.h_max == self.v_max && self.h_max == 1 { return }
     for k in 0..self.ncomp {
         ptr<jp_comp_t> c = &self.components[k]
         var hs = self.h_max / c.horizontal_sample
@@ -1700,17 +1438,13 @@ fn jpeg_decoder_t.reset_params(*self) {
 
 // decode_into: the RGBA pixels, width × height × 4 bytes at `out`, which are zero.
 pub fn jpeg_decoder_t.decode_into(*self, anyptr out, int out_len):bool {
-    if !self.decode_headers() {
-        return false
-    }
+    if !self.decode_headers() { return false }
     var ok = false
     if self.is_progressive {
         ok = self.decode_mcu_ycbcr_progressive(out, out_len)
     } else {
         ok = self.decode_mcu_ycbcr_baseline(out, out_len)
     }
-    if ok {
-        self.error = ''
-    }
+    if ok { self.error = '' }
     return ok
 }

@@ -51,45 +51,20 @@ pub fn ui_core_t.avatar(*self, string name):ui_avatar_t {
 }
 
 // The picture, cropped to its middle square and drawn round, in place of the initials.
-pub fn ui_avatar_t.image(self, ptr<bitmap_t> bitmap):ui_avatar_t {
-    var a = self
-    a.source = bitmap
-    return a
-}
+pub fn ui_avatar_t.image(self, ptr<bitmap_t> bitmap):ui_avatar_t { var a = self; a.source = bitmap; return a }
 
 // The color behind the initials.
-pub fn ui_avatar_t.bg(self, render.color_t color):ui_avatar_t {
-    var a = self
-    a.background = color
-    return a
-}
+pub fn ui_avatar_t.bg(self, render.color_t color):ui_avatar_t { var a = self; a.background = color; return a }
 
 // A gradient behind the initials, over the color.
-pub fn ui_avatar_t.bg_gradient(self, style_gradient_t gradient):ui_avatar_t {
-    var a = self
-    a.has_gradient = true
-    a.gradient = gradient
-    return a
-}
+pub fn ui_avatar_t.bg_gradient(self, style_gradient_t gradient):ui_avatar_t { var a = self; a.has_gradient = true; a.gradient = gradient; return a }
 
 // The color of the initials.
-pub fn ui_avatar_t.text_color(self, render.color_t color):ui_avatar_t {
-    var a = self
-    a.ink = color
-    return a
-}
+pub fn ui_avatar_t.text_color(self, render.color_t color):ui_avatar_t { var a = self; a.ink = color; return a }
 
-pub fn ui_avatar_t.small(self):ui_avatar_t {
-    var a = self
-    a.side = self.ui.theme.control_height_sm
-    return a
-}
+pub fn ui_avatar_t.small(self):ui_avatar_t { var a = self; a.side = self.ui.theme.control_height_sm; return a }
 
-pub fn ui_avatar_t.large(self):ui_avatar_t {
-    var a = self
-    a.side = self.ui.theme.control_height_lg
-    return a
-}
+pub fn ui_avatar_t.large(self):ui_avatar_t { var a = self; a.side = self.ui.theme.control_height_lg; return a }
 
 // The diameter, at least a pixel.
 pub fn ui_avatar_t.size(self, f32 size):ui_avatar_t {
@@ -389,11 +364,7 @@ pub fn ui_core_t.avatar_group(*self):ui_avatar_group_t {
 }
 
 // Shows at most `max` avatars, then a count of the others.
-pub fn ui_avatar_group_t.max(self, int max):ui_avatar_group_t {
-    var g = self
-    g.most = max
-    return g
-}
+pub fn ui_avatar_group_t.max(self, int max):ui_avatar_group_t { var g = self; g.most = max; return g }
 
 // Declares the avatars with `f`.
 pub fn ui_avatar_group_t.children(self, fn(ptr<ui_core_t>):void f) {

@@ -36,26 +36,13 @@ pub fn ui_core_t.close_popover(*self):void {
 }
 
 // The side of the trigger it opens on, below by default; without room there, the opposite one.
-pub fn ui_popover_t.side(self, int side):ui_popover_t {
-    var p = self
-    p.side_value = side
-    return p
-}
+pub fn ui_popover_t.side(self, int side):ui_popover_t { var p = self; p.side_value = side; return p }
 
 // Where along that side: ALIGN_START (the default), ALIGN_CENTER or ALIGN_END.
-pub fn ui_popover_t.align(self, int align):ui_popover_t {
-    var p = self
-    p.align_value = align
-    return p
-}
+pub fn ui_popover_t.align(self, int align):ui_popover_t { var p = self; p.align_value = align; return p }
 
 // Its width; by default as wide as its content.
-pub fn ui_popover_t.w(self, sizing_t width):ui_popover_t {
-    var p = self
-    p.width = width
-    p.has_width = true
-    return p
-}
+pub fn ui_popover_t.w(self, sizing_t width):ui_popover_t { var p = self; p.width = width; p.has_width = true; return p }
 
 pub fn ui_popover_t.w_px(self, f32 width):ui_popover_t {
     return self.w(sizing_fixed(width))
@@ -240,24 +227,11 @@ pub fn ui_core_t.hover_card(*self, ui_core_response_t trigger):ui_hover_card_t {
     return ui_hover_card_t{ui: self, trigger: trigger, side_value: SIDE_BOTTOM, align_value: ALIGN_START}
 }
 
-pub fn ui_hover_card_t.side(self, int side):ui_hover_card_t {
-    var h = self
-    h.side_value = side
-    return h
-}
+pub fn ui_hover_card_t.side(self, int side):ui_hover_card_t { var h = self; h.side_value = side; return h }
 
-pub fn ui_hover_card_t.align(self, int align):ui_hover_card_t {
-    var h = self
-    h.align_value = align
-    return h
-}
+pub fn ui_hover_card_t.align(self, int align):ui_hover_card_t { var h = self; h.align_value = align; return h }
 
-pub fn ui_hover_card_t.w(self, sizing_t width):ui_hover_card_t {
-    var h = self
-    h.width = width
-    h.has_width = true
-    return h
-}
+pub fn ui_hover_card_t.w(self, sizing_t width):ui_hover_card_t { var h = self; h.width = width; h.has_width = true; return h }
 
 pub fn ui_hover_card_t.w_px(self, f32 width):ui_hover_card_t {
     return self.w(sizing_fixed(width))

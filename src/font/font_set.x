@@ -20,12 +20,7 @@ pub fn font_stack_monospaced():font_stack_t {
     return font_stack_t{fonts: vec<font_spec_t>.alloc(&ac.heap, font_spec_t{}, 0), monospaced: true}
 }
 pub fn font_stack_t.add(*self, font_spec_t spec):void { self.fonts.push(spec) }
-pub fn font_stack_t.with_weight(self, u16 weight):font_stack_t {
-    var s = self
-    s.has_weight = true
-    s.weight = weight
-    return s
-}
+pub fn font_stack_t.with_weight(self, u16 weight):font_stack_t { var s = self; s.has_weight = true; s.weight = weight; return s }
 
 pub const FONT_SET_MAX_STACKS = 8
 

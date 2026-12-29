@@ -146,9 +146,7 @@ pub fn frame_t.stroke(*self, ptr<stroke_t> shapes, int count, f32 width, color_t
     var settle_at = clip
     [irect_t; 1] sb = [irect_t{}]
     var has_area = stroke_area(&sb[0], shapes, count, width, scale)
-    if has_area {
-        settle_at = sb[0].translate((*self).shift_x, (*self).shift_y).intersect(clip)
-    }
+    if has_area { settle_at = sb[0].translate((*self).shift_x, (*self).shift_y).intersect(clip) }
     var sc = self.scratch_of()
     var vs = &sc.vector
     if (*self).has_strokes {

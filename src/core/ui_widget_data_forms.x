@@ -51,9 +51,7 @@ pub fn ui_tabs_tab_style(theme_t t, f32 on, f32 hover, bool line, bool slides, b
         s = style_column().px(t.spacing * 1.5).pt(ui_tabs_line()).items_center()
     } else if !slides {
         s = s.rounded(t.radius_sm).bg(t.surface.alpha(on))
-        if on > 0.0 {
-            s = s.with_shadow(4.0, 1.0, t.shadow.alpha(t.shadow.a * on))
-        }
+        if on > 0.0 { s = s.with_shadow(4.0, 1.0, t.shadow.alpha(t.shadow.a * on)) }
     }
     if closable { s = s.pr(5.0) }
     return s.dimmed(t, dim)

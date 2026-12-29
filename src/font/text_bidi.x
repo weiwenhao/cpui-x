@@ -562,13 +562,11 @@ fn text_bidi_resolve_weak(string text, vec<int> flat, int m, int sos, int eos, v
     var et_len = 0
     var bn = vec<int>.alloc(&ac.heap, 0, 0)
     var bn_len = 0
-    var p = 0
-    for p < m {
+    for var p = 0; p < m; p += 1 {
         var i = flat[p]
         if (processing[i] as int) == BIDI_CLASS_BN {
             if bn_len < bn.len() { bn[bn_len] = i } else { bn.push(i) }
             bn_len += 1
-            p += 1
             continue
         }
         var w2_class = processing[i] as int
@@ -660,7 +658,6 @@ fn text_bidi_resolve_weak(string text, vec<int> flat, int m, int sos, int eos, v
             et_len = 0
         }
         prev_w4 = before_w456
-        p += 1
     }
     for var e3 = 0; e3 < et_len; e3 += 1 {
         processing[et[e3]] = BIDI_CLASS_ON as u8
@@ -669,8 +666,7 @@ fn text_bidi_resolve_weak(string text, vec<int> flat, int m, int sos, int eos, v
     bn.deinit()
     // W7.
     var last_strong_l = sos == BIDI_CLASS_L
-    p = 0
-    for p < m {
+    for var p = 0; p < m; p += 1 {
         var i2 = flat[p]
         var c = processing[i2] as int
         if c == BIDI_CLASS_EN {
@@ -680,7 +676,6 @@ fn text_bidi_resolve_weak(string text, vec<int> flat, int m, int sos, int eos, v
         } else if c == BIDI_CLASS_R || c == BIDI_CLASS_AL {
             last_strong_l = false
         }
-        p += 1
     }
 }
 

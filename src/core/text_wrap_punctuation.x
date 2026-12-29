@@ -119,15 +119,13 @@ fn text_wrap_punctuation_context_t.apostrophe(self, int at):bool {
 fn text_wrap_punctuation_context_t.mate_forward(self, int from, int c, int mate):int {
     var p = from
     var depth = 0
-    var count = 0
-    for count < TEXT_WRAP_PUNCT_SCAN_LIMIT && p < self.text.len() {
+    for var count = 0; count < TEXT_WRAP_PUNCT_SCAN_LIMIT && p < self.text.len(); count += 1 {
         var info = text_edit_decode_at(self.text, p)
         if info.len <= 0 { break }
         var near = info.cp
         if text_wrap_punct_is_line_break(near) { break }
         if near == 0x2019 && (near == c || near == mate) && self.apostrophe(p) {
             p += info.len
-            count += 1
             continue
         }
         if near == c {
@@ -137,7 +135,6 @@ fn text_wrap_punctuation_context_t.mate_forward(self, int from, int c, int mate)
             depth -= 1
         }
         p += info.len
-        count += 1
     }
     return -1
 }
@@ -145,8 +142,7 @@ fn text_wrap_punctuation_context_t.mate_forward(self, int from, int c, int mate)
 fn text_wrap_punctuation_context_t.mate_backward(self, int before, int c, int mate):int {
     var p = before
     var depth = 0
-    var count = 0
-    for count < TEXT_WRAP_PUNCT_SCAN_LIMIT && p > 0 {
+    for var count = 0; count < TEXT_WRAP_PUNCT_SCAN_LIMIT && p > 0; count += 1 {
         var info = text_edit_codepoint_before(self.text, p)
         if info.len <= 0 { break }
         var pos = p - info.len
@@ -154,7 +150,6 @@ fn text_wrap_punctuation_context_t.mate_backward(self, int before, int c, int ma
         if text_wrap_punct_is_line_break(near) { break }
         if near == 0x2019 && (near == c || near == mate) && self.apostrophe(pos) {
             p = pos
-            count += 1
             continue
         }
         if near == c {
@@ -164,7 +159,6 @@ fn text_wrap_punctuation_context_t.mate_backward(self, int before, int c, int ma
             depth -= 1
         }
         p = pos
-        count += 1
     }
     return -1
 }
@@ -190,9 +184,7 @@ fn text_wrap_punctuation_context_t.first_cjk_in(*self, int start, int end, int m
 }
 
 pub fn text_wrap_punctuation_context_t.glyph(*self, int at, int c):text_wrap_glyph_t {
-    if self.repeated_start <= at && at < self.repeated_end {
-        return self.repeated_glyph
-    }
+    if self.repeated_start <= at && at < self.repeated_end { return self.repeated_glyph }
     var c_len = text_edit_utf8_len(c)
     if c_len <= 0 { c_len = 1 }
     var end = at + c_len
@@ -238,9 +230,7 @@ pub fn text_wrap_punctuation_context_t.glyph(*self, int at, int c):text_wrap_gly
             }
             var nb = text_wrap_punctuation_neighbour_backward(self.text, left, c)
             var na = text_wrap_punctuation_neighbour_forward(self.text, right_end, c)
-            if !nb.has_char && !na.has_char {
-                return self.first_cjk_in(inside_start, inside_end, c, other)
-            }
+            if !nb.has_char && !na.has_char { return self.first_cjk_in(inside_start, inside_end, c, other) }
             if nb.has_char && text_wrap_punct_is_cjk(nb.character) {
                 var g = self.resolve_near(nb.character, c, other, true)
                 if g.ok { return g }
@@ -260,17 +250,14 @@ pub fn text_wrap_punctuation_context_t.glyph(*self, int at, int c):text_wrap_gly
         } else {
             if ma.has_char { has_near = true; near = ma.character } else if mb.has_char { has_near = true; near = mb.character }
         }
-        if has_near && text_wrap_punct_is_cjk(near) {
-            return self.resolve_near(near, c, 0, false)
-        }
+        if has_near && text_wrap_punct_is_cjk(near) { return self.resolve_near(near, c, 0, false) }
         return text_wrap_punct_empty_glyph()
     }
     var before = text_wrap_punctuation_neighbour_backward(self.text, at, c)
     var after = text_wrap_punctuation_neighbour_forward(self.text, end, c)
     var repeated = (c == 0x2013 || c == 0x2014 || c == 0x2015 || c == 0x2025 || c == 0x2026) && (before.repeated > 0 || after.repeated > 0)
     var any_cjk = repeated || c == 0xb7 || c == 0x2027
-    var latin_neighbour = false
-    if before.has_char && !text_wrap_punct_is_cjk(before.character) { latin_neighbour = true }
+    var latin_neighbour = before.has_char && !text_wrap_punct_is_cjk(before.character)
     if after.has_char && !text_wrap_punct_is_cjk(after.character) { latin_neighbour = true }
     var glyph = text_wrap_punct_empty_glyph()
     if any_cjk || !latin_neighbour {

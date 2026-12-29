@@ -58,17 +58,9 @@ pub fn ui_core_t.dropdown_menu(*self, ui_core_response_t trigger):ui_dropdown_me
     return ui_dropdown_menu_t{ui: self, trigger: trigger, side_value: SIDE_BOTTOM, align_value: ALIGN_START}
 }
 
-pub fn ui_dropdown_menu_t.side(self, int side):ui_dropdown_menu_t {
-    var d = self
-    d.side_value = side
-    return d
-}
+pub fn ui_dropdown_menu_t.side(self, int side):ui_dropdown_menu_t { var d = self; d.side_value = side; return d }
 
-pub fn ui_dropdown_menu_t.align(self, int align):ui_dropdown_menu_t {
-    var d = self
-    d.align_value = align
-    return d
-}
+pub fn ui_dropdown_menu_t.align(self, int align):ui_dropdown_menu_t { var d = self; d.align_value = align; return d }
 
 // What DropdownMenu::children and ContextMenu::children keep across `f`.
 pub type ui_menu_popup_scope_t = struct {

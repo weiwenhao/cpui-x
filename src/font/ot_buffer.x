@@ -222,9 +222,7 @@ fn ot_info_t.clear_substituted(*self):void {
 }
 
 fn ot_set_cluster(ptr<ot_info_t> info, u32 cluster, u32 mask):void {
-    if info.cluster != cluster {
-        info.mask = (info.mask & ~(7 as u32)) | (mask & (7 as u32))
-    }
+    if info.cluster != cluster { info.mask = (info.mask & ~(7 as u32)) | (mask & (7 as u32)) }
     info.cluster = cluster
 }
 
@@ -234,9 +232,7 @@ fn ot_vec_resize<T>(ptr<vec<T>> v, int n):void {
     for header.capacity < n {
         (*v).grow()
     }
-    if n > old {
-        libc.memset((header.data as int + old * @sizeof(T)) as anyptr, 0, ((n - old) * @sizeof(T)) as u64)
-    }
+    if n > old { libc.memset((header.data as int + old * @sizeof(T)) as anyptr, 0, ((n - old) * @sizeof(T)) as u64) }
     header.length = n
 }
 
@@ -466,9 +462,7 @@ fn ot_buffer_t.clear_positions(*self):void {
     self.have_positions = true
     self.out_len = 0
     self.have_separate_output = false
-    if self.len > 0 {
-        libc.memset(ot_vec_data(&self.pos) as anyptr, 0, (self.len * @sizeof(ot_pos_t)) as u64)
-    }
+    if self.len > 0 { libc.memset(ot_vec_data(&self.pos) as anyptr, 0, (self.len * @sizeof(ot_pos_t)) as u64) }
 }
 
 fn ot_buffer_t.make_room_for(*self, int num_in, int num_out):bool {
@@ -493,9 +487,7 @@ fn ot_buffer_t.shift_forward(*self, int count):bool {
     if moved > 0 {
         libc.memmove((base + (self.idx + count) * size) as anyptr, (base + self.idx * size) as anyptr, (moved * size) as u64)
     }
-    if count > moved {
-        libc.memset((base + (self.idx + moved) * size) as anyptr, 0, ((count - moved) * size) as u64)
-    }
+    if count > moved { libc.memset((base + (self.idx + moved) * size) as anyptr, 0, ((count - moved) * size) as u64) }
     self.len += count
     self.idx += count
     return true
@@ -702,16 +694,12 @@ fn ot_buffer_t.delete_filter(*self, int kind, ptr<ot_info_t> info):bool {
 
 fn ot_buffer_t.delete_glyphs_inplace(*self, int kind):void {
     var j = 0
-    var i = 0
-    for i < self.len {
+    for var i = 0; i < self.len; i += 1 {
         var info = self.info[i]
         if self.delete_filter(kind, &info) {
             var cluster = info.cluster
             var mask = info.mask
-            if i + 1 < self.len && self.info[i + 1].cluster == cluster {
-                i += 1
-                continue
-            }
+            if i + 1 < self.len && self.info[i + 1].cluster == cluster { continue }
             if j != 0 {
                 var old_cluster = self.info[j - 1].cluster
                 if cluster < old_cluster && self.max_ops >= 0 {
@@ -725,11 +713,9 @@ fn ot_buffer_t.delete_glyphs_inplace(*self, int kind):void {
                     }
                     if self.max_ops < 0 { self.successful = false }
                 }
-                i += 1
                 continue
             }
             if i + 1 < self.len { self.merge_clusters(i, i + 2) }
-            i += 1
             continue
         }
         if j != i {
@@ -737,7 +723,6 @@ fn ot_buffer_t.delete_glyphs_inplace(*self, int kind):void {
             self.pos[j] = self.pos[i]
         }
         j += 1
-        i += 1
     }
     self.len = j
 }

@@ -108,9 +108,7 @@ pub fn tree_set_t.remove(*self, u64 value):bool {
     var at = self.lower(value)
     var n = self.items.len()
     if at >= n || self.items[at] != value { return false }
-    if at + 1 < n {
-        libc.memmove(&self.items[at] as anyptr, &self.items[at + 1] as anyptr, ((n - at - 1) * 8) as u64)
-    }
+    if at + 1 < n { libc.memmove(&self.items[at] as anyptr, &self.items[at + 1] as anyptr, ((n - at - 1) * 8) as u64) }
     frame_vec_truncate(&self.items, n - 1)
     return true
 }
@@ -248,20 +246,12 @@ pub fn ui_core_t.tree_view(*self, ptr<tree_option_t> selected):ui_tree_t {
 // Shift extend, the selection; Command + A selects all visible items. `selected` holds the last
 // chosen item. A secondary click inside the selection keeps it for a context menu, and one outside
 // selects only that item.
-pub fn ui_tree_t.selection(self, ptr<tree_set_t> items):ui_tree_t {
-    var t = self
-    t.selection_items = items
-    return t
-}
+pub fn ui_tree_t.selection(self, ptr<tree_set_t> items):ui_tree_t { var t = self; t.selection_items = items; return t }
 
 // Tree::expanded: keeps which branches are expanded in `items`, by their values: the user's clicks
 // and arrows change it, and so can the app, as to show a file in a tree of folders or to collapse
 // them all. TreeItem::default_open is then without effect.
-pub fn ui_tree_t.expanded(self, ptr<tree_set_t> items):ui_tree_t {
-    var t = self
-    t.expanded_items = items
-    return t
-}
+pub fn ui_tree_t.expanded(self, ptr<tree_set_t> items):ui_tree_t { var t = self; t.expanded_items = items; return t }
 
 // Tree::children: places the tree; `f` declares its top-level items.
 pub fn ui_tree_t.children(self, fn(ptr<tree_ui_t>):void f):void {
@@ -286,9 +276,7 @@ pub fn ui_tree_t.children(self, fn(ptr<tree_ui_t>):void f):void {
     // moved it to another row of the tree, so exactly when tree_navigation started from a row.
     var focused = start >= 0
     var op = tree_op_t{}
-    if multi {
-        op = ui.plan_tree_selection(id, &nav, ui.ctx.focus.focus_set, ui.ctx.focus.focus)
-    }
+    if multi { op = ui.plan_tree_selection(id, &nav, ui.ctx.focus.focus_set, ui.ctx.focus.focus) }
     var node = ui.open_plain(style_column().w_fill())
     ui.describe(id, node, ACCESS_ROLE_TREE)
     var window = ui.cull_window(id)
@@ -399,9 +387,7 @@ fn ui_core_t.tree_navigation(*self, u64 tree, bool multi, int start):tree_nav_t 
         self.ctx.focus.focus_visible = true
         self.ctx.focus.reveal_focus = true
     }
-    if has_toggle {
-        self.ctx.set_toggle(toggle_item, toggle_open, self.frame)
-    }
+    if has_toggle { self.ctx.set_toggle(toggle_item, toggle_open, self.frame) }
     return tree_nav_t{has_focus: has_focus, focus: focus, start: start, target: moved, range_move: range_move, select_all: select_all}
 }
 
@@ -642,9 +628,7 @@ fn tree_ui_t.keep_only_chosen(*self):void {
 fn tree_ui_t.flush(*self):void {
     var h = self.skipped
     self.skipped = 0.0
-    if h > 0.0 {
-        self.ui.leaf_plain(style_default().w_fill().h_px(h))
-    }
+    if h > 0.0 { self.ui.leaf_plain(style_default().w_fill().h_px(h)) }
 }
 
 // TreeUi::item: an item with `value`, unique within the tree, shown as `label`. It is selected
@@ -681,19 +665,10 @@ pub type tree_item_t = struct {
 }
 
 // TreeItem::icon: an icon before the label.
-pub fn tree_item_t.icon(self, icon_source_t icon):tree_item_t {
-    var item = self
-    item.has_icon = true
-    item.tree.icon = icon
-    return item
-}
+pub fn tree_item_t.icon(self, icon_source_t icon):tree_item_t { var item = self; item.has_icon = true; item.tree.icon = icon; return item }
 
 // TreeItem::default_open: starts expanded when first shown.
-pub fn tree_item_t.default_open(self, bool open):tree_item_t {
-    var item = self
-    item.default_open_value = open
-    return item
-}
+pub fn tree_item_t.default_open(self, bool open):tree_item_t { var item = self; item.default_open_value = open; return item }
 
 // TreeItem::show: places an item without children. `changed` reports selection, `submitted` double
 // click or Enter, `secondary_clicked` a context menu.
@@ -709,9 +684,7 @@ pub fn tree_item_t.children(self, fn(ptr<tree_ui_t>):void f):ui_core_response_t 
     var response = tree.place(&self, true, &placed)
     // The children are declared while open, and until they have closed. On the way they are
     // clipped to last frame's height times the progress, so the rows below slide.
-    if placed.open || placed.turn > 0.0 {
-        tree.place_children(placed, f)
-    }
+    if placed.open || placed.turn > 0.0 { tree.place_children(placed, f) }
     return response
 }
 
@@ -737,9 +710,7 @@ fn tree_ui_t.counts(*self, ptr<tree_item_t> item, u64 id):bool {
     tree.y += row_height
     tree.skipped += row_height
     tree.drop_label(item)
-    if !tree.closing {
-        tree.add_line(id, false, false, false)
-    }
+    if !tree.closing { tree.add_line(id, false, false, false) }
     return true
 }
 
@@ -948,9 +919,7 @@ fn tree_ui_t.place(*self, ptr<tree_item_t> item, bool branch, ptr<tree_placed_t>
         var access = &ui.ctx.access[described - 1]
         access.set_expanded(open)
     }
-    if !tree.closing {
-        tree.add_line(id, branch, open, selected)
-    }
+    if !tree.closing { tree.add_line(id, branch, open, selected) }
     placed.id = id
     placed.open = open
     placed.turn = turn
@@ -1042,9 +1011,7 @@ fn tree_ui_t.place_children(*self, tree_placed_t placed, fn(ptr<tree_ui_t>):void
     tree.parent = id
     tree.depth += 1
     tree.closing = tree.closing || !placed.open
-    if moving && start + shown < tree.window_bottom {
-        tree.window_bottom = start + shown
-    }
+    if moving && start + shown < tree.window_bottom { tree.window_bottom = start + shown }
     // (ui.parent, ui.counts) = (id, [0; KINDS]), restored after.
     ui.nested_enter(id)
     f(tree)

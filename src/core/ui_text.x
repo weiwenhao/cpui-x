@@ -28,11 +28,7 @@ pub fn ui_core_text_t.not_italic(self):ui_core_text_t { return self.font_italic(
 pub fn ui_core_text_t.font(self, int kind):ui_core_text_t { return self.font_kind(kind) }
 
 // Element<Text>::tabular_nums
-pub fn ui_core_text_t.tabular_nums(self, bool tabular):ui_core_text_t {
-    var t = self
-    t.spec.font.tabular_nums = tabular
-    return t
-}
+pub fn ui_core_text_t.tabular_nums(self, bool tabular):ui_core_text_t { var t = self; t.spec.font.tabular_nums = tabular; return t }
 
 // Element<Text>::text_align: an ALIGN_*.
 pub fn ui_core_text_t.text_align(self, int align):ui_core_text_t { return self.align(align) }

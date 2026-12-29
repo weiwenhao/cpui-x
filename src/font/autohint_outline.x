@@ -220,8 +220,7 @@ fn ah_abs(int v):int {
 fn ah_outline_t.compute_directions(*self, int near_limit) {
     var near_limit2 = 2 * near_limit - 1
     var pts = self.points
-    var c = 0
-    for c < self.contour_first.len() {
+    for var c = 0; c < self.contour_first.len(); c += 1 {
         var cf = self.contour_first[c]
         var cl = self.contour_last[c]
         var first_ix = cf
@@ -276,7 +275,6 @@ fn ah_outline_t.compute_directions(*self, int near_limit) {
             out_y = 0
             if next_ix == first_ix { break }
         }
-        c += 1
     }
 }
 

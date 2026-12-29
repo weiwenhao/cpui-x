@@ -160,8 +160,7 @@ fn line_mask_add(int px, int to, int cols, int height, int from, int width, int 
     var twice = twice_before
     var end = px + cols * height
     var data_end = from + width * rows
-    var y = 0
-    for y < rows {
+    for var y = 0; y < rows; y += 1 {
         var x = 0
         for x < width {
             // Eight pixels at a time; there is room for as many after the end of a row of the mask.
@@ -200,7 +199,6 @@ fn line_mask_add(int px, int to, int cols, int height, int from, int width, int 
         }
         from += width
         to += cols
-        y += 1
     }
     return twice
 }

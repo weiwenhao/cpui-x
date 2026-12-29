@@ -131,11 +131,7 @@ pub fn ui_toast_t.description(self, string text):ui_toast_t {
     return b
 }
 
-pub fn ui_toast_t.tone(self, int tone):ui_toast_t {
-    var b = self
-    b.tone_kind = tone
-    return b
-}
+pub fn ui_toast_t.tone(self, int tone):ui_toast_t { var b = self; b.tone_kind = tone; return b }
 
 pub fn ui_toast_t.primary(self):ui_toast_t { return self.tone(TONE_ACCENT) }
 pub fn ui_toast_t.success(self):ui_toast_t { return self.tone(TONE_SUCCESS) }
@@ -144,12 +140,7 @@ pub fn ui_toast_t.danger(self):ui_toast_t { return self.tone(TONE_DANGER) }
 
 // An icon before the text, in place of the tone's: icon_named(icons.ICON_*) or
 // icon_bitmap(bitmap).
-pub fn ui_toast_t.icon(self, icon_source_t icon):ui_toast_t {
-    var b = self
-    b.has_icon = true
-    b.icon_source = icon
-    return b
-}
+pub fn ui_toast_t.icon(self, icon_source_t icon):ui_toast_t { var b = self; b.has_icon = true; b.icon_source = icon; return b }
 
 // A button that triggers `action` and closes the toast.
 pub fn ui_toast_t.action(self, string label, u64 action):ui_toast_t {
@@ -161,27 +152,13 @@ pub fn ui_toast_t.action(self, string label, u64 action):ui_toast_t {
 }
 
 // Names the toast, for one whose text changes to update the one showing.
-pub fn ui_toast_t.key(self, string key):ui_toast_t {
-    var b = self
-    b.has_key = true
-    b.key_id = ui_toast_id(key)
-    return b
-}
+pub fn ui_toast_t.key(self, string key):ui_toast_t { var b = self; b.has_key = true; b.key_id = ui_toast_id(key); return b }
 
 // How long it shows, in seconds.
-pub fn ui_toast_t.duration(self, f64 seconds):ui_toast_t {
-    var b = self
-    b.duration_kind = 1
-    b.seconds = seconds
-    return b
-}
+pub fn ui_toast_t.duration(self, f64 seconds):ui_toast_t { var b = self; b.duration_kind = 1; b.seconds = seconds; return b }
 
 // Shows until closed.
-pub fn ui_toast_t.persistent(self):ui_toast_t {
-    var b = self
-    b.duration_kind = 2
-    return b
-}
+pub fn ui_toast_t.persistent(self):ui_toast_t { var b = self; b.duration_kind = 2; return b }
 
 // Copies `n` bytes at `from` into `to`, keeping its room.
 fn ui_toast_copy(ptr<vec<u8>> to, anyptr from, int n) {

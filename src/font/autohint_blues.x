@@ -60,8 +60,7 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
     var script = ah_style_script[style] as int
     var first_blue = ah_script_blue_first[script] as int
     var blue_count = ah_script_blue_count[script] as int
-    var bi = 0
-    for bi < blue_count {
+    for var bi = 0; bi < blue_count; bi += 1 {
         var blue_zones = ah_blue_zones[first_blue + bi] as int
         var str_at = ah_blue_off[first_blue + bi] as int
         var str_end = str_at + (ah_blue_len[first_blue + bi] as int)
@@ -73,8 +72,7 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
         var top_like = ah_zones_top_like(blue_zones)
         if (*blues).len() < AH_MAX_BLUES {
             var cstart = str_at
-            var ci = str_at
-            for ci <= str_end {
+            for var ci = str_at; ci <= str_end; ci += 1 {
                 if ci == str_end || ah_chars[ci] == 32 {
                     var best_y_extremum = 2147483647
                     if is_top { best_y_extremum = -2147483648 }
@@ -257,7 +255,6 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
                     }
                     cstart = ci + 1
                 }
-                ci += 1
             }
             if n_flats != 0 || n_rounds != 0 {
                 ah_sort_ints(&rounds, n_rounds)
@@ -287,7 +284,6 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
                 (*blues).push(blue)
             }
         }
-        bi += 1
     }
     shaped.deinit()
     cluster_shaper.release()
@@ -351,8 +347,7 @@ fn ah_compute_cjk_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_t>> 
     var script = ah_style_script[style] as int
     var first_blue = ah_script_blue_first[script] as int
     var blue_count = ah_script_blue_count[script] as int
-    var bi = 0
-    for bi < blue_count {
+    for var bi = 0; bi < blue_count; bi += 1 {
         var blue_zones = ah_blue_zones[first_blue + bi] as int
         var is_horizontal = (blue_zones & AH_BLUE_HORIZONTAL) != 0
         if !is_horizontal {
@@ -366,8 +361,7 @@ fn ah_compute_cjk_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_t>> 
                 var str_at = ah_blue_off[first_blue + bi] as int
                 var str_end = str_at + (ah_blue_len[first_blue + bi] as int)
                 var cstart = str_at
-                var ci = str_at
-                for ci <= str_end {
+                for var ci = str_at; ci <= str_end; ci += 1 {
                     if ci == str_end || ah_chars[ci] == 32 {
                         if ci - cstart == 1 && ah_chars[cstart] == 124 {
                             is_fill = false
@@ -406,7 +400,6 @@ fn ah_compute_cjk_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_t>> 
                         }
                         cstart = ci + 1
                     }
-                    ci += 1
                 }
                 if n_flats != 0 || n_fills != 0 {
                     ah_sort_ints(&fills, n_fills)
@@ -434,7 +427,6 @@ fn ah_compute_cjk_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_t>> 
                 }
             }
         }
-        bi += 1
     }
     shaped.deinit()
     cluster_shaper.release()

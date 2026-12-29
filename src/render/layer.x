@@ -208,15 +208,11 @@ pub fn canvas_t.blend_layer(*self, irect_t area, ptr<u32> layer, int layer_len, 
     }
     var full = libc.roundf(opacity * 256.0) as u32
     var alpha = self.alpha
-    var y = 0
-    for y < h {
+    for var y = 0; y < h; y += 1 {
         var line = area.y0 + y as i32
         var py = (y as f32) + 0.5 - cy
         if py < 0.0 { py = -py }
-        if line < self.region.y0 || line >= self.region.y1 || py > hh + 1.0 {
-            y += 1
-            continue
-        }
+        if line < self.region.y0 || line >= self.region.y1 || py > hh + 1.0 { continue }
         // Columns more than a pixel inside the edges and outside the corners.
         f32 half = 0.0
         if py >= hh - 1.0 {
@@ -293,7 +289,6 @@ pub fn canvas_t.blend_layer(*self, irect_t area, ptr<u32> layer, int layer_len, 
             }
             x += 1
         }
-        y += 1
     }
 }
 

@@ -24,9 +24,7 @@ pub fn example_app_state_t.ui(*self, ptr<ui_core_t> ui):void {
     self.ui_calls = self.ui_calls + 1
     var has_locale = self.i18n_ui.catalog.has_language()
     ui.row().w_px(220.0 as f32).h_px(32.0 as f32).p(8.0 as f32).bg(render.color_hex(0x2563eb)).rounded(6.0 as f32).children(fn(ptr<ui_core_t> ui) {
-        if has_locale {
-            self.i18n_ui.i18n_ui_title(ui, 'example_title').show()
-        }
+        if has_locale { self.i18n_ui.i18n_ui_title(ui, 'example_title').show() }
     })
     var b = ui_core_button_t{}
     if has_locale { b = self.i18n_ui.i18n_ui_button(ui, 'example_click') } else { b = ui.button('Click') }
@@ -148,8 +146,7 @@ pub fn cpui_run_example(string dims_path, int frame_budget, f32 width, f32 heigh
             has_wake = true
             saw_wake = true
         }
-        var quit_now = false
-        if out.quit { quit_now = true }
+        var quit_now = out.quit
         if quit_now { keep_going = false }
         if !nat.runner.running || !nat.runner.window_open || !nat.runner.window_visible { keep_going = false }
         var next = now + step

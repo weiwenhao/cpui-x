@@ -37,11 +37,7 @@ pub fn ui_pagination_t.siblings(self, int siblings):ui_pagination_t {
 }
 
 // Only the previous and next buttons around "page / pages".
-pub fn ui_pagination_t.simple(self):ui_pagination_t {
-    var p = self
-    p.is_simple = true
-    return p
-}
+pub fn ui_pagination_t.simple(self):ui_pagination_t { var p = self; p.is_simple = true; return p }
 
 @ui_element_own(ui_pagination_t, self)
 

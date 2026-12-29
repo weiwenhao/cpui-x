@@ -60,8 +60,7 @@ pub fn cell_joins_neighbors(int c):bool {
     if c >= 0x2500 && c <= 0x257f { return true }
     if c >= 0x2580 && c <= 0x259f { return true }
     if c >= 0xe0a0 && c <= 0xe0d7 { return true }
-    if c >= 0x1fb00 && c <= 0x1fbff { return true }
-    return false
+    return c >= 0x1fb00 && c <= 0x1fbff
 }
 
 // ---------------------------------------------------------------------------

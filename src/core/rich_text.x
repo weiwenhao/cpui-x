@@ -305,18 +305,10 @@ pub fn ui_text_run_t.tabular_nums(self, bool tabular):ui_text_run_t {
 
 // Element::text_size: the font size of every run, in logical pixels.
 #where L:numeric
-pub fn ui_rich_text_t.text_size<L>(self, L size):ui_rich_text_t {
-    var r = self
-    r.size = self.ui.theme.text_size(size as f32)
-    return r
-}
+pub fn ui_rich_text_t.text_size<L>(self, L size):ui_rich_text_t { var r = self; r.size = self.ui.theme.text_size(size as f32); return r }
 
 // Element::text_sm: the theme's small font size.
-pub fn ui_rich_text_t.text_sm(self):ui_rich_text_t {
-    var r = self
-    r.size = self.ui.theme.font_size_sm
-    return r
-}
+pub fn ui_rich_text_t.text_sm(self):ui_rich_text_t { var r = self; r.size = self.ui.theme.font_size_sm; return r }
 
 // Element::line_height: the height of each line in logical pixels, with the glyphs centered in it.
 #where L:numeric
@@ -329,18 +321,10 @@ pub fn ui_rich_text_t.line_height<L>(self, L height):ui_rich_text_t {
 }
 
 // Element::tabular_nums: whether the digits of runs without a setting of their own have one width.
-pub fn ui_rich_text_t.tabular_nums(self, bool tabular):ui_rich_text_t {
-    var r = self
-    r.digits = tabular
-    return r
-}
+pub fn ui_rich_text_t.tabular_nums(self, bool tabular):ui_rich_text_t { var r = self; r.digits = tabular; return r }
 
 // Element::text_color: the color of runs without their own.
-pub fn ui_rich_text_t.text_color(self, render.color_t color):ui_rich_text_t {
-    var r = self
-    r.color = color
-    return r
-}
+pub fn ui_rich_text_t.text_color(self, render.color_t color):ui_rich_text_t { var r = self; r.color = color; return r }
 
 // Element::muted: the secondary text color for runs without their own.
 pub fn ui_rich_text_t.muted(self):ui_rich_text_t {
@@ -348,26 +332,14 @@ pub fn ui_rich_text_t.muted(self):ui_rich_text_t {
 }
 
 // Element::text_align: the horizontal alignment of each line: start (default), center or end.
-pub fn ui_rich_text_t.text_align(self, int align):ui_rich_text_t {
-    var r = self
-    r.align = align
-    return r
-}
+pub fn ui_rich_text_t.text_align(self, int align):ui_rich_text_t { var r = self; r.align = align; return r }
 
 // Element::selectable: lets the user select across the runs and copy them as plain text. A press
 // on a link or tag clicks it instead.
-pub fn ui_rich_text_t.selectable(self):ui_rich_text_t {
-    var r = self
-    r.can_select = true
-    return r
-}
+pub fn ui_rich_text_t.selectable(self):ui_rich_text_t { var r = self; r.can_select = true; return r }
 
 // Element::truncate: one line, shortened with an ellipsis when it does not fit.
-pub fn ui_rich_text_t.truncate(self):ui_rich_text_t {
-    var r = self
-    r.wrap = false
-    return r
-}
+pub fn ui_rich_text_t.truncate(self):ui_rich_text_t { var r = self; r.wrap = false; return r }
 
 // Element::line_clamp: wraps to at most `lines` lines, the last ending with an ellipsis when the
 // paragraph goes on.
@@ -381,11 +353,7 @@ pub fn ui_rich_text_t.line_clamp(self, u32 lines):ui_rich_text_t {
 }
 
 // Element::w: the width.
-pub fn ui_rich_text_t.w(self, sizing_t width):ui_rich_text_t {
-    var r = self
-    r.width = width
-    return r
-}
+pub fn ui_rich_text_t.w(self, sizing_t width):ui_rich_text_t { var r = self; r.width = width; return r }
 
 // Element::w_fill: takes the remaining width.
 pub fn ui_rich_text_t.w_fill(self):ui_rich_text_t {

@@ -231,21 +231,14 @@ fn ot_shape_ctx_t.shape_internal(*self):void {
 fn ot_shape_ctx_t.set_unicode_props(*self, u32 global_mask):void {
     var buffer = self.buffer
     var len = buffer.len
-    var i = 0
-    for i < len {
+    for var i = 0; i < len; i += 1 {
         var info = &buffer.info[i]
         info.mask = global_mask
         info.init_unicode_props(&buffer.scratch_flags)
         var u = info.glyph as int
-        if u < 0x80 {
-            i += 1
-            continue
-        }
+        if u < 0x80 { continue }
         var gc = info.gc()
-        if gc == OT_GC_LL || gc == OT_GC_LU || gc == OT_GC_LT || gc == OT_GC_LO || gc == OT_GC_ZS {
-            i += 1
-            continue
-        }
+        if gc == OT_GC_LL || gc == OT_GC_LU || gc == OT_GC_LT || gc == OT_GC_LO || gc == OT_GC_ZS { continue }
         if gc == OT_GC_SK && u >= 0x1F3FB && u <= 0x1F3FF {
             info.set_continuation(&buffer.scratch_flags)
         } else if i != 0 && u >= 0x1F1E6 && u <= 0x1F1FF {
@@ -268,7 +261,6 @@ fn ot_shape_ctx_t.set_unicode_props(*self, u32 global_mask):void {
         } else if u == 0x2044 {
             buffer.scratch_flags = buffer.scratch_flags | (OT_SCRATCH_FRACTION_SLASH as u32)
         }
-        i += 1
     }
 }
 
@@ -519,8 +511,7 @@ fn ot_shape_ctx_t.apply_layout_table(*self, bool gpos):void {
     var has_table = ot_table_base(self.font.face, 0) != 0
     if gpos { has_table = ot_table_base(self.font.face, 1) != 0 }
     var start = 0
-    var s = 0
-    for s < stages.len() {
+    for var s = 0; s < stages.len(); s += 1 {
         var stage = (*stages)[s]
         if has_table {
             var k = start
@@ -546,7 +537,6 @@ fn ot_shape_ctx_t.apply_layout_table(*self, bool gpos):void {
         if stage.pause != OT_PAUSE_NONE {
             if ot_pause(plan, self.font, buffer, stage.pause) { buffer.update_digest() }
         }
-        s += 1
     }
 }
 
@@ -1243,9 +1233,7 @@ fn ot_recategorize_combining_class(int u, int class_in):int {
 fn ot_recategorize_marks(ptr<ot_buffer_t> buffer):void {
     for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
-        if info.gc() == OT_GC_MN {
-            info.set_mcc(ot_recategorize_combining_class(info.glyph as int, info.mcc()))
-        }
+        if info.gc() == OT_GC_MN { info.set_mcc(ot_recategorize_combining_class(info.glyph as int, info.mcc())) }
     }
 }
 

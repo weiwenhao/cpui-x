@@ -75,9 +75,7 @@ pub fn node_t.clips_x(*self):bool {
 }
 pub fn node_t.clip_rect(*self, render.rect_t rect):render.rect_t {
     if self.style.clip { return rect.intersect(self.rect) }
-    if self.clips_x() {
-        return rect.intersect(render.rect_new(self.rect.x, rect.y, self.rect.w, rect.h))
-    }
+    if self.clips_x() { return rect.intersect(render.rect_new(self.rect.x, rect.y, self.rect.w, rect.h)) }
     return rect
 }
 pub fn node_t.content_in(*self, render.rect_t rect):render.rect_t {
@@ -723,9 +721,7 @@ fn layout_tree_t.share(*self, int i, int axis, f32 avail_in, f32 weight_in) {
     for child != layout_none() {
         var c = &self.nodes[child]
         var g = layout_grower_of(c, axis)
-        if g[0] {
-            c.rect = layout_set(c.rect, axis, c.style.clamp_size(axis, share * g[1]))
-        }
+        if g[0] { c.rect = layout_set(c.rect, axis, c.style.clamp_size(axis, share * g[1])) }
         child = c.next
     }
 }

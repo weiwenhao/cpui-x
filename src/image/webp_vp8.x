@@ -88,9 +88,7 @@ fn wp_bool_t.load(*self):bool {
 // read_bool(probability): false, and nothing read, past the end.
 fn wp_bool_t.bit(*self, int prob):bool {
     if self.bits < 0 {
-        if !self.load() {
-            return false
-        }
+        if !self.load() { return false }
     }
     var split = 1 + (((self.range - 1) * prob) >> 8)
     u64 big = (split as u64) << (self.bits as u64)
@@ -112,21 +110,15 @@ fn wp_bool_t.literal(*self, int n):int {
     var v = 0
     for var i = 0; i < n; i += 1 {
         v = (v << 1) & 0xff
-        if self.bit(128) {
-            v += 1
-        }
+        if self.bit(128) { v += 1 }
     }
     return v
 }
 
 fn wp_bool_t.optional_signed(*self, int n):int {
-    if !self.bit(128) {
-        return 0
-    }
+    if !self.bit(128) { return 0 }
     var magnitude = self.literal(n)
-    if self.bit(128) {
-        return -magnitude
-    }
+    if self.bit(128) { return -magnitude }
     return magnitude
 }
 
@@ -161,13 +153,9 @@ fn wp_bool_t.tree(*self, ptr<u8> tree, ptr<u8> probs, int start):int {
     for true {
         var prob = *((probs as anyptr as int + node) as anyptr as ptr<u8>) as int
         var at = node * 2
-        if self.bit(prob) {
-            at += 1
-        }
+        if self.bit(prob) { at += 1 }
         var t = *((tree as anyptr as int + at) as anyptr as ptr<u8>) as int
-        if t >= 0x80 {
-            return t & 0x7f
-        }
+        if t >= 0x80 { return t & 0x7f }
         node = t
     }
     return 0
@@ -344,17 +332,13 @@ fn wp_vp8_t.take(*self, int n):int {
 }
 
 fn wp_vp8_t.check(*self, ptr<wp_bool_t> b):bool {
-    if b.past_eof() {
-        return self.fail(WP_ERR_BITSTREAM, 0)
-    }
+    if b.past_eof() { return self.fail(WP_ERR_BITSTREAM, 0) }
     return true
 }
 
 fn wp_vp8_t.update_token_probabilities(*self):bool {
     for var i = 0; i < 1056; i += 1 {
-        if self.b.bit(g_wp_coeff_update_probs[i] as int) {
-            self.token_probs[i] = self.b.literal(8) as u8
-        }
+        if self.b.bit(g_wp_coeff_update_probs[i] as int) { self.token_probs[i] = self.b.literal(8) as u8 }
     }
     return self.check(&self.b)
 }
@@ -362,46 +346,32 @@ fn wp_vp8_t.update_token_probabilities(*self):bool {
 fn wp_vp8_t.init_partitions(*self, int n):bool {
     if n > 1 {
         var sizes = self.take(3 * n - 3)
-        if sizes < 0 {
-            return false
-        }
+        if sizes < 0 { return false }
         for var i = 0; i < n - 1; i += 1 {
             var s = sizes + i * 3
             var size = self.byte_at(s) | (self.byte_at(s + 1) << 8) | (self.byte_at(s + 2) << 16)
             var at = self.take(size)
-            if at < 0 {
-                return false
-            }
+            if at < 0 { return false }
             self.parts[i].init((self.data as int + at) as anyptr, size)
         }
     }
     // read_to_end
     var rest = self.len - self.pos
-    if rest < 0 {
-        rest = 0
-    }
+    if rest < 0 { rest = 0 }
     self.parts[n - 1].init((self.data as int + self.pos) as anyptr, rest)
     self.pos += rest
     return true
 }
 
 fn wp_dc_quant(int index):i32 {
-    if index < 0 {
-        index = 0
-    }
-    if index > 127 {
-        index = 127
-    }
+    if index < 0 { index = 0 }
+    if index > 127 { index = 127 }
     return g_wp_dc_quant[index] as i32
 }
 
 fn wp_ac_quant(int index):i32 {
-    if index < 0 {
-        index = 0
-    }
-    if index > 127 {
-        index = 127
-    }
+    if index < 0 { index = 0 }
+    if index > 127 { index = 127 }
     return g_wp_ac_quant[index] as i32
 }
 
@@ -413,16 +383,12 @@ fn wp_vp8_t.read_quantization_indices(*self):bool {
     var uvdc_delta = self.b.optional_signed(4)
     var uvac_delta = self.b.optional_signed(4)
     var n = 1
-    if self.segments_enabled {
-        n = 4
-    }
+    if self.segments_enabled { n = 4 }
     for var i = 0; i < n; i += 1 {
         var base = yac_abs
         if self.segments_enabled {
             base = self.segment[i].quantizer_level as int
-            if self.segment[i].delta_values {
-                base += yac_abs
-            }
+            if self.segment[i].delta_values { base += yac_abs }
         }
         self.segment[i].ydc = wp_dc_quant(base + ydc_delta)
         self.segment[i].yac = wp_ac_quant(base)
@@ -431,12 +397,8 @@ fn wp_vp8_t.read_quantization_indices(*self):bool {
         self.segment[i].y2ac = wp_ac_quant(base + y2ac_delta) * 155 / 100
         self.segment[i].uvdc = wp_dc_quant(base + uvdc_delta)
         self.segment[i].uvac = wp_ac_quant(base + uvac_delta)
-        if self.segment[i].y2ac < 8 {
-            self.segment[i].y2ac = 8
-        }
-        if self.segment[i].uvdc > 132 {
-            self.segment[i].uvdc = 132
-        }
+        if self.segment[i].y2ac < 8 { self.segment[i].y2ac = 8 }
+        if self.segment[i].uvdc > 132 { self.segment[i].uvdc = 132 }
     }
     return self.check(&self.b)
 }
@@ -476,9 +438,7 @@ fn wp_vp8_t.read_segment_updates(*self):bool {
     if self.segments_update_map {
         for var i = 0; i < 3; i += 1 {
             var prob = 255
-            if self.b.bit(128) {
-                prob = self.b.literal(8)
-            }
+            if self.b.bit(128) { prob = self.b.literal(8) }
             self.segment_probs[i] = prob as u8
         }
     }
@@ -487,26 +447,16 @@ fn wp_vp8_t.read_segment_updates(*self):bool {
 
 fn wp_vp8_t.read_frame_header(*self):bool {
     var t = self.take(3)
-    if t < 0 {
-        return false
-    }
+    if t < 0 { return false }
     var tag = self.byte_at(t) | (self.byte_at(t + 1) << 8) | (self.byte_at(t + 2) << 16)
-    if (tag & 1) != 0 {
-        return self.fail(WP_ERR_NON_KEYFRAME, 0)
-    }
+    if (tag & 1) != 0 { return self.fail(WP_ERR_NON_KEYFRAME, 0) }
     var first_partition_size = tag >> 5
     var m = self.take(3)
-    if m < 0 {
-        return false
-    }
+    if m < 0 { return false }
     var magic = (self.byte_at(m) | (self.byte_at(m + 1) << 8) | (self.byte_at(m + 2) << 16)) as u32
-    if magic != 0x2a019d {
-        return self.fail(WP_ERR_VP8_MAGIC, magic)
-    }
+    if magic != 0x2a019d { return self.fail(WP_ERR_VP8_MAGIC, magic) }
     var d = self.take(4)
-    if d < 0 {
-        return false
-    }
+    if d < 0 { return false }
     self.width = (self.byte_at(d) | (self.byte_at(d + 1) << 8)) & 0x3fff
     self.height = (self.byte_at(d + 2) | (self.byte_at(d + 3) << 8)) & 0x3fff
     self.mbw = (self.width + 15) / 16
@@ -523,52 +473,34 @@ fn wp_vp8_t.read_frame_header(*self):bool {
     self.reset_left()
 
     var f = self.take(first_partition_size)
-    if f < 0 {
-        return false
-    }
+    if f < 0 { return false }
     self.b.init((self.data as int + f) as anyptr, first_partition_size)
 
     var color_space = self.b.literal(1)
     self.b.literal(1)
-    if color_space != 0 {
-        return self.fail(WP_ERR_COLOR_SPACE, color_space as u32)
-    }
+    if color_space != 0 { return self.fail(WP_ERR_COLOR_SPACE, color_space as u32) }
     self.segments_enabled = self.b.bit(128)
     if self.segments_enabled {
-        if !self.read_segment_updates() {
-            return false
-        }
+        if !self.read_segment_updates() { return false }
     }
     self.filter_type = self.b.bit(128)
     self.filter_level = self.b.literal(6)
     self.sharpness = self.b.literal(3)
     self.lf_adj = self.b.bit(128)
     if self.lf_adj {
-        if !self.read_loop_filter_adjustments() {
-            return false
-        }
+        if !self.read_loop_filter_adjustments() { return false }
     }
     var num_partitions = 1 << self.b.literal(2)
-    if !self.check(&self.b) {
-        return false
-    }
+    if !self.check(&self.b) { return false }
     self.num_partitions = num_partitions
-    if !self.init_partitions(num_partitions) {
-        return false
-    }
-    if !self.read_quantization_indices() {
-        return false
-    }
+    if !self.init_partitions(num_partitions) { return false }
+    if !self.read_quantization_indices() { return false }
     // Refresh entropy probs
     self.b.literal(1)
-    if !self.update_token_probabilities() {
-        return false
-    }
+    if !self.update_token_probabilities() { return false }
     var no_skip_coeff = self.b.literal(1)
     self.prob_skip = -1
-    if no_skip_coeff == 1 {
-        self.prob_skip = self.b.literal(8)
-    }
+    if no_skip_coeff == 1 { self.prob_skip = self.b.literal(8) }
     return self.check(&self.b)
 }
 
@@ -591,9 +523,7 @@ fn wp_vp8_t.read_macroblock_header(*self, int mbx):bool {
         self.segment_id = self.b.tree(&g_wp_segment_tree[0], &self.segment_probs[0], 0)
     }
     self.skipped = false
-    if self.prob_skip >= 0 {
-        self.skipped = self.b.bit(self.prob_skip)
-    }
+    if self.prob_skip >= 0 { self.skipped = self.b.bit(self.prob_skip) }
     self.non_zero_dct = false
     self.luma_mode = self.b.tree(&g_wp_ymode_tree[0], &g_wp_ymode_probs[0], 0)
     var t = mbx * 13
@@ -630,9 +560,7 @@ fn wp_vp8_t.read_macroblock_header(*self, int mbx):bool {
 // read, or -1 past the end of the partition.
 fn wp_vp8_t.read_coefficients(*self, ptr<wp_bool_t> d, int index, int plane, int complexity, int dcq, int acq):int {
     var first = 0
-    if plane == 0 {
-        first = 1
-    }
+    if plane == 0 { first = 1 }
     var probs = &self.token_probs[plane * 264] as anyptr
     var has = wp_coeffs(d, probs, first, complexity, &self.blocks[index * 16] as anyptr, dcq, acq)
     if d.past_eof() {
@@ -647,20 +575,16 @@ fn wp_vp8_t.read_coefficients(*self, ptr<wp_bool_t> d, int index, int plane, int
 fn wp_coeffs_scalar(ptr<wp_bool_t> d, anyptr probs, int first, int complexity, anyptr block, int dcq, int acq):int {
     var has = false
     var skip = false
-    var i = first
-    for i < 16 {
+    for var i = first; i < 16; i += 1 {
         var p = (probs as int + (g_wp_bands[i] as int) * 33 + complexity * 11) as anyptr as ptr<u8>
         // the token tree, from its first node or, after a zero, its second
         if !skip {
-            if !d.bit(wp_pb(p, 0)) {
-                break
-            }
+            if !d.bit(wp_pb(p, 0)) { break }
         }
         if !d.bit(wp_pb(p, 1)) {
             skip = true
             has = true
             complexity = 0
-            i += 1
             continue
         }
         var v = 0
@@ -678,31 +602,21 @@ fn wp_coeffs_scalar(ptr<wp_bool_t> d, anyptr probs, int first, int complexity, a
             } else {
                 var cat = 0
                 if !d.bit(wp_pb(p, 6)) {
-                    if d.bit(wp_pb(p, 7)) {
-                        cat = 1
-                    }
+                    if d.bit(wp_pb(p, 7)) { cat = 1 }
                 } else if !d.bit(wp_pb(p, 8)) {
                     cat = 2
-                    if d.bit(wp_pb(p, 9)) {
-                        cat = 3
-                    }
+                    if d.bit(wp_pb(p, 9)) { cat = 3 }
                 } else {
                     cat = 4
-                    if d.bit(wp_pb(p, 10)) {
-                        cat = 5
-                    }
+                    if d.bit(wp_pb(p, 10)) { cat = 5 }
                 }
                 var extra = 0
                 var k = 0
                 for true {
                     var t = g_wp_cat_probs[cat * 12 + k] as int
-                    if t == 0 {
-                        break
-                    }
+                    if t == 0 { break }
                     extra = extra + extra
-                    if d.bit(t) {
-                        extra += 1
-                    }
+                    if d.bit(t) { extra += 1 }
                     k += 1
                 }
                 // i16 arithmetic: the base plus up to 11 bits
@@ -711,24 +625,15 @@ fn wp_coeffs_scalar(ptr<wp_bool_t> d, anyptr probs, int first, int complexity, a
         }
         skip = false
         complexity = 2
-        if v == 1 {
-            complexity = 1
-        }
-        if d.bit(128) {
-            v = -v
-        }
+        if v == 1 { complexity = 1 }
+        if d.bit(128) { v = -v }
         var z = g_wp_zigzag[i] as int
         var q = acq
-        if z == 0 {
-            q = dcq
-        }
+        if z == 0 { q = dcq }
         *((block as int + z * 4) as anyptr as ptr<i32>) = (v * q) as i32
         has = true
-        i += 1
     }
-    if has {
-        return 1
-    }
+    if has { return 1 }
     return 0
 }
 
@@ -750,9 +655,7 @@ fn wp_vp8_t.read_residual_data(*self, int mbx, int p):bool {
         [i32; 16] y2 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         var complexity = (self.top[t] as int) + (self.left[4] as int)
         var n = self.read_y2(d, &y2, complexity, self.segment[s].y2dc as int, self.segment[s].y2ac as int)
-        if n < 0 {
-            return false
-        }
+        if n < 0 { return false }
         self.left[4] = n as u8
         self.top[t] = n as u8
         wp_iwht4x4(&y2[0] as anyptr)
@@ -766,9 +669,7 @@ fn wp_vp8_t.read_residual_data(*self, int mbx, int p):bool {
             var index = x + y * 4
             var complexity = (self.top[t + x + 1] as int) + left
             var n = self.read_coefficients(d, index, plane, complexity, self.segment[s].ydc as int, self.segment[s].yac as int)
-            if n < 0 {
-                return false
-            }
+            if n < 0 { return false }
             if self.blocks[index * 16] != 0 || n == 1 {
                 self.non_zero_dct = true
                 wp_idct4x4(&self.blocks[index * 16] as anyptr)
@@ -784,15 +685,11 @@ fn wp_vp8_t.read_residual_data(*self, int mbx, int p):bool {
             var left = self.left[4 + y + j] as int
             for var x = 0; x < 2; x += 1 {
                 var base = 20
-                if j == 5 {
-                    base = 16
-                }
+                if j == 5 { base = 16 }
                 var index = x + y * 2 + base
                 var complexity = (self.top[t + x + j] as int) + left
                 var n = self.read_coefficients(d, index, 2, complexity, self.segment[s].uvdc as int, self.segment[s].uvac as int)
-                if n < 0 {
-                    return false
-                }
+                if n < 0 { return false }
                 if self.blocks[index * 16] != 0 || n == 1 {
                     self.non_zero_dct = true
                     wp_idct4x4(&self.blocks[index * 16] as anyptr)
@@ -871,22 +768,16 @@ pub fn wp_vp8_decode(anyptr data, int len, ptr<wp_frame_t> out, ptr<int> err, pt
 }
 
 fn wp_vp8_t.decode_frame(*self):bool {
-    if !self.read_frame_header() {
-        return false
-    }
+    if !self.read_frame_header() { return false }
     for var mby = 0; mby < self.mbh; mby += 1 {
         var p = mby % self.num_partitions
         for var i = 0; i < 13; i += 1 {
             self.left[i] = 0
         }
         for var mbx = 0; mbx < self.mbw; mbx += 1 {
-            if !self.read_macroblock_header(mbx) {
-                return false
-            }
+            if !self.read_macroblock_header(mbx) { return false }
             if !self.skipped {
-                if !self.read_residual_data(mbx, p) {
-                    return false
-                }
+                if !self.read_residual_data(mbx, p) { return false }
             } else {
                 self.skip_residual(mbx)
             }
@@ -1060,12 +951,8 @@ fn wp_st(anyptr p, int i, int v) {
 }
 
 fn wp_clamp255(int v):int {
-    if v < 0 {
-        return 0
-    }
-    if v > 255 {
-        return 255
-    }
+    if v < 0 { return 0 }
+    if v > 255 { return 255 }
     return v
 }
 
@@ -1098,9 +985,7 @@ fn wp_predict_hpred(anyptr a, int size, int stride) {
 fn wp_predict_dcpred(anyptr a, int size, int stride, bool above, bool left) {
     var sum = 0
     var shf = 3
-    if size == 8 {
-        shf = 2
-    }
+    if size == 8 { shf = 2 }
     if left {
         for var y = 0; y < size; y += 1 {
             sum += wp_ld(a, (y + 1) * stride)
@@ -1114,9 +999,7 @@ fn wp_predict_dcpred(anyptr a, int size, int stride, bool above, bool left) {
         shf += 1
     }
     var dc = 128
-    if left || above {
-        dc = (sum + (1 << (shf - 1))) >> shf
-    }
+    if left || above { dc = (sum + (1 << (shf - 1))) >> shf }
     for var y = 0; y < size; y += 1 {
         libc.memset((a as int + 1 + stride * (y + 1)) as anyptr, (dc) as i32, size as u64)
     }
@@ -1390,9 +1273,7 @@ fn wp_iwht4x4(anyptr block) {
 // calculate_filter_parameters: (filter_level, interior_limit, hev_threshold)
 fn wp_vp8_t.filter_parameters(*self, wp_mb_t mb):(int, int, int) {
     var level = self.filter_level
-    if level == 0 {
-        return (0, 0, 0)
-    }
+    if level == 0 { return (0, 0, 0) }
     var seg = self.segment[mb.segment as int]
     if self.segments_enabled {
         if seg.delta_values {
@@ -1401,24 +1282,14 @@ fn wp_vp8_t.filter_parameters(*self, wp_mb_t mb):(int, int, int) {
             level = seg.loopfilter_level as int
         }
     }
-    if level < 0 {
-        level = 0
-    }
-    if level > 63 {
-        level = 63
-    }
+    if level < 0 { level = 0 }
+    if level > 63 { level = 63 }
     if self.lf_adj {
         level += self.ref_delta[0] as int
-        if mb.luma_mode as int == WP_B {
-            level += self.mode_delta[0] as int
-        }
+        if mb.luma_mode as int == WP_B { level += self.mode_delta[0] as int }
     }
-    if level < 0 {
-        level = 0
-    }
-    if level > 63 {
-        level = 63
-    }
+    if level < 0 { level = 0 }
+    if level > 63 { level = 63 }
     var interior = level
     if self.sharpness > 0 {
         if self.sharpness > 4 {
@@ -1426,13 +1297,9 @@ fn wp_vp8_t.filter_parameters(*self, wp_mb_t mb):(int, int, int) {
         } else {
             interior = interior >> 1
         }
-        if interior > 9 - self.sharpness {
-            interior = 9 - self.sharpness
-        }
+        if interior > 9 - self.sharpness { interior = 9 - self.sharpness }
     }
-    if interior == 0 {
-        interior = 1
-    }
+    if interior == 0 { interior = 1 }
     var hev = 0
     if level >= 40 {
         hev = 2
@@ -1445,9 +1312,7 @@ fn wp_vp8_t.filter_parameters(*self, wp_mb_t mb):(int, int, int) {
 fn wp_vp8_t.loop_filter(*self, int mbx, int mby, wp_mb_t mb) {
     var params = self.filter_parameters(mb)
     var level = params[0]
-    if level == 0 {
-        return
-    }
+    if level == 0 { return }
     var interior = params[1]
     var hev = params[2]
     var luma_w = self.mbw * 16
@@ -1465,17 +1330,13 @@ fn wp_vp8_t.loop_filter(*self, int mbx, int mby, wp_mb_t mb) {
     // horizontal subblock edges; u and v together
     if self.filter_type {
         // the simple filter, luma only
-        if mbx > 0 {
-            wp_lf_simple_v(ly, luma_w, mbedge)
-        }
+        if mbx > 0 { wp_lf_simple_v(ly, luma_w, mbedge) }
         if sub {
             wp_lf_simple_v((ly as int + 4) as anyptr, luma_w, subedge)
             wp_lf_simple_v((ly as int + 8) as anyptr, luma_w, subedge)
             wp_lf_simple_v((ly as int + 12) as anyptr, luma_w, subedge)
         }
-        if mby > 0 {
-            wp_lf_simple_h(ly, luma_w, mbedge)
-        }
+        if mby > 0 { wp_lf_simple_h(ly, luma_w, mbedge) }
         if sub {
             wp_lf_simple_h((ly as int + 4 * luma_w) as anyptr, luma_w, subedge)
             wp_lf_simple_h((ly as int + 8 * luma_w) as anyptr, luma_w, subedge)
@@ -1507,12 +1368,8 @@ fn wp_vp8_t.loop_filter(*self, int mbx, int mby, wp_mb_t mb) {
 }
 
 fn wp_c(int v):int {
-    if v < -128 {
-        return -128
-    }
-    if v > 127 {
-        return 127
-    }
+    if v < -128 { return -128 }
+    if v > 127 { return 127 }
     return v
 }
 
@@ -1525,9 +1382,7 @@ fn wp_s2u(int v):int {
 }
 
 fn wp_diff(int a, int b):int {
-    if a > b {
-        return a - b
-    }
+    if a > b { return a - b }
     return b - a
 }
 
@@ -1540,9 +1395,7 @@ fn wp_simple_edge_scalar(anyptr e, int step, int along, int limit) {
         var p0 = wp_ld(p, -step)
         var q0 = wp_ld(p, 0)
         var q1 = wp_ld(p, step)
-        if wp_diff(p0, q0) * 2 + wp_diff(p1, q1) / 2 <= limit {
-            wp_common_adjust(p, step, true)
-        }
+        if wp_diff(p0, q0) * 2 + wp_diff(p1, q1) / 2 <= limit { wp_common_adjust(p, step, true) }
     }
 }
 
@@ -1553,9 +1406,7 @@ fn wp_common_adjust(anyptr p, int step, bool outer_taps):int {
     var q0 = wp_u2s(wp_ld(p, 0))
     var q1 = wp_u2s(wp_ld(p, step))
     var outer = 0
-    if outer_taps {
-        outer = wp_c(p1 - q1)
-    }
+    if outer_taps { outer = wp_c(p1 - q1) }
     var a = wp_c(outer + 3 * (q0 - p0))
     var b = wp_c(a + 3) >> 3
     a = wp_c(a + 4) >> 3

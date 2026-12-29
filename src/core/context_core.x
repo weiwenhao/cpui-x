@@ -1192,9 +1192,7 @@ fn context_core_t.on_scrollbar_edge(*self, u64 id):bool {
     var p = st.local_transform().inverse_point(self.input.pointer_x, self.input.pointer_y)
     var x = p[0]
     var y = p[1]
-    if st.horizontal {
-        return y >= st.frame.bottom() - scroll_gutter() && x >= st.frame.x
-    }
+    if st.horizontal { return y >= st.frame.bottom() - scroll_gutter() && x >= st.frame.x }
     return x >= st.frame.right() - scroll_gutter() && y >= st.frame.y
 }
 
@@ -1358,8 +1356,7 @@ pub fn context_core_t.hover_changed(*self):bool {
     if h.has_edge_y != self.has_hot_edge_y { return true }
     if h.has_edge_y && h.edge_y != self.hot_edge_y { return true }
     if h.has_edge_x != self.has_hot_edge_x { return true }
-    if h.has_edge_x && h.edge_x != self.hot_edge_x { return true }
-    return false
+    return h.has_edge_x && h.edge_x != self.hot_edge_x
 }
 
 fn context_core_t.laid_out_parent(*self, u32 node):u32 {
@@ -1429,9 +1426,7 @@ pub fn context_core_t.count_click(*self, f64 now):void {
     if self.has_last_press {
         if now - self.last_press_time <= context_core_double_click_time() as f64 {
             if context_core_absf(at_x - self.last_press_x) <= context_core_double_click_distance() {
-                if context_core_absf(at_y - self.last_press_y) <= context_core_double_click_distance() {
-                    near = true
-                }
+                if context_core_absf(at_y - self.last_press_y) <= context_core_double_click_distance() { near = true }
             }
         }
     }
@@ -1510,9 +1505,7 @@ pub fn context_core_t.has_focus(*self, u64 id):bool {
     var fs = self.focus
     if fs.has_focus(id) { return true }
     for var i = 0; i < self.parts_before.len(); i += 1 {
-        if self.parts_before[i].whole == id && fs.focus_set && fs.focus == self.parts_before[i].part {
-            return true
-        }
+        if self.parts_before[i].whole == id && fs.focus_set && fs.focus == self.parts_before[i].part { return true }
     }
     return false
 }
@@ -1544,9 +1537,7 @@ pub fn context_core_t.request_widget_focus(*self, u64 id):void {
     }
     if !target[0] && self.access_has(id) { return }
     // A request ahead of declaration must not send the remaining keys to the old focus.
-    if !modal && !self.has_focus(id) && self.input.hold_for_focus(self.handling) {
-        self.focus.settle = true
-    }
+    if !modal && !self.has_focus(id) && self.input.hold_for_focus(self.handling) { self.focus.settle = true }
     var fs = self.focus
     var nxt = vec<context_focus_request_t>.alloc(&ac.heap, context_focus_request_t{}, 0)
     for var i = 0; i < fs.focus_requests.len(); i += 1 {
@@ -2064,9 +2055,7 @@ pub fn context_core_t.run_focus_flow(*self):void {
     if has_tab {
         var tf = self.move_focus(self.input.shift)
         tabbed = tf[0]
-        if tf[0] && self.focus.focus_set && self.focus.focus == tf[1] {
-            self.reveal_override = true
-        }
+        if tf[0] && self.focus.focus_set && self.focus.focus == tf[1] { self.reveal_override = true }
     }
     self.move_in_menu(step)
     // tab_focus.or(entry_focus).or(assistive_focus): the focus it gave scrolls into view.
@@ -2239,12 +2228,8 @@ pub fn context_core_t.end_dialog(*self, u64 id):void {
             self.scrolls[i].state.viewport_query = 0
         }
     }
-    if !state.has_restore {
-        return
-    }
-    if !state.restore_has_id {
-        return
-    }
+    if !state.has_restore { return }
+    if !state.restore_has_id { return }
     var target = state.restore_id
     if !self.has_rect(target) { return }
     self.request_focus(target, self.keyboard_origin())

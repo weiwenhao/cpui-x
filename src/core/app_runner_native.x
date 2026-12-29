@@ -154,9 +154,7 @@ pub fn app_runner_native_t.apply_event(*self, platform_native_event_t ev):bool {
     }
     // View::input: a new scale means the screens changed or the window went to another; focus may
     // follow unannounced changes, and ends a request for attention.
-    if ev.kind == PLATFORM_NATIVE_EVENT_DPI_CHANGED {
-        self.runner.ui.ctx.forget_monitors()
-    }
+    if ev.kind == PLATFORM_NATIVE_EVENT_DPI_CHANGED { self.runner.ui.ctx.forget_monitors() }
     if ev.kind == PLATFORM_NATIVE_EVENT_FOCUS || ev.kind == PLATFORM_NATIVE_EVENT_BLUR {
         self.attention.focus(ev.kind == PLATFORM_NATIVE_EVENT_FOCUS)
         self.runner.ui.ctx.forget_monitors()
@@ -166,9 +164,7 @@ pub fn app_runner_native_t.apply_event(*self, platform_native_event_t ev):bool {
     if ev.kind == PLATFORM_NATIVE_EVENT_RESIZE {
         if ev.a > 0 && ev.b > 0 { self.rebuild_renderer() }
     }
-    if ev.kind == PLATFORM_NATIVE_EVENT_DPI_CHANGED {
-        self.rebuild_renderer()
-    }
+    if ev.kind == PLATFORM_NATIVE_EVENT_DPI_CHANGED { self.rebuild_renderer() }
     return changed
 }
 
@@ -280,8 +276,7 @@ pub fn app_runner_native_t.frame_step(*self, f64 now):frame_output_t {
     var out = self.runner.run_frame_on_target(now, &self.renderer, &source, self.has_window && (self.window_visible || self.shows_next()), self.handle)
     if timer_fired { out.repaint = true }
     self.runner.last_output = out
-    var has_wake = false
-    if out.has_wake { has_wake = true }
+    var has_wake = out.has_wake
     if has_wake {
         if self.scheduled_wake_from_frame || !self.has_scheduled_wake || out.wake < self.scheduled_wake_at {
             self.has_scheduled_wake = true
@@ -334,8 +329,7 @@ pub fn app_runner_native_t.run_for(*self, f64 start_time, f64 step, int frame_bu
     for keep_going && frames < frame_budget && self.runner.running && self.runner.window_open && self.runner.window_visible {
         var out = self.step(now)
         frames += 1
-        var quit_now = false
-        if out.quit { quit_now = true }
+        var quit_now = out.quit
         if quit_now { keep_going = false }
         if !self.runner.running || !self.runner.window_open || !self.runner.window_visible { keep_going = false }
         var next = now + step
@@ -357,13 +351,11 @@ pub fn app_runner_native_t.run_until_idle(*self, f64 start_time, f64 step, int m
     for keep_going && frames < max_frames && self.runner.running && self.runner.window_open && self.runner.window_visible {
         var out = self.step(now)
         frames += 1
-        var work = false
-        if out.repaint { work = true }
+        var work = out.repaint
         if out.has_wake { work = true }
         if self.has_scheduled_wake { work = true }
         if platform_native_events_pending() > 0 { work = true }
-        var quit_now = false
-        if out.quit { quit_now = true }
+        var quit_now = out.quit
         if quit_now { keep_going = false }
         if !self.runner.running || !self.runner.window_open || !self.runner.window_visible { keep_going = false }
         if work {

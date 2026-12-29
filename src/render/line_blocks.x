@@ -52,8 +52,7 @@ pub fn line_blocks_cut(int mask, int cols, int width, int height, anyptr kept):i
     var blocks = line_blocks_of(kept, width, height)
     var columns = line_columns(width)
     var count = 0
-    var y = 0
-    for y < height {
+    for var y = 0; y < height; y += 1 {
         var row = mask + y * cols
         var first = count
         *line_start(kept, y * columns) = first as u32
@@ -93,7 +92,6 @@ pub fn line_blocks_cut(int mask, int cols, int width, int height, anyptr kept):i
             *line_start(kept, y * columns + column) = count as u32
             column += 1
         }
-        y += 1
     }
     *line_start(kept, columns * height) = count as u32
     return line_block_at(blocks, count) as anyptr as int - (kept as int)

@@ -97,11 +97,7 @@ pub fn table_column_new(string title):table_column_t {
 }
 
 // TableColumn::w: the width; w_px is a fixed width.
-pub fn table_column_t.w(self, sizing_t width):table_column_t {
-    var c = self
-    c.width = width
-    return c
-}
+pub fn table_column_t.w(self, sizing_t width):table_column_t { var c = self; c.width = width; return c }
 
 pub fn table_column_t.w_px(self, f32 width):table_column_t {
     return self.w(sizing_fixed(width))
@@ -113,27 +109,15 @@ pub fn table_column_t.w_fill(self):table_column_t {
 }
 
 // TableColumn::align: the horizontal alignment of the content: start (default), center or end.
-pub fn table_column_t.align(self, int align):table_column_t {
-    var c = self
-    c.align_to = align
-    return c
-}
+pub fn table_column_t.align(self, int align):table_column_t { var c = self; c.align_to = align; return c }
 
 // TableColumn::sortable: with Table::sort bound, a click on the header, or Space or Enter while it
 // is focused, cycles ascending, descending and unsorted.
-pub fn table_column_t.sortable(self):table_column_t {
-    var c = self
-    c.can_sort = true
-    return c
-}
+pub fn table_column_t.sortable(self):table_column_t { var c = self; c.can_sort = true; return c }
 
 // TableColumn::resizable: the user resizes the column by dragging its header's right edge; a
 // double click there restores the declared width. The edge is also a Tab stop after the header.
-pub fn table_column_t.resizable(self):table_column_t {
-    var c = self
-    c.can_resize = true
-    return c
-}
+pub fn table_column_t.resizable(self):table_column_t { var c = self; c.can_resize = true; return c }
 
 // TableColumn::cell: `width` is the user's dragged width, negative if never dragged.
 fn table_column_t.cell(*self, f32 width):style_t {
@@ -411,12 +395,7 @@ pub fn ui_table_t.row_height(self, f32 row_height):ui_table_t {
 }
 
 // Table::h: the height, header included.
-pub fn ui_table_t.h(self, sizing_t height):ui_table_t {
-    var t = self
-    t.has_height = true
-    t.height = height
-    return t
-}
+pub fn ui_table_t.h(self, sizing_t height):ui_table_t { var t = self; t.has_height = true; t.height = height; return t }
 
 pub fn ui_table_t.h_px(self, f32 height):ui_table_t {
     return self.h(sizing_fixed(height))
@@ -428,69 +407,30 @@ pub fn ui_table_t.h_fill(self):ui_table_t {
 }
 
 // Table::scrollbar: when the scrollbar shows.
-pub fn ui_table_t.scrollbar(self, int show):ui_table_t {
-    var t = self
-    t.setup.show = show
-    return t
-}
+pub fn ui_table_t.scrollbar(self, int show):ui_table_t { var t = self; t.setup.show = show; return t }
 
 // Table::scrollbar_gutter: keeps room for the scrollbar.
-pub fn ui_table_t.scrollbar_gutter(self):ui_table_t {
-    var t = self
-    t.setup.gutter = true
-    return t
-}
+pub fn ui_table_t.scrollbar_gutter(self):ui_table_t { var t = self; t.setup.gutter = true; return t }
 
 // Table::snap_start / snap_center / snap_end: the rows a scroll comes to rest on.
-pub fn ui_table_t.snap_start(self):ui_table_t {
-    var t = self
-    t.setup.has_snap = true
-    t.setup.snap = ALIGN_START
-    return t
-}
+pub fn ui_table_t.snap_start(self):ui_table_t { var t = self; t.setup.has_snap = true; t.setup.snap = ALIGN_START; return t }
 
-pub fn ui_table_t.snap_center(self):ui_table_t {
-    var t = self
-    t.setup.has_snap = true
-    t.setup.snap = ALIGN_CENTER
-    return t
-}
+pub fn ui_table_t.snap_center(self):ui_table_t { var t = self; t.setup.has_snap = true; t.setup.snap = ALIGN_CENTER; return t }
 
-pub fn ui_table_t.snap_end(self):ui_table_t {
-    var t = self
-    t.setup.has_snap = true
-    t.setup.snap = ALIGN_END
-    return t
-}
+pub fn ui_table_t.snap_end(self):ui_table_t { var t = self; t.setup.has_snap = true; t.setup.snap = ALIGN_END; return t }
 
 // Table::selected: binds the selected row (-1 for none). Without it the table keeps its own.
-pub fn ui_table_t.selected(self, ptr<int> row):ui_table_t {
-    var t = self
-    t.bound_selected = row
-    return t
-}
+pub fn ui_table_t.selected(self, ptr<int> row):ui_table_t { var t = self; t.bound_selected = row; return t }
 
 // Table::selection: binds a multiple selection, kept sorted: Command toggles a row, Shift
 // selects a range, Shift with the arrow keys extends it and SelectAll selects every row.
-pub fn ui_table_t.selection(self, ptr<vec<int>> rows):ui_table_t {
-    var t = self
-    t.bound_selection = rows
-    return t
-}
+pub fn ui_table_t.selection(self, ptr<vec<int>> rows):ui_table_t { var t = self; t.bound_selection = rows; return t }
 
 // Table::column_widths: binds the widths of resizable columns, -1 where never dragged.
-pub fn ui_table_t.column_widths(self, ptr<vec<f32>> widths):ui_table_t {
-    var t = self
-    t.bound_widths = widths
-    return t
-}
+pub fn ui_table_t.column_widths(self, ptr<vec<f32>> widths):ui_table_t { var t = self; t.bound_widths = widths; return t }
 
 // Table::sort: binds the sort, which clicks on sortable headers change.
-pub fn ui_table_t.sort(self, ptr<sort_t> sort):ui_table_t {
-    var t = self
-    t.bound_sort = sort
-    return t
-}
+pub fn ui_table_t.sort(self, ptr<sort_t> sort):ui_table_t { var t = self; t.bound_sort = sort; return t }
 
 // The table's own column widths, kept under (table, "widths") when not bound.
 type ui_table_widths_t = struct {

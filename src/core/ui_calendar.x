@@ -66,19 +66,9 @@ pub type ui_calendar_limits_t = struct {
     u8 weekdays
 }
 
-pub fn ui_calendar_limits_t.with_min(self, date_t date):ui_calendar_limits_t {
-    var l = self
-    l.min = date
-    l.min_days = date.to_days()
-    return l
-}
+pub fn ui_calendar_limits_t.with_min(self, date_t date):ui_calendar_limits_t { var l = self; l.min = date; l.min_days = date.to_days(); return l }
 
-pub fn ui_calendar_limits_t.with_max(self, date_t date):ui_calendar_limits_t {
-    var l = self
-    l.max = date
-    l.max_days = date.to_days()
-    return l
-}
+pub fn ui_calendar_limits_t.with_max(self, date_t date):ui_calendar_limits_t { var l = self; l.max = date; l.max_days = date.to_days(); return l }
 
 // Limits::allows for a date whose day number and weekday are known, as they are along the grid.
 fn ui_calendar_limits_t.allows_at(*self, date_t date, i64 days, int weekday, ptr<vec<date_t>> off):bool {
@@ -538,18 +528,15 @@ fn ui_core_t.ui_calendar_month(*self, ui_calendar_pick_t pick, ptr<ui_calendar_l
     var cell_stack = style_stack().w_px(side).h_px(side)
     var clicked = false
     var i = 0
-    var week = 0
-    for week < UI_CALENDAR_WEEKS {
+    for var week = 0; week < UI_CALENDAR_WEEKS; week += 1 {
         self.open_plain(style_row())
-        var day = 0
-        for day < 7 {
+        for var day = 0; day < 7; day += 1 {
             var days = start + (i as i64)
             var cell = cells[i]
             i += 1
             if days < DATE_FIRST_DAY as i64 || days > DATE_LAST_DAY as i64 {
                 // A cell beyond the supported years is blank instead of repeating the nearest date.
                 self.leaf_plain(blank)
-                day += 1
                 continue
             }
             var cur = date
@@ -665,10 +652,8 @@ fn ui_core_t.ui_calendar_month(*self, ui_calendar_pick_t pick, ptr<ui_calendar_l
             access.label = label
             access.set_selected(end || within)
             access.disabled = !enabled
-            day += 1
         }
         self.tree.close()
-        week += 1
     }
     self.tree.close()
     var group = self.describe(id, node, ACCESS_ROLE_GROUP)
@@ -750,18 +735,10 @@ pub fn ui_calendar_t.disabled_weekdays(self, vec<int> weekdays):ui_calendar_t {
 }
 
 // The earliest choosable day. Earlier days are dimmed.
-pub fn ui_calendar_t.min(self, date_t date):ui_calendar_t {
-    var c = self
-    c.limits = c.limits.with_min(date)
-    return c
-}
+pub fn ui_calendar_t.min(self, date_t date):ui_calendar_t { var c = self; c.limits = c.limits.with_min(date); return c }
 
 // The latest choosable day. Later days are dimmed.
-pub fn ui_calendar_t.max(self, date_t date):ui_calendar_t {
-    var c = self
-    c.limits = c.limits.with_max(date)
-    return c
-}
+pub fn ui_calendar_t.max(self, date_t date):ui_calendar_t { var c = self; c.limits = c.limits.with_max(date); return c }
 
 @ui_element(ui_calendar_t, self, calendar_show)
 
@@ -770,8 +747,7 @@ fn ui_core_t.calendar_show(*self, ptr<ui_calendar_t> c):ui_core_response_t {
     self.ctx.composite = true
     var pick = ui_calendar_pick_t{day: c.day, range: c.range}
     var shown = self.ui_calendar_month(pick, &c.limits, false)
-    var response = shown[0]
-    return response
+    return shown[0]
 }
 
 // ---------------------------------------------------------------------------
@@ -819,31 +795,14 @@ pub fn ui_date_picker_t.disabled_weekdays(self, vec<int> weekdays):ui_date_picke
 }
 
 // The text shown without a date, by default the Locale's "Pick a date" ("Pick a date range").
-pub fn ui_date_picker_t.placeholder(self, string text):ui_date_picker_t {
-    var p = self
-    p.placeholder_text = p.ui.push_text(text)
-    return p
-}
+pub fn ui_date_picker_t.placeholder(self, string text):ui_date_picker_t { var p = self; p.placeholder_text = p.ui.push_text(text); return p }
 
-pub fn ui_date_picker_t.min(self, date_t date):ui_date_picker_t {
-    var p = self
-    p.limits = p.limits.with_min(date)
-    return p
-}
+pub fn ui_date_picker_t.min(self, date_t date):ui_date_picker_t { var p = self; p.limits = p.limits.with_min(date); return p }
 
-pub fn ui_date_picker_t.max(self, date_t date):ui_date_picker_t {
-    var p = self
-    p.limits = p.limits.with_max(date)
-    return p
-}
+pub fn ui_date_picker_t.max(self, date_t date):ui_date_picker_t { var p = self; p.limits = p.limits.with_max(date); return p }
 
 // The width; a plain length is a fixed width. By default it fits a date and the placeholder.
-pub fn ui_date_picker_t.w(self, sizing_t width):ui_date_picker_t {
-    var p = self
-    p.has_width = true
-    p.width = width
-    return p
-}
+pub fn ui_date_picker_t.w(self, sizing_t width):ui_date_picker_t { var p = self; p.has_width = true; p.width = width; return p }
 
 pub fn ui_date_picker_t.w_fill(self):ui_date_picker_t {
     return self.w(sizing_fill())
@@ -960,6 +919,5 @@ fn ui_core_t.date_picker_show(*self, ptr<ui_date_picker_t> p):ui_core_response_t
         *closing_slot = ui_calendar_closing_t{}
     }
     self.popup_describe(&button, node, shown, true, placeholder)
-    var response = button.response
-    return response
+    return button.response
 }

@@ -31,12 +31,7 @@ pub fn ui_core_t.sidebar_label(*self, string text):void {
 }
 
 // SidebarItem::icon: an icon before the text, icon_named(icons.ICON_*) or icon_bitmap(bitmap).
-pub fn ui_sidebar_item_t.icon(self, icon_source_t icon):ui_sidebar_item_t {
-    var s = self
-    s.has_icon = true
-    s.icon_value = icon
-    return s
-}
+pub fn ui_sidebar_item_t.icon(self, icon_source_t icon):ui_sidebar_item_t { var s = self; s.has_icon = true; s.icon_value = icon; return s }
 
 // SidebarItem::badge: text at the end, such as a count.
 pub fn ui_sidebar_item_t.badge(self, string text):ui_sidebar_item_t {

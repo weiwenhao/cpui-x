@@ -32,9 +32,7 @@ pub inst ROTL64(reg src, imm n):(reg dst, riscv64.T6 _) -> {
     u32 sll = (sh << 20) | (src.id << 15) | (1 << 12) | (dst.id << 7) | 0x13
     u32 srl = ((64 - sh) << 20) | (src.id << 15) | (5 << 12) | (31 << 7) | 0x13
     u32 orr = (31 << 20) | (dst.id << 15) | (6 << 12) | (dst.id << 7) | 0x33
-    if dst.id == src.id {
-        return [srl, sll, orr]
-    }
+    if dst.id == src.id { return [srl, sll, orr] }
     return [sll, srl, orr]
 }
 

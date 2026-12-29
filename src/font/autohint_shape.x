@@ -118,9 +118,7 @@ fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec
                     var m = ot_u16(f, alt + 2)
                     if budget < m || !self.spend(m) { break }
                     budget -= m
-                    if !all_locations {
-                        frame_vec_truncate_ot(lookups, 0)
-                    }
+                    if !all_locations { frame_vec_truncate_ot(lookups, 0) }
                     for var k = 0; k < m; k += 1 {
                         ah_add_lookup(lookups, ot_u16(f, alt + 4 + 2 * k), known)
                     }
@@ -297,9 +295,7 @@ pub fn ah_cluster_shaper_t.shape(*self, int at, int len, ptr<vec<int>> out) {
         (*out).push(ctx.map(ah_chars[at + i] as int))
     }
     if !self.has_lookups {
-        if !self.shaper.best_effort && (*out).len() > 1 {
-            frame_vec_truncate_ot(out, 0)
-        }
+        if !self.shaper.best_effort && (*out).len() > 1 { frame_vec_truncate_ot(out, 0) }
         return
     }
     var did_subst = false
@@ -308,9 +304,7 @@ pub fn ah_cluster_shaper_t.shape(*self, int at, int len, ptr<vec<int>> out) {
             if self.apply_lookup(self.lookups[l], out, glyph_ix, 0) { did_subst = true }
         }
     }
-    if !did_subst {
-        frame_vec_truncate_ot(out, 0)
-    }
+    if !did_subst { frame_vec_truncate_ot(out, 0) }
 }
 
 // ClusterShaper::apply_lookup: single substitutions only.

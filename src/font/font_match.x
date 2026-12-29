@@ -245,8 +245,6 @@ pub fn font_match_italic_suffix_stem(string stem, int which):string {
 // append "-Italic" ("Menlo-Regular" -> "Menlo-Italic").
 pub fn font_match_italic_postscript(string postscript):string {
     var base = postscript
-    if font_str_ends_with(postscript, '-Regular') {
-        base = font_str_slice(postscript, 0, postscript.len() - 8)
-    }
+    if font_str_ends_with(postscript, '-Regular') { base = font_str_slice(postscript, 0, postscript.len() - 8) }
     return font_str_concat(base, '-Italic')
 }

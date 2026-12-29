@@ -130,19 +130,11 @@ pub fn spring_critically_damped():spring_t {
 }
 
 // Spring::frequency: how fast it moves, in radians per second.
-pub fn spring_t.with_frequency(self, f32 frequency):spring_t {
-    var s = self
-    s.frequency = frequency
-    return s
-}
+pub fn spring_t.with_frequency(self, f32 frequency):spring_t { var s = self; s.frequency = frequency; return s }
 
 // Spring::damping: 1 to stop at the target, less to go past it and come back, more to get there
 // more slowly.
-pub fn spring_t.with_damping(self, f32 damping):spring_t {
-    var s = self
-    s.damping = damping
-    return s
-}
+pub fn spring_t.with_damping(self, f32 damping):spring_t { var s = self; s.damping = damping; return s }
 
 pub fn spring_t.settles(self):bool {
     return float_finite(self.frequency) && self.frequency > 0.0 && float_finite(self.damping) && self.damping > 0.0

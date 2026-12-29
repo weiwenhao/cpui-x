@@ -519,11 +519,7 @@ pub fn theme_t.with_motion_effect(self, int effect, bool on):theme_t {
 }
 
 // Theme::with_motion_effects: sets which built-in motion effects play.
-pub fn theme_t.with_motion_effects(self, motion_effects_t effects):theme_t {
-    var t = self
-    t.motion_effects = effects
-    return t
-}
+pub fn theme_t.with_motion_effects(self, motion_effects_t effects):theme_t { var t = self; t.motion_effects = effects; return t }
 
 pub fn theme_t.compact(self):theme_t {
     var base = self.with_text_scale(1.0)

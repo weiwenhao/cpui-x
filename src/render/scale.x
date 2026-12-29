@@ -72,8 +72,7 @@ fn scale_axis_fill(ptr<scale_axis_t> axis) {
     var target = axis.target as u32
     var spans = &axis.spans
     f64 step = (source as f64) / (target as f64)
-    u32 at = 0
-    for at < target {
+    for u32 at = 0; at < target; at += 1 {
         axis.at.push(spans.len())
         if source <= 1 || source == target {
             var offset = at
@@ -81,7 +80,6 @@ fn scale_axis_fill(ptr<scale_axis_t> axis) {
             spans.push(offset)
             spans.push(0)
             spans.push(scale_bits(1.0))
-            at += 1
             continue
         }
         if step < 1.0 {
@@ -100,7 +98,6 @@ fn scale_axis_fill(ptr<scale_axis_t> axis) {
                 spans.push(scale_bits((1.0 as f32) - frac))
                 spans.push(scale_bits(frac))
             }
-            at += 1
             continue
         }
         var left = (at as f64) * step
@@ -114,7 +111,6 @@ fn scale_axis_fill(ptr<scale_axis_t> axis) {
             var covered = scale_f64_min(right, (pixel + 1) as f64) - scale_f64_max(left, pixel as f64)
             spans.push(scale_bits((covered / step) as f32))
         }
-        at += 1
     }
 }
 

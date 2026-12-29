@@ -65,16 +65,8 @@ pub fn motion_t.linear(self):motion_t { var m = self; m.easing = easing_linear()
 pub fn motion_t.ease_in(self):motion_t { var m = self; m.easing = easing_ease_in(); return m }
 pub fn motion_t.ease_out(self):motion_t { var m = self; m.easing = easing_ease_out(); return m }
 pub fn motion_t.ease_in_out(self):motion_t { var m = self; m.easing = easing_ease_in_out(); return m }
-pub fn motion_t.cubic_bezier(self, f32 x1, f32 y1, f32 x2, f32 y2):motion_t {
-    var m = self
-    m.easing = easing_cubic_bezier(x1, y1, x2, y2)
-    return m
-}
-pub fn motion_t.with_easing(self, easing_t easing):motion_t {
-    var m = self
-    m.easing = easing
-    return m
-}
+pub fn motion_t.cubic_bezier(self, f32 x1, f32 y1, f32 x2, f32 y2):motion_t { var m = self; m.easing = easing_cubic_bezier(x1, y1, x2, y2); return m }
+pub fn motion_t.with_easing(self, easing_t easing):motion_t { var m = self; m.easing = easing; return m }
 
 fn motion_abs(f32 v):f32 { if v < 0.0 { return -v }; return v }
 fn motion_clamp01(f32 v):f32 { if v < 0.0 { return 0.0 }; if v > 1.0 { return 1.0 }; return v }

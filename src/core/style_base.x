@@ -70,17 +70,8 @@ pub type box_shadow_t = struct {
 pub fn box_shadow_new(f32 blur, render.color_t color):box_shadow_t {
     return box_shadow_t{blur: blur, color: color}
 }
-pub fn box_shadow_t.with_offset(self, f32 x, f32 y):box_shadow_t {
-    var b = self
-    b.offset_x = x
-    b.offset_y = y
-    return b
-}
-pub fn box_shadow_t.with_spread(self, f32 distance):box_shadow_t {
-    var b = self
-    b.spread = distance
-    return b
-}
+pub fn box_shadow_t.with_offset(self, f32 x, f32 y):box_shadow_t { var b = self; b.offset_x = x; b.offset_y = y; return b }
+pub fn box_shadow_t.with_spread(self, f32 distance):box_shadow_t { var b = self; b.spread = distance; return b }
 
 pub const BORDER_SOLID = 0
 pub const BORDER_DASHED = 1

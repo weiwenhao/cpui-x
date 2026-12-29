@@ -413,9 +413,7 @@ pub fn ui_core_t.menu_toggle(*self, ui_core_response_t trigger, bool activated):
         self.ctx.menu_held = trigger.id
         return true
     }
-    if trigger.clicked {
-        return !(self.ctx.has_menu_held && self.ctx.menu_held == trigger.id)
-    }
+    if trigger.clicked { return !(self.ctx.has_menu_held && self.ctx.menu_held == trigger.id) }
     return activated
 }
 
@@ -572,28 +570,15 @@ pub fn ui_core_t.tooltip_range(*self, ui_core_response_t target, ui_core_range_t
 
 // The side of the widget to appear on, below by default. Without room there, it appears on the
 // opposite side.
-pub fn ui_tooltip_t.side(self, int side):ui_tooltip_t {
-    var t = self
-    t.side_value = side
-    return t
-}
+pub fn ui_tooltip_t.side(self, int side):ui_tooltip_t { var t = self; t.side_value = side; return t }
 
 // Where along that side: ALIGN_START (the default), ALIGN_CENTER or ALIGN_END.
-pub fn ui_tooltip_t.align(self, int align):ui_tooltip_t {
-    var t = self
-    t.align_value = align
-    return t
-}
+pub fn ui_tooltip_t.align(self, int align):ui_tooltip_t { var t = self; t.align_value = align; return t }
 
 // How long the pointer rests on the widget before the tooltip shows, in seconds, 0.1 by default.
 // A set delay applies to every showing; only the default keeps the quicker repeat after another
 // tooltip.
-pub fn ui_tooltip_t.delay(self, f64 seconds):ui_tooltip_t {
-    var t = self
-    t.has_delay = true
-    t.delay_value = seconds
-    return t
-}
+pub fn ui_tooltip_t.delay(self, f64 seconds):ui_tooltip_t { var t = self; t.has_delay = true; t.delay_value = seconds; return t }
 
 // Uses a separate control's keyboard focus to show the tooltip at its original anchor. The
 // anchor still triggers on hover. The tooltip text describes the control for assistive

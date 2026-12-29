@@ -147,17 +147,14 @@ fn zeno_raster_t.storage_set(*self, i32 x, i32 y, i32 area, i32 cover) {
 }
 
 fn zeno_raster_t.set_cell(*self, i32 x, i32 y) {
-    if !self.invalid && (self.area != 0 || self.cover != 0) {
-        self.storage_set(self.x, self.y, self.area, self.cover)
-    }
+    if !self.invalid && (self.area != 0 || self.cover != 0) { self.storage_set(self.x, self.y, self.area, self.cover) }
     self.area = 0
     self.cover = 0
     var nx = x
     if nx <= self.xmin - 1 { nx = self.xmin - 1 }
     self.x = nx
     self.y = y
-    var bad = false
-    if y >= self.ymax || y < self.ymin || x >= self.xmax { bad = true }
+    var bad = y >= self.ymax || y < self.ymin || x >= self.xmax
     self.invalid = bad
 }
 
@@ -510,9 +507,7 @@ fn zeno_raster_t.curve_to_fixed(*self, i32 c1x, i32 c1y, i32 c2x, i32 c2y, i32 t
             }
         }
         self.line_to_fixed(arc[a].x, arc[a].y)
-        if a == 0 {
-            return
-        }
+        if a == 0 { return }
         a -= 3
     }
 }

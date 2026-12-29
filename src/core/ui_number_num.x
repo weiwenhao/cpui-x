@@ -470,9 +470,7 @@ fn ui_num_float_interpolate(ui_num_t lo, ui_num_t hi, f64 at, bool has_step, ui_
     var end = hi.to_f64()
     var span = end - start
     var offset = at * span
-    if !has_step {
-        return ui_num_from_f64(lo.ty, start + offset).clamp_to(lo, hi)
-    }
+    if !has_step { return ui_num_from_f64(lo.ty, start + offset).clamp_to(lo, hi) }
     var s = step.to_f64()
     // f64 `%` is fmod.
     if offset >= span - libc.fmod(span, s) * 0.5 { return hi }

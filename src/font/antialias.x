@@ -112,9 +112,7 @@ pub fn text_antialias_t.raster(self, rendering_t system, bool opaque):raster_t {
         raster.order = self.order
         raster.filter = LCD_FILTER_DEFAULT
     }
-    if raster.kind == RASTER_SUBPIXEL && !opaque {
-        raster.kind = RASTER_GRAYSCALE
-    }
+    if raster.kind == RASTER_SUBPIXEL && !opaque { raster.kind = RASTER_GRAYSCALE }
     return raster
 }
 

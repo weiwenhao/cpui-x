@@ -264,13 +264,9 @@ fn font_lookup_t.prepare(*self, anyptr data, ptr<font_layout_t> layout):void {
         return
     }
     self.subtables = vec<font_subtable_t>.alloc(&ac.heap, font_subtable_t{}, self.count)
-    var position = 0
-    for position < self.count {
+    for var position = 0; position < self.count; position += 1 {
         var sub = self.read_subtable(data, position)
-        if self.subst && ((sub.kind == 8) != self.reverse) {
-            position += 1
-            continue
-        }
+        if self.subst && ((sub.kind == 8) != self.reverse) { continue }
         var records = sub.coverage.count
         var map = (self.subst && (sub.kind == 4 || ((sub.kind == 5 || sub.kind == 6) && sub.format == 2))) || (!self.subst && sub.kind == 2)
         var binary = self.subst && sub.kind == 6 && sub.format == 3
@@ -292,7 +288,6 @@ fn font_lookup_t.prepare(*self, anyptr data, ptr<font_layout_t> layout):void {
             self.clear()
             return
         }
-        position += 1
     }
 }
 

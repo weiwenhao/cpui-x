@@ -103,11 +103,7 @@ pub fn ui_core_t.multi_combobox(*self, ptr<vec<int>> values, vec<select_option_t
 // on that row, or a click on it, writes the text without those spaces to `*created`, empties the
 // field, and for a single choice closes the list. It stays in `*created` until the app takes it
 // (sets it back to empty). The combobox changes neither its options nor its values.
-pub fn ui_combobox_t.creatable(self, ptr<string> created):ui_combobox_t {
-    var c = self
-    c.created = created
-    return c
-}
+pub fn ui_combobox_t.creatable(self, ptr<string> created):ui_combobox_t { var c = self; c.created = created; return c }
 
 // Disables the options of these values: they are dimmed, cannot be chosen, and the arrow keys
 // pass over them. A multiple combobox keeps one the app has chosen: it cannot be removed.
@@ -120,37 +116,20 @@ pub fn ui_combobox_t.disabled_options(self, vec<int> values):ui_combobox_t {
 }
 
 // The text shown while nothing is chosen and nothing is typed.
-pub fn ui_combobox_t.placeholder(self, string text):ui_combobox_t {
-    var c = self
-    c.placeholder_text = c.ui.push_text(text)
-    return c
-}
+pub fn ui_combobox_t.placeholder(self, string text):ui_combobox_t { var c = self; c.placeholder_text = c.ui.push_text(text); return c }
 
 // The width; a fixed sizing is a fixed width. By default a combobox for one option is as wide as
 // its longest option.
-pub fn ui_combobox_t.w(self, sizing_t width):ui_combobox_t {
-    var c = self
-    c.width = width
-    c.has_width = true
-    return c
-}
+pub fn ui_combobox_t.w(self, sizing_t width):ui_combobox_t { var c = self; c.width = width; c.has_width = true; return c }
 
 // Takes the remaining width.
 pub fn ui_combobox_t.w_fill(self):ui_combobox_t {
     return self.w(sizing_fill())
 }
 
-pub fn ui_combobox_t.small(self):ui_combobox_t {
-    var c = self
-    c.size = UI_SIZE_SMALL
-    return c
-}
+pub fn ui_combobox_t.small(self):ui_combobox_t { var c = self; c.size = UI_SIZE_SMALL; return c }
 
-pub fn ui_combobox_t.large(self):ui_combobox_t {
-    var c = self
-    c.size = UI_SIZE_LARGE
-    return c
-}
+pub fn ui_combobox_t.large(self):ui_combobox_t { var c = self; c.size = UI_SIZE_LARGE; return c }
 
 @ui_element(ui_combobox_t, self, combobox_show)
 
@@ -699,13 +678,11 @@ fn ui_combobox_state_t.collect(*self, vec<select_option_t> options):void {
     var bounds = ui_combobox_trim(needle, needle_len)
     var trimmed = (needle as int + bounds[0]) as anyptr
     var trimmed_len = bounds[1] - bounds[0]
-    var i = 0
-    for i < options.len() {
+    for var i = 0; i < options.len(); i += 1 {
         var label = &options[i].label
         var text = label.ref()
         var len = label.len()
         if han[1] > han[0] && ui_combobox_find(text, len, (needle as int + han[0]) as anyptr, han[1] - han[0]) == null {
-            i += 1
             continue
         }
         if !han_only {
@@ -713,15 +690,11 @@ fn ui_combobox_state_t.collect(*self, vec<select_option_t> options):void {
             var lower = (&self.lower as anyptr as ptr<vec_t>).data
             var lower_len = self.lower.len()
             if lower_len == trimmed_len && (trimmed_len == 0 || libc.memcmp(lower, trimmed, trimmed_len as u64) == 0) { self.exact = true }
-            if needle_len > 0 && ui_combobox_find(lower, lower_len, needle, needle_len) == null {
-                i += 1
-                continue
-            }
+            if needle_len > 0 && ui_combobox_find(lower, lower_len, needle, needle_len) == null { continue }
         } else if len == trimmed_len && libc.memcmp(text, trimmed, len as u64) == 0 {
             self.exact = true
         }
         self.matches.push(i)
-        i += 1
     }
 }
 
@@ -949,8 +922,7 @@ fn ui_core_t.combobox_panel(*self, ui_core_response_t response, bool filtered, p
         }
     }
     self.indicator_show(rows_id, active && placed, key, rect)
-    var n = 0
-    for n < rows_len {
+    for var n = 0; n < rows_len; n += 1 {
         // Ui::culled_row for each row: those neither active nor near view are skipped in one scan.
         var stop = rows_len
         if state.active >= n && state.active < rows_len { stop = state.active }
@@ -959,10 +931,7 @@ fn ui_core_t.combobox_panel(*self, ui_core_response_t response, bool filtered, p
         rows.next = next
         if next >= rows_len { break }
         n = next
-        if !self.culled_row(&rows, n == state.active) {
-            n += 1
-            continue
-        }
+        if !self.culled_row(&rows, n == state.active) { continue }
         if n == count && create {
             // The row after the options is under a key no option has.
             self.key_enter(options.len() as u64)
@@ -971,7 +940,6 @@ fn ui_core_t.combobox_panel(*self, ui_core_response_t response, bool filtered, p
             self.set_position(n)
             if made.clicked { chosen = UI_COMBOBOX_ROW_CREATE }
             if made.hovered && moved { state.active = n }
-            n += 1
             continue
         }
         var i = n
@@ -986,7 +954,6 @@ fn ui_core_t.combobox_panel(*self, ui_core_response_t response, bool filtered, p
         self.set_position(n)
         if row.clicked { chosen = i }
         if row.hovered && moved { state.active = n }
-        n += 1
     }
     self.end_culled(rows)
     self.container_end()

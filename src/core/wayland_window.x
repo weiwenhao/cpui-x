@@ -218,9 +218,7 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
     if object == 1 {
         // delete_id: the number may be used again. error: the compositor closes the connection.
         if opcode == 1 { wl_id_free(wl_word(at)) }
-        if opcode == 0 {
-            wl_fail(wl_string(at + 8))
-        }
+        if opcode == 0 { wl_fail(wl_string(at + 8)) }
         return
     }
     if object == g_wl_registry {

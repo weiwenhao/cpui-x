@@ -116,9 +116,7 @@ pub fn frame_t.physical(*self, corners_t radius, ptr<f32> out) {
 }
 
 fn frame_tinted(frame_t self, color_t color):tinted_t {
-    if self.has_wall && color.a >= 1.0 {
-        return self.wall.tinted(color)
-    }
+    if self.has_wall && color.a >= 1.0 { return self.wall.tinted(color) }
     return tint_none()
 }
 

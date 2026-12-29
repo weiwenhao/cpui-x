@@ -79,26 +79,13 @@ pub fn ui_floating_panel_t.title(self, string title):ui_floating_panel_t {
 }
 
 // Adds a close button to the title bar; the response's `closed` tells when it is pressed.
-pub fn ui_floating_panel_t.closable(self):ui_floating_panel_t {
-    var p = self
-    p.can_close = true
-    return p
-}
+pub fn ui_floating_panel_t.closable(self):ui_floating_panel_t { var p = self; p.can_close = true; return p }
 
 // The width, 280 by default; the height is that of the content, up to the window's.
-pub fn ui_floating_panel_t.w(self, f32 width):ui_floating_panel_t {
-    var p = self
-    p.has_width = true
-    p.width_px = width
-    return p
-}
+pub fn ui_floating_panel_t.w(self, f32 width):ui_floating_panel_t { var p = self; p.has_width = true; p.width_px = width; return p }
 
 // Lets the user resize the panel by its edges and corners. The app keeps `size` (w, h).
-pub fn ui_floating_panel_t.resizable(self, ptr<layout_point_t> size):ui_floating_panel_t {
-    var p = self
-    p.size = size
-    return p
-}
+pub fn ui_floating_panel_t.resizable(self, ptr<layout_point_t> size):ui_floating_panel_t { var p = self; p.size = size; return p }
 
 // The smallest width and height the user can resize the panel to, 160 by 96 by default.
 pub fn ui_floating_panel_t.min_size(self, f32 width, f32 height):ui_floating_panel_t {

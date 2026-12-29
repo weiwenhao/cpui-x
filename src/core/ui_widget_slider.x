@@ -66,9 +66,7 @@ pub fn ui_slider_interpolate(f64 lo, f64 hi, f64 at, bool is_integer, bool has_s
     }
     var span2 = hi - lo
     var offset2 = at * span2
-    if !has_step || step <= 0.0 {
-        return ui_slider_clamp(lo + offset2, lo, hi, false)
-    }
+    if !has_step || step <= 0.0 { return ui_slider_clamp(lo + offset2, lo, hi, false) }
     var tail2 = span2 - ui_widget_floor64(span2 / step) * step
     if offset2 >= span2 - tail2 * 0.5 { return hi }
     var snapped = ui_widget_round64(offset2 / step) * step
@@ -125,8 +123,7 @@ pub fn ui_range_slider_grab_high(f32 at, f32 low, f32 high):bool {
     var to_low = libc.fabsf(at - low)
     var to_high = libc.fabsf(high - at)
     if to_high < to_low { return true }
-    if to_high == to_low && at > high { return true }
-    return false
+    return to_high == to_low && at > high
 }
 
 pub type range_slider_values_t = struct {

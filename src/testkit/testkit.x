@@ -122,40 +122,18 @@ pub fn setup_new():setup_t {
     return setup_t{width: 800.0, height: 600.0, at_scale: 1.0, with_theme: theme_light(), with_motion: false}
 }
 
-pub fn setup_t.size(self, f32 width, f32 height):setup_t {
-    var s = self
-    s.width = width
-    s.height = height
-    return s
-}
+pub fn setup_t.size(self, f32 width, f32 height):setup_t { var s = self; s.width = width; s.height = height; return s }
 
-pub fn setup_t.scale(self, f32 scale):setup_t {
-    var s = self
-    s.at_scale = scale
-    return s
-}
+pub fn setup_t.scale(self, f32 scale):setup_t { var s = self; s.at_scale = scale; return s }
 
-pub fn setup_t.theme(self, core.theme_t theme):setup_t {
-    var s = self
-    s.with_theme = theme
-    return s
-}
+pub fn setup_t.theme(self, core.theme_t theme):setup_t { var s = self; s.with_theme = theme; return s }
 
 // With motion, the theme's transitions run as set; without, every one ends at once.
-pub fn setup_t.motion(self, bool motion):setup_t {
-    var s = self
-    s.with_motion = motion
-    return s
-}
+pub fn setup_t.motion(self, bool motion):setup_t { var s = self; s.with_motion = motion; return s }
 
 // Setup::fonts: draws with `fonts`, such as those of `fonts()`, which are the same on every
 // machine.
-pub fn setup_t.fonts(self, font_set_t fonts):setup_t {
-    var s = self
-    s.has_fonts = true
-    s.with_fonts = fonts
-    return s
-}
+pub fn setup_t.fonts(self, font_set_t fonts):setup_t { var s = self; s.has_fonts = true; s.with_fonts = fonts; return s }
 
 // lib.rs fonts: Inter for the interface and Geist Mono for monospaced text, kept in
 // assets/fonts (Rust builds them into the test program; here they are read from the package

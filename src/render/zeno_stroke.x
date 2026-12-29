@@ -156,8 +156,7 @@ fn zs_curve_too_curvy(zs_curve_t zc, f32 tolerance):bool {
     if zs_absf((2.0 as f32) * zc.d.x - (3.0 as f32) * zc.c.x + zc.a.x) > tolerance { return true }
     if zs_absf((2.0 as f32) * zc.d.y - (3.0 as f32) * zc.c.y + zc.a.y) > tolerance { return true }
     if zs_absf(zc.d.x - (3.0 as f32) * zc.b.x + (2.0 as f32) * zc.a.x) > tolerance { return true }
-    if zs_absf(zc.d.y - (3.0 as f32) * zc.b.y + (2.0 as f32) * zc.a.y) > tolerance { return true }
-    return false
+    return zs_absf(zc.d.y - (3.0 as f32) * zc.b.y + (2.0 as f32) * zc.a.y) > tolerance
 }
 
 pub type zs_f32_pair_t = struct { f32 a; f32 b }
@@ -202,8 +201,7 @@ fn zs_curve_needs_split(zs_curve_t zc):bool {
     var bc = zs_normal(zc.b, zc.c)
     var cd = zs_normal(zc.c, zc.d)
     if zs_dot(ab, bc) <= ZS_SQRT2_OVER2_PLUS_01 { return true }
-    if zs_dot(bc, cd) <= ZS_SQRT2_OVER2_PLUS_01 { return true }
-    return false
+    return zs_dot(bc, cd) <= ZS_SQRT2_OVER2_PLUS_01
 }
 fn zs_curve_split_at(zs_curve_t zc, f32 t):zs_curve_pair_t {
     var p = zs_curve_pair_t{}
@@ -881,9 +879,7 @@ fn zs_stroker_stroke_segments(ptr<zs_stroker_t> st, ptr<vec<zs_segment_t>> segs,
         last_point = zs_stroker_emit(st, o2.segment)
         j -= 1
     }
-    if !is_closed {
-        zs_stroker_add_cap(st, last_point, first_point, last_dir, (*st).start_cap)
-    }
+    if !is_closed { zs_stroker_add_cap(st, last_point, first_point, last_dir, (*st).start_cap) }
     zs_sink_close((*st).sink)
 }
 
@@ -1129,13 +1125,12 @@ fn zs_stroker_dash_segments(ptr<zs_stroker_t> st, ptr<vec<zs_segment_t>> segs, i
     var pivot = last_dir
     var is_first = true
     var last_id = 0xFF as u8
-    var i = start
-    for i <= end {
+    for var i = start; i <= end; i += 1 {
         var a0 = 0.0 as f32
         if i == start { a0 = t0 }
         var a1 = 1.0 as f32
         if i == end { a1 = t1 }
-        if a0 >= 1.0 as f32 { i += 1; continue }
+        if a0 >= 1.0 as f32 { continue }
         var o = zs_offset_segment(zs_seg_slice(zs_seg_get(segs, i), a0, a1), radius)
         var id = o.id
         var startp = o.start
@@ -1152,7 +1147,6 @@ fn zs_stroker_dash_segments(ptr<zs_stroker_t> st, ptr<vec<zs_segment_t>> segs, i
         pivot = o.end_pivot
         last_dir = o.end_normal
         last_point = zs_stroker_emit(st, o.segment)
-        i += 1
     }
     is_first = true
     last_id = 0xFF as u8

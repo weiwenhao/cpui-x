@@ -196,26 +196,10 @@ pub fn style_t.justify_self_start(self):style_t { var s = self; s.has_justify_se
 pub fn style_t.justify_self_center(self):style_t { var s = self; s.has_justify_self = true; s.justify_self = ALIGN_CENTER; return s }
 pub fn style_t.justify_self_end(self):style_t { var s = self; s.has_justify_self = true; s.justify_self = ALIGN_END; return s }
 
-pub fn style_t.rounded_t(self, f32 radius):style_t {
-    var s = self
-    s.radius.top_left = radius; s.radius.top_right = radius
-    return s
-}
-pub fn style_t.rounded_r(self, f32 radius):style_t {
-    var s = self
-    s.radius.top_right = radius; s.radius.bottom_right = radius
-    return s
-}
-pub fn style_t.rounded_b(self, f32 radius):style_t {
-    var s = self
-    s.radius.bottom_right = radius; s.radius.bottom_left = radius
-    return s
-}
-pub fn style_t.rounded_l(self, f32 radius):style_t {
-    var s = self
-    s.radius.top_left = radius; s.radius.bottom_left = radius
-    return s
-}
+pub fn style_t.rounded_t(self, f32 radius):style_t { var s = self; s.radius.top_left = radius; s.radius.top_right = radius; return s }
+pub fn style_t.rounded_r(self, f32 radius):style_t { var s = self; s.radius.top_right = radius; s.radius.bottom_right = radius; return s }
+pub fn style_t.rounded_b(self, f32 radius):style_t { var s = self; s.radius.bottom_right = radius; s.radius.bottom_left = radius; return s }
+pub fn style_t.rounded_l(self, f32 radius):style_t { var s = self; s.radius.top_left = radius; s.radius.bottom_left = radius; return s }
 pub fn style_t.rounded_tl(self, f32 radius):style_t { var s = self; s.radius.top_left = radius; return s }
 pub fn style_t.rounded_tr(self, f32 radius):style_t { var s = self; s.radius.top_right = radius; return s }
 pub fn style_t.rounded_br(self, f32 radius):style_t { var s = self; s.radius.bottom_right = radius; return s }
@@ -242,12 +226,7 @@ pub fn style_t.box_shadow(self, box_shadow_t sh):style_t {
     return s
 }
 
-pub fn style_t.bg_gradient(self, style_gradient_t gradient):style_t {
-    var s = self
-    s.has_gradient = true
-    s.gradient = gradient
-    return s
-}
+pub fn style_t.bg_gradient(self, style_gradient_t gradient):style_t { var s = self; s.has_gradient = true; s.gradient = gradient; return s }
 
 pub fn style_t.focus_ring(self, theme_t theme, f32 t):style_t {
     if t <= 0.0 { return self }

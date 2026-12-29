@@ -56,31 +56,14 @@ pub fn ui_core_t.segmented(*self, ptr<int> value):ui_segmented_t {
     return ui_segmented_t{ui: self, value: value, size: UI_SIZE_MEDIUM}
 }
 
-pub fn ui_segmented_t.small(self):ui_segmented_t {
-    var s = self
-    s.size = UI_SIZE_SMALL
-    return s
-}
+pub fn ui_segmented_t.small(self):ui_segmented_t { var s = self; s.size = UI_SIZE_SMALL; return s }
 
-pub fn ui_segmented_t.large(self):ui_segmented_t {
-    var s = self
-    s.size = UI_SIZE_LARGE
-    return s
-}
+pub fn ui_segmented_t.large(self):ui_segmented_t { var s = self; s.size = UI_SIZE_LARGE; return s }
 
 // Takes the width of its container, the segments sharing it.
-pub fn ui_segmented_t.w_fill(self):ui_segmented_t {
-    var s = self
-    s.fill = true
-    return s
-}
+pub fn ui_segmented_t.w_fill(self):ui_segmented_t { var s = self; s.fill = true; return s }
 
-pub fn ui_segmented_t.aria_label(self, string text):ui_segmented_t {
-    var s = self
-    s.has_label = true
-    s.label = (*s.ui).push_text(text)
-    return s
-}
+pub fn ui_segmented_t.aria_label(self, string text):ui_segmented_t { var s = self; s.has_label = true; s.label = (*s.ui).push_text(text); return s }
 
 pub fn ui_segmented_t.aria_description(self, string text):ui_segmented_t {
     var s = self
@@ -176,34 +159,17 @@ pub fn ui_segmented_ui_t.item(*self, int value, string text):ui_segmented_item_t
 }
 
 // An icon before the text: icon_named(icons.ICON_*) or icon_bitmap(bitmap).
-pub fn ui_segmented_item_t.icon(self, icon_source_t icon):ui_segmented_item_t {
-    var s = self
-    s.has_icon = true
-    s.icon_id = icon
-    return s
-}
+pub fn ui_segmented_item_t.icon(self, icon_source_t icon):ui_segmented_item_t { var s = self; s.has_icon = true; s.icon_id = icon; return s }
 
 // Only the icon, the text kept for assistive technology. Needs a tooltip.
-pub fn ui_segmented_item_t.icon_only(self):ui_segmented_item_t {
-    var s = self
-    s.is_icon_only = true
-    return s
-}
+pub fn ui_segmented_item_t.icon_only(self):ui_segmented_item_t { var s = self; s.is_icon_only = true; return s }
 
 // A small note after the text, such as a count or "new", told as its description.
-pub fn ui_segmented_item_t.badge(self, string text):ui_segmented_item_t {
-    var s = self
-    s.badge_text = (*s.group.ui).push_text(text)
-    return s
-}
+pub fn ui_segmented_item_t.badge(self, string text):ui_segmented_item_t { var s = self; s.badge_text = (*s.group.ui).push_text(text); return s }
 
 // Hides the segment, narrowing it away; it can no longer be chosen or focused, and assistive
 // technology skips it.
-pub fn ui_segmented_item_t.hidden(self, bool hidden):ui_segmented_item_t {
-    var s = self
-    s.is_hidden = hidden
-    return s
-}
+pub fn ui_segmented_item_t.hidden(self, bool hidden):ui_segmented_item_t { var s = self; s.is_hidden = hidden; return s }
 
 @ui_element(ui_segmented_item_t, self, segmented_item_show)
 

@@ -553,12 +553,8 @@ fn ui_core_t.link_hits(*self, int at, u64 id, u32 node):int {
 // Context::link_rects: records the visible and full rects of every link and tag shown,
 // interactive or not. One with no piece, such as one cut off by an ellipsis, gets none.
 fn ui_core_t.link_rects(*self):void {
-    var node = 0
-    for node < self.elements.len() {
-        if !self.has_links(node as u32) {
-            node += 1
-            continue
-        }
+    for var node = 0; node < self.elements.len(); node += 1 {
+        if !self.has_links(node as u32) { continue }
         var clip = self.layout_clips[node]
         var t = layout_transform_identity()
         if self.tree.transforms.len() == self.tree.nodes.len() { t = self.tree.transforms[node] }
@@ -587,7 +583,6 @@ fn ui_core_t.link_rects(*self):void {
                 }
             }
         }
-        node += 1
     }
 }
 

@@ -34,18 +34,9 @@ pub fn tray_item_new(string id, string label):tray_item_t {
     return tray_item_t{id: id, label: label}
 }
 
-pub fn tray_item_t.with_checked(self, bool checked):tray_item_t {
-    var item = self
-    item.has_checked = true
-    item.checked = checked
-    return item
-}
+pub fn tray_item_t.with_checked(self, bool checked):tray_item_t { var item = self; item.has_checked = true; item.checked = checked; return item }
 
-pub fn tray_item_t.with_disabled(self, bool disabled):tray_item_t {
-    var item = self
-    item.disabled = disabled
-    return item
-}
+pub fn tray_item_t.with_disabled(self, bool disabled):tray_item_t { var item = self; item.disabled = disabled; return item }
 
 pub const TRAY_ENTRY_ITEM = 0
 pub const TRAY_ENTRY_SEPARATOR = 1

@@ -122,9 +122,7 @@ pub fn bitmap_t.scaled(self, u32 x, u32 y, u32 w, u32 h, u32 out_w, u32 out_h):b
 
 // Bitmap::scaled whose pixels are made by the time of the next render.scale_finish; until then this bitmap has to stay.
 pub fn bitmap_t.scaled_later(self, u32 x, u32 y, u32 w, u32 h, u32 out_w, u32 out_h):bitmap_result_t {
-    if out_w == 0 || out_h == 0 || self.rgba.len() == 0 {
-        return bitmap_none()
-    }
+    if out_w == 0 || out_h == 0 || self.rgba.len() == 0 { return bitmap_none() }
     var out = render.scale_later(&self.rgba[0] as anyptr, self.width, x as int, y as int, w as int, h as int, out_w as int, out_h as int)
     var key = bitmap_next_key
     bitmap_next_key += 1

@@ -148,9 +148,7 @@ pub fn renderer_stroke_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f
             cos1 = sc1[1]
         }
         var p3 = vpoint_new(cx + radius * cos1, cy + radius * sin1)
-        if full && last {
-            p3 = start
-        }
+        if full && last { p3 = start }
         var cp1 = vpoint_new(p0.x - k * radius * sin0, p0.y + k * radius * cos0)
         var cp2 = vpoint_new(p3.x + k * radius * sin1, p3.y - k * radius * cos1)
         (*verbs).push(PATH_VERB_CURVE_TO)
@@ -161,9 +159,7 @@ pub fn renderer_stroke_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f
         cos0 = cos1
         p0 = p3
     }
-    if full && close_full {
-        (*verbs).push(PATH_VERB_CLOSE)
-    }
+    if full && close_full { (*verbs).push(PATH_VERB_CLOSE) }
 }
 
 // vector.rs::dot: the point of `shape` if it is no more than `reach` across.

@@ -348,20 +348,11 @@ pub fn ui_sheet_t.description(self, string text):ui_sheet_t {
 }
 
 // The edge of the window it slides in from: SIDE_RIGHT by default.
-pub fn ui_sheet_t.side(self, int side):ui_sheet_t {
-    var s = self
-    s.side_value = side
-    return s
-}
+pub fn ui_sheet_t.side(self, int side):ui_sheet_t { var s = self; s.side_value = side; return s }
 
 // How deep it is along that edge, in logical pixels; by default 384 beside, 320 above or below,
 // at a text scale of 1.
-pub fn ui_sheet_t.size(self, f32 size):ui_sheet_t {
-    var s = self
-    s.size_value = size
-    s.has_size = true
-    return s
-}
+pub fn ui_sheet_t.size(self, f32 size):ui_sheet_t { var s = self; s.size_value = size; s.has_size = true; return s }
 
 // What Sheet::children keeps across `f`.
 pub type ui_sheet_scope_t = struct {
@@ -441,11 +432,7 @@ pub fn ui_drawer_t.description(self, string text):ui_drawer_t {
 }
 
 // The width of its content, 480 logical pixels by default at a text scale of 1.
-pub fn ui_drawer_t.w(self, f32 width):ui_drawer_t {
-    var d = self
-    d.width = width
-    return d
-}
+pub fn ui_drawer_t.w(self, f32 width):ui_drawer_t { var d = self; d.width = width; return d }
 
 // What Drawer::children keeps across `f`.
 pub type ui_drawer_scope_t = struct {
@@ -595,11 +582,7 @@ pub fn ui_alert_dialog_t.confirm(self, string text):ui_alert_dialog_t {
 
 // A destructive confirmation: the confirming button is red, and the cancelling one has the
 // focus.
-pub fn ui_alert_dialog_t.danger(self):ui_alert_dialog_t {
-    var a = self
-    a.is_danger = true
-    return a
-}
+pub fn ui_alert_dialog_t.danger(self):ui_alert_dialog_t { var a = self; a.is_danger = true; return a }
 
 // AlertDialog::confirmed: shows it; whether the confirming button was chosen this frame, which
 // closes it.

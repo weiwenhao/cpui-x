@@ -233,9 +233,7 @@ pub fn painter_t.text(*self, font_t font, f32 x, f32 y, string text, render.colo
     self.hasher.write_u64(context_damage_bool_word(font.italic) | (context_damage_bool_word(font.tabular_nums) << 1))
     if font.letter_spacing != 0.0 as f32 { painter_hash_f32(&self.hasher, font.letter_spacing) }
     context_damage_hash_color(&self.hasher, color)
-    if text.len() > 0 {
-        self.hasher.hash = render.fx_hash_bytes(self.hasher.hash, text.ref(), text.len())
-    }
+    if text.len() > 0 { self.hasher.hash = render.fx_hash_bytes(self.hasher.hash, text.ref(), text.len()) }
 }
 
 // Returns the width of `text` in `font`, in logical pixels.

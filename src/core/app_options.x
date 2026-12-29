@@ -90,18 +90,10 @@ pub fn options_t.with_icon(self, bitmap_t icon):options_t { var o = self; o.has_
 // Options::keymap: sets the keymap. Only the main window's is used.
 pub fn options_t.with_keymap(self, action_keymap_t keymap):options_t { var o = self; o.keymap = keymap; return o }
 // Options::font: appends a fallback font.
-pub fn options_t.font(self, font_spec_t font):options_t {
-    var o = self
-    o.fonts.ui.push(font)
-    return o
-}
+pub fn options_t.font(self, font_spec_t font):options_t { var o = self; o.fonts.ui.push(font); return o }
 // Options::mono_font: appends a font for monospaced text; the first that opens is used and the
 // rest cover the characters it lacks.
-pub fn options_t.mono_font(self, font_spec_t font):options_t {
-    var o = self
-    o.fonts.mono.push(font)
-    return o
-}
+pub fn options_t.mono_font(self, font_spec_t font):options_t { var o = self; o.fonts.mono.push(font); return o }
 // Options::fonts: sets all the fonts: the interface and monospaced lists, their weights, and the
 // stacks of the app's own kinds of text.
 pub fn options_t.with_fonts(self, font_set_t fonts):options_t { var o = self; o.fonts = fonts; return o }

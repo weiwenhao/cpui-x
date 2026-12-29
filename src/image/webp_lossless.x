@@ -36,12 +36,8 @@ fn wp_bits_t.fill(*self) {
 
 // read_bits: the value, or -1 (a BitStreamError) when the data ran out.
 fn wp_bits_t.read(*self, int num):int {
-    if self.nbits < num {
-        self.fill()
-    }
-    if self.nbits < num {
-        return -1
-    }
+    if self.nbits < num { self.fill() }
+    if self.nbits < num { return -1 }
     var v = (self.buffer & ((1 as u64 << (num as u64)) - 1)) as int
     self.buffer = self.buffer >> (num as u64)
     self.nbits -= num
@@ -103,9 +99,7 @@ fn wp_ll_t.fail(*self, int err, u32 arg):bool {
 
 fn wp_ll_t.bits(*self, int num):int {
     var v = self.br.read(num)
-    if v < 0 {
-        self.fail(WP_ERR_BITSTREAM, 0)
-    }
+    if v < 0 { self.fail(WP_ERR_BITSTREAM, 0) }
     return v
 }
 
@@ -121,9 +115,7 @@ pub fn wp_lossless_decode(anyptr data, int len, int width, int height, bool impl
     *err = d.err
     *err_arg = d.err_arg
     for var i = 0; i < 4; i += 1 {
-        if d.has[i] && i != 2 {
-            d.data[i].deinit()
-        }
+        if d.has[i] && i != 2 { d.data[i].deinit() }
     }
     d.sorted.deinit()
     d.second.deinit()
@@ -139,43 +131,23 @@ fn wp_ll_t.decode_frame(*self, int width, int height, bool implicit, anyptr buf)
         self.height = height & 0xffff
     } else {
         var signature = self.bits(8)
-        if signature < 0 {
-            return false
-        }
-        if signature != 0x2f {
-            return self.fail(WP_ERR_LOSSLESS_SIGNATURE, signature as u32)
-        }
+        if signature < 0 { return false }
+        if signature != 0x2f { return self.fail(WP_ERR_LOSSLESS_SIGNATURE, signature as u32) }
         var w = self.bits(14)
-        if w < 0 {
-            return false
-        }
+        if w < 0 { return false }
         var h = self.bits(14)
-        if h < 0 {
-            return false
-        }
+        if h < 0 { return false }
         self.width = w + 1
         self.height = h + 1
-        if self.width != width || self.height != height {
-            return self.fail(WP_ERR_SIZES, 0)
-        }
-        if self.bits(1) < 0 {
-            return false
-        }
+        if self.width != width || self.height != height { return self.fail(WP_ERR_SIZES, 0) }
+        if self.bits(1) < 0 { return false }
         var version = self.bits(3)
-        if version < 0 {
-            return false
-        }
-        if version != 0 {
-            return self.fail(WP_ERR_VERSION, version as u32)
-        }
+        if version < 0 { return false }
+        if version != 0 { return self.fail(WP_ERR_VERSION, version as u32) }
     }
     var tw = self.read_transforms()
-    if tw < 0 {
-        return false
-    }
-    if !self.decode_image_stream(tw, self.height, true, buf) {
-        return false
-    }
+    if tw < 0 { return false }
+    if !self.decode_image_stream(tw, self.height, true, buf) { return false }
     var image_size = tw * self.height * 4
     var w = tw
     var k = self.order_len - 1
@@ -206,16 +178,10 @@ fn wp_ll_t.read_transforms(*self):int {
     var xsize = self.width
     for true {
         var more = self.bits(1)
-        if more < 0 {
-            return -1
-        }
-        if more != 1 {
-            break
-        }
+        if more < 0 { return -1 }
+        if more != 1 { break }
         var t = self.bits(2)
-        if t < 0 {
-            return -1
-        }
+        if t < 0 { return -1 }
         if self.has[t] {
             self.fail(WP_ERR_TRANSFORM, 0)
             return -1
@@ -224,9 +190,7 @@ fn wp_ll_t.read_transforms(*self):int {
         self.order_len += 1
         if t == 0 || t == 1 {
             var b = self.bits(3)
-            if b < 0 {
-                return -1
-            }
+            if b < 0 { return -1 }
             var size_bits = b + 2
             var bw = wp_subsample(xsize, size_bits)
             var bh = wp_subsample(self.height, size_bits)
@@ -239,9 +203,7 @@ fn wp_ll_t.read_transforms(*self):int {
             self.data[t] = data
         } else if t == 3 {
             var n = self.bits(8)
-            if n < 0 {
-                return -1
-            }
+            if n < 0 { return -1 }
             var table_size = n + 1
             var cmap = vec<u8>.alloc(&ac.heap, 0, table_size * 4)
             if !self.decode_image_stream(table_size, 1, false, &cmap[0] as anyptr) {
@@ -284,24 +246,16 @@ fn wp_ll_t.decode_image_stream(*self, int xsize, int ysize, bool argb, anyptr da
 fn wp_ll_t.decode_stream(*self, int xsize, int ysize, bool argb, anyptr data, ptr<wp_huff_info_t> info):bool {
     // read_color_cache
     var has_cache = self.bits(1)
-    if has_cache < 0 {
-        return false
-    }
+    if has_cache < 0 { return false }
     if has_cache == 1 {
         var cache_bits = self.bits(4)
-        if cache_bits < 0 {
-            return false
-        }
-        if cache_bits < 1 || cache_bits > 11 {
-            return self.fail(WP_ERR_CACHE_BITS, cache_bits as u32)
-        }
+        if cache_bits < 0 { return false }
+        if cache_bits < 1 || cache_bits > 11 { return self.fail(WP_ERR_CACHE_BITS, cache_bits as u32) }
         info.cache_bits = cache_bits
         info.cache.deinit()
         info.cache = vec<u32>.alloc(&ac.heap, 0, 1 << cache_bits)
     }
-    if !self.read_huffman_codes(argb, xsize, ysize, info) {
-        return false
-    }
+    if !self.read_huffman_codes(argb, xsize, ysize, info) { return false }
     return self.decode_image_data(xsize, ysize, info, data)
 }
 
@@ -313,14 +267,10 @@ fn wp_ll_t.read_huffman_codes(*self, bool meta, int xsize, int ysize, ptr<wp_huf
     info.xsize = 1
     if meta {
         var m = self.bits(1)
-        if m < 0 {
-            return false
-        }
+        if m < 0 { return false }
         if m == 1 {
             var b = self.bits(3)
-            if b < 0 {
-                return false
-            }
+            if b < 0 { return false }
             info.bits = b + 2
             var hx = wp_subsample(xsize, info.bits)
             var hy = wp_subsample(ysize, info.bits)
@@ -334,9 +284,7 @@ fn wp_ll_t.read_huffman_codes(*self, bool meta, int xsize, int ysize, ptr<wp_huf
             info.image = vec<u16>.alloc(&ac.heap, 0, hx * hy)
             for var i = 0; i < hx * hy; i += 1 {
                 var code = ((data[i * 4] as int) << 8) | (data[i * 4 + 1] as int)
-                if code >= groups {
-                    groups = code + 1
-                }
+                if code >= groups { groups = code + 1 }
                 info.image[i] = code as u16
             }
             data.deinit()
@@ -345,53 +293,33 @@ fn wp_ll_t.read_huffman_codes(*self, bool meta, int xsize, int ysize, ptr<wp_huf
     for var g = 0; g < groups; g += 1 {
         for var j = 0; j < 5; j += 1 {
             var alphabet = g_wp_alphabet[j]
-            if j == 0 && info.cache_bits > 0 {
-                alphabet += 1 << info.cache_bits
-            }
-            if !self.read_huffman_code(alphabet, info) {
-                return false
-            }
+            if j == 0 && info.cache_bits > 0 { alphabet += 1 << info.cache_bits }
+            if !self.read_huffman_code(alphabet, info) { return false }
         }
     }
     info.mask = 0xffff
-    if info.bits != 0 {
-        info.mask = (1 << info.bits) - 1
-    }
+    if info.bits != 0 { info.mask = (1 << info.bits) - 1 }
     return true
 }
 
 fn wp_ll_t.read_huffman_code(*self, int alphabet, ptr<wp_huff_info_t> info):bool {
     var simple = self.bits(1)
-    if simple < 0 {
-        return false
-    }
+    if simple < 0 { return false }
     if simple == 1 {
         var n = self.bits(1)
-        if n < 0 {
-            return false
-        }
+        if n < 0 { return false }
         var first8 = self.bits(1)
-        if first8 < 0 {
-            return false
-        }
+        if first8 < 0 { return false }
         var zero = self.bits(1 + 7 * first8)
-        if zero < 0 {
-            return false
-        }
-        if zero >= alphabet {
-            return self.fail(WP_ERR_BITSTREAM, 0)
-        }
+        if zero < 0 { return false }
+        if zero >= alphabet { return self.fail(WP_ERR_BITSTREAM, 0) }
         if n == 0 {
             info.trees.push(wp_htree_t{single: zero})
             return true
         }
         var one = self.bits(8)
-        if one < 0 {
-            return false
-        }
-        if one >= alphabet {
-            return self.fail(WP_ERR_BITSTREAM, 0)
-        }
+        if one < 0 { return false }
+        if one >= alphabet { return self.fail(WP_ERR_BITSTREAM, 0) }
         var at = info.pool.len()
         info.pool.push(((1 << 12) | zero) as u16)
         info.pool.push(((1 << 12) | one) as u16)
@@ -400,15 +328,11 @@ fn wp_ll_t.read_huffman_code(*self, int alphabet, ptr<wp_huff_info_t> info):bool
     }
     [u16; 19] cl = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     var nb = self.bits(4)
-    if nb < 0 {
-        return false
-    }
+    if nb < 0 { return false }
     var num = 4 + nb
     for var i = 0; i < num; i += 1 {
         var v = self.bits(3)
-        if v < 0 {
-            return false
-        }
+        if v < 0 { return false }
         cl[g_wp_cl_order[i] as int] = v as u16
     }
     // read_huffman_code_lengths, with the code length code in a pool of its own
@@ -416,13 +340,9 @@ fn wp_ll_t.read_huffman_code(*self, int alphabet, ptr<wp_huff_info_t> info):bool
     clinfo.pool = vec<u16>.alloc(&ac.heap, 0, 0)
     var ok = self.read_code_lengths(&cl[0] as anyptr, alphabet, &clinfo)
     clinfo.pool.deinit()
-    if !ok {
-        return false
-    }
+    if !ok { return false }
     var tree = self.build(&self.lengths[0] as anyptr, alphabet, info)
-    if tree.single == -2 {
-        return false
-    }
+    if tree.single == -2 { return false }
     info.trees.push(tree)
     return true
 }
@@ -432,27 +352,17 @@ fn wp_ll_t.read_huffman_code(*self, int alphabet, ptr<wp_huff_info_t> info):bool
 // read_huffman_code_lengths into self.lengths, `num_symbols` of them.
 fn wp_ll_t.read_code_lengths(*self, anyptr cl, int num_symbols, ptr<wp_huff_info_t> clinfo):bool {
     var table = self.build(cl, 19, clinfo)
-    if table.single == -2 {
-        return false
-    }
+    if table.single == -2 { return false }
     var max_symbol = num_symbols
     var has_max = self.bits(1)
-    if has_max < 0 {
-        return false
-    }
+    if has_max < 0 { return false }
     if has_max == 1 {
         var lb = self.bits(3)
-        if lb < 0 {
-            return false
-        }
+        if lb < 0 { return false }
         var length_nbits = 2 + 2 * lb
         var max_minus_two = self.bits(length_nbits)
-        if max_minus_two < 0 {
-            return false
-        }
-        if max_minus_two > num_symbols - 2 {
-            return self.fail(WP_ERR_BITSTREAM, 0)
-        }
+        if max_minus_two < 0 { return false }
+        if max_minus_two > num_symbols - 2 { return self.fail(WP_ERR_BITSTREAM, 0) }
         max_symbol = 2 + max_minus_two
     }
     self.lengths.deinit()
@@ -461,25 +371,17 @@ fn wp_ll_t.read_code_lengths(*self, anyptr cl, int num_symbols, ptr<wp_huff_info
     var prev = 8
     var symbol = 0
     var pool = 0 as anyptr
-    if clinfo.pool.len() > 0 {
-        pool = &clinfo.pool[0] as anyptr
-    }
+    if clinfo.pool.len() > 0 { pool = &clinfo.pool[0] as anyptr }
     for symbol < num_symbols {
-        if max_symbol == 0 {
-            break
-        }
+        if max_symbol == 0 { break }
         max_symbol -= 1
         self.br.fill()
         var code_len = wp_read_symbol(&self.br, table, pool)
-        if code_len < 0 {
-            return self.fail(WP_ERR_BITSTREAM, 0)
-        }
+        if code_len < 0 { return self.fail(WP_ERR_BITSTREAM, 0) }
         if code_len < 16 {
             *((lengths + symbol * 2) as anyptr as ptr<u16>) = code_len as u16
             symbol += 1
-            if code_len != 0 {
-                prev = code_len
-            }
+            if code_len != 0 { prev = code_len }
         } else {
             var slot = code_len - 16
             var extra_bits = 2
@@ -493,17 +395,11 @@ fn wp_ll_t.read_code_lengths(*self, anyptr cl, int num_symbols, ptr<wp_huff_info
                 return self.fail(WP_ERR_BITSTREAM, 0)
             }
             var r = self.bits(extra_bits)
-            if r < 0 {
-                return false
-            }
+            if r < 0 { return false }
             var repeat = r + offset
-            if symbol + repeat > num_symbols {
-                return self.fail(WP_ERR_BITSTREAM, 0)
-            }
+            if symbol + repeat > num_symbols { return self.fail(WP_ERR_BITSTREAM, 0) }
             var length = 0
-            if code_len == 16 {
-                length = prev
-            }
+            if code_len == 16 { length = prev }
             for repeat > 0 {
                 repeat -= 1
                 *((lengths + symbol * 2) as anyptr as ptr<u16>) = length as u16
@@ -516,16 +412,12 @@ fn wp_ll_t.read_code_lengths(*self, anyptr cl, int num_symbols, ptr<wp_huff_info
 
 // HuffmanTree::read_symbol on the tables in `pool`: the symbol, or -1 when there were too few bits.
 fn wp_read_symbol(ptr<wp_bits_t> br, wp_htree_t t, anyptr pool):int {
-    if t.single >= 0 {
-        return t.single
-    }
+    if t.single >= 0 { return t.single }
     var v = (br.buffer & 0xffff) as int
     var entry = *((pool as int + (t.primary + (v & t.mask)) * 2) as anyptr as ptr<u16>) as int
     var length = entry >> 12
     if length <= 10 {
-        if br.nbits < length {
-            return -1
-        }
+        if br.nbits < length { return -1 }
         br.buffer = br.buffer >> (length as u64)
         br.nbits -= length
         return entry & 0xfff
@@ -534,9 +426,7 @@ fn wp_read_symbol(ptr<wp_bits_t> br, wp_htree_t t, anyptr pool):int {
     var index = (entry & 0xfff) + ((v >> 10) & mask)
     var second = *((pool as int + (t.secondary + index) * 2) as anyptr as ptr<u16>) as int
     var n = second & 0xf
-    if br.nbits < n {
-        return -1
-    }
+    if br.nbits < n { return -1 }
     br.buffer = br.buffer >> (n as u64)
     br.nbits -= n
     return second >> 4
@@ -552,9 +442,7 @@ fn wp_ll_t.build(*self, anyptr lengths, int count, ptr<wp_huff_info_t> info):wp_
         var length = *((lengths as int + i * 2) as anyptr as ptr<u16>) as int
         histogram[length] += 1
         if length != 0 {
-            if num_symbols == 0 {
-                root = i
-            }
+            if num_symbols == 0 { root = i }
             num_symbols += 1
         }
     }
@@ -582,9 +470,7 @@ fn wp_ll_t.build(*self, anyptr lengths, int count, ptr<wp_huff_info_t> info):wp_
         return wp_htree_t{single: -2}
     }
     var table_bits = max_length
-    if table_bits > 10 {
-        table_bits = 10
-    }
+    if table_bits > 10 { table_bits = 10 }
     var table_size = 1 << table_bits
     var primary_at = info.pool.len()
     for var i = 0; i < table_size; i += 1 {
@@ -611,9 +497,7 @@ fn wp_ll_t.build(*self, anyptr lengths, int count, ptr<wp_huff_info_t> info):wp_
             *((primary + codeword * 2) as anyptr as ptr<u16>) = ((length << 12) | symbol) as u16
             codeword = wp_next_codeword(codeword, end)
         }
-        if length < table_bits {
-            libc.memmove((primary + end * 2) as anyptr, primary as anyptr, (end * 2) as u64)
-        }
+        if length < table_bits { libc.memmove((primary + end * 2) as anyptr, primary as anyptr, (end * 2) as u64) }
     }
     var second_len = 0
     if max_length > table_bits {
@@ -668,9 +552,7 @@ fn wp_ll_t.second_resize(*self, int old, int n):int {
 }
 
 fn wp_next_codeword(int codeword, int table_size):int {
-    if codeword == table_size - 1 {
-        return codeword
-    }
+    if codeword == table_size - 1 { return codeword }
     // (u16::BITS - 1) - (codeword ^ (table_size - 1)).leading_zeros(): the highest set bit
     var x = codeword ^ (table_size - 1)
     var adv = 0
@@ -700,29 +582,21 @@ fn wp_next_codeword(int codeword, int table_size):int {
 ]
 
 fn wp_plane_code_to_distance(int xsize, int code):int {
-    if code > 120 {
-        return code - 120
-    }
+    if code > 120 { return code - 120 }
     var xo = g_wp_distance_map[(code - 1) * 2] as int
     var yo = g_wp_distance_map[(code - 1) * 2 + 1] as int
     var dist = xo + yo * xsize
-    if dist < 1 {
-        return 1
-    }
+    if dist < 1 { return 1 }
     return dist
 }
 
 // get_copy_distance: the length or distance of prefix code `prefix`, or -1.
 fn wp_copy_distance(ptr<wp_bits_t> br, int prefix):int {
-    if prefix < 4 {
-        return prefix + 1
-    }
+    if prefix < 4 { return prefix + 1 }
     var extra = (prefix - 2) >> 1
     var offset = (2 + (prefix & 1)) << extra
     var bits = (br.buffer & ((1 as u64 << (extra as u64)) - 1)) as int
-    if br.nbits < extra {
-        return -1
-    }
+    if br.nbits < extra { return -1 }
     br.buffer = br.buffer >> (extra as u64)
     br.nbits -= extra
     return offset + bits + 1
@@ -739,14 +613,10 @@ fn wp_ll_t.decode_image_data(*self, int width, int height, ptr<wp_huff_info_t> i
     var num_values = width * height
     var trees = &info.trees[0] as anyptr as ptr<wp_htree_t>
     var pool = 0 as anyptr
-    if info.pool.len() > 0 {
-        pool = &info.pool[0] as anyptr
-    }
+    if info.pool.len() > 0 { pool = &info.pool[0] as anyptr }
     var cache = 0 as anyptr
     var cache_bits = info.cache_bits
-    if cache_bits > 0 {
-        cache = &info.cache[0] as anyptr
-    }
+    if cache_bits > 0 { cache = &info.cache[0] as anyptr }
     var group = 0
     var index = 0
     var next_block_start = 0
@@ -758,29 +628,21 @@ fn wp_ll_t.decode_image_data(*self, int width, int height, ptr<wp_huff_info_t> i
             var x = index % width
             var y = index / width
             var bx = x | info.mask
-            if bx > width - 1 {
-                bx = width - 1
-            }
+            if bx > width - 1 { bx = width - 1 }
             next_block_start = bx + y * width + 1
             group = 0
-            if info.bits != 0 {
-                group = info.image[(y >> info.bits) * info.xsize + (x >> info.bits)] as int
-            }
+            if info.bits != 0 { group = info.image[(y >> info.bits) * info.xsize + (x >> info.bits)] as int }
             var t = (trees as anyptr as int + group * 5 * @sizeof(wp_htree_t)) as anyptr as ptr<wp_htree_t>
             if wp_tree_at(t, 0).single >= 0 && wp_tree_at(t, 1).single >= 0 && wp_tree_at(t, 2).single >= 0 && wp_tree_at(t, 3).single >= 0 {
                 var code = wp_tree_at(t, 0).single
                 if code < 256 {
                     var n = next_block_start - index
-                    if info.bits == 0 {
-                        n = num_values
-                    }
+                    if info.bits == 0 { n = num_values }
                     var value = (wp_tree_at(t, 1).single as u32) | ((code as u32) << 8) | ((wp_tree_at(t, 2).single as u32) << 16) | ((wp_tree_at(t, 3).single as u32) << 24)
                     for var i = 0; i < n; i += 1 {
                         *((out + (index + i) * 4) as anyptr as ptr<u32>) = value
                     }
-                    if cache_bits > 0 {
-                        wp_cache_insert(cache, cache_bits, value)
-                    }
+                    if cache_bits > 0 { wp_cache_insert(cache, cache_bits, value) }
                     index += n
                     continue
                 }
@@ -788,48 +650,28 @@ fn wp_ll_t.decode_image_data(*self, int width, int height, ptr<wp_huff_info_t> i
         }
         var t = (trees as anyptr as int + group * 5 * @sizeof(wp_htree_t)) as anyptr as ptr<wp_htree_t>
         var code = wp_read_symbol(br, wp_tree_at(t, 0), pool)
-        if code < 0 {
-            return self.fail(WP_ERR_BITSTREAM, 0)
-        }
+        if code < 0 { return self.fail(WP_ERR_BITSTREAM, 0) }
         if code < 256 {
             var red = wp_read_symbol(br, wp_tree_at(t, 1), pool)
-            if red < 0 {
-                return self.fail(WP_ERR_BITSTREAM, 0)
-            }
+            if red < 0 { return self.fail(WP_ERR_BITSTREAM, 0) }
             var blue = wp_read_symbol(br, wp_tree_at(t, 2), pool)
-            if blue < 0 {
-                return self.fail(WP_ERR_BITSTREAM, 0)
-            }
-            if br.nbits < 15 {
-                br.fill()
-            }
+            if blue < 0 { return self.fail(WP_ERR_BITSTREAM, 0) }
+            if br.nbits < 15 { br.fill() }
             var alpha = wp_read_symbol(br, wp_tree_at(t, 3), pool)
-            if alpha < 0 {
-                return self.fail(WP_ERR_BITSTREAM, 0)
-            }
+            if alpha < 0 { return self.fail(WP_ERR_BITSTREAM, 0) }
             var value = ((red & 0xff) as u32) | ((code as u32) << 8) | (((blue & 0xff) as u32) << 16) | (((alpha & 0xff) as u32) << 24)
             *((out + index * 4) as anyptr as ptr<u32>) = value
-            if cache_bits > 0 {
-                wp_cache_insert(cache, cache_bits, value)
-            }
+            if cache_bits > 0 { wp_cache_insert(cache, cache_bits, value) }
             index += 1
         } else if code < 280 {
             var length = wp_copy_distance(br, code - 256)
-            if length < 0 {
-                return self.fail(WP_ERR_BITSTREAM, 0)
-            }
+            if length < 0 { return self.fail(WP_ERR_BITSTREAM, 0) }
             var dist_symbol = wp_read_symbol(br, wp_tree_at(t, 4), pool)
-            if dist_symbol < 0 {
-                return self.fail(WP_ERR_BITSTREAM, 0)
-            }
+            if dist_symbol < 0 { return self.fail(WP_ERR_BITSTREAM, 0) }
             var dist_code = wp_copy_distance(br, dist_symbol)
-            if dist_code < 0 {
-                return self.fail(WP_ERR_BITSTREAM, 0)
-            }
+            if dist_code < 0 { return self.fail(WP_ERR_BITSTREAM, 0) }
             var dist = wp_plane_code_to_distance(width, dist_code)
-            if index < dist || num_values - index < length {
-                return self.fail(WP_ERR_BITSTREAM, 0)
-            }
+            if index < dist || num_values - index < length { return self.fail(WP_ERR_BITSTREAM, 0) }
             if dist == 1 {
                 var value = *((out + (index - 1) * 4) as anyptr as ptr<u32>)
                 for var i = 0; i < length; i += 1 {
@@ -845,9 +687,7 @@ fn wp_ll_t.decode_image_data(*self, int width, int height, ptr<wp_huff_info_t> i
             }
             index += length
         } else {
-            if cache_bits == 0 {
-                return self.fail(WP_ERR_BITSTREAM, 0)
-            }
+            if cache_bits == 0 { return self.fail(WP_ERR_BITSTREAM, 0) }
             *((out + index * 4) as anyptr as ptr<u32>) = *((cache as int + (code - 280) * 4) as anyptr as ptr<u32>)
             index += 1
             if index < next_block_start {
@@ -866,9 +706,7 @@ fn wp_ll_t.decode_image_data(*self, int width, int height, ptr<wp_huff_info_t> i
                     }
                 }
                 if c >= 280 {
-                    if br.nbits < bits {
-                        return self.fail(WP_ERR_BITSTREAM, 0)
-                    }
+                    if br.nbits < bits { return self.fail(WP_ERR_BITSTREAM, 0) }
                     br.buffer = br.buffer >> (bits as u64)
                     br.nbits -= bits
                     *((out + index * 4) as anyptr as ptr<u32>) = *((cache as int + (c - 280) * 4) as anyptr as ptr<u32>)
@@ -915,12 +753,8 @@ fn wp_avg2u(int a, int b):int {
 
 fn wp_clamp_full(int a, int b, int c):int {
     var v = a + b - c
-    if v < 0 {
-        return 0
-    }
-    if v > 255 {
-        return 255
-    }
+    if v < 0 { return 0 }
+    if v > 255 { return 255 }
     return v
 }
 
@@ -928,16 +762,10 @@ fn wp_clamp_half(int a, int b):int {
     // (a + (a - b) / 2) in i16, the division truncating
     var d = a - b
     var h = d / 2
-    if d < 0 {
-        h = -((-d) / 2)
-    }
+    if d < 0 { h = -((-d) / 2) }
     var v = a + h
-    if v < 0 {
-        return 0
-    }
-    if v > 255 {
-        return 255
-    }
+    if v < 0 { return 0 }
+    if v > 255 { return 255 }
     return v
 }
 
@@ -957,13 +785,9 @@ pub fn wp_predictor_transform(anyptr data, int width, int height, int size_bits,
             var block_index = (y >> size_bits) * block_xsize + bx
             var mode = wp_b(pred as int, block_index * 4 + 1)
             var x0 = bx << size_bits
-            if x0 < 1 {
-                x0 = 1
-            }
+            if x0 < 1 { x0 = 1 }
             var x1 = (bx + 1) << size_bits
-            if x1 > width {
-                x1 = width
-            }
+            if x1 > width { x1 = width }
             wp_predict_run(p, (y * width + x0) * 4, (y * width + x1) * 4, width, mode)
         }
     }
@@ -971,9 +795,7 @@ pub fn wp_predictor_transform(anyptr data, int width, int height, int size_bits,
 
 // apply_predictor_transform_<mode> over the bytes start..end.
 fn wp_predict_row(int p, int start, int end, int width, int mode) {
-    if start >= end || mode > 13 {
-        return
-    }
+    if start >= end || mode > 13 { return }
     var up = width * 4
     var i = start
     if mode == 0 {
@@ -995,20 +817,14 @@ fn wp_predict_row(int p, int start, int end, int width, int mode) {
                 var tl = wp_b(p, i + c - up - 4)
                 var predict = l + t - tl
                 var dl = predict - l
-                if dl < 0 {
-                    dl = -dl
-                }
+                if dl < 0 { dl = -dl }
                 var dt = predict - t
-                if dt < 0 {
-                    dt = -dt
-                }
+                if dt < 0 { dt = -dt }
                 predict_left += dl
                 predict_top += dt
             }
             var off = -up
-            if predict_left < predict_top {
-                off = -4
-            }
+            if predict_left < predict_top { off = -4 }
             for var c = 0; c < 4; c += 1 {
                 wp_setb(p, i + c, wp_b(p, i + c) + wp_b(p, i + c + off))
             }
@@ -1103,9 +919,7 @@ pub fn wp_color_indexing(anyptr data, int width, int height, int table_size, any
     [u32; 256] colors = [0; 256]
     for var i = 0; i < 256; i += 1 {
         colors[i] = 0
-        if i < table_size {
-            colors[i] = *((table as int + i * 4) as anyptr as ptr<u32>)
-        }
+        if i < table_size { colors[i] = *((table as int + i * 4) as anyptr as ptr<u32>) }
     }
     if table_size > 16 {
         for var i = 0; i < width * height; i += 1 {

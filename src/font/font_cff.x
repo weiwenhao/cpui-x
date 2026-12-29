@@ -2098,9 +2098,7 @@ fn cff_eval_t.operator(*self, int op, ptr<int> cursor, int end, int depth):bool 
         var b5 = self.get_fixed(bi)
         return self.push_fixed(cff_div(a5, b5))
     }
-    if op == 1226 {
-        return self.push_fixed(cff_sqrt(self.pop_fixed()))
-    }
+    if op == 1226 { return self.push_fixed(cff_sqrt(self.pop_fixed())) }
     if op == 1218 {
         self.pop_fixed()
         return true
@@ -2267,8 +2265,7 @@ fn cff_known_operator(int op):bool {
         return op == 1 || (op >= 3 && op <= 8) || op == 10 || op == 11 || (op >= 13 && op <= 16) || (op >= 18 && op <= 27) || (op >= 29 && op <= 31)
     }
     var x = op - 1200
-    if x <= 7 || (x >= 9 && x <= 12) || x == 14 || x == 15 || (x >= 16 && x <= 18) || (x >= 20 && x <= 22) || x == 24 || (x >= 26 && x <= 30) || (x >= 33 && x <= 37) { return true }
-    return false
+    return x <= 7 || (x >= 9 && x <= 12) || x == 14 || x == 15 || (x >= 16 && x <= 18) || (x >= 20 && x <= 22) || x == 24 || (x >= 26 && x <= 30) || (x >= 33 && x <= 37)
 }
 
 // Evaluator::evaluate_impl: true when the charstring reached endchar.

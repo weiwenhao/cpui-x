@@ -49,9 +49,7 @@ pub fn ui_core_t.ime_on(*self, ui_core_response_t response):(bool, ui_ime_t) {
 // takes text this frame.
 pub fn ui_core_t.set_ime_caret(*self, ui_core_response_t response, render.rect_t rect):void {
     var st = &self.ctx.text_inputs
-    if st.ime_set && response.focused && st.ime_id == response.id {
-        st.ime_caret = rect
-    }
+    if st.ime_set && response.focused && st.ime_id == response.id { st.ime_caret = rect }
 }
 
 // Ui::pinch_on: the pinch zooming the widget of `response` this frame: two fingers moving apart or
@@ -134,9 +132,7 @@ pub fn ui_core_t.take_key(*self, int key):bool {
 pub fn ui_core_t.shortcut_pressed(*self, shortcut_t shortcut, bool is_apple):bool {
     var shortcuts = self.ctx.input.shortcuts
     for var i = 0; i < shortcuts.len(); i += 1 {
-        if app_runner_shortcut_eq(shortcuts[i], shortcut) {
-            return !self.ctx.shortcut_claimed(shortcut, is_apple)
-        }
+        if app_runner_shortcut_eq(shortcuts[i], shortcut) { return !self.ctx.shortcut_claimed(shortcut, is_apple) }
     }
     return false
 }

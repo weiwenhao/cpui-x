@@ -77,18 +77,10 @@ pub fn ui_core_t.icon(*self, int name):ui_core_icon_t {
 }
 
 // Element<Icon>::size: the side length in logical pixels.
-pub fn ui_core_icon_t.size(self, f32 size):ui_core_icon_t {
-    var i = self
-    i.side = size
-    return i
-}
+pub fn ui_core_icon_t.size(self, f32 size):ui_core_icon_t { var i = self; i.side = size; return i }
 
 // Element<Icon>::text_color: the color.
-pub fn ui_core_icon_t.text_color(self, render.color_t color):ui_core_icon_t {
-    var i = self
-    i.color_value = color
-    return i
-}
+pub fn ui_core_icon_t.text_color(self, render.color_t color):ui_core_icon_t { var i = self; i.color_value = color; return i }
 
 // Widget::show for Icon: an Icon-kind id, the icon node, registered as a decoration: it reports the
 // pointer, for tooltips, and its presses go to the widget around it.
@@ -108,9 +100,7 @@ fn ui_core_icon_t.widget_show(*self):ui_core_response_t {
 // Ui::icon_slot: the node of an icon slot, `size` square, which ignores the pointer: a built-in
 // icon in `color`, or a bitmap fitted inside.
 pub fn ui_core_t.icon_slot(*self, ptr<icon_source_t> icon, f32 size, render.color_t color):u32 {
-    if icon.kind == ICON_SOURCE_NAMED {
-        return self.icon_leaf(icon.name, size, color)
-    }
+    if icon.kind == ICON_SOURCE_NAMED { return self.icon_leaf(icon.name, size, color) }
     var bw = icon.bitmap.width
     var bh = icon.bitmap.height
     var most = bw

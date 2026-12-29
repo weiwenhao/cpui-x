@@ -491,9 +491,7 @@ pub fn fluent_parse(string source):fluent_resource_t {
     for var mi = 0; mi < out.messages.len(); mi += 1 {
         var m = out.messages[mi]
         var dummy = vec<string>.alloc(&ac.heap, '', 0)
-        if m.has_value {
-            fluent_validate_pattern(m.value, &dummy, errors_ptr, m.line)
-        }
+        if m.has_value { fluent_validate_pattern(m.value, &dummy, errors_ptr, m.line) }
         for var ai = 0; ai < m.attributes.len(); ai += 1 {
             var a = m.attributes[ai]
             fluent_validate_pattern(a.pattern, &dummy, errors_ptr, a.line)
@@ -778,9 +776,7 @@ fn fluent_validate_inline(string s, int a, int b, ptr<vec<string>> vars, ptr<vec
         var text = ''
         var ok = false
         fluent_parse_quoted_string(s, t[0], t[1], &next, &text, &ok)
-        if !ok || next != t[1] {
-            fluent_error(errors, line, 'unterminated string literal')
-        }
+        if !ok || next != t[1] { fluent_error(errors, line, 'unterminated string literal') }
         return
     }
     if c == 36 {
@@ -792,9 +788,7 @@ fn fluent_validate_inline(string s, int a, int b, ptr<vec<string>> vars, ptr<vec
             return
         }
         var rr = fluent_trim_range(s, next2, t[1])
-        if rr[0] < rr[1] {
-            fluent_error(errors, line, 'expected end of placeable')
-        }
+        if rr[0] < rr[1] { fluent_error(errors, line, 'expected end of placeable') }
         fluent_vars_insert(vars, name)
         return
     }
@@ -986,9 +980,7 @@ fn fluent_validate_pattern(string s, ptr<vec<string>> vars, ptr<vec<fluent_error
                 }
                 var key_ok = false
                 fluent_validate_variant_key(s, pos, kb, &key_ok)
-                if !key_ok {
-                    fluent_error(errors, fluent_line_at(s, pos, base_line), 'invalid variant key')
-                }
+                if !key_ok { fluent_error(errors, fluent_line_at(s, pos, base_line), 'invalid variant key') }
                 if is_default { default_count += 1 }
                 variant_count += 1
                 var value_start = kb + 1
@@ -1570,9 +1562,7 @@ fn fluent_eval_inline(vec<fluent_message_t> messages, string s, int a, int b, ve
         if close < 0 || close != t[1] - 1 { return fluent_value_t{} }
         var inner = fluent_trim_range(s, t[0] + 1, close)
         var arrow = fluent_find_arrow(s, inner[0], inner[1])
-        if arrow < 0 {
-            return fluent_eval_inline(messages, s, inner[0], inner[1], args, lang, depth, counter, ok)
-        }
+        if arrow < 0 { return fluent_eval_inline(messages, s, inner[0], inner[1], args, lang, depth, counter, ok) }
         var text2 = fluent_format_range(messages, s, t[0], close + 1, args, lang, depth, counter)
         *ok = true
         return fluent_value_text(text2)
@@ -1617,6 +1607,5 @@ pub fn fluent_format_lang(vec<fluent_message_t> messages, string pattern, vec<i1
 // keep CPUI's Fluent error placeholder form (e.g. {$name}, {FUNC()}).
 pub fn fluent_format(string pattern, vec<i18n_arg_t> args):string {
     var empty = vec<fluent_message_t>.alloc(&ac.heap, fluent_message_t{}, 0)
-    var out = fluent_format_lang(empty, pattern, args, 'en')
-    return out
+    return fluent_format_lang(empty, pattern, args, 'en')
 }

@@ -66,9 +66,7 @@ pub fn style_look_diff(style_t base, style_t changed):look_t {
     if base.border_style != changed.border_style {
         l.has_border_style = true; l.border_style = changed.border_style as int
     }
-    if !look_corners_eq(base.radius, changed.radius) {
-        l.has_radius = true; l.radius = changed.radius
-    }
+    if !look_corners_eq(base.radius, changed.radius) { l.has_radius = true; l.radius = changed.radius }
     var bs = base.outer_shadow()
     var cs = changed.outer_shadow()
     if bs.ok != cs.ok || (bs.ok && !look_box_shadow_eq(bs.value, cs.value)) {
@@ -77,9 +75,7 @@ pub fn style_look_diff(style_t base, style_t changed):look_t {
     if base.has_ring != changed.has_ring || (base.has_ring && (base.ring_width != changed.ring_width || !look_color_eq(base.ring_color, changed.ring_color))) {
         l.has_ring = true; l.ring_has = changed.has_ring; l.ring_width = changed.ring_width; l.ring_color = changed.ring_color
     }
-    if base.opacity != changed.opacity {
-        l.has_opacity = true; l.opacity = changed.opacity
-    }
+    if base.opacity != changed.opacity { l.has_opacity = true; l.opacity = changed.opacity }
     return l
 }
 
@@ -187,8 +183,6 @@ pub fn look_t.blend(self, style_t base_in, f32 t):style_t {
         style.ring_width = rr.width
         style.ring_color = rr.color
     }
-    if self.has_opacity {
-        style.opacity = base_in.opacity + (self.opacity - base_in.opacity) * t
-    }
+    if self.has_opacity { style.opacity = base_in.opacity + (self.opacity - base_in.opacity) * t }
     return style
 }

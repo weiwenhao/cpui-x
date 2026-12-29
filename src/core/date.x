@@ -129,9 +129,7 @@ pub fn date_t.same(self, date_t other):bool {
 pub fn date_today():date_t {
     var now = libc.time(null)
     var tm = libc.localtime(&now)
-    if tm == null {
-        return date_utc_date(now as i64)
-    }
+    if tm == null { return date_utc_date(now as i64) }
     var d = date_new(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday)
     if !d.valid { return date_t{year: 1970, month: 1, day: 1, valid: true} }
     return d

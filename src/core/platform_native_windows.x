@@ -603,15 +603,13 @@ pub fn platform_native_window_destroy(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
     var r = win32_destroy_window(hwnd)
-    if r != 0 { return true }
-    return false
+    return r != 0
 }
 
 pub fn platform_native_window_valid(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    if win32_is_window(hwnd) != 0 { return true }
-    return false
+    return win32_is_window(hwnd) != 0
 }
 
 pub fn platform_native_window_show(platform_native_handle_t h):bool {
@@ -635,16 +633,14 @@ pub fn platform_native_window_set_title(platform_native_handle_t h, string title
     var needed = win32_multi_byte_to_wide_char(65001, 0, title.ref(), title.len() as i32, &g_win32_title_buffer[0] as anyptr, 511)
     if needed <= 0 || needed >= 511 { return false }
     g_win32_title_buffer[needed] = 0
-    if win32_set_window_text_w(hwnd, &g_win32_title_buffer[0] as anyptr) != 0 { return true }
-    return false
+    return win32_set_window_text_w(hwnd, &g_win32_title_buffer[0] as anyptr) != 0
 }
 
 pub fn platform_native_window_set_position(platform_native_handle_t h, i32 x, i32 y):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
     u32 flags = 0x0015
-    if win32_set_window_pos(hwnd, 0 as anyptr, x, y, 0, 0, flags) != 0 { return true }
-    return false
+    return win32_set_window_pos(hwnd, 0 as anyptr, x, y, 0, 0, flags) != 0
 }
 
 pub fn platform_native_window_resize(platform_native_handle_t h, i32 width, i32 height):bool {
@@ -652,22 +648,19 @@ pub fn platform_native_window_resize(platform_native_handle_t h, i32 width, i32 
     if hwnd == (0 as anyptr) { return false }
     var outer = win32_adjust_outer(width, height, 0x00CF0000)
     u32 flags = 0x0016
-    if win32_set_window_pos(hwnd, 0 as anyptr, 0, 0, outer[0], outer[1], flags) != 0 { return true }
-    return false
+    return win32_set_window_pos(hwnd, 0 as anyptr, 0, 0, outer[0], outer[1], flags) != 0
 }
 
 pub fn platform_native_window_invalidate(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    if win32_invalidate_rect(hwnd, 0 as anyptr, 1) != 0 { return true }
-    return false
+    return win32_invalidate_rect(hwnd, 0 as anyptr, 1) != 0
 }
 
 pub fn platform_native_window_post(platform_native_handle_t h, u32 msg, u64 wparam, i64 lparam):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    if win32_post_message_w(hwnd, msg, wparam, lparam) != 0 { return true }
-    return false
+    return win32_post_message_w(hwnd, msg, wparam, lparam) != 0
 }
 
 pub fn platform_native_window_send(platform_native_handle_t h, u32 msg, u64 wparam, i64 lparam):i64 {
@@ -690,8 +683,7 @@ pub fn platform_native_window_rect(platform_native_handle_t h):platform_native_w
         out.x = outer.left
         out.y = outer.top
     }
-    var visible = false
-    if win32_is_window_visible(hwnd) != 0 { visible = true }
+    var visible = win32_is_window_visible(hwnd) != 0
     out.visible = visible
     return out
 }
@@ -758,8 +750,7 @@ pub fn platform_native_surface_release(platform_native_handle_t h, platform_nati
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
     if surface.dc == (0 as anyptr) { return false }
-    if win32_release_dc(hwnd, surface.dc) != 0 { return true }
-    return false
+    return win32_release_dc(hwnd, surface.dc) != 0
 }
 
 fn win32_resolve_gdi():bool {
@@ -836,8 +827,7 @@ pub fn platform_native_surface_present_bgra(platform_native_handle_t h, anyptr b
     if dc == (0 as anyptr) { return false }
     var lines = win32_gdi_stretch_dib_bits(dc, width, height, bgra, &bmi as anyptr)
     win32_release_dc(hwnd, dc)
-    if lines > 0 { return true }
-    return false
+    return lines > 0
 }
 
 pub type platform_native_canvas_t = struct {
@@ -970,8 +960,7 @@ fn win32_apply_style(anyptr hwnd, i64 style):bool {
     win32_set_window_long_ptr_w(hwnd, -16, style)
     u32 flags = 0x0037
     var r = win32_set_window_pos(hwnd, 0 as anyptr, 0, 0, 0, 0, flags)
-    if r != 0 { return true }
-    return false
+    return r != 0
 }
 
 pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool resizable):bool {
@@ -1031,8 +1020,7 @@ pub fn platform_native_window_size_limits(platform_native_handle_t h):(i32, i32,
 pub fn platform_native_window_set_maximized(platform_native_handle_t h, bool maximized):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    var was_visible = false
-    if win32_is_window_visible(hwnd) != 0 { was_visible = true }
+    var was_visible = win32_is_window_visible(hwnd) != 0
     if maximized { win32_show_window(hwnd, 3) } else { win32_show_window(hwnd, 9) }
     if !was_visible { win32_show_window(hwnd, 0) }
     return true
@@ -1041,15 +1029,13 @@ pub fn platform_native_window_set_maximized(platform_native_handle_t h, bool max
 pub fn platform_native_window_is_maximized(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    if win32_is_zoomed(hwnd) != 0 { return true }
-    return false
+    return win32_is_zoomed(hwnd) != 0
 }
 
 pub fn platform_native_window_set_minimized(platform_native_handle_t h, bool minimized):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    var was_visible = false
-    if win32_is_window_visible(hwnd) != 0 { was_visible = true }
+    var was_visible = win32_is_window_visible(hwnd) != 0
     if minimized { win32_show_window(hwnd, 6) } else { win32_show_window(hwnd, 9) }
     if !was_visible { win32_show_window(hwnd, 0) }
     return true
@@ -1058,8 +1044,7 @@ pub fn platform_native_window_set_minimized(platform_native_handle_t h, bool min
 pub fn platform_native_window_is_minimized(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    if win32_is_iconic(hwnd) != 0 { return true }
-    return false
+    return win32_is_iconic(hwnd) != 0
 }
 
 pub fn platform_native_window_set_fullscreen(platform_native_handle_t h, bool fullscreen):bool {
@@ -1103,8 +1088,7 @@ pub fn platform_native_window_set_fullscreen(platform_native_handle_t h, bool fu
 pub fn platform_native_window_is_fullscreen(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    if g_win32_fullscreen != 0 { return true }
-    return false
+    return g_win32_fullscreen != 0
 }
 
 pub fn platform_native_window_set_always_on_top(platform_native_handle_t h, bool top):bool {
@@ -1113,16 +1097,14 @@ pub fn platform_native_window_set_always_on_top(platform_native_handle_t h, bool
     var after = (0 - 2) as anyptr
     if top { after = (0 - 1) as anyptr }
     u32 flags = 0x0013
-    if win32_set_window_pos(hwnd, after, 0, 0, 0, 0, flags) != 0 { return true }
-    return false
+    return win32_set_window_pos(hwnd, after, 0, 0, 0, 0, flags) != 0
 }
 
 pub fn platform_native_window_is_always_on_top(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
     var ex = win32_get_window_long_ptr_w(hwnd, -20)
-    if (ex & 0x8) != 0 { return true }
-    return false
+    return (ex & 0x8) != 0
 }
 
 pub fn platform_native_window_set_click_through(platform_native_handle_t h, bool through):bool {
@@ -1145,8 +1127,7 @@ pub fn platform_native_window_is_click_through(platform_native_handle_t h):bool 
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
     var ex = win32_get_window_long_ptr_w(hwnd, -20)
-    if (ex & 0x20) != 0 { return true }
-    return false
+    return (ex & 0x20) != 0
 }
 
 pub fn platform_native_window_set_title_visible(platform_native_handle_t h, bool visible):bool {
@@ -1174,12 +1155,8 @@ pub fn platform_native_wait_events(i32 timeout_ms):int {
     if timeout_ms < 0 { timeout_ms = 0 }
     u32 wake_mask = 0x04FF
     var r = win32_msg_wait_for_multiple_objects(0, 0 as anyptr, 0, timeout_ms as u32, wake_mask)
-    if r == 0 {
-        return platform_native_pump()
-    }
-    if r == 258 {
-        return 0
-    }
+    if r == 0 { return platform_native_pump() }
+    if r == 258 { return 0 }
     return -1
 }
 

@@ -222,6 +222,5 @@ fn tth_hint_reliant_id(font_sfnt_t f):bool {
     if tth_id_is(id, 0x00000000, 0x00000000, 0xF055FC48, 0x000001C2, 0x3900DED3, 0x00001E18) { return true }
     if tth_id_is(id, 0x00170003, 0x00000060, 0xDBB4306E, 0x000058AA, 0xD643482A, 0x00000035) { return true }
     if tth_id_is(id, 0x1269EB58, 0x00000350, 0x5CD5957A, 0x00006A4E, 0xF758323A, 0x00000380) { return true }
-    if tth_id_is(id, 0x122FEB0B, 0x00000350, 0x7F10919A, 0x000070A9, 0x7CD7E7B7, 0x0000025C) { return true }
-    return false
+    return tth_id_is(id, 0x122FEB0B, 0x00000350, 0x7F10919A, 0x000070A9, 0x7CD7E7B7, 0x0000025C)
 }

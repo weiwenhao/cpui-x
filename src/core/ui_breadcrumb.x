@@ -83,12 +83,7 @@ fn ui_breadcrumb_ui_t.part(*self, string text, bool current):ui_breadcrumb_item_
 }
 
 // An icon before the text: icon_named(icons.ICON_*) or icon_bitmap(bitmap).
-pub fn ui_breadcrumb_item_t.icon(self, icon_source_t icon):ui_breadcrumb_item_t {
-    var i = self
-    i.has_icon = true
-    i.icon_source = icon
-    return i
-}
+pub fn ui_breadcrumb_item_t.icon(self, icon_source_t icon):ui_breadcrumb_item_t { var i = self; i.has_icon = true; i.icon_source = icon; return i }
 
 @ui_element_own(ui_breadcrumb_item_t, self)
 
@@ -98,9 +93,7 @@ fn ui_breadcrumb_item_t.widget_show(*self):ui_core_response_t {
     var t = ui.theme
     // As tall as a small control, so that a link is as easy to hit as a small button.
     var height = ui_breadcrumb_part_height(t)
-    if self.divided {
-        ui.icon_leaf(icons.ICON_CHEVRON_RIGHT, t.font_size_sm, t.muted_foreground)
-    }
+    if self.divided { ui.icon_leaf(icons.ICON_CHEVRON_RIGHT, t.font_size_sm, t.muted_foreground) }
     var id = ui.next_id(UI_KIND_BUTTON)
     var disabled = ui.disabled
     var response = ui.respond(id, true)

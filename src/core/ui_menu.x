@@ -247,9 +247,7 @@ pub fn ui_core_t.menu_scope_end(*self, ptr<ui_menu_scope_saved_t> saved):menu_sc
     if st.has_open != before.has_open || st.open != before.open || st.has_active != before.has_active || st.active != before.active {
         self.ctx.focus.settle = true
     }
-    if !menu_state_eq(st, before) {
-        *saved.kept = *st
-    }
+    if !menu_state_eq(st, before) { *saved.kept = *st }
     if self.popup.has_menu {
         self.popup.menu.left_consumed = self.popup.menu.left_consumed || scope.left_consumed
         self.popup.menu.right_consumed = self.popup.menu.right_consumed || scope.right_consumed
@@ -544,12 +542,7 @@ pub fn ui_core_t.menu_item(*self, string text):ui_menu_item_t {
 
 // An icon before the text; the other items of the menu keep room for one. MenuItem::icon takes
 // `impl Into<IconSource>`: pass icon_named(icons.ICON_*) or icon_bitmap(bitmap).
-pub fn ui_menu_item_t.icon(self, icon_source_t icon):ui_menu_item_t {
-    var m = self
-    m.row.has_icon = true
-    m.row.icon = icon
-    return m
-}
+pub fn ui_menu_item_t.icon(self, icon_source_t icon):ui_menu_item_t { var m = self; m.row.has_icon = true; m.row.icon = icon; return m }
 
 // The keyboard shortcut shown at the end of the item.
 pub fn ui_menu_item_t.shortcut(self, shortcut_t shortcut):ui_menu_item_t {
@@ -586,19 +579,10 @@ pub fn ui_menu_item_t.description(self, string text):ui_menu_item_t {
 }
 
 // An item that is switched on and off, with a check while on. Choosing it leaves the menu open.
-pub fn ui_menu_item_t.checked(self, bool checked):ui_menu_item_t {
-    var m = self
-    m.row.has_toggled = true
-    m.row.toggled = checked
-    return m
-}
+pub fn ui_menu_item_t.checked(self, bool checked):ui_menu_item_t { var m = self; m.row.has_toggled = true; m.row.toggled = checked; return m }
 
 // A destructive action, in the danger color.
-pub fn ui_menu_item_t.danger(self):ui_menu_item_t {
-    var m = self
-    m.row.danger = true
-    return m
-}
+pub fn ui_menu_item_t.danger(self):ui_menu_item_t { var m = self; m.row.danger = true; return m }
 
 @ui_element(ui_menu_item_t, self, menu_item_show)
 
@@ -639,12 +623,7 @@ pub fn ui_core_t.submenu(*self, string text):ui_submenu_t {
 }
 
 // Submenu::icon: an icon before the text (icon_named(icons.ICON_*) or icon_bitmap(bitmap)).
-pub fn ui_submenu_t.icon(self, icon_source_t icon):ui_submenu_t {
-    var s = self
-    s.row.has_icon = true
-    s.row.icon = icon
-    return s
-}
+pub fn ui_submenu_t.icon(self, icon_source_t icon):ui_submenu_t { var s = self; s.row.has_icon = true; s.row.icon = icon; return s }
 
 pub fn ui_submenu_t.description(self, string text):ui_submenu_t {
     var s = self
@@ -655,11 +634,7 @@ pub fn ui_submenu_t.description(self, string text):ui_submenu_t {
 }
 
 // Shown dimmed, it does not open.
-pub fn ui_submenu_t.disabled(self, bool disabled):ui_submenu_t {
-    var s = self
-    s.is_disabled = disabled
-    return s
-}
+pub fn ui_submenu_t.disabled(self, bool disabled):ui_submenu_t { var s = self; s.is_disabled = disabled; return s }
 
 // What Submenu::children keeps across `f`.
 pub type ui_submenu_scope_t = struct {

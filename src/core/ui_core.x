@@ -1111,8 +1111,7 @@ fn ui_core_t.compute_clips(*self, ptr<vec<render.rect_t>> clips):void {
     var nodes_ptr = &self.tree.nodes[0] as anyptr
     var clips_ptr = &(*clips)[0] as anyptr
     var px_ptr = &self.layout_clips_px[0] as anyptr
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         i = compute_clips_span_asm(nodes_ptr, clips_ptr, px_ptr, i, n)
         if i >= n { break }
         var node = &self.tree.nodes[i]
@@ -1134,7 +1133,6 @@ fn ui_core_t.compute_clips(*self, ptr<vec<render.rect_t>> clips):void {
                 var clipped = self.transformed_clip(i, parent_clip, physical)
                 self.layout_clips_px[i] = clipped[1]
                 (*clips)[i] = clipped[0]
-                i += 1
                 continue
             }
             var local = node.rect
@@ -1150,7 +1148,6 @@ fn ui_core_t.compute_clips(*self, ptr<vec<render.rect_t>> clips):void {
         }
         self.layout_clips_px[i] = physical
         (*clips)[i] = node.clip_rect(parent_clip)
-        i += 1
     }
 }
 
@@ -1359,9 +1356,7 @@ pub fn ui_core_t.publish_layout(*self):void {
         if a.horizontal { drawn = snode.scroll_x }
         var parent = self.scroll_parent(a.node, a.horizontal, layers)
         self.ctx.layout_scroll_drawn(a.id, viewport, extent, sframe, sclip, a.horizontal, drawn, st_scale, parent[0], parent[1])
-        if !self.ctx.has_rect(a.id) {
-            self.ctx.set_widget_rect(a.id, sclip, swindow)
-        }
+        if !self.ctx.has_rect(a.id) { self.ctx.set_widget_rect(a.id, sclip, swindow) }
         self.ctx.add_scroll_hit(a.id, svisible, layers[a.node as int] as u16, a.horizontal)
     }
     if has_transforms { self.ctx.scroll_transform = layout_transform_identity() }
@@ -1461,8 +1456,7 @@ pub fn ui_core_t.next_id(*self, int kind):u64 {
     if (self.counts_used & bit) != 0 as u32 { count = counts[kind] }
     self.counts_used = self.counts_used | bit
     counts[kind] = count + 1
-    var id = ui_core_with_kind_count(self.parent, kind, count)
-    return id
+    return ui_core_with_kind_count(self.parent, kind, count)
 }
 
 // How many widgets of `kind` the scope of the moment has declared.
@@ -2285,55 +2279,18 @@ fn ui_core_t.text_range(*self, ui_core_range_t range):ui_core_text_t {
 }
 
 // ui/text.rs TextSpec builders (Element<Text> methods).
-pub fn ui_core_text_t.text_color(self, render.color_t color):ui_core_text_t {
-    var t = self
-    t.spec.color = color
-    return t
-}
-pub fn ui_core_text_t.text_px(self, f32 size):ui_core_text_t {
-    var t = self
-    t.spec.font.size = size
-    return t
-}
-pub fn ui_core_text_t.font_bold(self):ui_core_text_t {
-    var t = self
-    t.spec.font.weight = font_weight_bold()
-    return t
-}
-pub fn ui_core_text_t.font_weight(self, u16 weight):ui_core_text_t {
-    var t = self
-    t.spec.font.weight = weight
-    return t
-}
-pub fn ui_core_text_t.font_italic(self, bool italic):ui_core_text_t {
-    var t = self
-    t.spec.font.italic = italic
-    return t
-}
-pub fn ui_core_text_t.font_kind(self, int kind):ui_core_text_t {
-    var t = self
-    t.spec.font.kind = kind
-    return t
-}
+pub fn ui_core_text_t.text_color(self, render.color_t color):ui_core_text_t { var t = self; t.spec.color = color; return t }
+pub fn ui_core_text_t.text_px(self, f32 size):ui_core_text_t { var t = self; t.spec.font.size = size; return t }
+pub fn ui_core_text_t.font_bold(self):ui_core_text_t { var t = self; t.spec.font.weight = font_weight_bold(); return t }
+pub fn ui_core_text_t.font_weight(self, u16 weight):ui_core_text_t { var t = self; t.spec.font.weight = weight; return t }
+pub fn ui_core_text_t.font_italic(self, bool italic):ui_core_text_t { var t = self; t.spec.font.italic = italic; return t }
+pub fn ui_core_text_t.font_kind(self, int kind):ui_core_text_t { var t = self; t.spec.font.kind = kind; return t }
 pub fn ui_core_text_t.mono(self):ui_core_text_t {
     return self.font_kind(FONT_KIND_MONO)
 }
-pub fn ui_core_text_t.wrap(self, bool wrap):ui_core_text_t {
-    var t = self
-    t.spec.wrap = wrap
-    return t
-}
-pub fn ui_core_text_t.truncate(self):ui_core_text_t {
-    var t = self
-    t.spec.wrap = false
-    return t
-}
-pub fn ui_core_text_t.no_wrap(self):ui_core_text_t {
-    var t = self
-    t.spec.wrap = false
-    t.spec.shrink = false
-    return t
-}
+pub fn ui_core_text_t.wrap(self, bool wrap):ui_core_text_t { var t = self; t.spec.wrap = wrap; return t }
+pub fn ui_core_text_t.truncate(self):ui_core_text_t { var t = self; t.spec.wrap = false; return t }
+pub fn ui_core_text_t.no_wrap(self):ui_core_text_t { var t = self; t.spec.wrap = false; t.spec.shrink = false; return t }
 // Element<Text>::line_height: grows with the text, so that lines do not overlap.
 pub fn ui_core_text_t.line_height(self, f32 height):ui_core_text_t {
     var t = self
@@ -2349,26 +2306,10 @@ pub fn ui_core_text_t.line_clamp(self, u32 lines):ui_core_text_t {
     if lines < 1 { t.spec.line_clamp = 1 } else { t.spec.line_clamp = lines }
     return t
 }
-pub fn ui_core_text_t.shrink(self, bool shrink):ui_core_text_t {
-    var t = self
-    t.spec.shrink = shrink
-    return t
-}
-pub fn ui_core_text_t.width(self, sizing_t width):ui_core_text_t {
-    var t = self
-    t.spec.width = width
-    return t
-}
-pub fn ui_core_text_t.align(self, int align):ui_core_text_t {
-    var t = self
-    t.spec.align = align
-    return t
-}
-pub fn ui_core_text_t.selectable(self):ui_core_text_t {
-    var t = self
-    t.is_selectable = true
-    return t
-}
+pub fn ui_core_text_t.shrink(self, bool shrink):ui_core_text_t { var t = self; t.spec.shrink = shrink; return t }
+pub fn ui_core_text_t.width(self, sizing_t width):ui_core_text_t { var t = self; t.spec.width = width; return t }
+pub fn ui_core_text_t.align(self, int align):ui_core_text_t { var t = self; t.spec.align = align; return t }
+pub fn ui_core_text_t.selectable(self):ui_core_text_t { var t = self; t.is_selectable = true; return t }
 pub fn ui_core_text_t.muted(self):ui_core_text_t {
     return self.text_color(self.ui.theme.muted_foreground)
 }
@@ -2573,28 +2514,20 @@ fn ui_core_t.wrap_texts(*self):void {
     if !self.has_measure { return }
     self.cuts.begin(self.frame)
     var n = self.elements.len()
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var el = &self.elements[i]
         if el.kind == UI_CORE_CONTENT_RICH {
             self.wrap_rich(i)
-            i += 1
             continue
         }
-        if el.kind != UI_CORE_CONTENT_TEXT {
-            i += 1
-            continue
-        }
+        if el.kind != UI_CORE_CONTENT_TEXT { continue }
         var node = &self.tree.nodes[i]
         var width = node.rect.w - node.style.padding.left - node.style.padding.right
         var range = el.text
         var rlen = (range.end - range.start) as int
         var font = el.font
         if !el.wrap {
-            if node.content_w <= width + (0.5 as f32) || rlen <= 0 {
-                i += 1
-                continue
-            }
+            if node.content_w <= width + (0.5 as f32) || rlen <= 0 { continue }
             var sh = vec_t{}
             var s = self.text_view(&sh, range)
             // Where it was cut the last time, in the same font and width.
@@ -2620,7 +2553,6 @@ fn ui_core_t.wrap_texts(*self):void {
             el.text_lines_start = lstart
             el.text_lines_end = self.text_lines.len() as u32
             el.text_ellipsis = true
-            i += 1
             continue
         }
         var data_ptr = (self.strings.ref() as int + (range.start as int)) as anyptr
@@ -2632,9 +2564,7 @@ fn ui_core_t.wrap_texts(*self):void {
             var label = &self.labels.entries[eidx]
             fits = label.widest <= width && label.one_line >= 0 && (!el.has_line_clamp || el.line_clamp > 0)
         }
-        if eidx >= 0 && !fits {
-            lidx = self.labels.find_lines(eidx, width, el.has_line_clamp, el.line_clamp)
-        }
+        if eidx >= 0 && !fits { lidx = self.labels.find_lines(eidx, width, el.has_line_clamp, el.line_clamp) }
         var cut = false
         var start_idx = self.text_lines.len() as u32
         if fits {
@@ -2676,13 +2606,10 @@ fn ui_core_t.wrap_texts(*self):void {
             }
         }
         var count = (self.text_lines.len() as int) - (start_idx as int)
-        if el.text_line_box.line > (0.0 as f32) {
-            self.tree.nodes[i].content_h = el.text_line_box.height(count)
-        }
+        if el.text_line_box.line > (0.0 as f32) { self.tree.nodes[i].content_h = el.text_line_box.height(count) }
         el.text_lines_start = start_idx
         el.text_lines_end = self.text_lines.len() as u32
         el.text_ellipsis = cut
-        i += 1
     }
 }
 
@@ -2893,11 +2820,7 @@ pub fn ui_core_t.scroll(*self):ui_core_container_t {
 
 // Container style forwards (a subset of Style builder methods, same names as
 // Container::p/gap/bg/etc).
-pub fn ui_core_container_t.style(self, style_t style):ui_core_container_t {
-    var c = self
-    c.style_value = style
-    return c
-}
+pub fn ui_core_container_t.style(self, style_t style):ui_core_container_t { var c = self; c.style_value = style; return c }
 pub fn ui_core_container_t.p(self, f32 v):ui_core_container_t { var c = self; c.style_value.padding = edges_all(v); return c }
 pub fn ui_core_container_t.px(self, f32 v):ui_core_container_t { var c = self; c.style_value = c.style_value.px(v); return c }
 pub fn ui_core_container_t.py(self, f32 v):ui_core_container_t { var c = self; c.style_value = c.style_value.py(v); return c }
@@ -2969,85 +2892,37 @@ pub fn ui_core_container_t.font_italic(self, bool italic):ui_core_container_t {
     c.font_italic_value = italic
     return c
 }
-pub fn ui_core_container_t.font_kind(self, int kind):ui_core_container_t {
-    var c = self
-    c.has_font_kind = true
-    c.font_kind_value = kind
-    return c
-}
+pub fn ui_core_container_t.font_kind(self, int kind):ui_core_container_t { var c = self; c.has_font_kind = true; c.font_kind_value = kind; return c }
 pub fn ui_core_container_t.mono(self):ui_core_container_t {
     return self.font_kind(FONT_KIND_MONO)
 }
 // Container::disabled: once disabled, a later .disabled(false) does not enable it again.
-pub fn ui_core_container_t.disabled(self, bool disabled):ui_core_container_t {
-    var c = self
-    c.is_disabled = c.is_disabled || disabled
-    return c
-}
+pub fn ui_core_container_t.disabled(self, bool disabled):ui_core_container_t { var c = self; c.is_disabled = c.is_disabled || disabled; return c }
 // children_with_response / interaction look presence: respond to pointer and
 // focus within the container, not only when hovered itself.
-pub fn ui_core_container_t.respond(self):ui_core_container_t {
-    var c = self
-    c.wants_response = true
-    return c
-}
-pub fn ui_core_container_t.scrollbar(self, int show):ui_core_container_t {
-    var c = self
-    c.scrollbar_show = show
-    return c
-}
+pub fn ui_core_container_t.respond(self):ui_core_container_t { var c = self; c.wants_response = true; return c }
+pub fn ui_core_container_t.scrollbar(self, int show):ui_core_container_t { var c = self; c.scrollbar_show = show; return c }
 // Container::stick_to_end: keeps a scroll area at its end while it is there: the bottom, or the
 // right of a horizontal one. The user scrolls away, and it follows again once they scroll back. The
 // area starts at its end. Other containers ignore it.
-pub fn ui_core_container_t.stick_to_end(self):ui_core_container_t {
-    var c = self
-    c.stick_to_end_value = true
-    return c
-}
+pub fn ui_core_container_t.stick_to_end(self):ui_core_container_t { var c = self; c.stick_to_end_value = true; return c }
 // Container::both_axes: makes a scroll area scroll down and across at once. Other containers
 // ignore it.
-pub fn ui_core_container_t.both_axes(self):ui_core_container_t {
-    var c = self
-    c.both_axes_value = true
-    return c
-}
+pub fn ui_core_container_t.both_axes(self):ui_core_container_t { var c = self; c.both_axes_value = true; return c }
 // Container::scrollbar_gutter: keeps a strip of a scroll area for its scrollbar, so that the bar
 // covers no content, and showing it moves nothing.
-pub fn ui_core_container_t.scrollbar_gutter(self):ui_core_container_t {
-    var c = self
-    c.gutter_value = true
-    return c
-}
+pub fn ui_core_container_t.scrollbar_gutter(self):ui_core_container_t { var c = self; c.gutter_value = true; return c }
 // Container::snap_start / snap_center / snap_end: brings a scroll area to rest with a child's
 // start, center or end at its own once the user stops scrolling it. Areas scrolling both ways
 // ignore it.
-pub fn ui_core_container_t.snap_start(self):ui_core_container_t {
-    var c = self
-    c.has_snap_value = true
-    c.snap_value = ALIGN_START
-    return c
-}
-pub fn ui_core_container_t.snap_center(self):ui_core_container_t {
-    var c = self
-    c.has_snap_value = true
-    c.snap_value = ALIGN_CENTER
-    return c
-}
-pub fn ui_core_container_t.snap_end(self):ui_core_container_t {
-    var c = self
-    c.has_snap_value = true
-    c.snap_value = ALIGN_END
-    return c
-}
+pub fn ui_core_container_t.snap_start(self):ui_core_container_t { var c = self; c.has_snap_value = true; c.snap_value = ALIGN_START; return c }
+pub fn ui_core_container_t.snap_center(self):ui_core_container_t { var c = self; c.has_snap_value = true; c.snap_value = ALIGN_CENTER; return c }
+pub fn ui_core_container_t.snap_end(self):ui_core_container_t { var c = self; c.has_snap_value = true; c.snap_value = ALIGN_END; return c }
 // Container::drag_window: makes the container work as a title bar: dragging its empty space moves
 // the window, a double click there does what it does on the title bar, and a right click shows the
 // window menu. The widgets inside keep their clicks. Disabled, it does neither; a scroll area or an
 // overlay ignores it.
-pub fn ui_core_container_t.drag_window(self):ui_core_container_t {
-    var c = self
-    c.drag_window_value = true
-    return c
-}
+pub fn ui_core_container_t.drag_window(self):ui_core_container_t { var c = self; c.drag_window_value = true; return c }
 
 // Container::hover / active / focus_within, closure-free: pass the Style the
 // interaction looks like (built from the same style fields) and the Look diff
@@ -3071,24 +2946,14 @@ pub fn ui_core_container_t.focus_within_style(self, style_t changed):ui_core_con
     c.has_looks = true
     return c
 }
-pub fn ui_core_container_t.with_hover_look(self, look_t look):ui_core_container_t {
-    var c = self
-    c.hover_look = look
-    c.has_looks = true
-    return c
-}
+pub fn ui_core_container_t.with_hover_look(self, look_t look):ui_core_container_t { var c = self; c.hover_look = look; c.has_looks = true; return c }
 pub fn ui_core_container_t.with_active_look(self, look_t look):ui_core_container_t {
     var c = self
     c.active_look = look
     c.has_looks = true
     return c
 }
-pub fn ui_core_container_t.with_focus_look(self, look_t look):ui_core_container_t {
-    var c = self
-    c.focus_look = look
-    c.has_looks = true
-    return c
-}
+pub fn ui_core_container_t.with_focus_look(self, look_t look):ui_core_container_t { var c = self; c.focus_look = look; c.has_looks = true; return c }
 
 // Rust CPUI-style closure methods on Container.
 pub fn ui_core_container_t.hover(self, fn(style_t):style_t f):ui_core_container_t {
@@ -3191,9 +3056,7 @@ pub fn ui_core_t.container_begin_at(*self, ptr<ui_core_container_t> c):u64 {
         self.scopes[scope].active_look = self.keep_look(&c.active_look)
         self.scopes[scope].focus_look = self.keep_look(&c.focus_look)
     }
-    if (c.wants_response || states || c.drag_window_value) && !self.disabled {
-        self.widget_add( id, node)
-    }
+    if (c.wants_response || states || c.drag_window_value) && !self.disabled { self.widget_add( id, node) }
     return id
 }
 
@@ -3239,9 +3102,7 @@ fn ui_core_t.container_close(*self, ptr<ui_core_response_t> answer):void {
         var live = !s.container_disabled
         response.hovered = live && self.within( s.id, s.widgets_start, self.interaction.hovered)
         var pressed = self.interaction.active
-        if !pressed.has {
-            pressed = self.interaction.touched
-        }
+        if !pressed.has { pressed = self.interaction.touched }
         response.pressed = live && self.within( s.id, s.widgets_start, pressed)
     }
     if s.wants_states {
@@ -3388,12 +3249,7 @@ pub fn ui_core_button_t.loading(self, bool loading):ui_core_button_t {
 
 // Button::icon: an icon before the text, icon_named(icons.ICON_*) or icon_bitmap(bitmap) (Rust:
 // impl Into<IconSource>).
-pub fn ui_core_button_t.icon(self, icon_source_t icon):ui_core_button_t {
-    var b = self
-    b.state.has_icon = true
-    b.icon_source = icon
-    return b
-}
+pub fn ui_core_button_t.icon(self, icon_source_t icon):ui_core_button_t { var b = self; b.state.has_icon = true; b.icon_source = icon; return b }
 
 // Button::icon_end: an icon after the text.
 pub fn ui_core_button_t.icon_end(self, icon_source_t icon):ui_core_button_t {
@@ -3405,11 +3261,7 @@ pub fn ui_core_button_t.icon_end(self, icon_source_t icon):ui_core_button_t {
 
 // Button::icon_only: a square button showing only its icon. Its text still names it for
 // assistive technology; give it a tooltip as well.
-pub fn ui_core_button_t.icon_only(self):ui_core_button_t {
-    var b = self
-    b.state.icon_only = true
-    return b
-}
+pub fn ui_core_button_t.icon_only(self):ui_core_button_t { var b = self; b.state.icon_only = true; return b }
 
 // Button::action: a click triggers `action` (action.x), the button is disabled while the action
 // is, and the action's key is shown in its tooltip, which is its text unless it has one.
@@ -3517,11 +3369,7 @@ pub fn ui_core_t.checkbox_mut(*self, ptr<bool> checked, string text):ui_core_che
     c.text = self.push_text(text)
     return c
 }
-pub fn ui_core_checkbox_t.indeterminate(self, bool indeterminate):ui_core_checkbox_t {
-    var c = self
-    c.is_indeterminate = indeterminate
-    return c
-}
+pub fn ui_core_checkbox_t.indeterminate(self, bool indeterminate):ui_core_checkbox_t { var c = self; c.is_indeterminate = indeterminate; return c }
 @ui_element(ui_core_checkbox_t, self, checkbox_show)
 
 // For callers that hold the value themselves (Rust binds &mut bool, as checkbox_mut does): places
@@ -3625,16 +3473,8 @@ pub fn ui_core_t.switch_mut(*self, ptr<bool> on, string text):ui_core_switch_t {
     s.text = self.push_text(text)
     return s
 }
-pub fn ui_core_switch_t.min_w(self, f32 width):ui_core_switch_t {
-    var s = self
-    s.min_width = ui_switch_target_min(width)
-    return s
-}
-pub fn ui_core_switch_t.min_h(self, f32 height):ui_core_switch_t {
-    var s = self
-    s.min_height = ui_switch_target_min(height)
-    return s
-}
+pub fn ui_core_switch_t.min_w(self, f32 width):ui_core_switch_t { var s = self; s.min_width = ui_switch_target_min(width); return s }
+pub fn ui_core_switch_t.min_h(self, f32 height):ui_core_switch_t { var s = self; s.min_height = ui_switch_target_min(height); return s }
 @ui_element(ui_core_switch_t, self, switch_show)
 
 // As checkbox_place.
@@ -3658,8 +3498,7 @@ pub fn ui_core_t.switch_show(*self, ptr<ui_core_switch_t> s):ui_core_response_t 
     var focused = fr[0]
     var ring = fr[1]
     var on = s.on
-    var changed = false
-    if response.clicked { changed = true }
+    var changed = response.clicked
     if self.activated( focused) { changed = true }
     if changed {
         on = !on
@@ -3671,8 +3510,7 @@ pub fn ui_core_t.switch_show(*self, ptr<ui_core_switch_t> s):ui_core_response_t 
     var hover = self.fade( id, 1, response.hovered && !dis, 1.0)
     var press = self.fade( id, 2, response.pressed && !dis, 1.0)
     var theme = self.theme
-    var has_label = false
-    if s.text.end > s.text.start { has_label = true }
+    var has_label = s.text.end > s.text.start
     var style = ui_switch_style(theme, s.min_width, s.min_height, has_label, dis)
     var node = self.open_plain(style)
     if !dis { self.widget_add( id, node) }
@@ -3724,21 +3562,9 @@ pub fn ui_core_t.toggle_mut(*self, ptr<bool> pressed, string text):ui_core_toggl
     t.text = self.push_text(text)
     return t
 }
-pub fn ui_core_toggle_t.outline(self):ui_core_toggle_t {
-    var t = self
-    t.state.outline = true
-    return t
-}
-pub fn ui_core_toggle_t.small(self):ui_core_toggle_t {
-    var t = self
-    t.state.size = UI_SIZE_SMALL
-    return t
-}
-pub fn ui_core_toggle_t.large(self):ui_core_toggle_t {
-    var t = self
-    t.state.size = UI_SIZE_LARGE
-    return t
-}
+pub fn ui_core_toggle_t.outline(self):ui_core_toggle_t { var t = self; t.state.outline = true; return t }
+pub fn ui_core_toggle_t.small(self):ui_core_toggle_t { var t = self; t.state.size = UI_SIZE_SMALL; return t }
+pub fn ui_core_toggle_t.large(self):ui_core_toggle_t { var t = self; t.state.size = UI_SIZE_LARGE; return t }
 @ui_element(ui_core_toggle_t, self, toggle_show)
 
 // As checkbox_place.
@@ -3761,8 +3587,7 @@ pub fn ui_core_t.toggle_show(*self, ptr<ui_core_toggle_t> tg):ui_core_response_t
     var fr = self.take_focus( id, keyset_activate())
     var focused = fr[0]
     var ring = fr[1]
-    var changed = false
-    if response.clicked { changed = true }
+    var changed = response.clicked
     if self.activated( focused) { changed = true }
     if changed { response.changed = true }
     var pressed = tg.pressed
@@ -3831,16 +3656,8 @@ pub fn ui_core_image_t.size(self, sizing_t width, sizing_t height):ui_core_image
     img.height = height
     return img
 }
-pub fn ui_core_image_t.w(self, sizing_t width):ui_core_image_t {
-    var img = self
-    img.width = width
-    return img
-}
-pub fn ui_core_image_t.h(self, sizing_t height):ui_core_image_t {
-    var img = self
-    img.height = height
-    return img
-}
+pub fn ui_core_image_t.w(self, sizing_t width):ui_core_image_t { var img = self; img.width = width; return img }
+pub fn ui_core_image_t.h(self, sizing_t height):ui_core_image_t { var img = self; img.height = height; return img }
 pub fn ui_core_image_t.w_fill(self):ui_core_image_t { return self.w(sizing_fill()) }
 pub fn ui_core_image_t.h_fill(self):ui_core_image_t { return self.h(sizing_fill()) }
 pub fn ui_core_image_t.alt(self, string text):ui_core_image_t {

@@ -80,8 +80,7 @@ fn ah_align_stem_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, int g
     var has_last_stem = false
     var last_stem_pos = 0
     var delta = 0
-    var edge_ix = 0
-    for edge_ix < axis.edges.len() {
+    for var edge_ix = 0; edge_ix < axis.edges.len(); edge_ix += 1 {
         var edges = axis.edges
         var edge = edges[edge_ix]
         var edge2_ix = edge.link_ix
@@ -91,26 +90,20 @@ fn ah_align_stem_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, int g
             edge2_pos = edges[edge2_ix].pos
             edge2_has_blue = edges[edge2_ix].has_blue
         }
-        if (edge.flags & AH_TOPO_DONE) != 0 {
-            edge_ix += 1
-            continue
-        }
+        if (edge.flags & AH_TOPO_DONE) != 0 { continue }
         if edge2_ix < 0 {
             serif_count += 1
-            edge_ix += 1
             continue
         }
         if group != AH_GROUP_DEFAULT && has_last_stem {
             if edge.pos < last_stem_pos + 64 || edge2_pos < last_stem_pos + 64 {
                 serif_count += 1
-                edge_ix += 1
                 continue
             }
         }
         if edge2_has_blue {
             ah_align_linked_edge(axis, metrics, group, scale, edge2_ix, edge_ix)
             edges[edge_ix].flags = edges[edge_ix].flags | AH_TOPO_DONE
-            edge_ix += 1
             continue
         }
         if group == AH_GROUP_DEFAULT {
@@ -181,7 +174,6 @@ fn ah_align_stem_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, int g
                 last_stem_pos = edge.pos
                 edges[edge_ix].flags = edges[edge_ix].flags | AH_TOPO_DONE
                 ah_align_linked_edge(axis, metrics, group, scale, edge2_ix, edge_ix)
-                edge_ix += 1
                 continue
             }
             if axis.dim != AH_DIM_VERTICAL && anchor_ix < 0 {
@@ -196,7 +188,6 @@ fn ah_align_stem_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, int g
             has_last_stem = true
             last_stem_pos = e2[edge2_ix].pos
         }
-        edge_ix += 1
     }
     return (serif_count, anchor_ix)
 }
@@ -263,14 +254,10 @@ fn ah_align_remaining_edges(ptr<ah_axis_t> axis, int group, bool top_to_bottom_h
     var serif_count = serif_count_in
     var anchor_ix = anchor_in
     if group == AH_GROUP_DEFAULT {
-        var edge_ix = 0
-        for edge_ix < axis.edges.len() {
+        for var edge_ix = 0; edge_ix < axis.edges.len(); edge_ix += 1 {
             var edges = axis.edges
             var edge = edges[edge_ix]
-            if (edge.flags & AH_TOPO_DONE) != 0 {
-                edge_ix += 1
-                continue
-            }
+            if (edge.flags & AH_TOPO_DONE) != 0 { continue }
             var delta = 1000
             if edge.serif_ix >= 0 && edge.serif_ix < edges.len() { delta = ah_abs(edges[edge.serif_ix].opos - edge.opos) }
             if delta < 64 + 16 {
@@ -295,7 +282,6 @@ fn ah_align_remaining_edges(ptr<ah_axis_t> axis, int group, bool top_to_bottom_h
             edges[edge_ix].flags = edges[edge_ix].flags | AH_TOPO_DONE
             ah_adjust_link(edges, edge_ix, false, top_to_bottom_hinting)
             ah_adjust_link(edges, edge_ix, true, top_to_bottom_hinting)
-            edge_ix += 1
         }
     } else {
         var edges = axis.edges

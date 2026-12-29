@@ -430,9 +430,7 @@ fn renderer_t.add_damage(*self, irect_t strip) {
 // floor for the end).
 fn renderer_scroll_edge(f32 v, f32 scale, bool ceil_in):i32 {
     var scaled = v * scale
-    if renderer_abs_f32(scaled - libc.roundf(scaled)) < 0.001 {
-        return pixel_round(scaled)
-    }
+    if renderer_abs_f32(scaled - libc.roundf(scaled)) < 0.001 { return pixel_round(scaled) }
     if ceil_in { return pixel(libc.ceilf(scaled)) }
     return pixel(libc.floorf(scaled))
 }

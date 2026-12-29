@@ -651,9 +651,7 @@ fn ot_apply_t.gsub_alternate(*self, int target, int index):bool {
     if n <= 0 { return false }
     var glyph_mask = self.buffer.info[self.buffer.idx].mask
     var alt_index = ((self.lookup_mask & glyph_mask) >> (ot_trailing_zeros(self.lookup_mask) as u32)) as int
-    if alt_index == OT_MAX_VALUE && self.random {
-        alt_index = self.random_number() % n + 1
-    }
+    if alt_index == OT_MAX_VALUE && self.random { alt_index = self.random_number() % n + 1 }
     if alt_index == 0 || alt_index > 65535 { return false }
     var i = alt_index - 1
     if i >= n { return false }

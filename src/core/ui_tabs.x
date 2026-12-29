@@ -44,11 +44,7 @@ pub fn ui_core_t.tabs(*self, ptr<int> value, vec<ui_tab_t> tabs):ui_tabs_t {
 
 // Tabs::closable: each tab has a close button, and Delete closes the selected one. The tab asked
 // to close goes in `closed`; the app removes it when it likes.
-pub fn ui_tabs_t.closable(self, ptr<ui_tabs_closed_t> closed):ui_tabs_t {
-    var t = self
-    t.closed = closed
-    return t
-}
+pub fn ui_tabs_t.closable(self, ptr<ui_tabs_closed_t> closed):ui_tabs_t { var t = self; t.closed = closed; return t }
 
 // Tabs::disabled_tabs: the tabs with these values are shown dimmed and passed over.
 pub fn ui_tabs_t.disabled_tabs(self, vec<int> values):ui_tabs_t {
@@ -62,11 +58,7 @@ pub fn ui_tabs_t.disabled_tabs(self, vec<int> values):ui_tabs_t {
 }
 
 // Tabs::line: tabs over an underline, instead of in a muted bar.
-pub fn ui_tabs_t.line(self):ui_tabs_t {
-    var t = self
-    t.is_line = true
-    return t
-}
+pub fn ui_tabs_t.line(self):ui_tabs_t { var t = self; t.is_line = true; return t }
 
 @ui_element(ui_tabs_t, self, tabs_show)
 

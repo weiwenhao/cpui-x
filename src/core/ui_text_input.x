@@ -530,23 +530,14 @@ pub fn ui_core_t.textarea(*self, ptr<string> value):ui_text_input_t {
 }
 
 // Text shown while empty.
-pub fn ui_text_input_t.placeholder(self, string text):ui_text_input_t {
-    var b = self
-    b.placeholder_text = b.ui.push_text(text)
-    return b
-}
+pub fn ui_text_input_t.placeholder(self, string text):ui_text_input_t { var b = self; b.placeholder_text = b.ui.push_text(text); return b }
 // The width; a plain length is a fixed width.
 pub fn ui_text_input_t.w(self, sizing_t width):ui_text_input_t { var b = self; b.width = width; return b }
 pub fn ui_text_input_t.w_px(self, f32 width):ui_text_input_t { return self.w(sizing_fixed(width)) }
 // Takes the remaining width (the default).
 pub fn ui_text_input_t.w_fill(self):ui_text_input_t { return self.w(sizing_fill()) }
 // The height of a multiline input, instead of its rows; max_rows no longer applies.
-pub fn ui_text_input_t.h(self, sizing_t height):ui_text_input_t {
-    var b = self
-    b.has_height = true
-    b.height = height
-    return b
-}
+pub fn ui_text_input_t.h(self, sizing_t height):ui_text_input_t { var b = self; b.has_height = true; b.height = height; return b }
 pub fn ui_text_input_t.h_px(self, f32 height):ui_text_input_t { return self.h(sizing_fixed(height)) }
 // Makes a multiline input take the remaining height.
 pub fn ui_text_input_t.h_fill(self):ui_text_input_t { return self.h(sizing_fill()) }
@@ -566,12 +557,7 @@ pub fn ui_text_input_t.multiline(self, int rows):ui_text_input_t {
     return b
 }
 // A multiline input grows with its text up to `rows` rows, then scrolls.
-pub fn ui_text_input_t.max_rows(self, int rows):ui_text_input_t {
-    var b = self
-    b.has_max_rows = true
-    b.max_rows_value = rows
-    return b
-}
+pub fn ui_text_input_t.max_rows(self, int rows):ui_text_input_t { var b = self; b.has_max_rows = true; b.max_rows_value = rows; return b }
 pub fn ui_text_input_t.mono(self):ui_text_input_t { var b = self; b.is_mono = true; return b }
 // Keeps lines whole, scrolling across.
 pub fn ui_text_input_t.no_wrap(self):ui_text_input_t { var b = self; b.is_no_wrap = true; return b }
@@ -580,12 +566,7 @@ pub fn ui_text_input_t.autofocus(self):ui_text_input_t { var b = self; b.is_auto
 // pub(super): a placeholder already in Context::strings.
 pub fn ui_text_input_t.placeholder_range(self, ui_core_range_t text):ui_text_input_t { var b = self; b.placeholder_text = text; return b }
 // pub(super): the editable part of a combobox.
-pub fn ui_text_input_t.bare(self):ui_text_input_t {
-    var b = self
-    b.is_bare = true
-    b.is_unframed = true
-    return b
-}
+pub fn ui_text_input_t.bare(self):ui_text_input_t { var b = self; b.is_bare = true; b.is_unframed = true; return b }
 pub fn ui_text_input_t.unframed(self):ui_text_input_t { var b = self; b.is_unframed = true; return b }
 // Shows a dot for each character; never multiline.
 pub fn ui_text_input_t.password(self):ui_text_input_t { var b = self; b.is_password = true; return b }
@@ -593,26 +574,11 @@ pub fn ui_text_input_t.password(self):ui_text_input_t { var b = self; b.is_passw
 pub fn ui_text_input_t.revealable(self):ui_text_input_t { var b = self; b.is_revealable = true; return b }
 pub fn ui_text_input_t.read_only(self):ui_text_input_t { var b = self; b.is_read_only = true; return b }
 // At most `length` characters can be typed or pasted.
-pub fn ui_text_input_t.max_length(self, int length):ui_text_input_t {
-    var b = self
-    b.has_max_length = true
-    b.max_length_value = length
-    return b
-}
+pub fn ui_text_input_t.max_length(self, int length):ui_text_input_t { var b = self; b.has_max_length = true; b.max_length_value = length; return b }
 // An icon before the text: icon_named(icons.ICON_*) or icon_bitmap(bitmap) (impl Into<IconSource>).
-pub fn ui_text_input_t.icon(self, icon_source_t icon):ui_text_input_t {
-    var b = self
-    b.has_icon = true
-    b.icon_value = icon
-    return b
-}
+pub fn ui_text_input_t.icon(self, icon_source_t icon):ui_text_input_t { var b = self; b.has_icon = true; b.icon_value = icon; return b }
 // An icon after the text.
-pub fn ui_text_input_t.icon_end(self, icon_source_t icon):ui_text_input_t {
-    var b = self
-    b.has_icon_end = true
-    b.icon_end_value = icon
-    return b
-}
+pub fn ui_text_input_t.icon_end(self, icon_source_t icon):ui_text_input_t { var b = self; b.has_icon_end = true; b.icon_end_value = icon; return b }
 // A button that clears the text, while there is some.
 pub fn ui_text_input_t.clearable(self):ui_text_input_t { var b = self; b.is_clearable = true; return b }
 // Highlights the bytes `start..end` of the value in `color`, behind the text.

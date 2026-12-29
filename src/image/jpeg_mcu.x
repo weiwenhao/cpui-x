@@ -18,15 +18,9 @@ fn jp_bufs4_release(ptr<jp_bufs4_t> s) {
 
 // Marker::UNKNOWN: the bytes Marker::from_u8 does not name
 fn jp_marker_unknown(int m):bool {
-    if m == 0xfe || m == 0xc0 || m == 0xc1 || m == 0xc2 || m == 0xc4 || m == 0xcc {
-        return false
-    }
-    if m >= 0xd0 && m <= 0xdd {
-        return false
-    }
-    if m == 0xe0 || m == 0xe1 || m == 0xe2 || m == 0xed || m == 0xee {
-        return false
-    }
+    if m == 0xfe || m == 0xc0 || m == 0xc1 || m == 0xc2 || m == 0xc4 || m == 0xcc { return false }
+    if m >= 0xd0 && m <= 0xdd { return false }
+    if m == 0xe0 || m == 0xe1 || m == 0xe2 || m == 0xed || m == 0xee { return false }
     return true
 }
 
@@ -62,9 +56,7 @@ fn jp_bits_t.reset(*self) {
 
 // refill: at least 32 bits in the buffer, stopping at a marker
 fn jp_bits_t.refill(*self, ptr<jpeg_decoder_t> d):bool {
-    if self.bits_left >= 32 {
-        return true
-    }
+    if self.bits_left >= 32 { return true }
     // a marker or EOI was seen: pad with zeros
     if self.has_marker || self.seen_eoi {
         self.buffer = self.buffer << 32
@@ -73,9 +65,7 @@ fn jp_bits_t.refill(*self, ptr<jpeg_decoder_t> d):bool {
         return true
     }
     if self.overread_by > 0 {
-        if self.bits_left == 0 {
-            return d.fail_exhausted()
-        }
+        if self.bits_left == 0 { return d.fail_exhausted() }
         return true
     }
     // four bytes at once when none is 0xFF
@@ -95,9 +85,7 @@ fn jp_bits_t.refill(*self, ptr<jpeg_decoder_t> d):bool {
     }
     for n in 0..4 {
         var byte = d.u8n()
-        if d.pos >= d.len {
-            self.overread_by += 1
-        }
+        if d.pos >= d.len { self.overread_by += 1 }
         self.buffer = (self.buffer << 8) | (byte as u64)
         self.bits_left += 8
         if byte == 0xff {
@@ -114,9 +102,7 @@ fn jp_bits_t.refill(*self, ptr<jpeg_decoder_t> d):bool {
                     }
                     self.marker = next
                     self.has_marker = true
-                    if jp_marker_unknown(next) {
-                        return d.fail('Unknown marker in bit stream')
-                    }
+                    if jp_marker_unknown(next) { return d.fail('Unknown marker in bit stream') }
                     if next == 0xd9 {
                         self.buffer = self.buffer << 8
                         self.bits_left += 8
@@ -144,9 +130,7 @@ fn jp_bits_t.drop_bits(*self, int n) {
 // get_bits: rotates the bits in; bits_left wraps when fewer are left, as in zune-jpeg
 #inline always
 fn jp_bits_t.get_bits(*self, int n):int {
-    if n == 0 {
-        return 0
-    }
+    if n == 0 { return 0 }
     u64 a = self.aligned_buffer
     a = (a << (n as u64)) | (a >> ((64 - n) as u64))
     self.aligned_buffer = a
@@ -181,9 +165,7 @@ fn jp_bits_t.huff(*self, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t, int entry):int
     if code_length > 9 {
         symbol = (self.aligned_buffer >> 48) as int
         for code_length < 17 {
-            if symbol < (t.maxcode[code_length] as int) {
-                break
-            }
+            if symbol < (t.maxcode[code_length] as int) { break }
             code_length += 1
         }
         if code_length == 17 {
@@ -213,14 +195,10 @@ fn jp_bits_t.huff(*self, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t, int entry):int
 // decode_dc: adds the DC difference to the component's prediction
 fn jp_bits_t.decode_dc(*self, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t, ptr<jp_comp_t> c):bool {
     if self.bits_left < 32 {
-        if !self.refill(d) {
-            return false
-        }
+        if !self.refill(d) { return false }
     }
     var symbol = self.huff(d, t, t.lookup[(self.aligned_buffer >> 55) as int] as int)
-    if symbol < 0 {
-        return false
-    }
+    if symbol < 0 { return false }
     if symbol != 0 {
         var r = self.get_bits(symbol)
         symbol = jp_extend(r, symbol)
@@ -246,26 +224,18 @@ fn jp_decode_block(ptr<jp_bits_t> b, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> dc, p
     var sym = 0
     for true {
         var got = jp_decode_block_asm(b as anyptr, d as anyptr, dc as anyptr, ac as anyptr, c as anyptr, block, zz, resume, sym)
-        if got >= 0 {
-            return got
-        }
+        if got >= 0 { return got }
         var code = -1 - got
         var payload = code >> 2
         var step = code & 3
         if step == 0 {
-            if !b.refill(d) {
-                return -1
-            }
+            if !b.refill(d) { return -1 }
             resume = payload * 4 + 1
         } else if step == 1 {
             var t = ac
-            if payload == 0 {
-                t = dc
-            }
+            if payload == 0 { t = dc }
             sym = b.huff(d, t, t.lookup[(b.aligned_buffer >> 55) as int] as int)
-            if sym < 0 {
-                return -1
-            }
+            if sym < 0 { return -1 }
             resume = payload * 4 + 2
         } else {
             sym = jp_extend(b.get_bits(payload), payload)
@@ -277,32 +247,24 @@ fn jp_decode_block(ptr<jp_bits_t> b, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> dc, p
 
 #target amd64, riscv64
 fn jp_decode_block(ptr<jp_bits_t> b, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> dc, ptr<jp_huff_t> ac, ptr<jp_comp_t> c, anyptr block):int {
-    if !b.decode_dc(d, dc, c) {
-        return -1
-    }
+    if !b.decode_dc(d, dc, c) { return -1 }
     jp_set32(block, 0, c.dc_pred * c.quantization_table[0])
     var pos = 1
     for pos < 64 {
-        if !b.refill(d) {
-            return -1
-        }
+        if !b.refill(d) { return -1 }
         var look = (b.aligned_buffer >> 55) as int
         var fast_ac = ac.ac_lookup[look] as int
         if fast_ac != 0 {
             pos += (fast_ac >> 4) & 15
             var zz = pos
-            if zz > 63 {
-                zz = 63
-            }
+            if zz > 63 { zz = 63 }
             var t_pos = jp_un_zigzag[zz] & 63
             jp_set32(block, t_pos, ((fast_ac >> 8) as i32) * c.quantization_table[t_pos])
             b.drop_bits(fast_ac & 15)
             pos += 1
         } else {
             var symbol = b.huff(d, ac, ac.lookup[look] as int)
-            if symbol < 0 {
-                return -1
-            }
+            if symbol < 0 { return -1 }
             var r = symbol >> 4
             symbol = symbol & 15
             if symbol != 0 {
@@ -323,25 +285,17 @@ fn jp_decode_block(ptr<jp_bits_t> b, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> dc, p
 }
 
 fn jp_bits_t.decode_prog_dc_first(*self, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t, anyptr block, ptr<jp_comp_t> c):bool {
-    if !self.decode_dc(d, t, c) {
-        return false
-    }
+    if !self.decode_dc(d, t, c) { return false }
     jp_set(block, 0, (c.dc_pred as i16) * self.successive_low_mask)
     return true
 }
 
 fn jp_bits_t.decode_prog_dc_refine(*self, ptr<jpeg_decoder_t> d, anyptr block):bool {
     if self.bits_left < 1 {
-        if !self.refill(d) {
-            return false
-        }
-        if self.bits_left < 1 {
-            return d.fail('Marker found where not expected in refine bit')
-        }
+        if !self.refill(d) { return false }
+        if self.bits_left < 1 { return d.fail('Marker found where not expected in refine bit') }
     }
-    if self.get_bit() == 1 {
-        jp_set(block, 0, jp_get(block, 0) + self.successive_low_mask)
-    }
+    if self.get_bit() == 1 { jp_set(block, 0, jp_get(block, 0) + self.successive_low_mask) }
     return true
 }
 
@@ -349,25 +303,19 @@ fn jp_bits_t.decode_mcu_ac_first(*self, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t,
     var bit = self.successive_low_mask
     var k = self.spec_start
     for true {
-        if !self.refill(d) {
-            return false
-        }
+        if !self.refill(d) { return false }
         var look = (self.aligned_buffer >> 55) as int
         var fac = t.ac_lookup[look] as int
         if fac != 0 {
             k += (fac >> 4) & 15
             var zz = k
-            if zz > 63 {
-                zz = 63
-            }
+            if zz > 63 { zz = 63 }
             jp_set(block, jp_un_zigzag[zz] & 63, ((fac >> 8) as i16) * bit)
             self.drop_bits(fac & 15)
             k += 1
         } else {
             var symbol = self.huff(d, t, t.lookup[look] as int)
-            if symbol < 0 {
-                return false
-            }
+            if symbol < 0 { return false }
             var r = symbol >> 4
             symbol = symbol & 15
             if symbol != 0 {
@@ -386,9 +334,7 @@ fn jp_bits_t.decode_mcu_ac_first(*self, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t,
                 k += 16
             }
         }
-        if k > self.spec_end {
-            break
-        }
+        if k > self.spec_end { break }
     }
     return true
 }
@@ -412,20 +358,14 @@ fn jp_ac_refine(ptr<jp_bits_t> b, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t, anypt
     var sym = 0
     for true {
         var got = jp_ac_refine_asm(b as anyptr, d as anyptr, t as anyptr, block, zz, &st as anyptr, mode, sym)
-        if got >= 0 {
-            return true
-        }
+        if got >= 0 { return true }
         var step = -1 - got
         if step <= 3 {
-            if !b.refill(d) {
-                return false
-            }
+            if !b.refill(d) { return false }
             mode = step + 1
         } else if step == 4 {
             sym = b.huff(d, t, t.lookup[(b.aligned_buffer >> 55) as int] as int)
-            if sym < 0 {
-                return false
-            }
+            if sym < 0 { return false }
             mode = 5
         } else {
             return d.fail('Marker found where not expected in refine bit')
@@ -440,13 +380,9 @@ fn jp_ac_refine(ptr<jp_bits_t> b, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t, anypt
     var k = b.spec_start
     if b.eob_run == 0 {
         for true {
-            if !b.refill(d) {
-                return false
-            }
+            if !b.refill(d) { return false }
             var symbol = b.huff(d, t, t.lookup[(b.aligned_buffer >> 55) as int] as int)
-            if symbol < 0 {
-                return false
-            }
+            if symbol < 0 { return false }
             var r = symbol >> 4
             symbol = symbol & 15
             if symbol == 0 {
@@ -469,9 +405,7 @@ fn jp_ac_refine(ptr<jp_bits_t> b, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t, anypt
                     var coefficient = jp_get(block, zi)
                     if coefficient != 0 {
                         if b.bits_left < 1 {
-                            if !b.refill(d) {
-                                return false
-                            }
+                            if !b.refill(d) { return false }
                             if b.bits_left < 1 && b.has_marker {
                                 return d.fail('Marker found where not expected in refine bit')
                             }
@@ -485,36 +419,24 @@ fn jp_ac_refine(ptr<jp_bits_t> b, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t, anypt
                         }
                     } else {
                         r -= 1
-                        if r < 0 {
-                            break
-                        }
+                        if r < 0 { break }
                     }
-                    if k == b.spec_end {
-                        break
-                    }
+                    if k == b.spec_end { break }
                     k += 1
                 }
             }
-            if symbol != 0 {
-                jp_set(block, jp_un_zigzag[k & 63] & 63, symbol as i16)
-            }
+            if symbol != 0 { jp_set(block, jp_un_zigzag[k & 63] & 63, symbol as i16) }
             k += 1
-            if k > b.spec_end {
-                break
-            }
+            if k > b.spec_end { break }
         }
     }
     if b.eob_run > 0 {
         var nonzero = false
         for i in 1..64 {
-            if jp_get(block, i) != 0 {
-                nonzero = true
-            }
+            if jp_get(block, i) != 0 { nonzero = true }
         }
         if nonzero {
-            if !b.refill(d) {
-                return false
-            }
+            if !b.refill(d) { return false }
             for k <= b.spec_end {
                 var zi = jp_un_zigzag[k & 63] & 63
                 var coefficient = jp_get(block, zi)
@@ -530,9 +452,7 @@ fn jp_ac_refine(ptr<jp_bits_t> b, ptr<jpeg_decoder_t> d, ptr<jp_huff_t> t, anypt
                     }
                 }
                 if b.bits_left < 1 {
-                    if !b.refill(d) {
-                        return false
-                    }
+                    if !b.refill(d) { return false }
                 }
                 k += 1
             }
@@ -552,18 +472,12 @@ fn jpeg_decoder_t.get_marker(*self, ptr<jp_bits_t> stream):int {
         var marker = self.u8e()
         if marker == 255 {
             var r = self.u8e()
-            if r < 0 {
-                return -1
-            }
+            if r < 0 { return -1 }
             for r == 0xff {
                 r = self.u8e()
-                if r < 0 {
-                    return -1
-                }
+                if r < 0 { return -1 }
             }
-            if r != 0 {
-                return r
-            }
+            if r != 0 { return r }
         }
     }
     self.fail_exhausted()
@@ -611,18 +525,12 @@ fn jpeg_decoder_t.fail_panic(*self):bool {
 }
 
 fn jp_fill_128(anyptr pixels, int plen, int from) {
-    if from < plen {
-        libc.memset((pixels as int + from) as anyptr, 128, (plen - from) as u64)
-    }
+    if from < plen { libc.memset((pixels as int + from) as anyptr, 128, (plen - from) as u64) }
 }
 
 fn jpeg_decoder_t.decode_mcu_ycbcr_baseline(*self, anyptr pixels, int plen):bool {
-    if !self.setup_component_params() {
-        return false
-    }
-    if !self.check_tables() {
-        return false
-    }
+    if !self.setup_component_params() { return false }
+    if !self.check_tables() { return false }
     var mcu_width = 0
     var mcu_height = 0
     if self.is_interleaved {
@@ -659,9 +567,7 @@ fn jpeg_decoder_t.decode_mcu_ycbcr_baseline(*self, anyptr pixels, int plen):bool
     var scratch_size = 0
     if self.is_interleaved {
         for k in 0..self.ncomp {
-            if self.components[k].width_stride * 8 > scratch_size {
-                scratch_size = self.components[k].width_stride * 8
-            }
+            if self.components[k].width_stride * 8 > scratch_size { scratch_size = self.components[k].width_stride * 8 }
         }
     }
     jp_buf_fill(&scratch, scratch_size, 0)
@@ -702,9 +608,7 @@ fn jpeg_decoder_t.decode_mcu_ycbcr_baseline(*self, anyptr pixels, int plen):bool
                     done = true
                     break
                 }
-                if found == 1 {
-                    again = true
-                }
+                if found == 1 { again = true }
                 break
             }
             if terminate == JP_MC_TERMINATE {
@@ -713,9 +617,7 @@ fn jpeg_decoder_t.decode_mcu_ycbcr_baseline(*self, anyptr pixels, int plen):bool
                 break
             }
         }
-        if !again {
-            break
-        }
+        if !again { break }
     }
     if ok && !done && !all_components_in_first_scan {
         ok = self.finish_baseline_decoding(&progressive_mcus, pixels, plen)
@@ -735,9 +637,7 @@ fn jpeg_decoder_t.finish_baseline_decoding(*self, ptr<jp_bufs4_t> block, anyptr 
     if self.is_interleaved {
         // zune-jpeg sizes it by the first component; a larger one only keeps a panic away
         for k in 0..self.ncomp {
-            if self.components[k].width_stride * 2 > scratch_size {
-                scratch_size = self.components[k].width_stride * 2
-            }
+            if self.components[k].width_stride * 2 > scratch_size { scratch_size = self.components[k].width_stride * 2 }
         }
     }
     jp_buf_fill(&scratch, scratch_size, 0)
@@ -755,9 +655,7 @@ fn jpeg_decoder_t.finish_baseline_decoding(*self, ptr<jp_bufs4_t> block, anyptr 
                 libc.memmove(c.raw_coeff.p, (block.b[k].p as int + i * step * 2) as anyptr, (step * 2) as u64)
             }
         }
-        if !ok {
-            break
-        }
+        if !ok { break }
         if !self.post_process(pixels, plen, i, mcu_height, width, padded_width, &pixels_written, &scratch) {
             ok = false
             break
@@ -779,13 +677,9 @@ fn jpeg_decoder_t.decode_mcu_width(*self, int mcu_width, int mcu_row, anyptr tmp
             var min_du = -1
             for s in 0..self.num_scans {
                 var du = self.components[self.z_order[s]].width_stride / 8
-                if min_du < 0 || du < min_du {
-                    min_du = du
-                }
+                if min_du < 0 || du < min_du { min_du = du }
             }
-            if min_du < scan_du_width {
-                scan_du_width = min_du
-            }
+            if min_du < scan_du_width { scan_du_width = min_du }
         }
     }
     for j in 0..scan_du_width {
@@ -824,9 +718,7 @@ fn jpeg_decoder_t.decode_mcu_width(*self, int mcu_width, int mcu_row, anyptr tmp
             for v_samp in 0..v_count {
                 for h_samp in 0..h_count {
                     var clobber_len = 64
-                    if !clobber_more_than_4x4 {
-                        clobber_len = 32
-                    }
+                    if !clobber_more_than_4x4 { clobber_len = 32 }
                     libc.memset(tmp, 0, (clobber_len * 4) as u64)
                     var len = stream.decode_mcu_block(self, dc_table, ac_table, c, tmp)
                     if len < 0 {
@@ -858,22 +750,16 @@ fn jpeg_decoder_t.decode_mcu_width(*self, int mcu_width, int mcu_row, anyptr tmp
         }
         self.todo = self.todo - 1
         if self.todo == 0 {
-            if !self.handle_rst_main(stream) {
-                return -1
-            }
+            if !self.handle_rst_main(stream) { return -1 }
             continue
         }
-        if stream.has_marker && stream.bits_left == 0 {
-            break
-        }
+        if stream.has_marker && stream.bits_left == 0 { break }
     }
     return self.check_stream_marker_after_mcu_width(stream)
 }
 
 fn jpeg_decoder_t.check_stream_marker_after_mcu_width(*self, ptr<jp_bits_t> stream):int {
-    if !stream.has_marker {
-        return JP_MC_OK
-    }
+    if !stream.has_marker { return JP_MC_OK }
     var m = stream.marker
     if m == 0xd9 {
         stream.has_marker = false
@@ -881,15 +767,11 @@ fn jpeg_decoder_t.check_stream_marker_after_mcu_width(*self, ptr<jp_bits_t> stre
         return JP_MC_OK
     }
     if m >= 0xd0 && m <= 0xd7 {
-        if self.todo == 0 {
-            self.handle_rst(stream)
-        }
+        if self.todo == 0 { self.handle_rst(stream) }
         return JP_MC_OK
     }
     if m == 0xda {
-        if !self.parse_marker_inner(m) {
-            return -1
-        }
+        if !self.parse_marker_inner(m) { return -1 }
         stream.reset()
         return JP_MC_ANOTHER_SOS
     }
@@ -899,28 +781,20 @@ fn jpeg_decoder_t.check_stream_marker_after_mcu_width(*self, ptr<jp_bits_t> stre
         return JP_MC_INTER_SCAN
     }
     // a marker within the Huffman stream
-    if !self.parse_marker_inner(m) {
-        return -1
-    }
+    if !self.parse_marker_inner(m) { return -1 }
     stream.reset()
     return JP_MC_TERMINATE
 }
 
 // advance_to_next_sos: 1 at a SOS, 0 at EOI, -1 for an error
 fn jpeg_decoder_t.advance_to_next_sos(*self, int first_marker, ptr<jp_bits_t> stream):int {
-    if !self.parse_marker_inner(first_marker) {
-        return -1
-    }
+    if !self.parse_marker_inner(first_marker) { return -1 }
     stream.reset()
     for n in 0..64 {
         var marker = self.get_marker(stream)
-        if marker < 0 {
-            return -1
-        }
+        if marker < 0 { return -1 }
         if marker == 0xda {
-            if !self.parse_marker_inner(marker) {
-                return -1
-            }
+            if !self.parse_marker_inner(marker) { return -1 }
             stream.reset()
             return 1
         }
@@ -929,17 +803,11 @@ fn jpeg_decoder_t.advance_to_next_sos(*self, int first_marker, ptr<jp_bits_t> st
             return 0
         }
         if marker == 0xc4 || marker == 0xdb || marker == 0xdd || marker == 0xfe || jp_marker_app(marker) {
-            if !self.parse_marker_inner(marker) {
-                return -1
-            }
+            if !self.parse_marker_inner(marker) { return -1 }
         } else {
             var length = self.u16e()
-            if length < 0 {
-                return -1
-            }
-            if length >= 2 {
-                self.pos += length - 2
-            }
+            if length < 0 { return -1 }
+            if length >= 2 { self.pos += length - 2 }
         }
     }
     self.fail('Too many markers between scans (exceeded limit of 64)')
@@ -961,9 +829,7 @@ fn jpeg_decoder_t.handle_rst(*self, ptr<jp_bits_t> stream) {
 
 fn jpeg_decoder_t.handle_rst_main(*self, ptr<jp_bits_t> stream):bool {
     if self.todo == 0 {
-        if !stream.refill(self) {
-            return false
-        }
+        if !stream.refill(self) { return false }
     }
     if self.todo == 0 && self.restart_interval != 0 && !stream.has_marker && !stream.seen_eoi {
         var marker = self.get_marker(stream)
@@ -974,9 +840,7 @@ fn jpeg_decoder_t.handle_rst_main(*self, ptr<jp_bits_t> stream):bool {
             self.error = ''
         }
     }
-    if self.todo == 0 {
-        self.handle_rst(stream)
-    }
+    if self.todo == 0 { self.handle_rst(stream) }
     return true
 }
 
@@ -986,17 +850,13 @@ fn jpeg_decoder_t.post_process(*self, anyptr pixels, int plen, int i, int mcu_he
     var is_vertically_sampled = false
     for k in 0..self.ncomp {
         var r = self.components[k].sample_ratio
-        if r == JP_SR_HV || r == JP_SR_V {
-            is_vertically_sampled = true
-        }
+        if r == JP_SR_HV || r == JP_SR_V { is_vertically_sampled = true }
     }
     var comp_len = self.ncomp
     var samples = jp_bufs4_t{}
     if self.is_interleaved {
         for k in 0..self.ncomp {
-            if !self.upsample(&self.components[k], mcu_height, i, scratch, is_vertically_sampled) {
-                return false
-            }
+            if !self.upsample(&self.components[k], mcu_height, i, scratch, is_vertically_sampled) { return false }
         }
         if is_vertically_sampled {
             if i > 0 {
@@ -1030,12 +890,8 @@ fn jpeg_decoder_t.post_process(*self, anyptr pixels, int plen, int i, int mcu_he
         }
         var less = 0
         var last = mcu_height - 1
-        if last < 0 {
-            last = 0
-        }
-        if is_vertically_sampled && i != last {
-            less = 1
-        }
+        if last < 0 { last = 0 }
+        if is_vertically_sampled && i != last { less = 1 }
         if !self.color_conv(pixels, plen, &px, (8 - less) * self.coeff * self.v_max, &samples, comp_len, width, padded_width) {
             return false
         }
@@ -1044,12 +900,8 @@ fn jpeg_decoder_t.post_process(*self, anyptr pixels, int plen, int i, int mcu_he
             samples.b[k] = self.components[k].raw_coeff
         }
         var rows = 8 * self.coeff
-        if self.info_sample_ratio == JP_SR_GENERIC {
-            rows = 8 * self.info_sr_v * self.coeff
-        }
-        if !self.color_conv(pixels, plen, &px, rows, &samples, comp_len, width, padded_width) {
-            return false
-        }
+        if self.info_sample_ratio == JP_SR_GENERIC { rows = 8 * self.info_sr_v * self.coeff }
+        if !self.color_conv(pixels, plen, &px, rows, &samples, comp_len, width, padded_width) { return false }
     }
     *pixels_written = px
     return true
@@ -1059,21 +911,15 @@ fn jpeg_decoder_t.post_process(*self, anyptr pixels, int plen, int i, int mcu_he
 fn jpeg_decoder_t.color_conv(*self, anyptr pixels, int plen, ptr<int> px, int num_iters, ptr<jp_bufs4_t> samples, int comp_len, int width, int padded_width):bool {
     var stride = width * 4
     var rows = (plen - *px) / stride
-    if num_iters < rows {
-        rows = num_iters
-    }
+    if num_iters < rows { rows = num_iters }
     var raw = jp_bufs4_t{}
     for pos in 0..rows {
         for j in 0..comp_len {
-            if samples.b[j].len < (pos + 1) * padded_width {
-                return self.fail('Missing samples')
-            }
+            if samples.b[j].len < (pos + 1) * padded_width { return self.fail('Missing samples') }
             raw.b[j].p = (samples.b[j].p as int + pos * padded_width * 2) as anyptr
             raw.b[j].len = padded_width
         }
-        if !self.color_convert(&raw, width, (pixels as int + *px) as anyptr) {
-            return false
-        }
+        if !self.color_convert(&raw, width, (pixels as int + *px) as anyptr) { return false }
         *px = *px + stride
     }
     return true
@@ -1109,9 +955,7 @@ fn jpeg_decoder_t.color_convert(*self, ptr<jp_bufs4_t> raw, int width, anyptr ou
     if cs == JPEG_CS_CMYK {
         if raw.b[0].len > 0 && raw.b[1].len > 0 && raw.b[2].len > 0 && raw.b[3].len > 0 {
             var n = (width * 4) / 3
-            if raw.b[0].len < n {
-                n = raw.b[0].len
-            }
+            if raw.b[0].len < n { n = raw.b[0].len }
             for t in 0..n {
                 var k = (jp_get(raw.b[3].p, t) as int) & 255
                 jp_set8(out, t * 3, jp_blinn((jp_get(raw.b[0].p, t) as int) & 255, k) as u8)
@@ -1138,9 +982,7 @@ fn jpeg_decoder_t.color_convert(*self, ptr<jp_bufs4_t> raw, int width, anyptr ou
         return true
     }
     if cs == JPEG_CS_LUMA {
-        if raw.b[0].len > 0 {
-            jp_luma_row(raw.b[0].p, width, out)
-        }
+        if raw.b[0].len > 0 { jp_luma_row(raw.b[0].p, width, out) }
         return true
     }
     return self.fail('Unimplemented colorspace mapping from RGB to RGBA')
@@ -1151,9 +993,7 @@ fn jp_color_ycbcr_row(anyptr y, anyptr cb, anyptr cr, int padded_width, int widt
     if width < 16 {
         var small = jp_qt_t{}
         var n = padded_width
-        if n > 16 {
-            n = 16
-        }
+        if n > 16 { n = 16 }
         // y, cb and cr as 16 i16 each in the first 96 bytes; the 64 RGBA bytes after them
         var at = &small.v[0] as anyptr
         for i in 0..n {
@@ -1210,14 +1050,10 @@ fn jpeg_decoder_t.upsample(*self, ptr<jp_comp_t> c, int mcu_height, int i, ptr<j
         }
         var stride = ws * c.vertical_sample
         var stop_offset = c.raw_coeff.len / ws
-        if c.raw_coeff.len != stop_offset * stride {
-            return self.fail('Invalid component dimensions, would panic')
-        }
+        if c.raw_coeff.len != stop_offset * stride { return self.fail('Invalid component dimensions, would panic') }
         var raw = c.raw_coeff.p
         var last = mcu_height - 1
-        if last < 0 {
-            last = 0
-        }
+        if last < 0 { last = 0 }
         for pos in 0..stop_offset {
             var curr = (raw as int + pos * ws * 2) as anyptr
             var row_up = null as anyptr
@@ -1240,9 +1076,7 @@ fn jpeg_decoder_t.upsample(*self, ptr<jp_comp_t> c, int mcu_height, int i, ptr<j
                 libc.memmove(c.row.p, curr, (ws * 2) as u64)
                 continue
             }
-            if dest_start + stride_bytes_written > c.upsample_dest.len {
-                return self.fail_panic()
-            }
+            if dest_start + stride_bytes_written > c.upsample_dest.len { return self.fail_panic() }
             jp_upsample_vh(ratio, curr, row_up, row_down, ws, scratch, (c.upsample_dest.p as int + dest_start * 2) as anyptr)
             dest_start += stride_bytes_written
         }
@@ -1252,9 +1086,7 @@ fn jpeg_decoder_t.upsample(*self, ptr<jp_comp_t> c, int mcu_height, int i, ptr<j
         jp_buf_resize(&c.upsample_dest, c.raw_coeff.len * 2)
         if has_vertical_sample {
             var length = c.first_row_upsample_dest.len
-            if length > c.upsample_dest.len {
-                return self.fail_panic()
-            }
+            if length > c.upsample_dest.len { return self.fail_panic() }
             if length > 0 {
                 var start = c.upsample_dest.len - length
                 libc.memmove(c.first_row_upsample_dest.p, (c.upsample_dest.p as int + start * 2) as anyptr, (length * 2) as u64)
@@ -1271,9 +1103,7 @@ fn jpeg_decoder_t.upsample(*self, ptr<jp_comp_t> c, int mcu_height, int i, ptr<j
         var v = c.sr_v
         var rows = c.raw_coeff.len / ws
         var out_rows = c.upsample_dest.len / (ws * h * v)
-        if out_rows < rows {
-            rows = out_rows
-        }
+        if out_rows < rows { rows = out_rows }
         for r in 0..rows {
             for q in 0..v {
                 jp_upsample_generic((c.raw_coeff.p as int + r * ws * 2) as anyptr, ws, (c.upsample_dest.p as int + (r * h * v + q * h) * ws * 2) as anyptr, ws * h)
@@ -1297,15 +1127,9 @@ fn jp_upsample_vh(int ratio, anyptr input, anyptr near, anyptr far, int len, ptr
 // ---------------------------------------------------------------------------
 
 fn jpeg_decoder_t.decode_mcu_ycbcr_progressive(*self, anyptr pixels, int plen):bool {
-    if !self.setup_component_params() {
-        return false
-    }
-    if self.input_colorspace == JPEG_CS_LUMA && self.is_interleaved {
-        self.reset_params()
-    }
-    if self.is_interleaved {
-        self.set_upsampling()
-    }
+    if !self.setup_component_params() { return false }
+    if self.input_colorspace == JPEG_CS_LUMA && self.is_interleaved { self.reset_params() }
+    if self.is_interleaved { self.set_upsampling() }
     var mcu_width = 0
     var mcu_height = 0
     if self.is_interleaved {
@@ -1318,9 +1142,7 @@ fn jpeg_decoder_t.decode_mcu_ycbcr_progressive(*self, anyptr pixels, int plen):b
     mcu_width = mcu_width * 64
     var block = jp_bufs4_t{}
     var n = self.input_components()
-    if n > self.ncomp || n > 4 {
-        return self.fail_panic()
-    }
+    if n > self.ncomp || n > 4 { return self.fail_panic() }
     for i in 0..n {
         ptr<jp_comp_t> c = &self.components[i]
         jp_buf_fill(&block.b[i], mcu_width * c.vertical_sample * c.horizontal_sample * mcu_height, 0)
@@ -1330,9 +1152,7 @@ fn jpeg_decoder_t.decode_mcu_ycbcr_progressive(*self, anyptr pixels, int plen):b
     stream.spec_start = self.spec_start
     stream.spec_end = self.spec_end
     var ok = self.decode_progressive_scans(&stream, &block)
-    if ok {
-        ok = self.finish_progressive_decoding(&block, pixels, plen)
-    }
+    if ok { ok = self.finish_progressive_decoding(&block, pixels, plen) }
     jp_bufs4_release(&block)
     return ok
 }
@@ -1344,16 +1164,12 @@ fn jpeg_decoder_t.decode_progressive_scans(*self, ptr<jp_bits_t> stream, ptr<jp_
         self.error = ''
         return true
     }
-    if !stream.has_marker {
-        return self.fail('Marker missing where expected')
-    }
+    if !stream.has_marker { return self.fail('Marker missing where expected') }
     var marker = stream.marker
     stream.has_marker = false
     for marker != 0xd9 {
         if marker == 0xda {
-            if !self.parse_sos() {
-                return false
-            }
+            if !self.parse_sos() { return false }
             stream.successive_low_mask = (1 as i16) << (self.succ_low as i16)
             stream.spec_start = self.spec_start
             stream.spec_end = self.spec_end
@@ -1368,18 +1184,14 @@ fn jpeg_decoder_t.decode_progressive_scans(*self, ptr<jp_bits_t> stream, ptr<jp_
             }
             marker = next
             seen_scans += 1
-            if seen_scans > 100 {
-                return self.fail('Too many scans, exceeded limit of 100')
-            }
+            if seen_scans > 100 { return self.fail('Too many scans, exceeded limit of 100') }
             stream.reset()
             continue
         }
         if marker >= 0xd0 && marker <= 0xd7 {
             self.handle_rst(stream)
         } else {
-            if !self.parse_marker_inner(marker) {
-                return false
-            }
+            if !self.parse_marker_inner(marker) { return false }
         }
         var next = self.get_marker(stream)
         if next < 0 {
@@ -1414,9 +1226,7 @@ fn jpeg_decoder_t.parse_entropy_coded_data(*self, ptr<jp_bits_t> stream, ptr<jp_
         return self.fail_quoted(&m)
     }
     if self.num_scans == 1 {
-        if self.spec_end != 0 && self.spec_start == 0 {
-            return self.fail('Can\'t merge DC and AC corrupt jpeg')
-        }
+        if self.spec_end != 0 && self.spec_start == 0 { return self.fail('Can\'t merge DC and AC corrupt jpeg') }
         var k = self.z_order[0]
         if k >= self.ncomp {
             var m = jp_msg_t{}
@@ -1437,9 +1247,7 @@ fn jpeg_decoder_t.parse_entropy_coded_data(*self, ptr<jp_bits_t> stream, ptr<jp_
                     stream.eob_run -= 1
                 } else {
                     var start = 64 * (j + i * (c.width_stride / 8))
-                    if start + 64 > buf.len {
-                        return self.fail('Slice to Small')
-                    }
+                    if start + 64 > buf.len { return self.fail('Slice to Small') }
                     var data = (buf.p as int + start * 2) as anyptr
                     if self.spec_start == 0 {
                         var pos = c.dc_huff_table & 3
@@ -1448,13 +1256,9 @@ fn jpeg_decoder_t.parse_entropy_coded_data(*self, ptr<jp_bits_t> stream, ptr<jp_
                         }
                         ptr<jp_huff_t> dc_table = &self.dc_huffman_tables[pos]
                         if self.succ_high == 0 {
-                            if !stream.decode_prog_dc_first(self, dc_table, data, c) {
-                                return false
-                            }
+                            if !stream.decode_prog_dc_first(self, dc_table, data, c) { return false }
                         } else {
-                            if !stream.decode_prog_dc_refine(self, data) {
-                                return false
-                            }
+                            if !stream.decode_prog_dc_refine(self, data) { return false }
                         }
                     } else {
                         var pos = c.ac_huff_table
@@ -1473,27 +1277,19 @@ fn jpeg_decoder_t.parse_entropy_coded_data(*self, ptr<jp_bits_t> stream, ptr<jp_
                         }
                         ptr<jp_huff_t> ac_table = &self.ac_huffman_tables[pos]
                         if self.succ_high == 0 {
-                            if !stream.decode_mcu_ac_first(self, ac_table, data) {
-                                return false
-                            }
+                            if !stream.decode_mcu_ac_first(self, ac_table, data) { return false }
                         } else {
-                            if !stream.decode_mcu_ac_refine(self, ac_table, data) {
-                                return false
-                            }
+                            if !stream.decode_mcu_ac_refine(self, ac_table, data) { return false }
                         }
                     }
                 }
                 self.todo = self.todo - 1
-                if !self.handle_rst_main(stream) {
-                    return false
-                }
+                if !self.handle_rst_main(stream) { return false }
             }
         }
         return true
     }
-    if self.spec_end != 0 {
-        return self.fail_huffman('Can\'t merge dc and AC corrupt jpeg')
-    }
+    if self.spec_end != 0 { return self.fail_huffman('Can\'t merge dc and AC corrupt jpeg') }
     for s in 0..self.num_scans {
         var n = self.z_order[s]
         if n >= self.ncomp {
@@ -1530,26 +1326,18 @@ fn jpeg_decoder_t.parse_entropy_coded_data(*self, ptr<jp_bits_t> stream, ptr<jp_
                         var x2 = j * c.horizontal_sample + h_samp
                         var y2 = i * c.vertical_sample + v_samp
                         var position = 64 * (x2 + y2 * c.width_stride / 8)
-                        if position >= buf.len {
-                            return self.fail('Invalid image')
-                        }
+                        if position >= buf.len { return self.fail('Invalid image') }
                         var data = (buf.p as int + position * 2) as anyptr
                         if self.succ_high == 0 {
-                            if !stream.decode_prog_dc_first(self, huff_table, data, c) {
-                                return false
-                            }
+                            if !stream.decode_prog_dc_first(self, huff_table, data, c) { return false }
                         } else {
-                            if !stream.decode_prog_dc_refine(self, data) {
-                                return false
-                            }
+                            if !stream.decode_prog_dc_refine(self, data) { return false }
                         }
                     }
                 }
             }
             self.todo = self.todo - 1
-            if !self.handle_rst_main(stream) {
-                return false
-            }
+            if !self.handle_rst_main(stream) { return false }
         }
     }
     return true
@@ -1568,9 +1356,7 @@ fn jpeg_decoder_t.finish_progressive_decoding(*self, ptr<jp_bufs4_t> block, anyp
     var scratch_size = 0
     if self.is_interleaved {
         for k in 0..self.ncomp {
-            if self.components[k].width_stride * 2 > scratch_size {
-                scratch_size = self.components[k].width_stride * 2
-            }
+            if self.components[k].width_stride * 2 > scratch_size { scratch_size = self.components[k].width_stride * 2 }
         }
     }
     jp_buf_fill(&scratch, scratch_size, 0)
@@ -1604,19 +1390,13 @@ fn jpeg_decoder_t.finish_progressive_decoding(*self, ptr<jp_bufs4_t> block, anyp
                     c.idct_pos += 8
                     jp_idct_full(&work.v[0] as anyptr, out, out_len, c.width_stride)
                 }
-                if !ok {
-                    break
-                }
+                if !ok { break }
                 c.idct_pos += 7 * c.width_stride
             }
             c.idct_pos = 0
-            if !ok {
-                break
-            }
+            if !ok { break }
         }
-        if !ok {
-            break
-        }
+        if !ok { break }
         if !self.post_process(pixels, plen, i, mcu_height, width, padded_width, &pixels_written, &scratch) {
             ok = false
             break

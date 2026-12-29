@@ -108,6 +108,5 @@ pub fn glyph_char_is_whitespace(int c):bool {
     if c == 32 || (c >= 9 && c <= 13) { return true }
     if c == 0x85 || c == 0xa0 || c == 0x1680 { return true }
     if c >= 0x2000 && c <= 0x200a { return true }
-    if c == 0x2028 || c == 0x2029 || c == 0x202f || c == 0x205f || c == 0x3000 { return true }
-    return false
+    return c == 0x2028 || c == 0x2029 || c == 0x202f || c == 0x205f || c == 0x3000
 }

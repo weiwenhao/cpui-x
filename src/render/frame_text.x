@@ -24,8 +24,7 @@ pub fn frame_text_full_width(int c):bool {
     if c >= 0xfe30 && c <= 0xfe4f { return true }
     if c >= 0xff00 && c <= 0xff60 { return true }
     if c >= 0xffe0 && c <= 0xffe6 { return true }
-    if c >= 0x20000 && c <= 0x3fffd { return true }
-    return false
+    return c >= 0x20000 && c <= 0x3fffd
 }
 
 // frame.rs draw_glyph_at_size: quarter pixels, or whole ones for full-width characters, emoji and

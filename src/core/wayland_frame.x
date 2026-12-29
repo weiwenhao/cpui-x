@@ -299,9 +299,7 @@ fn wl_header_draw(ptr<wl_window_t> w, ptr<wl_buffer_t> to):void {
     if !w.active { look = 6 }
     if w.appearance == APPEARANCE_DARK || (w.appearance == APPEARANCE_SYSTEM && platform_native_system_dark(platform_native_handle_none())) { look += 12 }
     var scale = (w.scale as f32) / 120.0
-    if g_wl_header_target == null {
-        g_wl_header_target = ac.new(offscreen_new_transparent(1.0, 1.0, scale))
-    }
+    if g_wl_header_target == null { g_wl_header_target = ac.new(offscreen_new_transparent(1.0, 1.0, scale)) }
     var target = g_wl_header_target
     target.target.resize_surface(to.width, to.height, scale)
     target.invalidate()

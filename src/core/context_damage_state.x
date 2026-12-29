@@ -500,9 +500,7 @@ fn context_damage_state_t.build_paint_slow(*self, ptr<ui_core_t> ui, int ni):voi
     if transformed { h.write_u32(context_damage_f32_bits(t.scale)) }
     var look = h.finish()
     var drawn = layout_drawn_t{}
-    if ni < (*ui).tree.drawn.len() {
-        drawn = (*ui).tree.drawn[ni]
-    }
+    if ni < (*ui).tree.drawn.len() { drawn = (*ui).tree.drawn[ni] }
     h.hash = render.fx_hash_u32s(h.hash, &ink.x as anyptr, 4)
     h.hash = render.fx_hash_u32s(h.hash, &drawn.x as anyptr, 4)
     if transformed { h.hash = render.fx_hash_u32s(h.hash, &t.x as anyptr, 2) }
@@ -1169,9 +1167,7 @@ fn context_damage_state_t.damage_prepared(*self, ptr<ui_core_t> ui, ptr<render.r
         if moved[0] && moved[1].by_px_x == 0 { rr.turn_next_frame(moved[1].clip, moved[1].by_px_y) }
         return lw[0] * lw[1]
     }
-    if moved[0] {
-        return self.declare_moved(ui, rr, moved[1])
-    }
+    if moved[0] { return self.declare_moved(ui, rr, moved[1]) }
     var shifted = self.declare_shifted(ui, rr)
     if shifted[0] {
         self.shifts += 1

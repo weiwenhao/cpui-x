@@ -113,9 +113,7 @@ pub fn app_runner_native_t.apply_frame_output(*self, ptr<frame_output_t> out):bo
         var wait = !self.shown && resized && !self.held
         if wait { self.held = true }
         // It shows once the window it is over, if any, has (parent_shown).
-        if !self.shown && !wait && !self.parent_waiting {
-            self.show()
-        }
+        if !self.shown && !wait && !self.parent_waiting { self.show() }
     }
     // View::sync_ime: the input method follows whether the interface takes text, its candidates
     // the text being composed; without, a composition is dropped.
@@ -147,9 +145,7 @@ pub fn app_runner_native_t.apply_frame_output(*self, ptr<frame_output_t> out):bo
     }
     // platform::focus_window: restored if minimized, then brought to the front.
     if out.focus_window {
-        if platform_native_window_is_minimized(self.handle) {
-            platform_native_window_set_minimized(self.handle, false)
-        }
+        if platform_native_window_is_minimized(self.handle) { platform_native_window_set_minimized(self.handle, false) }
         if !platform_native_window_show(self.handle) { ok = false }
     }
     // Asking again every frame does not restart the request; a focused window does not ask.
@@ -189,12 +185,8 @@ pub fn app_runner_native_t.apply_frame_output(*self, ptr<frame_output_t> out):bo
         ctx.set_system_dark(platform_native_system_dark(self.handle))
         ctx.repaint = true
     }
-    if out.has_clipboard {
-        platform_native_set_clipboard_text(out.clipboard)
-    }
-    if out.has_clipboard_image {
-        platform_native_set_clipboard_image(out.clipboard_image)
-    }
+    if out.has_clipboard { platform_native_set_clipboard_text(out.clipboard) }
+    if out.has_clipboard_image { platform_native_set_clipboard_image(out.clipboard_image) }
     // Runner::frame: the screens are watched once the app reads them.
     if !self.screens_watched && ctx.window_state.monitors_read {
         self.screens_watched = true
@@ -212,17 +204,13 @@ pub fn app_runner_native_t.apply_frame_output(*self, ptr<frame_output_t> out):bo
     if out.hide_window {
         if !self.hide_native_window() { ok = false }
     }
-    if !self.runner.window_open {
-        self.close_native_window()
-    }
+    if !self.runner.window_open { self.close_native_window() }
     return ok
 }
 
 // Step the runner, apply frame window requests, and present drawn frames.
 pub fn app_runner_native_t.step_integrated(*self, f64 now):frame_output_t {
     var out = self.step(now)
-    if self.has_window {
-        self.apply_frame_output(&out)
-    }
+    if self.has_window { self.apply_frame_output(&out) }
     return out
 }

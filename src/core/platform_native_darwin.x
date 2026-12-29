@@ -1971,9 +1971,7 @@ fn mac_check_window():void {
         if scale > 0.0 as f32 && scale != g_mac_live_scale[i] {
             var first_scale = g_mac_live_scale[i] == 0.0 as f32
             g_mac_live_scale[i] = scale
-            if !first_scale {
-                mac_push_event(PLATFORM_NATIVE_EVENT_DPI_CHANGED, (scale * 96.0 as f32) as i32, 0, 0, 0)
-            }
+            if !first_scale { mac_push_event(PLATFORM_NATIVE_EVENT_DPI_CHANGED, (scale * 96.0 as f32) as i32, 0, 0, 0) }
         }
     }
     g_mac_event_window = 0
