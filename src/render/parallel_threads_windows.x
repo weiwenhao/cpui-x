@@ -30,7 +30,7 @@ pub fn parallel_threads_available():bool { return true }
 pub fn parallel_threads_count():int { return 4 }
 
 // Called by a new thread first.
-fn parallel_thread_begin():void {}
+pub fn parallel_thread_begin():void {}
 
 pub fn parallel_thread_spawn(anyptr start_routine, anyptr arg):u64 {
     var id = 0 as u32

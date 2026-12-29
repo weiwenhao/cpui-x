@@ -40,16 +40,19 @@ pub fn app_runner_native_new_options(app_runner_app_t app, options_t options, bo
     // Runner::new: the app's identity before any window, which takes the process's identity on
     // Windows (platform::set_app_id); macOS knows the app by its bundle.
     if options.has_app_id { platform_native_set_app_id(options.app_id) }
+    var loaded = native_font_resources_t{}
+    if options.early != null { loaded = options.early.take() }
     var handle = app_runner_native_window(options.width, options.height, false, options.decorations, options.resizable)
     var nat = libc.malloc(@sizeof(app_runner_native_t) as u64) as ptr<app_runner_native_t>
     app_runner_native_put(nat, app, options.width, options.height, options.theme_light, handle)
     nat.has_options = true
     nat.options = options
+    nat.options.early = null
     nat.show_allowed = show_window
     // Runner::new and create: the renderer's fonts are the options' (Renderer::new(.., &fonts)).
     // The default set is the one already loaded.
-    if !app_view_default_fonts(options.fonts) {
-        var loaded = native_font_resources_load_set(platform_native_backend_name(), options.fonts)
+    if options.early != null || !app_view_default_fonts(options.fonts) {
+        if options.early == null { loaded = native_font_resources_load_set(platform_native_backend_name(), options.fonts) }
         nat.font_catalog = loaded.catalog
         nat.font_system = loaded.system
     }

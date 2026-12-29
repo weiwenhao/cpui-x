@@ -46,6 +46,8 @@ pub type options_t = struct {
     bitmap_t icon
     // Options::fonts: the interface and monospaced lists, their weights and the app's stacks.
     font_set_t fonts
+    // Those fonts, loaded ahead (fonts_early.x), or null.
+    ptr<fonts_early_t> early
     // Options::keymap: only the main window's is used.
     action_keymap_t keymap
 }

@@ -1929,6 +1929,11 @@ pub fn text_system_rasterize(ptr<frame_t> frame, ptr<font_system_t> system, text
 // coordinate `optical` and `size_px` physical pixels: CoreText outlines, color glyphs or the
 // font's own outlines, squeezed or fitted as the key says. A failure is cached as empty.
 pub fn text_system_rasterize_key(ptr<glyph_cache_t> cache_ptr, ptr<font_system_t> system, glyph_key_t key, i16 optical, f32 size_px, int supersample) {
+    if (g_glyphs_noting || g_glyphs_early != null) && glyph_take_early(cache_ptr, key, optical, size_px) { return }
+    text_system_make_key(cache_ptr, system, key, optical, size_px, supersample)
+}
+
+fn text_system_make_key(ptr<glyph_cache_t> cache_ptr, ptr<font_system_t> system, glyph_key_t key, i16 optical, f32 size_px, int supersample) {
     var col = color_glyph_option_t{}
     var csid = key.slot as int
     var outlines = null as anyptr

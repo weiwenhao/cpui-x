@@ -35,7 +35,7 @@ const PARALLEL_QOS_LEAST = 0x19
 u32 g_parallel_qos = 0
 
 // Called by a new thread first.
-fn parallel_thread_begin():void { render_pthread_set_qos_class_self(g_parallel_qos, 0) }
+pub fn parallel_thread_begin():void { render_pthread_set_qos_class_self(g_parallel_qos, 0) }
 
 pub fn parallel_thread_spawn(anyptr start_routine, anyptr arg):u64 {
     g_parallel_qos = render_qos_class_self()
