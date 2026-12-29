@@ -116,7 +116,7 @@ pub fn mixed_t.paint(*self, u32 tag, ptr<r.frame_t> frame, r.rect_t rect):void {
             var hole = frame.covered(r.rect_new(box.x + 1.0, box.y + 1.0, w - 2.0, h - 2.0), r.corners_all(2.0 as f32))
             frame.rect_except(box, r.corners_all(3.0 as f32), color, hole)
         } else if kind == 3 {
-            frame.dissolve(box, 0.2 as f32, 1.1 as f32, rect)
+            frame.dissolve(box, 0.2 as f32, 1.1 as f32, color, rect)
         } else {
             frame.shadow(box, r.corners_all(3.0 as f32), 5.0 as f32, 1.0 as f32, r.color_hex(0x000000).alpha(0.4 as f32), r.covered_none())
         }

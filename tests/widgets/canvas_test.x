@@ -794,7 +794,10 @@ fn test_large_bitmaps_are_halved_and_kept() {
 
 // A list under a canvas that dissolves its top: a bar of 4 rows of one color fades by rows, on a clear window, also when
 // only part of it is drawn again.
-pub type dissolving_t:core.app_t = struct { int color }
+pub type dissolving_t:core.app_t = struct {
+    int color
+    render.color_t into
+}
 
 pub fn dissolving_t.ui(*self, ptr<core.ui_core_t> ui) {
     var c = render.color_hex(0xffffff)
@@ -805,13 +808,13 @@ pub fn dissolving_t.ui(*self, ptr<core.ui_core_t> ui) {
             p.rect(render.rect_new(2.0, 1.0, 3.0, 6.0), c)
         })
         ui.canvas(core.sizing_fixed(9.0), core.sizing_fixed(8.0)).paint(fn(ptr<core.painter_t> p) {
-            p.dissolve(render.rect_new(0.0, 0.0, 9.0, 4.0), 0.0, 1.0)
+            p.dissolve(render.rect_new(0.0, 0.0, 9.0, 4.0), 0.0, 1.0, self.into)
         })
     })
 }
 
 fn test_a_canvas_dissolves_what_is_under_it() {
-    var app = dissolving_t{color: 0}
+    var app = dissolving_t{color: 0, into: render.color_hex(0).alpha(0.0)}
     var r = core.app_runner_new_theme(core.app_runner_app_for(&app), 9.0, 8.0, core.theme_light(false))
     var screen = core.offscreen_new_transparent(9.0, 8.0, 1.0)
     r.start()
@@ -828,6 +831,12 @@ fn test_a_canvas_dissolves_what_is_under_it() {
     s = screen.snapshot()
     check(s.pixels[9 + 2] == 0x60600000 && s.pixels[9 + 1] == 0x60606060 && s.pixels[9 + 5] == 0x60606060, 'dissolve: a part drawn again fades once')
     check(s.pixels[2] == 0x20202020 && s.pixels[36 + 2] == 0xffff0000, 'dissolve: and the rest is left')
+    // Into half of black: what is of that color stays as it is.
+    app.into = render.color_hex(0).alpha(0.5)
+    screen.frame(&r, 0.4)
+    screen.frame(&r, 0.5)
+    s = screen.snapshot()
+    check(s.pixels[0] == 0x90202020 && s.pixels[9] == 0xb0606060 && s.pixels[36] == 0xffffffff, 'dissolve: into a color')
 }
 
 fn main() {

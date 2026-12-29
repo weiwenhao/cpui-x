@@ -753,7 +753,7 @@ fn paint_sw_drawing_direct(ptr<ui_core_t> ui, ptr<render.frame_t> f, render.rect
             ui_icon_paint(f, cmd, ox, oy, clip)
         } else if cmd.kind == UI_DRAW_DISSOLVE {
             var faded = render.rect_new(ox + cmd.rect.x, oy + cmd.rect.y, cmd.rect.w, cmd.rect.h)
-            (*f).dissolve(faded, cmd.x0, cmd.x1, clip)
+            (*f).dissolve(faded, cmd.x0, cmd.x1, cmd.color, clip)
         }
         ci += 1
     }

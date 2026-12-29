@@ -242,7 +242,7 @@ fn frame_flush_band(anyptr ctx, int index):void {
         }
         if format == GLYPH_FORMAT_FADE {
             var ends = &batch.shapes[op.data as int].radii
-            band.dissolve(op.area, (*ends)[0], (*ends)[1], op.clip)
+            band.dissolve(op.area, (*ends)[0], (*ends)[1], op.color, op.clip)
             continue
         }
         if format == GLYPH_FORMAT_FLAT {
@@ -589,11 +589,11 @@ fn frame_pending_t.push_shade(*self, ptr<canvas_t> canvas, irect_t area, ptr<f32
 }
 
 // Queues canvas_t.dissolve.
-fn frame_pending_t.push_fade(*self, ptr<canvas_t> canvas, irect_t area, f32 from, f32 to, irect_t clip):void {
+fn frame_pending_t.push_fade(*self, ptr<canvas_t> canvas, irect_t area, f32 from, f32 to, u32 into, irect_t clip):void {
     var seen = canvas.seen(area, clip)
     if seen.is_empty() { return }
     self.batch.shapes.push(frame_shape_t{radii: [from, to, 0.0, 0.0]})
-    self.push_over(canvas, seen, 2, glyph_op_t{data: (self.batch.shapes.len() - 1) as anyptr, area: area, clip: seen, format: GLYPH_FORMAT_FADE as i32})
+    self.push_over(canvas, seen, 2, glyph_op_t{data: (self.batch.shapes.len() - 1) as anyptr, area: area, clip: seen, color: into, format: GLYPH_FORMAT_FADE as i32})
 }
 
 // Queues canvas_t.shadow.

@@ -106,15 +106,17 @@ pub fn painter_t.rect(*self, render.rect_t rect, render.color_t color):void {
     context_damage_hash_color(&self.hasher, color)
 }
 
-// Not in cpui: what is drawn so far in `rect`, under the canvas too, fades to `from` of itself at the top of `rect` and to
-// `to` at its bottom. A list that scrolls under a bar dissolves at its edge this way in a window with a clear background.
-pub fn painter_t.dissolve(*self, render.rect_t rect, f32 from, f32 to):void {
-    var cmd = ui_draw_cmd_t{kind: UI_DRAW_DISSOLVE, rect: rect, x0: from, x1: to}
+// Not in cpui: what is drawn so far in `rect`, under the canvas too, turns into `into`, with `from` of itself left at the top of
+// `rect` and `to` at its bottom. A list that scrolls under a bar dissolves at its edge this way, in a window with a clear
+// background or with one that is clear in part.
+pub fn painter_t.dissolve(*self, render.rect_t rect, f32 from, f32 to, render.color_t into):void {
+    var cmd = ui_draw_cmd_t{kind: UI_DRAW_DISSOLVE, rect: rect, x0: from, x1: to, color: into}
     self.ui.draw_cmds.push(cmd)
     self.hasher.write_u8(UI_DRAW_DISSOLVE as u8)
     painter_hash_rect(&self.hasher, rect)
     painter_hash_f32(&self.hasher, from)
     painter_hash_f32(&self.hasher, to)
+    context_damage_hash_color(&self.hasher, into)
 }
 
 // Fills a rectangle rounded by `radius`.

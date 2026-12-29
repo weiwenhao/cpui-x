@@ -154,33 +154,40 @@ fn frame_checker_span(f32 from, f32 to, f32 cell):(u64, u64) {
     return (start, end)
 }
 
-// Not in cpui: what is drawn so far in `rect` fades, color and alpha alike, to `from` of itself at the top of `rect` and to
-// `to` at its bottom, each row of pixels by what lies between at its middle. In a window with a clear background it
-// dissolves into what is behind the window, as under a mask that is a gradient.
-pub fn frame_t.dissolve(*self, rect_t rect, f32 from, f32 to, rect_t clip) {
+// Not in cpui: what is drawn so far in `rect` turns, color and alpha alike, into `into`, with `from` of itself left at the top of
+// `rect` and `to` at its bottom, each row of pixels by what lies between at its middle. In a window with a clear background it
+// dissolves into what is behind the window when `into` is clear, as under a mask that is a gradient.
+pub fn frame_t.dissolve(*self, rect_t rect, f32 from, f32 to, color_t into, rect_t clip) {
     var area = self.area(rect)
     var v = area.intersect(self.clip(clip))
     if v.is_empty() { return }
     if self.pending != null {
-        self.pending.push_fade(&self.canvas, area, from, to, v)
+        self.pending.push_fade(&self.canvas, area, from, to, into.argb(), v)
         return
     }
-    self.canvas.dissolve(area, from, to, v)
+    self.canvas.dissolve(area, from, to, into.argb(), v)
 }
 
-pub fn canvas_t.dissolve(*self, irect_t area, f32 from, f32 to, irect_t clip) {
+pub fn canvas_t.dissolve(*self, irect_t area, f32 from, f32 to, u32 into, irect_t clip) {
     var v = self.visible(area, clip)
     if v.is_empty() { return }
     var h = area.height() as f32
+    var c = mix_pixel_alpha(0, into, into >> 24)
     for var y = v.y0; y < v.y1; y += 1 {
         var kept = from + (to - from) * (((y - area.y0) as f32 + 0.5) / h)
         if kept < 0.0 { kept = 0.0 }
         if kept > 1.0 { kept = 1.0 }
         var m = libc.roundf(kept * 255.0) as u32
         if m == 0 {
-            canvas_fill_u32(self.span(y, v.x0, v.x1), v.width(), 0)
-        } else if m < 255 {
+            canvas_fill_u32(self.span(y, v.x0, v.x1), v.width(), c)
+        } else if m < 255 && c == 0 {
             fade_row(self.span(y, v.x0, v.x1) as anyptr, v.width(), m)
+        } else if m < 255 {
+            var row = self.span(y, v.x0, v.x1) as anyptr as int
+            for var i = 0; i < v.width() as int; i += 1 {
+                var p = (row + i * 4) as anyptr as ptr<u32>
+                *p = mix_premul(*p, c, 255 - m)
+            }
         }
     }
 }
