@@ -18,6 +18,8 @@ const DBUS_SIGNAL = 4
 const DBUS_HELLO = 1
 // The longest header and body taken: the longest array the specification allows.
 const DBUS_MOST = 67108864
+// How deep a message's structs and variants may lie in each other, by the specification.
+const DBUS_DEEPEST = 64
 
 pub type dbus_t = struct {
     i32 fd
@@ -333,10 +335,17 @@ pub fn dbus_reader_t.array(*self, int size):int {
 }
 
 // Goes past values of the types in `signature`.
-pub fn dbus_reader_t.skip(*self, string signature):void {
+pub fn dbus_reader_t.skip(*self, string signature):void { self.skip_within(signature, 0) }
+
+// `depth`: how many variants and structs they lie in. Arrays are gone past as a whole.
+fn dbus_reader_t.skip_within(*self, string signature, int depth):void {
     var i = 0
     for i < signature.len() && !self.bad {
         var c = signature[i]
+        if depth > DBUS_DEEPEST || (c == 97 && i + 1 == signature.len()) {
+            self.bad = true
+            return
+        }
         if c == 97 {
             self.at = self.array(dbus_alignment(signature[i + 1]))
             i = dbus_type_end(signature, i + 1)
@@ -344,10 +353,13 @@ pub fn dbus_reader_t.skip(*self, string signature):void {
         }
         if c == 118 {
             var inner = self.signature()
-            self.skip(inner)
+            self.skip_within(inner, depth + 1)
             inner.deinit()
         } else if c == 40 || c == 123 {
             self.align(8)
+            depth += 1
+        } else if c == 41 || c == 125 {
+            depth -= 1
         } else if c == 121 {
             self.byte()
         } else if c == 103 {
@@ -360,7 +372,7 @@ pub fn dbus_reader_t.skip(*self, string signature):void {
         } else if c == 110 || c == 113 {
             self.align(2)
             self.take(2)
-        } else if c != 41 && c != 125 {
+        } else {
             // A number, a boolean or a file.
             self.word()
         }
