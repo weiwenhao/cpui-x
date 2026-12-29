@@ -1134,6 +1134,9 @@ pub fn platform_native_clipboard_text():(bool, string) {
 // global memory, CRLF newlines on Windows, retry OpenClipboard 5 times.
 pub fn platform_native_set_clipboard_text(string text):bool {
     var wt = platform_windows_newlines(text)
+    defer {
+        if wt.ref() != text.ref() { wt.deinit() }
+    }
     var needed = win32_multi_byte_to_wide_char(65001, 0, wt.ref(), wt.len() as i32, 0 as anyptr, 0)
     if needed <= 0 { return false }
     var units = needed + 1

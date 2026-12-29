@@ -135,8 +135,13 @@ fn main() {
     check(f.text.len() == 0 && f.preedit.len() == 0, 'input frame empty text/preedit')
     f.push_text('ab'); f.push_text('cd')
     check(f.text == 'abcd', 'push_text appends bytes')
-    f.preedit = 'ni'
-    check(f.preedit == 'ni' && !f.has_preedit_cursor, 'preedit field default no cursor')
+    var composed = string.alloc(&ac.heap, 'ni'.ref(), 2)
+    f.set_preedit(composed)
+    check(f.preedit == 'ni' && f.preedit.ref() != composed.ref(), 'set_preedit copies the text')
+    check(!f.has_preedit_cursor, 'preedit default no cursor')
+    composed.deinit()
+    f.set_preedit('nihao')
+    check(f.preedit == 'nihao', 'set_preedit replaces the text')
     f.has_preedit_cursor = true; f.preedit_start = 0; f.preedit_end = 2
     check(f.preedit_end == 2, 'preedit cursor presence/range')
     f.clear_text(); check(f.text.len() == 0, 'clear_text empties')

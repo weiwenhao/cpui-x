@@ -265,6 +265,11 @@ bool g_mac_ime_preedit_cursor = false
 int g_mac_ime_preedit_start = 0
 int g_mac_ime_preedit_end = 0
 
+fn mac_ime_set_preedit(string text):void {
+    g_mac_ime_preedit.deinit()
+    g_mac_ime_preedit = text
+}
+
 fn mac_has_control(string s):bool {
     for var i = 0; i < s.len(); i += 1 {
         var b = s[i] as int
@@ -330,7 +335,7 @@ fn mac_ime_set_marked_text(anyptr view, objc.sel_t sel, anyptr text, objc.range_
     g_mac_ime_marked_units = plain.length()
     g_mac_ime_marked = g_mac_ime_marked_units > 0
     g_mac_ime_composed = true
-    g_mac_ime_preedit = plain.to_string(&ac.heap)
+    mac_ime_set_preedit(plain.to_string(&ac.heap))
     g_mac_ime_preedit_cursor = plain != null && selected.location != ns.NS_NOT_FOUND
     if g_mac_ime_preedit_cursor {
         g_mac_ime_preedit_start = mac_utf8_offset(plain, selected.location)
@@ -345,11 +350,11 @@ fn mac_ime_unmark_text(anyptr view, objc.sel_t sel):void {
     if !g_mac_ime_marked { return }
     g_mac_ime_marked = false
     g_mac_ime_marked_units = 0
-    var text = g_mac_ime_preedit
-    g_mac_ime_preedit = ''
+    var text = ns.text(g_mac_ime_preedit)
+    mac_ime_set_preedit('')
     g_mac_ime_preedit_cursor = false
     mac_push_event(PLATFORM_NATIVE_EVENT_PREEDIT, 0, 0, 0 as u64, 0 as i64)
-    mac_push_text_units(ns.text(text))
+    mac_push_text_units(text)
 }
 
 fn mac_ime_valid_attributes(anyptr view, objc.sel_t sel):ns.ns_array_t { return ns.ns_array_t.array() }
@@ -377,7 +382,7 @@ fn mac_ime_insert_text(anyptr view, objc.sel_t sel, anyptr text, objc.range_t re
     if g_mac_ime_marked || !g_mac_ime_in_key {
         g_mac_ime_marked = false
         g_mac_ime_marked_units = 0
-        g_mac_ime_preedit = ''
+        mac_ime_set_preedit('')
         g_mac_ime_preedit_cursor = false
         g_mac_ime_composed = true
         mac_push_event(PLATFORM_NATIVE_EVENT_PREEDIT, 0, 0, 0 as u64, 0 as i64)
@@ -385,6 +390,7 @@ fn mac_ime_insert_text(anyptr view, objc.sel_t sel, anyptr text, objc.range_t re
         return
     }
     g_mac_ime_has_inserted = true
+    g_mac_ime_inserted.deinit()
     g_mac_ime_inserted = plain.to_string(&ac.heap)
 }
 
@@ -442,7 +448,7 @@ pub fn platform_native_set_ime(platform_native_handle_t h, bool allowed, bool ha
         win.content_view().input_context().discard_marked_text()
         g_mac_ime_marked = false
         g_mac_ime_marked_units = 0
-        g_mac_ime_preedit = ''
+        mac_ime_set_preedit('')
     }
     // The content view takes the keys, so that its input context is the active one.
     if allowed && !g_mac_ime_allowed { win.make_first_responder(win.content_view() as ak.ns_responder_t) }
@@ -1756,7 +1762,9 @@ pub fn platform_native_window_drag(platform_native_handle_t h):bool {
 // apple/title_bar.rs double_click: what System Settings choose for a double click on a title bar.
 pub fn platform_native_title_bar_double_click_action():int {
     var action = ns.ns_user_defaults_t.standard_user_defaults().string_for_key(ns.text('AppleActionOnDoubleClick'))
-    return platform_double_click_of(action.to_string(&ac.heap))
+    var name = action.to_string(&ac.heap)
+    defer name.deinit()
+    return platform_double_click_of(name)
 }
 
 // platform::show_window_menu: winit shows the window menu only on Windows.
@@ -2287,13 +2295,16 @@ fn mac_drop_files(ak.ns_pasteboard_t board):vec<string> {
 fn mac_drop_text(ak.ns_pasteboard_t board):(bool, string) {
     var text = board.string_for_type(ak.ns_pasteboard_type_string())
     if text == null { text = board.string_for_type(ak.ns_pasteboard_type_url()) }
-    var s = mac_drop_crlf(text.to_string(&ac.heap))
-    return (s.len() > 0, s)
+    var s = text.to_string(&ac.heap)
+    var norm = mac_drop_crlf(s)
+    if norm.ref() != s.ref() { s.deinit() }
+    return (norm.len() > 0, norm)
 }
 
 // str::replace("\r\n", "\n"): a lone \r stays.
 fn mac_drop_crlf(string s):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    defer out.deinit()
     var changed = false
     for var i = 0; i < s.len(); i += 1 {
         if s[i] == 13 && i + 1 < s.len() && s[i + 1] == 10 {

@@ -117,7 +117,7 @@ pub fn app_runner_native_t.apply_frame_output(*self, ptr<frame_output_t> out):bo
     }
     // View::sync_ime: the input method follows whether the interface takes text, its candidates
     // the text being composed; without, a composition is dropped.
-    if !out.ime && ctx.input.preedit.len() > 0 { ctx.input.preedit = '' }
+    if !out.ime { ctx.input.set_preedit('') }
     var zoom_ime = ctx.zoom()
     var area = out.ime_area
     area = render.rect_new(area.x * zoom_ime, area.y * zoom_ime, area.w * zoom_ime, area.h * zoom_ime)

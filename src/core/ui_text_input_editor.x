@@ -867,11 +867,11 @@ fn ui_text_input_editor_t.command(*self, ptr<ui_core_t> ui, int command, ptr<ui_
         edited = self.delete(ui, selection[0], selection[1], EDIT_JOIN_NEVER)
     } else if command == EDIT_COMMAND_PASTE {
         var clip = platform_native_clipboard_text()
-        var text = ''
-        if clip[0] { text = clip[1] }
+        var text = clip[1]
         var flat = ui_text_input_flatten(text, self.multiline)
         edited = self.insert(ui, flat[0].ref(), flat[0].len(), EDIT_JOIN_NEVER)
         if flat[1] { flat[0].deinit() }
+        text.deinit()
     } else if command == EDIT_COMMAND_SELECT_ALL {
         self.cursor = cursor_all(*self.value)
         self.has_goal = false

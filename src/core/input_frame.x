@@ -193,6 +193,13 @@ pub fn input_frame_t.clear_text(*self):void {
     self.text = ''
 }
 
+// A copy of `text`, as the system replaces its own while a frame may still have to come.
+pub fn input_frame_t.set_preedit(*self, string text):void {
+    self.preedit.deinit()
+    self.preedit = ''
+    input_frame_append(&self.preedit, text.ref(), text.len())
+}
+
 // Input::hold_later: holds back what arrived after the first key that later input has to follow: a
 // key with text after it, or Tab with anything after it. Space is not one, as its text comes with
 // it.

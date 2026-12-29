@@ -125,6 +125,7 @@ pub fn platform_unix_newlines(string text):string {
     u8 cr = 13
     if !platform_text_contains(text, cr) { return text }
     var out = vec<u8>.alloc(&ac.heap, 0, 0)
+    defer out.deinit()
     for var i = 0; i < text.len(); i += 1 {
         var c = text[i]
         if c == 13 {
@@ -143,11 +144,13 @@ pub fn platform_windows_newlines(string text):string {
     u8 lf = 10
     if !platform_text_contains(unix, lf) { return unix }
     var out = vec<u8>.alloc(&ac.heap, 0, 0)
+    defer out.deinit()
     for var i = 0; i < unix.len(); i += 1 {
         var c = unix[i]
         if c == 10 { out.push(13 as u8) }
         out.push(c)
     }
+    if unix.ref() != text.ref() { unix.deinit() }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
 }
 

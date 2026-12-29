@@ -269,7 +269,8 @@ pub fn platform_native_apply_event(ptr<input_frame_t> input, platform_native_eve
         (*input).push_shortcut(shortcut, is_apple)
         if shortcut.pastes(is_apple) {
             var (ok, text) = platform_native_clipboard_text()
-            if ok && text.len() > 0 { (*input).push_text(text) }
+            if ok { (*input).push_text(text) }
+            text.deinit()
         }
         return true
     }
@@ -284,7 +285,7 @@ pub fn platform_native_apply_event(ptr<input_frame_t> input, platform_native_eve
     // view.rs WindowEvent::Ime(Preedit): the composition and its selection, or none.
     if kind == PLATFORM_NATIVE_EVENT_PREEDIT {
         var (text, has_cursor, start, end) = platform_native_preedit()
-        (*input).preedit = text
+        (*input).set_preedit(text)
         (*input).has_preedit_cursor = has_cursor
         (*input).preedit_start = start
         (*input).preedit_end = end

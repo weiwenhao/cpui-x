@@ -574,7 +574,7 @@ pub fn harness_t.hold_command(*self, bool held) {
 // Harness::compose: an input method shows `preedit`, not yet committed.
 pub fn harness_t.compose(*self, string preedit):core.frame_output_t {
     var input = &self.runner.ui.ctx.input
-    input.preedit = preedit
+    input.set_preedit(preedit)
     input.has_preedit_cursor = false
     return self.frame()
 }
@@ -582,7 +582,7 @@ pub fn harness_t.compose(*self, string preedit):core.frame_output_t {
 // Harness::type_text: types `text`, ending any composition.
 pub fn harness_t.type_text(*self, string text):core.frame_output_t {
     var input = &self.runner.ui.ctx.input
-    input.preedit = ''
+    input.set_preedit('')
     input.has_preedit_cursor = false
     input.push_text(text)
     return self.frame()

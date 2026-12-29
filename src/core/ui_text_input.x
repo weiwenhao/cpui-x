@@ -174,7 +174,7 @@ pub fn ui_text_inputs_t.clear_build(*self):void {
 }
 
 fn context_core_t.ime_abandon(*self):void {
-    self.input.preedit = ''
+    self.input.set_preedit('')
     self.input.has_preedit_cursor = false
     self.text_inputs.ime_abandoned = true
 }
