@@ -154,7 +154,7 @@ pub fn renderer_software_t.release_scratch(*self):void {
     self.state.wall_row.deinit()
     self.state.wall_row = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
     if self.glyph_queue != null { self.glyph_queue.release() }
-    if self.glyphs.strips != null { self.glyphs.strips.clear() }
+    if self.glyphs.strips != null { self.glyphs.strips.free_room() }
     self.scratch.release()
 }
 

@@ -3,7 +3,7 @@ mod render
 import libc
 import allocator as ac
 import cpui.src.font.{
-    OT_GC_ND, OT_GC_NO, OT_SCRIPT_ARABIC, char_is_alphanumeric, font_style_t, ot_gc, ot_script,
+    OT_GC_ND, OT_GC_NO, OT_SCRIPT_ARABIC, OT_SCRIPT_HAN, char_is_alphanumeric, font_style_t, font_system_t, font_tracking, ot_gc, ot_script,
     ot_use_has_arabic_joining, text_direction_is_rtl, text_grapheme_boundary_in, text_grapheme_next_in, text_utf8_at,
 }
 
@@ -351,6 +351,40 @@ pub fn shaped_line_t.apply_spacing(*self, string text, f32 spacing, f32 digit):v
             c.w = width
             self.clusters[i] = c
         }
+    }
+    self.width += shift
+}
+
+fn text_is_han(int c):bool { return ot_script(c) == (OT_SCRIPT_HAN as u32) }
+
+// Each cluster wider by what its font's `trak` table has for `size` (font_set_t.native), also the last one, as CoreText does,
+// and by an eighth of the size between Han and a letter or digit.
+fn shaped_line_t.track(*self, ptr<font_system_t> system, string text, f32 size):void {
+    var slot = -1
+    var each = 0.0 as f32
+    var shift = 0.0 as f32
+    var n = self.clusters.len()
+    for i in 0..n {
+        var c = &self.clusters[i]
+        var g = c.glyph as int
+        var end = self.glyphs.len()
+        if i + 1 < n { end = self.clusters[i + 1].glyph as int }
+        c.x += shift
+        c.pen += shift
+        for k in g..end { self.glyphs[k].x += shift }
+        if g >= end || c.w <= (0.0 as f32) { continue }
+        if self.glyphs[g].slot as int != slot {
+            slot = self.glyphs[g].slot as int
+            each = font_tracking(system.slots[slot].sfnt, size) * size
+        }
+        var more = each
+        if (c.end as int) < text.len() && (text[c.start as int] < (0x80 as u8)) != (text[c.end as int] < (0x80 as u8)) {
+            var one = text_utf8_at(text, c.start as int)[0]
+            var other = text_utf8_at(text, c.end as int)[0]
+            if (char_is_alphanumeric(one) && text_is_han(other)) || (text_is_han(one) && char_is_alphanumeric(other)) { more += size / 8.0 }
+        }
+        c.w += more
+        shift += more
     }
     self.width += shift
 }

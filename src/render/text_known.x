@@ -223,7 +223,7 @@ fn text_known_word(ptr<font_system_t> system, ptr<text_run_t> r, ptr<text_known_
     if len > TEXT_WORD_MAX_BYTES { return false }
     var ascii = system.ascii_table(r.kind, r.custom_index, r.italic)
     var chars = text_known_chars(len)
-    var letters = false
+    var letters = system.native
     for var i = 0; i < len; i += 1 {
         var c = canvas_byte_at(from as anyptr, i) as int
         if text_line_ascii_alpha(c) { letters = true }
@@ -366,7 +366,7 @@ fn text_known_line(ptr<font_system_t> system, u64 font_id, int kind, int custom_
     if near < 0 { near = 0 }
     libc.memcpy(&tail[0] as anyptr, (data as int + near) as anyptr, (len - near) as u64)
     var squeezed = false
-    if text_known_letters(data, len) {
+    if system.native || text_known_letters(data, len) {
         var space = text_known_t{}
         // How the last Han or kana was read, and its font: all of them are in one.
         var last = 0

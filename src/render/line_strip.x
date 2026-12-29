@@ -127,6 +127,13 @@ pub fn line_strips_t.clear(*self):void {
     self.full = false
 }
 
+// Lets go of all blocks and of their memory, until the next frame asks for some.
+pub fn line_strips_t.free_room(*self):void {
+    self.clear()
+    libc.free(self.pixels)
+    self.pixels = null
+}
+
 fn line_strips_t.deinit(*self):void {
     self.places.deinit()
     libc.free(self.pixels)

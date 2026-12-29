@@ -244,6 +244,8 @@ pub type font_system_t = struct {
     // Fonts::ascii, ascii_bold, resolved and resolved_weighted, shared by the
     // copies (font_resolve.x).
     ptr<font_resolved_t> resolving
+    // font_set_t.native.
+    bool native
 }
 
 // Arc's clone and drop. The copies of a system share what it has, and whoever loaded it holds it: a copy that is to last on its
@@ -685,6 +687,7 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
     plan.reserve_slots()
     plan.catalog = catalog
     plan.picks.platform = platform
+    plan.native = fonts.native
     plan.picks.windows_dir = windows_fonts_dir
     var listed_mono = font_catalog_resolve_list(catalog, fonts.mono, platform)
     var listed_ui = font_catalog_resolve_list(catalog, fonts.ui, platform)

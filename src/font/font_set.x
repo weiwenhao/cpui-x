@@ -38,6 +38,11 @@ pub type font_set_t = struct {
     vec<font_stack_t> stacks
     string cjk_language
     font_features_t features
+    // Apple platforms: text is set as the system sets its own instead of as CPUI does. Characters get the tracking that
+    // their font has for the size (the `trak` table), Han is drawn with PingFang's cut for interfaces, and quotes and
+    // ellipses come from the first font that has them, whatever stands beside them. Numbers are kerned like words, there is
+    // some room between Han and letters, and glyphs are as heavy as with the font smoothing of the system.
+    bool native
 }
 
 pub fn font_set_default():font_set_t {

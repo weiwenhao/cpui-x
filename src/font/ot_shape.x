@@ -677,6 +677,12 @@ fn ot_trak_tracking(font_sfnt_t face, f32 ptem, f32 track):f32 {
     return a + interp * (b - a)
 }
 
+// What the `trak` table of `face` adds to each character at `size`, relative to the size; 0 without one.
+pub fn font_tracking(font_sfnt_t face, f32 size):f32 {
+    if face.trak_off <= 0 || face.units_per_em <= 0 { return 0.0 }
+    return ot_trak_tracking(face, size, 0.0 as f32) / (face.units_per_em as f32)
+}
+
 fn ot_shape_ctx_t.track(*self):void {
     var buffer = self.buffer
     // No point size is given, so CoreText's 12 applies.

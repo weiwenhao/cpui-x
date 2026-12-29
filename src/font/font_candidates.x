@@ -376,6 +376,15 @@ fn font_candidates_apple_han(int han):vec<font_file_t> {
     return files
 }
 
+// PingFang by the names of its cut for interfaces, which the system's own text is drawn with up to 19 points: letters
+// somewhat narrower than those of the PingFang that programs find.
+fn font_candidates_native(vec<font_file_t> files):void {
+    for i in 0..files.len() {
+        var f = &files[i]
+        if f.postscript == 'PingFangSC-Regular' { f.postscript = '.PingFangUITextSC-Regular' } else if f.postscript == 'PingFangTC-Regular' { f.postscript = '.PingFangUITextTC-Regular' } else if f.postscript == 'PingFangHK-Regular' { f.postscript = '.PingFangUITextHK-Regular' }
+    }
+}
+
 pub fn font_candidates_apple(int han):font_candidates_t {
     var cand = font_candidates_new()
     font_files_add(&cand.mono, '/System/Library/Fonts/SFNSMono.ttf')

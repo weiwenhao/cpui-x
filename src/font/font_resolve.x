@@ -217,6 +217,7 @@ pub fn font_system_t.ensure_loaded(*self, int sid):void {
     if self.slots[sid].has_loaded || self.slots[sid].missing { return }
     if self.slots[sid].by_language && self.slots[sid].files.len() == 0 { self.slots[sid].files = font_candidates_by_language_files() }
     var files = self.slots[sid].files
+    if self.native { font_candidates_native(files) }
     var shift = self.slots[sid].shift
     var face = font_system_slot_t{}
     if self.slots[sid].colored {

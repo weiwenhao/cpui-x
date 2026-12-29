@@ -87,7 +87,7 @@ pub fn app_view_decoration_change(bool current, bool has_wanted, bool wanted, bo
 // Whether `fonts` is FontSet::default(), which native_font_resources_load already loaded.
 fn app_view_default_fonts(font_set_t fonts):bool {
     var d = font_weights_default()
-    return fonts.ui.len() == 0 && fonts.mono.len() == 0 && fonts.stacks.len() == 0 && fonts.cjk_language.len() == 0 && fonts.weights.ui == d.ui && fonts.weights.mono == d.mono
+    return !fonts.native && fonts.ui.len() == 0 && fonts.mono.len() == 0 && fonts.stacks.len() == 0 && fonts.cjk_language.len() == 0 && fonts.weights.ui == d.ui && fonts.weights.mono == d.mono
 }
 
 // View::decorated: the system's title bar and border. Windows shows a transparent window, which

@@ -704,6 +704,8 @@ pub fn glyph_cache_t.store_outline_glyph_bold(*self, glyph_key_t key, i16 optica
     var params = outline_raster_params_for_key(key, size_px, advance_px)
     params.supersample = supersample
     params.embolden = embolden
+    var native = self.fonts != null && self.fonts.native
+    if native { params.grow = font_smoothing(key.dark, size_px) }
     var rr = outline_raster_result_t{}
     if key.raster == RASTER_SUBPIXEL {
         rr = outline_rasterize_subpixel(glyph, params, key.raster_order as int, key.raster_filter as int)
@@ -720,7 +722,8 @@ pub fn glyph_cache_t.store_outline_glyph_bold(*self, glyph_key_t key, i16 optica
         // glyph; GlyphKey.dark selects the table. Colors are excluded; both
         // GLYPH_FORMAT_COVERAGE and GLYPH_FORMAT_SUBPIXEL (3 bytes/pixel) are
         // mapped. Done once at cache insertion so drawing uses the final byte.
-        if sprite.format != GLYPH_FORMAT_COLOR && sprite.data.len() > 0 {
+        // With the system's smoothing the coverage is what the system draws.
+        if !native && sprite.format != GLYPH_FORMAT_COLOR && sprite.data.len() > 0 {
             self.gamma_apply(key.dark, &sprite.data[0] as anyptr, sprite.data.len())
         }
     }

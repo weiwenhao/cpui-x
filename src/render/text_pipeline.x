@@ -278,6 +278,10 @@ fn text_system_cache_make(ptr<font_system_t> system, u64 font_id_before, font_t 
         out = text_system_layout_style(system, kind, custom_index, step, font.italic, font.tabular_nums, spacing, font.size, text, true, true, true, dir_override)
         if out.status != 1 { return out }
     }
+    if system.native {
+        out.line.track(system, text, out.size)
+        out.width = out.line.width
+    }
     // Faces may have been opened for it.
     if system.slots.len() != slots { font_id = text_system_font_id(system, kind, custom_index) }
     var h = text_system_cache_hash(font_id, quarters, step, style, dir_override, text_hash)
@@ -1399,7 +1403,7 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
         // Shaping hides default ignorables such as bidi controls.
         if !got.found && !text_char_default_ignorable(c) { missing += 1 }
         var cwiden = -1
-        var contextual = punctuation_contextual(c) && !mono
+        var contextual = punctuation_contextual(c) && !mono && !system.native
         if contextual {
             // Ambiguous-width punctuation takes the font of its CJK
             // neighbours (PunctuationContext); at another weight it is
@@ -1513,7 +1517,7 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
     // is shaped as line.rs shape_piece does.
     var outs = text_layout_outs(shared)
     // line.rs needs_line: letter spacing lays the text out as a line.
-    var plain = text_system_plain(text, dir_override) && spacing == (0.0 as f32)
+    var plain = !system.native && text_system_plain(text, dir_override) && spacing == (0.0 as f32)
     if plain {
         for var cp2 = 0; cp2 < nc; cp2 += 1 {
             if in_c_script[cp2] == (TEXT_SEQUENCE_SCRIPT as u32) {
@@ -1631,7 +1635,7 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
                     var wg = in_c_gstart[w0] - in_c_gstart[rs]
                     var wend = infos.len()
                     if w1 < re { wend = in_c_gstart[w1] - in_c_gstart[rs] }
-                    var shaped_word = text_range_needs_shaping(text, in_c_start[w0], in_c_end[w1 - 1])
+                    var shaped_word = system.native || text_range_needs_shaping(text, in_c_start[w0], in_c_end[w1 - 1])
                     if !has_word_font_id {
                         word_font_id = text_system_font_id(system, kind, custom_index)
                         has_word_font_id = true

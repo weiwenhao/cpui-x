@@ -430,6 +430,25 @@ fn a_character_is_as_wide_shaped_as_alone_in_a_font_with_tracking() {
     tk.check(o.font_system.measure(font, 'a') == 10.0, 'the letter alone')
 }
 
+// What the font has for the size goes to each character, the last too, when the fonts are asked for it.
+fn tracking_widens_each_character_when_asked_for() {
+    var fonts = font_set_default()
+    fonts.ui.push(generated(tk.test_font_tracked_font('TestTrackingOn', ' a中')))
+    fonts.native = true
+    var o = core.offscreen_with_fonts(100.0, 40.0, 1.0, fonts)
+    var font = font_ui(20.0)
+    // 40 of 1000 units, at 20: 0.8.
+    var near = fn(string s, f32 wanted):bool {
+        var off = o.font_system.measure(font, s) - wanted
+        return off < 0.001 && off > -0.001
+    }
+    tk.check(near('中', 10.8), 'the ideograph alone, tracked')
+    tk.check(near('中a', 24.1), 'the ideograph and a letter, tracked, with an eighth of the size between them')
+    tk.check(near('a a', 32.4), 'letters and a space, tracked')
+    var x = o.font_system.caret_x(font, 'aaa', -1, 2) - 21.6
+    tk.check(x < 0.001 && x > -0.001, 'the caret behind two tracked letters')
+}
+
 // A letter elsewhere in the line must not move a number, by kerning, or a symbol, by drawing it
 // in the font of the one before.
 fn numbers_and_symbols_are_as_wide_in_a_line_with_letters_as_alone() {
@@ -715,6 +734,7 @@ fn main() {
     lines_of_a_large_frame_stay_cached_across_frames()
     tracking_moves_the_drawn_glyphs_and_caret_edges_together()
     a_character_is_as_wide_shaped_as_alone_in_a_font_with_tracking()
+    tracking_widens_each_character_when_asked_for()
     numbers_and_symbols_are_as_wide_in_a_line_with_letters_as_alone()
     a_tab_reaches_the_next_stop_four_digits_apart()
     word_shaping_stops_kerning_at_spaces()

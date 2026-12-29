@@ -77,6 +77,16 @@ pub type outline_raster_params_t = struct {
     // Face::embolden: widening for weight the font cannot reach, added to
     // the synthesized `widen`.
     f32 embolden
+    // Physical pixels the edges move outwards on every side (font_smoothing).
+    f32 grow
+}
+
+// How far the system's font smoothing moves the edges of glyphs of `size_px` outwards, on average over the directions, in
+// physical pixels: light ink more than dark ink. Fitted to what CoreText draws of San Francisco and PingFang with smoothing
+// and without at 20, 26 and 40 pixels.
+pub fn font_smoothing(bool light, f32 size_px):f32 {
+    if light { return size_px * 0.0043 + 0.17 }
+    return size_px * 0.0046 + 0.035
 }
 
 // glyphs.rs rasterize_mask: total widening in physical pixels, weight the
@@ -294,8 +304,9 @@ pub fn outline_ink_x_bounds(outline_glyph_t glyph):(f32, f32) {
 }
 
 // merge_coverage by maximum over the union placement: used to merge the fill
-// and stroke masks of the embolden pass without coordinate drift.
-fn outline_raster_mask_merge(outline_raster_mask_t a, outline_raster_mask_t b):outline_raster_mask_t {
+// and stroke masks of the embolden pass without coordinate drift. A `thin` stroke covers less than the pixels at the edge: the half
+// of it that is outside is added to the fill, or all of it where there is less fill than the inner half.
+fn outline_raster_mask_merge(outline_raster_mask_t a, outline_raster_mask_t b, bool thin):outline_raster_mask_t {
     if a.width == 0 || a.height == 0 { return b }
     if b.width == 0 || b.height == 0 { return a }
     var left = a.left
@@ -322,6 +333,11 @@ fn outline_raster_mask_merge(outline_raster_mask_t a, outline_raster_mask_t b):o
         for var col2 = 0; col2 < b.width; col2 += 1 {
             var at = dy2 * w + dx2 + col2
             var val = b.data[row * b.width + col2]
+            if thin {
+                var sum = data[at] as int + (val as int + 1) / 2
+                if sum > 255 { sum = 255 }
+                if sum > val as int { val = sum as u8 }
+            }
             if val > data[at] { data[at] = val }
         }
     }
@@ -589,7 +605,7 @@ pub fn outline_rasterize_subpixel(outline_glyph_t glyph, outline_raster_params_t
             stroked.verbs.deinit()
             stroked.points.deinit()
             if sm.width > 0 && sm.height > 0 {
-                var merged = outline_raster_mask_merge(fill, sm)
+                var merged = outline_raster_mask_merge(fill, sm, false)
                 fill.data.deinit()
                 fill = merged
             }
@@ -613,7 +629,10 @@ pub fn outline_rasterize(outline_glyph_t glyph, outline_raster_params_t params):
     // Fill: zeno 0.3.3 analytic fixed-point coverage (CPUI glyphs.rs mask).
     var mask = outline_rasterize_fill_analytic(glyph, params)
     var widen_px = outline_raster_widen_px(params)
-    if widen_px > (0.0 as f32) {
+    if widen_px > (0.0 as f32) { widen_px += params.grow * 2.0 }
+    if widen_px > (0.0 as f32) || params.grow > (0.0 as f32) {
+        var thin = widen_px <= (0.0 as f32)
+        if thin { widen_px = params.grow * 2.0 }
         // CPUI embolden: zeno Stroke::new(widen) + join Miter + miter_limit 4,
         // mask both fill and stroke and max-merge coverage. The stroke path is
         // generated in glyph device pixels (already slant/squeezed/scaled).
@@ -631,7 +650,7 @@ pub fn outline_rasterize(outline_glyph_t glyph, outline_raster_params_t params):
         stroked.points.deinit()
         // The merge of two masks is a third, but for one without pixels, whose other half it is.
         if stroke_mask.width > 0 && stroke_mask.height > 0 && mask.width > 0 && mask.height > 0 {
-            var merged = outline_raster_mask_merge(mask, stroke_mask)
+            var merged = outline_raster_mask_merge(mask, stroke_mask, thin)
             mask.data.deinit()
             stroke_mask.data.deinit()
             mask = merged

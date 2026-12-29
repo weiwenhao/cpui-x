@@ -174,6 +174,17 @@ fn main() {
     var tw0 = r.outline_rasterize(thin, pw0)
     check(sum_sprite(tw0.sprite) == sum_sprite(tn.sprite) && tw0.sprite.width == 4, 'widen=0 leaves fill unchanged')
 
+    // ---------- edges moved outwards ----------
+    var pg = r.outline_raster_params_default(10.0)
+    pg.grow = 0.25
+    var tg = r.outline_rasterize(thin, pg)
+    // 4.5 x 10.5 pixels, each side a quarter further out than its pixels go.
+    var grown = sum_sprite(tg.sprite)
+    check(tg.sprite.width == 6 && tg.sprite.height == 12 && grown > 11900 && grown < 12150, 'grow moves each edge out by a part of a pixel')
+    var half_thin = em_rect(0.05, -1.0, 0.45, 0.0)
+    check(sum_sprite(r.outline_rasterize(half_thin, pg).sprite) > 11900 && sum_sprite(r.outline_rasterize(half_thin, pg).sprite) < 12150, 'and as far where they are in the middle of pixels')
+    check(r.font_smoothing(true, 26.0) > r.font_smoothing(false, 26.0), 'light ink grows more than dark ink')
+
     // ---------- degenerate / empty ----------
     var no_cmds = vec<outline_command_t>.alloc(&ac.heap, outline_command_t{}, 0)
     var nog = outline_glyph_make(no_cmds, 1.0)

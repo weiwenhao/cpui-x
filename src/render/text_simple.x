@@ -371,7 +371,7 @@ fn text_simple_line_t.piece(*self, ptr<font_system_t> system, int step, int from
             continue
         }
         var end = i + 1
-        var shaped = text_line_ascii_alpha(first.c)
+        var shaped = system.native || text_line_ascii_alpha(first.c)
         if !individual && first.c != 32 {
             for end < to {
                 var c = text_simple_at(chars, end).c
@@ -448,7 +448,7 @@ fn text_simple_layout(ptr<font_system_t> system, int kind, int custom_index, int
     l.line = shaped_line_t{dir: TEXT_DIRECTION_LTR, glyphs: vec<line_glyph_t>.alloc(&ac.heap, line_glyph_t{}, n), clusters: vec<line_cluster_t>.alloc(&ac.heap, line_cluster_t{}, n)}
     (&l.line.glyphs as anyptr as ptr<vec_t>).length = 0
     (&l.line.clusters as anyptr as ptr<vec_t>).length = 0
-    if !letters {
+    if !letters && !system.native {
         // Each character's own advance (text_system_plain).
         for var i = 0; i < n; i += 1 {
             var c = text_simple_at(chars, i)
