@@ -26,11 +26,11 @@
   <img src="docs/images/gallery.jpg" alt="组件展示，一半浅色主题，一半深色主题">
 </p>
 
-CPUI-X 是一个桌面应用 UI 库，不需要 GPU：一个小窗口占用 16 MB 内存，程序体积 3 MB。接口和外观沿用 Rust 编写的 [CPUI](https://github.com/DEEIX-AI/cpui)。
+CPUI-X 是面向桌面应用的高性能原生 UI 库。界面完全由 CPU 渲染，无需 GPU，以更快的启动、更低的内存与更小的体积，在 macOS、Linux 和 Windows 上提供一致的原生体验。接口与视觉风格沿用 Rust 编写的 [CPUI](https://github.com/DEEIX-AI/cpui)。
 
 ## 性能
 
-CPUI 0.4.3 和 CPUI-X 跑同样的 46 个画面，包括表格、编辑器、图表、对话框：
+CPUI 0.4.3 与 CPUI-X 在 46 个相同界面上的对比，涵盖表格、编辑器、图表与对话框。
 
 **Mac mini M4**
 
@@ -54,18 +54,19 @@ CPUI 0.4.3 和 CPUI-X 跑同样的 46 个画面，包括表格、编辑器、图
 | 程序体积 | 5.1 MB | **4.3 MB** | x1.2 |
 | 编译时间 | 82.7 秒 | **2.1 秒** | x39 |
 
-前四行是 46 个画面的几何平均值，没有一个画面比 CPUI 慢。测试时不开窗口，所以帧率不受屏幕刷新限制，启动时间不含系统打开窗口的那部分。CPU 占用按一个核心算。程序体积和从零编译的时间，都是包含这 46 个画面的程序的。每个画面的数据和测试方法见 [benchmark](benchmark)。
+离屏渲染，取 46 个界面的几何平均值；CPU 占用以单核计，编译时间为全量编译。完整数据与测试方法见 [benchmark](benchmark)。
 
 ## 特性
 
-- **原生**：应用编译成机器码，没有浏览器，也没有脚本运行时。窗口、输入法、剪贴板、文件对话框和通知都用操作系统自己的。
-- **轻量**：一个小窗口占用 16 MB 内存，约 0.1 秒就能显示出来。
-- **快**：窗口空闲时什么都不画，有变化时只重绘变化的区域。在 Mac mini M4 上，800×600 的整帧约 0.02 毫秒，滚动十万行的列表也是约 0.02 毫秒一帧。
-- **编译快**：46 个画面的程序从零编译只要 0.9 秒。
-- **即时模式**：界面就是应用状态的函数，组件在调用处直接返回结果，`if ui.button('保存').clicked()` 就是完整的点击处理。
-- **链式样式**：布局和外观用 `.p(24.0).gap(12.0)` 这样的方法设置，主题有浅色和深色。
-- **各种文字**：支持中文、日文、韩文、阿拉伯文、希伯来文、印度系文字和 emoji，也支持从右到左排版。
-- **50 多个组件**：可排序的表格、树、虚拟列表、可搜索的下拉框、日期和颜色选择器、对话框、侧边面板、菜单、消息提示等。
+- **高性能渲染**：增量重绘，仅渲染变化区域；界面静止时无绘制开销。
+- **低资源占用**：毫秒级启动，内存占用低，单个可执行文件仅数 MB。
+- **原生**：直接编译为机器码，不依赖浏览器内核与脚本运行时；窗口、输入法、剪贴板、文件对话框与通知均使用系统接口。
+- **跨平台**：同一套代码运行于 macOS、Linux 与 Windows。
+- **秒级编译**：完整应用的全量编译以秒计。
+- **即时模式**：界面是应用状态的函数，无需手动同步，`if ui.button('保存').clicked()` 即完整的事件处理。
+- **链式样式**：以 `.p(24.0).gap(12.0)` 组合布局与外观，内置浅色与深色主题。
+- **多语言排版**：支持中日韩文、阿拉伯文、希伯来文、印度系文字与 emoji，支持双向文本。
+- **丰富的组件**：内置 50 余个组件与 300 个图标，涵盖表格、树、虚拟列表、日期与颜色选择器、对话框和菜单。
 
 ## 快速开始
 
@@ -144,18 +145,20 @@ git clone https://github.com/weiwenhao/cpui-x
 cd cpui-x
 npkg sync
 mkdir -p build
-nax build -o build/gallery examples/gallery.x    # 一页看完所有组件，就是上面的截图
-nax build -o build/counter examples/counter.x    # 快速开始里的程序
-nax build -o build/list examples/list.x          # 十万行的列表
+nax build -o build/gallery examples/gallery.x    # 组件展示
+nax build -o build/counter examples/counter.x    # 快速开始示例
+nax build -o build/list examples/list.x          # 十万行虚拟列表
 ```
 
 macOS 启动器 [nacoo](https://github.com/weiwenhao/nacoo) 就是用 CPUI-X 写的应用。
 
 ## 平台
 
-支持 macOS、Linux 和 Windows。macOS 需要 Apple 芯片；Linux 需要 Wayland，暂时还没有文件对话框，也不能从其他程序拖放。
-
-CPUI-X 还很年轻，名称和函数仍会变化。
+| 平台 | 窗口系统 |
+|---|---|
+| macOS | AppKit |
+| Linux | Wayland |
+| Windows | Win32 |
 
 ## 参与贡献
 

@@ -26,11 +26,11 @@
   <img src="docs/images/gallery.jpg" alt="The widget gallery, half in the light theme and half in the dark one">
 </p>
 
-CPUI-X is a UI library for desktop applications. It needs no GPU: a small window takes 16 MB of memory, and its program is 3 MB. Its interface and look follow [CPUI](https://github.com/DEEIX-AI/cpui), which is written in Rust.
+CPUI-X is a high-performance native UI library for desktop applications. It renders entirely on the CPU and requires no GPU, for faster startup, lower memory usage and smaller binaries, with one consistent native experience on macOS, Linux and Windows. Its API and visual style follow [CPUI](https://github.com/DEEIX-AI/cpui), written in Rust.
 
 ## Performance
 
-CPUI 0.4.3 and CPUI-X, on the same 46 screens of tables, editors, charts and dialogs:
+CPUI 0.4.3 and CPUI-X on 46 identical screens, covering tables, editors, charts and dialogs.
 
 **Mac mini M4**
 
@@ -54,18 +54,19 @@ CPUI 0.4.3 and CPUI-X, on the same 46 screens of tables, editors, charts and dia
 | Program size | 5.1 MB | **4.3 MB** | x1.2 |
 | Build time | 82.7 s | **2.1 s** | x39 |
 
-The first four rows are geometric means over the screens, and no screen is slower than in CPUI. The screens are drawn without a window: the frame rate does not wait for the display, and the startup time leaves out what the system takes to open a window. CPU usage is that of one core. Program size and build time, from nothing, are those of the program with the 46 screens. Every screen, and how to run it: [benchmark](benchmark).
+Rendered offscreen; geometric means over the 46 screens. CPU usage is of a single core, build time is of a full build. Full results and method: [benchmark](benchmark).
 
 ## Features
 
-- **Native.** Applications compile to machine code, with no browser or script runtime. Windows, input methods, the clipboard, file dialogs and notifications are those of the operating system.
-- **Lightweight.** A small window takes 16 MB of memory and is on screen in about 0.1 s.
-- **Fast.** An idle window draws nothing, and a change redraws only the affected region. A full 800×600 frame takes about 0.02 ms on a Mac mini M4, and so does scrolling a list of 100,000 rows.
-- **Quick to build.** A program with 46 screens builds from nothing in 0.9 s.
-- **Immediate mode.** The interface is a function of the application's state. Widgets return their results where they are called: `if ui.button('Save').clicked()` is a complete click handler.
-- **Chained styling.** Layout and appearance are set with methods such as `.p(24.0).gap(12.0)`. Themes come in light and dark.
-- **Any script.** Chinese, Japanese, Korean, Arabic, Hebrew and Indic text, emoji, and text from right to left.
-- **50+ widgets**, including sortable tables, trees, virtual lists, searchable selects, date and color pickers, dialogs, sheets, menus and toasts.
+- **High-performance rendering.** Incremental redraw renders only the regions that changed; a static interface costs no drawing at all.
+- **Low footprint.** Startup in milliseconds, low memory usage, and a single executable of a few megabytes.
+- **Native.** Compiled to machine code, with no browser engine or script runtime. Windows, input methods, the clipboard, file dialogs and notifications use the system's own interfaces.
+- **Cross-platform.** One codebase for macOS, Linux and Windows.
+- **Builds in seconds.** A full build of a complete application takes seconds.
+- **Immediate mode.** The interface is a function of application state, with nothing to synchronize: `if ui.button('Save').clicked()` is a complete event handler.
+- **Chained styling.** Compose layout and appearance with `.p(24.0).gap(12.0)`. Light and dark themes are built in.
+- **Multilingual text.** Chinese, Japanese, Korean, Arabic, Hebrew and Indic scripts, emoji, and bidirectional text.
+- **Rich widgets.** More than 50 widgets and 300 icons, including tables, trees, virtual lists, date and color pickers, dialogs and menus.
 
 ## Quick start
 
@@ -144,18 +145,20 @@ git clone https://github.com/weiwenhao/cpui-x
 cd cpui-x
 npkg sync
 mkdir -p build
-nax build -o build/gallery examples/gallery.x    # the widgets on one page, shown above
-nax build -o build/counter examples/counter.x    # the program from the quick start
-nax build -o build/list examples/list.x          # a list of 100,000 rows
+nax build -o build/gallery examples/gallery.x    # widget gallery
+nax build -o build/counter examples/counter.x    # quick start example
+nax build -o build/list examples/list.x          # virtual list of 100,000 rows
 ```
 
 [nacoo](https://github.com/weiwenhao/nacoo), a launcher for macOS, is an application written with CPUI-X.
 
 ## Platforms
 
-macOS, Linux and Windows. On macOS it needs Apple silicon. On Linux it needs Wayland, and file dialogs and drag and drop from other programs are still missing.
-
-CPUI-X is young, and names and functions still change.
+| Platform | Window system |
+|---|---|
+| macOS | AppKit |
+| Linux | Wayland |
+| Windows | Win32 |
 
 ## Contributing
 

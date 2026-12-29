@@ -34,6 +34,12 @@ TEST_FILTER='widgets_*' scripts/test.sh    # those in tests/widgets
 
 A change to drawing or layout should keep the pixels it does not mean to change, and should not make anything slower: [benchmark](benchmark) compares two builds for both, with `python3 benchmark/screens.py 1 <before> <after>`.
 
+## Still to do on each platform
+
+- macOS: Intel processors
+- Linux: X11, file dialogs, and drag and drop from other programs
+- Windows: a run of the latest changes, which so far have only been compiled there
+
 ## Generated files
 
 - `src/image/jpeg_asm.x`, below its heading "(generated)": `scripts/gen/jpeg.py`
