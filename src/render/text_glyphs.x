@@ -19,8 +19,8 @@ import cpui.src.font.{
 //    narrowed and fitted, mono thresholded, put through CPUI's gamma table (by key.dark) and kept as
 //    GLYPH_FORMAT_COVERAGE. Bold ones are stroked too (render/zeno_stroke.x: miter join, miter 4, butt caps) and the two
 //    masks are merged. RASTER_SUBPIXEL keys give subpixel sprites;
-//  - colour glyphs (COLR v0, sbix) come from render/color_glyph.x as GLYPH_FORMAT_COLOR, without gamma. COLR v1,
-//    CBDT/EBLC and SVG ones are not drawn.
+//  - colour glyphs (COLR, sbix, CBDT) come from render/color_glyph.x as GLYPH_FORMAT_COLOR, without gamma. EBLC and SVG
+//    ones are not drawn.
 
 // ---------------------------------------------------------------------------
 // Glyph bitmap (glyphs.rs Glyph)

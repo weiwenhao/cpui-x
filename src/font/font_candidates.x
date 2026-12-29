@@ -559,7 +559,13 @@ pub fn font_candidates_unix(int han, string language, bool fontconfig_available)
     cand.fallbacks.push(he_q)
 
     var emoji = font_choices_new()
-    if common { font_files_add(&emoji.files, '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf') }
+    if common {
+        // Debian's place, Arch's, Fedora's and openSUSE's.
+        font_files_add(&emoji.files, '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf')
+        font_files_add(&emoji.files, '/usr/share/fonts/noto/NotoColorEmoji.ttf')
+        font_files_add(&emoji.files, '/usr/share/fonts/google-noto-color-emoji-fonts/NotoColorEmoji.ttf')
+        font_files_add(&emoji.files, '/usr/share/fonts/truetype/NotoColorEmoji.ttf')
+    }
     var emoji_q = font_choices_with_query('emoji', emoji.files, 0x1f600)
     cand.fallbacks.push(emoji_q)
     cand.emoji = 3

@@ -9,9 +9,9 @@ import cpui.src.image.{png_decode}
 // CPUI text/color.rs: color glyphs. COLR glyphs (layers of version 0 and paint graphs of
 // version 1) are painted by color_paint.x; embedded sbix PNG strikes here (skrifa BitmapStrikes
 // source priority sbix > CBDT > EBDT; exact/nearest-larger/nearest-smaller strike selection, CPUI
-// extents placement incl. the AppleColorEmoji inner-y special case) through image/png_decode.x
-// and render/scale_rgba.
-// Not ported: CBDT/CBLC and EBDT/EBLC bitmap data, non-PNG sbix graphic types (jpg/tiff/dupe).
+// extents placement incl. the AppleColorEmoji inner-y special case) and CBDT/CBLC PNG ones, as Noto
+// Color Emoji has them, through image/png_decode.x and render/scale_rgba.
+// Not ported: CBDT bitmaps that are no PNG, EBDT/EBLC bitmap data, non-PNG sbix graphic types (jpg/tiff/dupe).
 pub type color_glyph_option_t = struct {
     bool ok
     glyph_sprite_t value
@@ -80,7 +80,7 @@ fn cg_sbix_glyph_offsets(font_sfnt_t sfnt, int strike_off, int strike_len, int g
 }
 
 // CPUI color::glyph -> bitmap(): skrifa bitmap_strikes prefers sbix, then
-// CBDT/CBLC then EBDT/EBLC. This port supports sbix PNG strikes; it selects
+// CBDT/CBLC then EBDT/EBLC. It selects
 // the exact/nearest-larger/nearest-smaller strike by glyph availability,
 // decodes PNG with image/png_decode.x, scales RGBA with render/scale.x
 // scale_rgba, and uses CPUI's placement formula:
@@ -139,8 +139,26 @@ fn color_bitmap_rasterize_sbix(font_sfnt_t sfnt, u16 glyph, f32 size_px):color_g
     var oy = cg_i16(sfnt.data, sfnt.len, ds2 + 2)
     // PNG data follows the 4-byte graphicType tag at ds2+4.
     var png_at = ds2 + 8
-    var png_len = de2 - png_at
-    if png_len < 33 { return none }
+    if de2 - png_at < 33 { return none }
+    // Placement: skrifa BitmapGlyph × CPUI color::bitmap.
+    var height = cg_u32(sfnt.data, sfnt.len, png_at + 20)
+    var upem_f = sfnt.units_per_em as f32
+    var ppem_f = ppem2 as f32
+    var ext_x = libc.roundf((ox as f32) * upem_f / ppem_f)
+    var ext_y = libc.roundf(((oy + (height as int)) as f32) * upem_f / ppem_f)
+    var left = (color_glyph_hmtx_lsb(sfnt, glyph) as f32) + ext_x
+    var top = (color_glyph_glyf_ymin(sfnt, glyph) as f32) + ext_y
+    if oy == 0 {
+        var pn = font_sfnt_postscript_name(sfnt)
+        if pn.has && pn.value == 'AppleColorEmoji' { top = top - (100.0 as f32) }
+        pn.value.deinit()
+    }
+    return color_bitmap_png(sfnt, png_at, de2 - png_at, size_px, ppem2, left, top)
+}
+
+// The PNG at `png_at`, of a strike of `ppem` pixels to an em, with its left top corner at (left, top) in font units.
+fn color_bitmap_png(font_sfnt_t sfnt, int png_at, int png_len, f32 size_px, int ppem, f32 left, f32 top):color_glyph_option_t {
+    var none = color_glyph_option_t{}
     var width = cg_u32(sfnt.data, sfnt.len, png_at + 16)
     var height = cg_u32(sfnt.data, sfnt.len, png_at + 20)
     if width <= 0 || height <= 0 { return none }
@@ -151,7 +169,7 @@ fn color_bitmap_rasterize_sbix(font_sfnt_t sfnt, u16 glyph, f32 size_px):color_g
     // CPUI target size: round(pixels * size / ppem).clamp(1, most), most=size*4.
     var most = size_px * (4.0 as f32)
     if most < (1.0 as f32) { most = 1.0 as f32 }
-    var scale = size_px / (ppem2 as f32)
+    var scale = size_px / (ppem as f32)
     var twf = libc.roundf((width as f32) * scale)
     if twf < (1.0 as f32) { twf = 1.0 as f32 }
     if twf > most { twf = most }
@@ -164,21 +182,96 @@ fn color_bitmap_rasterize_sbix(font_sfnt_t sfnt, u16 glyph, f32 size_px):color_g
     if pr.rgba.len() < (pr.width as int) * (pr.height as int) * 4 { return none }
     var data = scale_rgba(&pr.rgba[0] as anyptr, pr.width, 0, 0, width as int, height as int, tw, th)
     if data.len() < tw * th * 4 { return none }
-    // Placement: skrifa BitmapGlyph × CPUI color::bitmap.
     var units = size_px / (sfnt.units_per_em as f32)
-    var upem_f = sfnt.units_per_em as f32
-    var ppem_f = ppem2 as f32
-    var ext_x = libc.roundf((ox as f32) * upem_f / ppem_f)
-    var ext_y = libc.roundf(((oy + (height as int)) as f32) * upem_f / ppem_f)
-    var left = libc.roundf(((color_glyph_hmtx_lsb(sfnt, glyph) as f32) + ext_x) * units)
-    var topv = ((color_glyph_glyf_ymin(sfnt, glyph) as f32) + ext_y) * units
-    if oy == 0 {
-        var pn = font_sfnt_postscript_name(sfnt)
-        if pn.has && pn.value == 'AppleColorEmoji' { topv = topv - (100.0 as f32) * units }
-        pn.value.deinit()
+    return color_glyph_option_t{ok: true, value: glyph_sprite_t{width: tw as u16, height: th as u16, left: libc.roundf(left * units) as i16, top: libc.roundf(top * units) as i16, format: GLYPH_FORMAT_COLOR, data: data}}
+}
+
+// Where the glyph's image is in a strike of CBLC (`strike` is its BitmapSize): from its subtable (IndexSubtable) on, with the offset of
+// the image in CBDT; -1 when the strike does not have it.
+fn cg_cblc_find(font_sfnt_t sfnt, int cblc, int strike, int gid):(int, int) {
+    var data = sfnt.data
+    var len = sfnt.len
+    var list = cblc + cg_u32(data, len, strike)
+    var count = cg_u32(data, len, strike + 8)
+    for var i = 0; i < count; i += 1 {
+        var record = list + 8 * i
+        var first = cg_u16(data, len, record)
+        if first < 0 { return (-1, 0) }
+        if gid < first || gid > cg_u16(data, len, record + 2) { continue }
+        var table = list + cg_u32(data, len, record + 4)
+        var kind = cg_u16(data, len, table)
+        var from = cg_u32(data, len, table + 4)
+        var n = gid - first
+        if kind == 1 {
+            var at = cg_u32(data, len, table + 8 + 4 * n)
+            if at < 0 || cg_u32(data, len, table + 12 + 4 * n) <= at { return (-1, 0) }
+            return (table, from + at)
+        }
+        if kind == 2 { return (table, from + cg_u32(data, len, table + 8) * n) }
+        if kind == 3 {
+            var at = cg_u16(data, len, table + 8 + 2 * n)
+            if at < 0 || cg_u16(data, len, table + 10 + 2 * n) <= at { return (-1, 0) }
+            return (table, from + at * 2)
+        }
+        // The other two list their glyphs.
+        if kind == 4 {
+            var glyphs = cg_u32(data, len, table + 8)
+            for var k = 0; k < glyphs; k += 1 {
+                if cg_u16(data, len, table + 12 + 4 * k) == gid { return (table, from + cg_u16(data, len, table + 14 + 4 * k)) }
+            }
+        } else if kind == 5 {
+            var glyphs = cg_u32(data, len, table + 20)
+            for var k = 0; k < glyphs; k += 1 {
+                if cg_u16(data, len, table + 24 + 2 * k) == gid { return (table, from + cg_u32(data, len, table + 8) * k) }
+            }
+        }
+        return (-1, 0)
     }
-    var top = libc.roundf(topv)
-    return color_glyph_option_t{ok: true, value: glyph_sprite_t{width: tw as u16, height: th as u16, left: left as i16, top: top as i16, format: GLYPH_FORMAT_COLOR, data: data}}
+    return (-1, 0)
+}
+
+// The PNG images of CBDT (formats 17 to 19). The strike is chosen as with sbix; its bearings are those of the image's left top corner.
+fn color_bitmap_rasterize_cbdt(font_sfnt_t sfnt, u16 glyph, f32 size_px):color_glyph_option_t {
+    var none = color_glyph_option_t{}
+    if !sfnt.ok || size_px <= (0.0 as f32) { return none }
+    var data = sfnt.data
+    var len = sfnt.len
+    var cblc = font_sfnt_table_bounds(sfnt, 'CBLC')[0]
+    var cbdt = font_sfnt_table_bounds(sfnt, 'CBDT')[0]
+    if cblc < 0 || cbdt < 0 { return none }
+    var strikes = cg_u32(data, len, cblc + 4)
+    var best = -1
+    var best_ppem = 0
+    for var i = 0; i < strikes; i += 1 {
+        var strike = cblc + 8 + 48 * i
+        var ppem = cg_u8(data, len, strike + 45)
+        if ppem < 0 { return none }
+        if ppem == 0 || cg_u8(data, len, strike + 46) != 32 { continue }
+        if best >= 0 && !(((ppem as f32) >= size_px && ppem < best_ppem) || ((best_ppem as f32) < size_px && ppem > best_ppem)) { continue }
+        if cg_cblc_find(sfnt, cblc, strike, glyph as int)[0] >= 0 {
+            best = strike
+            best_ppem = ppem
+        }
+    }
+    if best < 0 { return none }
+    var (table, offset) = cg_cblc_find(sfnt, cblc, best, glyph as int)
+    var image = cbdt + offset
+    var format = cg_u16(data, len, table + 2)
+    // The metrics: height, width, and the bearings of the left top corner; for 19 they are in the subtable.
+    var metrics = image
+    var png_at = image
+    if format == 17 { png_at = image + 5 } else if format == 18 { png_at = image + 8 } else if format == 19 { metrics = table + 12 } else { return none }
+    var png_len = cg_u32(data, len, png_at)
+    png_at += 4
+    if png_len < 33 || png_at + png_len > len { return none }
+    var bearing_x = cg_u8(data, len, metrics + 2)
+    var bearing_y = cg_u8(data, len, metrics + 3)
+    if bearing_x > 127 { bearing_x -= 256 }
+    if bearing_y > 127 { bearing_y -= 256 }
+    var upem = sfnt.units_per_em as f32
+    var left = libc.roundf(bearing_x as f32 * upem / (cg_u8(data, len, best + 44) as f32))
+    var top = libc.roundf(bearing_y as f32 * upem / (best_ppem as f32))
+    return color_bitmap_png(sfnt, png_at, png_len, size_px, best_ppem, left, top)
 }
 
 // CPUI color::glyph: COLR layered first, then embedded bitmap glyphs.
@@ -188,5 +281,7 @@ pub fn color_glyph_rasterize(font_sfnt_t sfnt, u16 glyph, f32 size_px, u8 subpix
     if oblique { slant = libc.tanf(text_oblique_degrees() * (CP_RADS_PER_DEG as f32)) }
     var layered = color_paint_layered(sfnt, glyph, size_px, (subpixel as f32) / 4.0, slant)
     if layered.ok { return layered }
-    return color_bitmap_rasterize_sbix(sfnt, glyph, size_px)
+    var bitmap = color_bitmap_rasterize_sbix(sfnt, glyph, size_px)
+    if bitmap.ok { return bitmap }
+    return color_bitmap_rasterize_cbdt(sfnt, glyph, size_px)
 }

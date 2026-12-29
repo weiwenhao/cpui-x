@@ -43,9 +43,9 @@ import cpui.src.font.{
 //    GLYPH_FORMAT_SUBPIXEL (3 bytes per pixel). outline_rasterize itself is
 //    the grayscale/coverage entry point.
 //  - Colour glyphs are handled before this outline path by
-//    render/color_glyph.x: COLR v0 solid layers + CPAL palette, and sbix PNG
-//    strikes, composited to GLYPH_FORMAT_COLOR. COLR v1 paint graphs,
-//    CBDT/EBLC bitmaps and SVG glyphs are not produced here. Monochrome
+//    render/color_glyph.x: COLR layers + CPAL palette, and sbix and CBDT PNG
+//    strikes, composited to GLYPH_FORMAT_COLOR. EBLC bitmaps and SVG
+//    glyphs are not produced here. Monochrome
 //    thresholding is applied in the glyph cache before CPUI's gamma table
 //    (text_gamma_table_dark by key.dark, also applied to subpixel channels).
 //  - Outline ink bounds: outline_ink_x_bounds evaluates exact quadratic/cubic
