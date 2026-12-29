@@ -230,6 +230,10 @@ pub fn drag_out_image(string label, theme_t theme, font_set_t fonts, f32 scale, 
     var target = offscreen_with_fonts(DRAG_OUT_IMAGE_MAX_WIDTH + 8.0, 64.0, drawn_at, fonts).transparent(true)
     var chip = drag_out_chip_t{label: label}
     var ctx = app_runner_new_theme(app_runner_app_for(&chip), DRAG_OUT_IMAGE_MAX_WIDTH + 8.0, 64.0, theme)
+    defer {
+        ctx.deinit()
+        target.deinit()
+    }
     ctx.start()
     // The first frame places the panel, the second draws it where it is.
     target.frame(&ctx, 0.0)
