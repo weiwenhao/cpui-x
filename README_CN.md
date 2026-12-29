@@ -16,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="#平台"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-Apple%20silicon.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple"><img alt="macOS，Apple 芯片" src="https://shieldcn.dev/badge/MACOS-Apple%20silicon.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple"></picture></a>
-  <a href="#平台"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LINUX-Wayland.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=linux&amp;valueColor=FBBF24"><img alt="Linux，Wayland" src="https://shieldcn.dev/badge/LINUX-Wayland.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=linux&amp;valueColor=B45309"></picture></a>
-  <a href="#平台"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/WINDOWS-experimental.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Grid2X2&amp;valueColor=60A5FA"><img alt="Windows，实验性" src="https://shieldcn.dev/badge/WINDOWS-experimental.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Grid2X2&amp;valueColor=2563EB"></picture></a>
+  <a href="#平台"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/macOS.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple"><img alt="macOS" src="https://shieldcn.dev/badge/macOS.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple"></picture></a>
+  <a href="#平台"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Linux.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=linux"><img alt="Linux" src="https://shieldcn.dev/badge/Linux.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=linux"></picture></a>
+  <a href="#平台"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Windows.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Grid2X2"><img alt="Windows" src="https://shieldcn.dev/badge/Windows.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Grid2X2"></picture></a>
   <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale"><img alt="许可证：Apache-2.0" src="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale"></picture></a>
 </p>
 
@@ -153,11 +153,7 @@ CPUI 0.4.3 和 CPUI-X 跑同样的 46 个画面，包括表格、编辑器、图
 
 ## 平台
 
-| 平台 | 状态 |
-|---|---|
-| macOS，Apple 芯片 | 已验证 |
-| Windows，x64 | 实验性：能编译，最近的改动还没有在上面运行过 |
-| Linux，x64 | 支持 Wayland 窗口，在 GNOME、KDE、Hyprland 上试过，中文输入试过 IBus 和 Fcitx5；还没有 X11、文件对话框、从其他程序拖放 |
+支持 macOS、Linux 和 Windows。macOS 需要 Apple 芯片；Linux 需要 Wayland，暂时还没有文件对话框，也不能从其他程序拖放。
 
 CPUI-X 还很年轻，名称和函数仍会变化。
 

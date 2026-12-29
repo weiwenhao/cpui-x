@@ -16,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="#platforms"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-Apple%20silicon.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple"><img alt="macOS on Apple silicon" src="https://shieldcn.dev/badge/MACOS-Apple%20silicon.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple"></picture></a>
-  <a href="#platforms"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LINUX-Wayland.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=linux&amp;valueColor=FBBF24"><img alt="Linux on Wayland" src="https://shieldcn.dev/badge/LINUX-Wayland.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=linux&amp;valueColor=B45309"></picture></a>
-  <a href="#platforms"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/WINDOWS-experimental.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Grid2X2&amp;valueColor=60A5FA"><img alt="Windows, experimental" src="https://shieldcn.dev/badge/WINDOWS-experimental.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Grid2X2&amp;valueColor=2563EB"></picture></a>
+  <a href="#platforms"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/macOS.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple"><img alt="macOS" src="https://shieldcn.dev/badge/macOS.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple"></picture></a>
+  <a href="#platforms"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Linux.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=linux"><img alt="Linux" src="https://shieldcn.dev/badge/Linux.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=linux"></picture></a>
+  <a href="#platforms"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Windows.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Grid2X2"><img alt="Windows" src="https://shieldcn.dev/badge/Windows.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Grid2X2"></picture></a>
   <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale"><img alt="License: Apache-2.0" src="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale"></picture></a>
 </p>
 
@@ -153,11 +153,7 @@ The first four rows are geometric means over the screens, and no screen is slowe
 
 ## Platforms
 
-| Platform | Status |
-|---|---|
-| macOS, Apple silicon | Verified |
-| Windows, x64 | Experimental: builds, but the latest changes have not been run there |
-| Linux, x64 | Windows on Wayland, tried on GNOME, KDE and Hyprland, with IBus and Fcitx5 for Chinese; no X11, file dialogs or drag and drop from other programs |
+macOS, Linux and Windows. On macOS it needs Apple silicon. On Linux it needs Wayland, and file dialogs and drag and drop from other programs are still missing.
 
 CPUI-X is young, and names and functions still change.
 
