@@ -55,6 +55,12 @@ fn i18n_find_source(translations_t self, string tag):int {
     return -1
 }
 
+// Frees the lists of languages and files; the tags and the files stay the caller's. The installed catalog keeps nothing of the lists.
+pub fn translations_t.deinit(*self):void {
+    for i in 0..self.sources.len() { self.sources[i].files.deinit() }
+    self.sources.deinit()
+}
+
 // Adds a Fluent file for language `tag`. A language may have several files;
 // messages are combined and later files override earlier ones.
 pub fn translations_t.add(self, string tag, string file):translations_t {
@@ -92,6 +98,7 @@ fn i18n_merge_resource(ptr<vec<fluent_message_t>> out, vec<fluent_message_t> par
             }
         }
         if found >= 0 {
+            (*out)[found].deinit()
             (*out)[found] = e
         } else {
             (*out).push(e)
@@ -369,6 +376,8 @@ pub type i18n_locale_since_t = struct {
 
 pub type i18n_catalog_t = struct {
     vec<i18n_language_t> langs
+    // How many hold `langs`, which copies of a catalog share: the installed one and each i18n_ui_t.
+    ptr<int> holders
     int current
     u64 revision
     vec<i18n_watcher_t> watchers
@@ -383,9 +392,22 @@ pub fn i18n_catalog_empty():i18n_catalog_t {
     }
 }
 
+fn i18n_catalog_t.hold(*self):void { if self.holders != null { *self.holders += 1 } }
+
+// Lets go of the languages, whose messages go with the last that holds them.
+fn i18n_catalog_t.release(*self):void {
+    if self.holders == null { return }
+    *self.holders -= 1
+    if *self.holders > 0 { return }
+    ac.free(self.holders)
+    for i in 0..self.langs.len() { fluent_messages_deinit(self.langs[i].messages) }
+    self.langs.deinit()
+}
+
 // Makes these the translations of the whole process model, replacing any
 // installed before, and chooses the first of `preferred` that they include, or
 // the source language (index 0). Problems do not stop installation.
+// The catalog returned reads the messages installed: it is good until the next install, which frees them.
 pub fn translations_t.install(self, vec<string> preferred):i18n_catalog_t {
     var out = i18n_catalog_empty()
     for var si = 0; si < self.sources.len(); si += 1 {
@@ -405,6 +427,8 @@ pub fn translations_t.install(self, vec<string> preferred):i18n_catalog_t {
     // Translations::install: the process's CATALOG and CURRENT are replaced and REVISION moves,
     // for every window to follow. The catalog returned is a copy for the value-typed adapter
     // (i18n_ui_t); it shares the parsed languages, which nothing changes.
+    out.holders = ac.new(1)
+    if i18n_installed { i18n_installed_catalog.release() }
     i18n_installed_catalog = out
     i18n_installed_catalog.watchers = vec<i18n_watcher_t>.alloc(&ac.heap, i18n_watcher_t{}, 0)
     i18n_installed = true

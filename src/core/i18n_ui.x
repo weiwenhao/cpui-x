@@ -20,6 +20,7 @@ pub type i18n_ui_t = struct {
 pub fn i18n_ui_new(translations_t tr, vec<string> preferred, u64 watcher_id):i18n_ui_t {
     var st = i18n_ui_t{}
     st.catalog = tr.install(preferred)
+    st.catalog.hold()
     st.watcher_id = watcher_id
     st.catalog.watch(watcher_id)
     var r = st.catalog.sync_watcher(watcher_id)
@@ -28,6 +29,12 @@ pub fn i18n_ui_new(translations_t tr, vec<string> preferred, u64 watcher_id):i18
         st.locale_value = r.locale
     }
     return st
+}
+
+// Lets go of the translations, which stay installed until others are.
+pub fn i18n_ui_t.deinit(*self):void {
+    self.catalog.release()
+    self.catalog.watchers.deinit()
 }
 
 // Syncs the window watcher with the catalog revision; returns whether the

@@ -55,6 +55,8 @@ pub fn example_app_new(anyptr state):app_runner_app_t {
         var pref = vec<string>.alloc(&ac.heap, '', 0)
         pref.push('en-US')
         (*s).i18n_ui = i18n_ui_new(tr, pref, 101 as u64)
+        tr.deinit()
+        pref.deinit()
     }
     return app_runner_app_for(s)
 }
