@@ -190,10 +190,10 @@ fn portal_dialog_call(ptr<portal_dialog_t> d, ptr<dbus_reader_t> hello):bool {
     return d.bus.send()
 }
 
-// Takes the chosen paths from the portal's answer, none if cancelled (1). False if it failed.
+// Takes the chosen paths from the portal's answer, none if cancelled (1) or closed (2, which is also what Esc gives in GTK's dialog).
+// False if it is not understood.
 fn portal_dialog_answer(ptr<portal_dialog_t> d, ptr<dbus_reader_t> body):bool {
-    var code = body.word()
-    if code != 0 { return code == 1 }
+    if body.word() != 0 { return !body.bad }
     var end = body.array(8)
     for body.at < end && !body.bad {
         body.align(8)

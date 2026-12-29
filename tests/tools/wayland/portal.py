@@ -1,6 +1,7 @@
 """A stand-in for the desktop portal, for scripts/test-wayland.sh. Settings: a dark desktop with text 1.5 times as large.
 FileChooser: says what it is asked, then chooses a file named as the dialog's title in the folder asked for, two if several may
-be; fails for the title "fail"; saving is cancelled. Another program answers first, with a path of its own."""
+be; fails for the title "fail"; saving is ended by
+closing the dialog. Another program answers first, with a path of its own."""
 import urllib.parse
 
 import dbus
@@ -20,6 +21,8 @@ class Portal(dbus.service.Object):
     @dbus.service.method(CHOOSER, in_signature='ssa{sv}', out_signature='o', sender_keyword='sender')
     def OpenFile(self, parent, title, options, sender):
         self.say('open', parent, title, options)
+        if title == 'fail':
+            raise dbus.DBusException('no dialog', name='org.freedesktop.portal.Error.Failed')
         folder = bytes(options.get('current_folder', b'')).rstrip(b'\0')
         names = [title, title + '2'] if options.get('multiple') else [title]
         uris = ['file://' + urllib.parse.quote(folder + b'/' + name.encode()) for name in names]
@@ -28,12 +31,12 @@ class Portal(dbus.service.Object):
             'uris': dbus.Array(uris, signature='s'),
             'current_filter': dbus.Struct(('x', dbus.Array([(dbus.UInt32(0), '*')], signature='(us)')), signature='sa(us)'),
         }
-        return self.answer(sender, options, 2 if title == 'fail' else 0, results)
+        return self.answer(sender, options, 0, results)
 
     @dbus.service.method(CHOOSER, in_signature='ssa{sv}', out_signature='o', sender_keyword='sender')
     def SaveFile(self, parent, title, options, sender):
         self.say('save', parent, title, options)
-        return self.answer(sender, options, 1, {})
+        return self.answer(sender, options, 2, {})
 
     def say(self, what, parent, title, options):
         parts = [what, 'over', parent or 'nothing', title]
