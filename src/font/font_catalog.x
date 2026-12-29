@@ -93,8 +93,34 @@ pub fn font_catalog_t.add_face(*self, string path, anyptr data, int len, u32 ind
     return at
 }
 
+// Adds a font given as bytes, which stay the caller's.
 pub fn font_catalog_t.add_bytes(*self, string path, anyptr data, int len):int {
-    return self.add_face(path, data, len, 0)
+    if data == null || len <= 0 { return -1 }
+    var face = font_sfnt_open(data, len, 0)
+    if !face.ok { return -1 }
+    return self.add_vec(path, font_bytes_kept(data, len), 0)
+}
+
+// The copies of the fonts given as bytes: one of each for the process, which all catalogs read.
+vec<vec<u8>> g_font_bytes = []
+bool g_font_bytes_ready = false
+
+fn font_bytes_kept(anyptr data, int len):vec<u8> {
+    if !g_font_bytes_ready {
+        g_font_bytes = vec<vec<u8>>.alloc(&ac.heap, vec<u8>.alloc(&ac.heap, 0 as u8, 0), 0)
+        g_font_bytes_ready = true
+    }
+    for var i = 0; i < g_font_bytes.len(); i += 1 {
+        if font_bytes_equal(g_font_bytes[i], data, len) { return g_font_bytes[i] }
+    }
+    var copy = vec<u8>.alloc(&ac.heap, 0 as u8, len)
+    libc.memmove(&copy[0] as anyptr, data, len as u64)
+    g_font_bytes.push(copy)
+    return copy
+}
+
+fn font_bytes_equal(vec<u8> bytes, anyptr data, int len):bool {
+    return bytes.len() == len && libc.memcmp(&bytes[0] as anyptr, data, len as u64) == 0
 }
 
 pub fn font_catalog_count(font_catalog_t catalog):int {
@@ -274,15 +300,7 @@ pub fn font_catalog_find_name(font_catalog_t catalog, string name):int {
 pub fn font_catalog_find_bytes(font_catalog_t catalog, anyptr data, int len):int {
     if data == null || len <= 0 { return -1 }
     for var i = 0; i < catalog.entries.len(); i += 1 {
-        var e = catalog.entries[i]
-        if e.bytes.len() == len {
-            var same = true
-            for var j = 0; j < len; j += 1 {
-                var p = (data as int + j) as anyptr as ptr<u8>
-                if (*p as int) != (e.bytes[j] as int) { same = false; break }
-            }
-            if same { return i }
-        }
+        if font_bytes_equal(catalog.entries[i].bytes, data, len) { return i }
     }
     return -1
 }
