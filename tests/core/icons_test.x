@@ -58,6 +58,11 @@ fn main() {
     check(icons.icon_name(0) == 'AlarmClock' && icons.icon_name(296) == 'ZoomOut', 'alphabetical first/last')
     check(icons.icon_by_name('Folder') == icons.ICON_FOLDER, 'by_name Folder')
     check(icons.icon_by_name('Nope') == -1, 'by_name unknown -1')
+    var found = 0
+    for var id = 0; id < icons.icon_count(); id += 1 {
+        if icons.icon_by_name(icons.icon_name(id)) == id { found += 1 }
+    }
+    check(found == icons.icon_count() && icons.icon_by_name('') == -1 && icons.icon_by_name('Zz') == -1, 'by_name finds all')
     check(icons.icon_category(icons.ICON_FOLDER) == icons.CATEGORY_FILES, 'Folder category Files')
     check(icons.icon_category_name(icons.CATEGORY_FILES) == 'Files and folders', 'category display name')
     check(icons.icon_category_name(icons.CATEGORY_ACCOUNT) == 'Account and security', 'account category name')

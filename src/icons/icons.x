@@ -676,1227 +676,334 @@ pub fn icon_name(int id):string {
     if id == 296 { return 'ZoomOut' }
     return ''
 }
-pub fn icon_doc(int id):string {
-    if id == 0 { return 'An alarm clock.' }
-    if id == 1 { return 'An exclamation mark in a circle: alert.' }
-    if id == 2 { return 'Lines centered: align center.' }
-    if id == 3 { return 'Lines of equal length: justify.' }
-    if id == 4 { return 'Lines aligned to the left edge.' }
-    if id == 5 { return 'Lines aligned to the right edge.' }
-    if id == 6 { return 'Angle brackets without a slash: source code or markup.' }
-    if id == 7 { return 'A box with a lid: archive.' }
-    if id == 8 { return 'An arrow pointing down.' }
-    if id == 9 { return 'An arrow pointing down and left: pull.' }
-    if id == 10 { return 'An arrow pointing left.' }
-    if id == 11 { return 'Two opposite arrows: swap left and right.' }
-    if id == 12 { return 'An arrow pointing right.' }
-    if id == 13 { return 'An arrow pointing up.' }
-    if id == 14 { return 'An arrow pointing up and to the right: open, or push.' }
-    if id == 15 { return 'An asterisk.' }
-    if id == 16 { return 'An at sign.' }
-    if id == 17 { return 'A medal with two loose ribbons: an award, license or certificate.' }
-    if id == 18 { return 'A circle with a slash: not allowed.' }
-    if id == 19 { return 'A battery: power.' }
-    if id == 20 { return 'A nearly empty battery: low power.' }
-    if id == 21 { return 'A bell: notifications.' }
-    if id == 22 { return 'A struck-through bell: notifications off.' }
-    if id == 23 { return 'The Bluetooth rune: Bluetooth.' }
-    if id == 24 { return 'A bold letter B.' }
-    if id == 25 { return 'A ribbon with a notch: bookmark.' }
-    if id == 26 { return 'Curly braces: module.' }
-    if id == 27 { return 'Square brackets: section.' }
-    if id == 28 { return 'A paint brush.' }
-    if id == 29 { return 'A bug: a defect or debugging.' }
-    if id == 30 { return 'An office building.' }
-    if id == 31 { return 'A calendar.' }
-    if id == 32 { return 'A calendar with a check mark: a scheduled or done date.' }
-    if id == 33 { return 'An i in a rounded square: a callout.' }
-    if id == 34 { return 'A camera: photo.' }
-    if id == 35 { return 'A card with a header: type.' }
-    if id == 36 { return 'A check mark.' }
-    if id == 37 { return 'A chevron pointing down.' }
-    if id == 38 { return 'A chevron pointing left.' }
-    if id == 39 { return 'A chevron pointing right.' }
-    if id == 40 { return 'A chevron pointing up.' }
-    if id == 41 { return 'A chevron up above a chevron down: select.' }
-    if id == 42 { return 'Two chevrons pointing left: take the other side.' }
-    if id == 43 { return 'Two chevrons pointing right: take this side.' }
-    if id == 44 { return 'A circle.' }
-    if id == 45 { return 'Lines of results with a cross: clear search results.' }
-    if id == 46 { return 'A clipboard: paste.' }
-    if id == 47 { return 'A clipboard with a check: copied or done.' }
-    if id == 48 { return 'A clock.' }
-    if id == 49 { return 'A cross: close.' }
-    if id == 50 { return 'A cloud: remote.' }
-    if id == 51 { return 'A cloud with rain.' }
-    if id == 52 { return 'Angle brackets around a slash: code.' }
-    if id == 53 { return 'A tapered cup with two wisps of steam: coffee or a hot drink.' }
-    if id == 54 { return 'Stacked cards: collapse all.' }
-    if id == 55 { return 'A chevron pointing down at a line: collapse downwards.' }
-    if id == 56 { return 'A chevron pointing left at a line: collapse to the left.' }
-    if id == 57 { return 'A chevron pointing right at a line: collapse to the right.' }
-    if id == 58 { return 'A chevron pointing up at a line: collapse upwards.' }
-    if id == 59 { return 'A node on a line: commit.' }
-    if id == 60 { return 'A box split into two columns: compare side by side.' }
-    if id == 61 { return 'A compass: explore.' }
-    if id == 62 { return 'Stacked containers on a hull: containers.' }
-    if id == 63 { return 'A half-filled circle: appearance.' }
-    if id == 64 { return 'Copy.' }
-    if id == 65 { return 'A chip with pins: processor.' }
-    if id == 66 { return 'A credit card: payment.' }
-    if id == 67 { return 'Crop marks: crop an image.' }
-    if id == 68 { return 'A cube: function.' }
-    if id == 69 { return 'A cylinder: database.' }
-    if id == 70 { return 'A chevron over indented lines: collapsible details.' }
-    if id == 71 { return 'Two boxes joined by a line: a diagram.' }
-    if id == 72 { return 'A long line between two short ones: a divider.' }
-    if id == 73 { return 'A dollar sign: money or price.' }
-    if id == 74 { return 'Download.' }
-    if id == 75 { return 'An arrow dropping onto a line: download.' }
-    if id == 76 { return 'A water drop.' }
-    if id == 77 { return 'A pencil: edit.' }
-    if id == 78 { return 'An eraser: clear or erase.' }
-    if id == 79 { return 'A cross in a circle: error.' }
-    if id == 80 { return 'Arrows to opposite corners: expand.' }
-    if id == 81 { return 'A card with a plus under a back layer: expand all.' }
-    if id == 82 { return 'Open externally.' }
-    if id == 83 { return 'An eye: show.' }
-    if id == 84 { return 'A struck-out eye: hide.' }
-    if id == 85 { return 'Two triangles pointing right: fast forward.' }
-    if id == 86 { return 'A file.' }
-    if id == 87 { return 'A file with a zipper: an archive.' }
-    if id == 88 { return 'A file with a music note: audio.' }
-    if id == 89 { return 'A file with two rows of dots: a binary or library.' }
-    if id == 90 { return 'A file with angle brackets: source code.' }
-    if id == 91 { return 'A file with a gear: configuration.' }
-    if id == 92 { return 'A file with two key and value rows: data.' }
-    if id == 93 { return 'A file with stacked containers on a hull: Docker.' }
-    if id == 94 { return 'A file with a letter A: a font.' }
-    if id == 95 { return 'A file with a branch graph: a Git file.' }
-    if id == 96 { return 'A file with mountains and a sun: an image.' }
-    if id == 97 { return 'A file with a letter i: a readme.' }
-    if id == 98 { return 'A file with curly braces: JSON.' }
-    if id == 99 { return 'A file with a key: environment variables or secrets.' }
-    if id == 100 { return 'A file with a ribboned badge: a license.' }
-    if id == 101 { return 'A file with a padlock: a lock file, certificate or key.' }
-    if id == 102 { return 'A file with a hash sign: Markdown.' }
-    if id == 103 { return 'A file with an arrow pointing out: open a file.' }
-    if id == 104 { return 'A file with a cube: a package manifest.' }
-    if id == 105 { return 'A file with a plus: new file.' }
-    if id == 106 { return 'A file with a prompt: a shell script.' }
-    if id == 107 { return 'A file with lines of text: a document or log.' }
-    if id == 108 { return 'A file with a play triangle: video.' }
-    if id == 109 { return 'Two stacked sheets: files.' }
-    if id == 110 { return 'A film strip: film.' }
-    if id == 111 { return 'A funnel: filter.' }
-    if id == 112 { return 'A flag: mark or report.' }
-    if id == 113 { return 'A flame: fire, hot or trending.' }
-    if id == 114 { return 'A card floating in a window: dialog.' }
-    if id == 115 { return 'A folder.' }
-    if id == 116 { return 'An open folder with its front tipped forward.' }
-    if id == 117 { return 'A folder with a plus sign: new folder.' }
-    if id == 118 { return 'A stack of folders: a box under two shorter layers.' }
-    if id == 119 { return 'A letter A: a font.' }
-    if id == 120 { return 'Indented lines: format code.' }
-    if id == 121 { return 'A gear: settings.' }
-    if id == 122 { return 'A gift box: a present or reward.' }
-    if id == 123 { return 'Two commits joined by a curve: a Git branch.' }
-    if id == 124 { return 'A globe: web.' }
-    if id == 125 { return 'Two rows of dots: drag handle.' }
-    if id == 126 { return 'Two columns of dots: drag handle.' }
-    if id == 127 { return 'A drive box: disk storage.' }
-    if id == 128 { return 'A number sign.' }
-    if id == 129 { return 'An H with a 1: first-level heading.' }
-    if id == 130 { return 'An H with a 2: second-level heading.' }
-    if id == 131 { return 'An H with a 3: third-level heading.' }
-    if id == 132 { return 'A pair of headphones: listening.' }
-    if id == 133 { return 'A heart: favorite.' }
-    if id == 134 { return 'A question mark in a circle: help.' }
-    if id == 135 { return 'A letter A over a line: highlighted text.' }
-    if id == 136 { return 'A clock with a backward arrow: history.' }
-    if id == 137 { return 'A house: home.' }
-    if id == 138 { return 'An hourglass: waiting.' }
-    if id == 139 { return 'A file struck through: ignored files.' }
-    if id == 140 { return 'Mountains and a sun in a frame: an image.' }
-    if id == 141 { return 'A tray with a slot: inbox.' }
-    if id == 142 { return 'Lines with an arrow pointing right: indent.' }
-    if id == 143 { return 'An infinity sign.' }
-    if id == 144 { return 'An i in a circle: information.' }
-    if id == 145 { return 'A letter i: information or a readme.' }
-    if id == 146 { return 'A cross between two bars: inline math.' }
-    if id == 147 { return 'A slanted letter I: italic.' }
-    if id == 148 { return 'A key with one tooth: a password, secret or access.' }
-    if id == 149 { return 'Two rows of a dot and a line: keys and values.' }
-    if id == 150 { return 'A keyboard: shortcuts.' }
-    if id == 151 { return 'An open laptop: computer.' }
-    if id == 152 { return 'Stacked layers.' }
-    if id == 153 { return 'A leaf: nature or eco.' }
-    if id == 154 { return 'A light bulb: an idea or tip.' }
-    if id == 155 { return 'Two chain links: a link.' }
-    if id == 156 { return 'A list.' }
-    if id == 157 { return 'Lines numbered 1 and 2: an ordered list.' }
-    if id == 158 { return 'An indented list: tree view.' }
-    if id == 159 { return 'A ring with a gap: loading.' }
-    if id == 160 { return 'A circle with four ticks: locate.' }
-    if id == 161 { return 'A closed lock.' }
-    if id == 162 { return 'A closed lock with a keyhole.' }
-    if id == 163 { return 'An arrow entering a door: sign in.' }
-    if id == 164 { return 'An arrow leaving a door: sign out.' }
-    if id == 165 { return 'An envelope: mail.' }
-    if id == 166 { return 'A folded map.' }
-    if id == 167 { return 'A map pin: a location.' }
-    if id == 168 { return 'An M and a down arrow in a box: Markdown.' }
-    if id == 169 { return 'Three horizontal lines: menu.' }
-    if id == 170 { return 'A round speech bubble: message.' }
-    if id == 171 { return 'A square speech bubble: message.' }
-    if id == 172 { return 'A microphone: voice input.' }
-    if id == 173 { return 'A struck-through microphone: muted input.' }
-    if id == 174 { return 'A minus sign.' }
-    if id == 175 { return 'A minus in a circle: remove.' }
-    if id == 176 { return 'Four squares in a grid: modules.' }
-    if id == 177 { return 'A screen on a stand: desktop display.' }
-    if id == 178 { return 'A moon: dark.' }
-    if id == 179 { return 'Three dots: more.' }
-    if id == 180 { return 'A computer mouse: pointer device.' }
-    if id == 181 { return 'Arrows in four directions: move.' }
-    if id == 182 { return 'Two beamed notes: music.' }
-    if id == 183 { return 'A single eighth note: audio.' }
-    if id == 184 { return 'A navigation arrow: current direction.' }
-    if id == 185 { return 'Lines with an arrow pointing left: outdent.' }
-    if id == 186 { return 'A taped box with an open lid: package.' }
-    if id == 187 { return 'A painter’s palette: colors or theme.' }
-    if id == 188 { return 'A window with a bottom panel.' }
-    if id == 189 { return 'A bottom panel with an arrow up: move to the editor.' }
-    if id == 190 { return 'A window with a right panel.' }
-    if id == 191 { return 'A right panel with an arrow left: move to the editor.' }
-    if id == 192 { return 'A paper clip: attachment.' }
-    if id == 193 { return 'Pause.' }
-    if id == 194 { return 'A pen nib: the vector pen tool.' }
-    if id == 195 { return 'A percent sign.' }
-    if id == 196 { return 'A handset: call.' }
-    if id == 197 { return 'A pushpin: pin.' }
-    if id == 198 { return 'An eyedropper: pick a color.' }
-    if id == 199 { return 'Play.' }
-    if id == 200 { return 'A play triangle in a rounded square: video.' }
-    if id == 201 { return 'A plus sign.' }
-    if id == 202 { return 'A plus in a circle: add.' }
-    if id == 203 { return 'A power symbol: turn on or off.' }
-    if id == 204 { return 'A printer: print.' }
-    if id == 205 { return 'A prompt without a box: a shell script.' }
-    if id == 206 { return 'Lines beside a bar: a block quote.' }
-    if id == 207 { return 'A receipt: a bill or invoice.' }
-    if id == 208 { return 'Redo.' }
-    if id == 209 { return 'Refresh.' }
-    if id == 210 { return 'A dot and an asterisk: a regular expression.' }
-    if id == 211 { return 'Two arrows in a loop: repeat.' }
-    if id == 212 { return 'An arrow bending down into a text box: replace.' }
-    if id == 213 { return 'An arrow bending down into stacked text boxes: replace all.' }
-    if id == 214 { return 'A return arrow: enter.' }
-    if id == 215 { return 'Two triangles pointing left: rewind.' }
-    if id == 216 { return 'A rocket: launch or deploy.' }
-    if id == 217 { return 'An arrow turning back to the left: roll back.' }
-    if id == 218 { return 'A circular arrow turning counterclockwise: rotate left.' }
-    if id == 219 { return 'A dot with two waves: feed.' }
-    if id == 220 { return 'A floppy disk: save.' }
-    if id == 221 { return 'Scissors: cut.' }
-    if id == 222 { return 'A magnifier: search.' }
-    if id == 223 { return 'A paper plane: send.' }
-    if id == 224 { return 'Two stacked units: server.' }
-    if id == 225 { return 'Two sliders with knobs: settings.' }
-    if id == 226 { return 'Three connected nodes: share.' }
-    if id == 227 { return 'A shield: security.' }
-    if id == 228 { return 'A shield with a check mark: protected.' }
-    if id == 229 { return 'A shopping bag.' }
-    if id == 230 { return 'A shopping cart.' }
-    if id == 231 { return 'Arrows from opposite corners: shrink.' }
-    if id == 232 { return 'Two crossing arrows: shuffle.' }
-    if id == 233 { return 'A window with a left sidebar.' }
-    if id == 234 { return 'A window with a collapsed left sidebar.' }
-    if id == 235 { return 'A sigma: a math formula.' }
-    if id == 236 { return 'A window split into top and bottom.' }
-    if id == 237 { return 'A triangle against a bar: previous track.' }
-    if id == 238 { return 'A triangle against a bar: next track.' }
-    if id == 239 { return 'A phone screen: mobile.' }
-    if id == 240 { return 'A smiling face: happy or feedback.' }
-    if id == 241 { return 'A snowflake: cold or frozen.' }
-    if id == 242 { return 'Up and down arrows: sort.' }
-    if id == 243 { return 'Two four-pointed stars: generate.' }
-    if id == 244 { return 'A window split into two halves.' }
-    if id == 245 { return 'A check mark in a rounded square: a task.' }
-    if id == 246 { return 'A star.' }
-    if id == 247 { return 'A square: stop.' }
-    if id == 248 { return 'A letter S struck through.' }
-    if id == 249 { return 'A check mark in a circle: success.' }
-    if id == 250 { return 'A sun: light.' }
-    if id == 251 { return 'A circle with a dot: variable.' }
-    if id == 252 { return 'A short arrow pointing up and right: a symbolic link.' }
-    if id == 253 { return 'Two arrows chasing around a circle: sync.' }
-    if id == 254 { return 'A box with a header row, two rows and a column: a table or spreadsheet.' }
-    if id == 255 { return 'Lines with alternate ones indented: a table of contents.' }
-    if id == 256 { return 'A tablet screen: tablet.' }
-    if id == 257 { return 'A tag: label.' }
-    if id == 258 { return 'A prompt in a box: terminal.' }
-    if id == 259 { return 'Three lines, the last short: text.' }
-    if id == 260 { return 'A thumb pointing down: dislike or reject.' }
-    if id == 261 { return 'A thumb pointing up: like or approve.' }
-    if id == 262 { return 'A stopwatch: a timer.' }
-    if id == 263 { return 'A trash can: delete.' }
-    if id == 264 { return 'A triangle.' }
-    if id == 265 { return 'A delivery truck: shipping.' }
-    if id == 266 { return 'A letter T: text type.' }
-    if id == 267 { return 'An umbrella: rain protection.' }
-    if id == 268 { return 'An underlined U: underline.' }
-    if id == 269 { return 'Undo.' }
-    if id == 270 { return 'A broken chain link: unlink.' }
-    if id == 271 { return 'An open lock.' }
-    if id == 272 { return 'Upload.' }
-    if id == 273 { return 'An arrow rising from a line: upload.' }
-    if id == 274 { return 'A USB plug: connector.' }
-    if id == 275 { return 'A person: user.' }
-    if id == 276 { return 'A person with a check mark: a verified user.' }
-    if id == 277 { return 'A person with a minus: remove a user.' }
-    if id == 278 { return 'A person with a plus: add a user.' }
-    if id == 279 { return 'Two people: a group.' }
-    if id == 280 { return 'A video camera: video.' }
-    if id == 281 { return 'A speaker with one wave: volume.' }
-    if id == 282 { return 'A speaker with two waves: loud volume.' }
-    if id == 283 { return 'A speaker with a cross: muted sound.' }
-    if id == 284 { return 'A wallet: balance or funds.' }
-    if id == 285 { return 'An exclamation mark in a triangle: warning.' }
-    if id == 286 { return 'Letters on a bracket: match whole words.' }
-    if id == 287 { return 'A dot with three waves: wireless network.' }
-    if id == 288 { return 'Struck-through waves: no network.' }
-    if id == 289 { return 'A square: maximize the window.' }
-    if id == 290 { return 'Two overlapping squares: restore the window.' }
-    if id == 291 { return 'Two boxes joined by a bent line: a worktree checked out from the same repository.' }
-    if id == 292 { return 'A wrench: tools or maintenance.' }
-    if id == 293 { return 'A lightning bolt: power or speed.' }
-    if id == 294 { return 'A box with a zipper: a compressed archive.' }
-    if id == 295 { return 'A magnifier with a plus: zoom in.' }
-    if id == 296 { return 'A magnifier with a minus: zoom out.' }
-    return ''
+// Its category and what it shows.
+fn icon_about(int id):(int, string) {
+    if id == 0 { return (13, 'An alarm clock.') }
+    if id == 1 { return (2, 'An exclamation mark in a circle: alert.') }
+    if id == 2 { return (4, 'Lines centered: align center.') }
+    if id == 3 { return (4, 'Lines of equal length: justify.') }
+    if id == 4 { return (4, 'Lines aligned to the left edge.') }
+    if id == 5 { return (4, 'Lines aligned to the right edge.') }
+    if id == 6 { return (9, 'Angle brackets without a slash: source code or markup.') }
+    if id == 7 { return (1, 'A box with a lid: archive.') }
+    if id == 8 { return (0, 'An arrow pointing down.') }
+    if id == 9 { return (0, 'An arrow pointing down and left: pull.') }
+    if id == 10 { return (0, 'An arrow pointing left.') }
+    if id == 11 { return (0, 'Two opposite arrows: swap left and right.') }
+    if id == 12 { return (0, 'An arrow pointing right.') }
+    if id == 13 { return (0, 'An arrow pointing up.') }
+    if id == 14 { return (0, 'An arrow pointing up and to the right: open, or push.') }
+    if id == 15 { return (16, 'An asterisk.') }
+    if id == 16 { return (16, 'An at sign.') }
+    if id == 17 { return (16, 'A medal with two loose ribbons: an award, license or certificate.') }
+    if id == 18 { return (2, 'A circle with a slash: not allowed.') }
+    if id == 19 { return (8, 'A battery: power.') }
+    if id == 20 { return (8, 'A nearly empty battery: low power.') }
+    if id == 21 { return (7, 'A bell: notifications.') }
+    if id == 22 { return (7, 'A struck-through bell: notifications off.') }
+    if id == 23 { return (8, 'The Bluetooth rune: Bluetooth.') }
+    if id == 24 { return (4, 'A bold letter B.') }
+    if id == 25 { return (1, 'A ribbon with a notch: bookmark.') }
+    if id == 26 { return (9, 'Curly braces: module.') }
+    if id == 27 { return (9, 'Square brackets: section.') }
+    if id == 28 { return (15, 'A paint brush.') }
+    if id == 29 { return (9, 'A bug: a defect or debugging.') }
+    if id == 30 { return (11, 'An office building.') }
+    if id == 31 { return (13, 'A calendar.') }
+    if id == 32 { return (13, 'A calendar with a check mark: a scheduled or done date.') }
+    if id == 33 { return (4, 'An i in a rounded square: a callout.') }
+    if id == 34 { return (6, 'A camera: photo.') }
+    if id == 35 { return (5, 'A card with a header: type.') }
+    if id == 36 { return (1, 'A check mark.') }
+    if id == 37 { return (0, 'A chevron pointing down.') }
+    if id == 38 { return (0, 'A chevron pointing left.') }
+    if id == 39 { return (0, 'A chevron pointing right.') }
+    if id == 40 { return (0, 'A chevron pointing up.') }
+    if id == 41 { return (0, 'A chevron up above a chevron down: select.') }
+    if id == 42 { return (0, 'Two chevrons pointing left: take the other side.') }
+    if id == 43 { return (0, 'Two chevrons pointing right: take this side.') }
+    if id == 44 { return (16, 'A circle.') }
+    if id == 45 { return (1, 'Lines of results with a cross: clear search results.') }
+    if id == 46 { return (1, 'A clipboard: paste.') }
+    if id == 47 { return (1, 'A clipboard with a check: copied or done.') }
+    if id == 48 { return (13, 'A clock.') }
+    if id == 49 { return (1, 'A cross: close.') }
+    if id == 50 { return (9, 'A cloud: remote.') }
+    if id == 51 { return (14, 'A cloud with rain.') }
+    if id == 52 { return (9, 'Angle brackets around a slash: code.') }
+    if id == 53 { return (16, 'A tapered cup with two wisps of steam: coffee or a hot drink.') }
+    if id == 54 { return (0, 'Stacked cards: collapse all.') }
+    if id == 55 { return (0, 'A chevron pointing down at a line: collapse downwards.') }
+    if id == 56 { return (0, 'A chevron pointing left at a line: collapse to the left.') }
+    if id == 57 { return (0, 'A chevron pointing right at a line: collapse to the right.') }
+    if id == 58 { return (0, 'A chevron pointing up at a line: collapse upwards.') }
+    if id == 59 { return (9, 'A node on a line: commit.') }
+    if id == 60 { return (5, 'A box split into two columns: compare side by side.') }
+    if id == 61 { return (11, 'A compass: explore.') }
+    if id == 62 { return (9, 'Stacked containers on a hull: containers.') }
+    if id == 63 { return (14, 'A half-filled circle: appearance.') }
+    if id == 64 { return (1, 'Copy.') }
+    if id == 65 { return (8, 'A chip with pins: processor.') }
+    if id == 66 { return (12, 'A credit card: payment.') }
+    if id == 67 { return (15, 'Crop marks: crop an image.') }
+    if id == 68 { return (9, 'A cube: function.') }
+    if id == 69 { return (8, 'A cylinder: database.') }
+    if id == 70 { return (4, 'A chevron over indented lines: collapsible details.') }
+    if id == 71 { return (9, 'Two boxes joined by a line: a diagram.') }
+    if id == 72 { return (4, 'A long line between two short ones: a divider.') }
+    if id == 73 { return (12, 'A dollar sign: money or price.') }
+    if id == 74 { return (1, 'Download.') }
+    if id == 75 { return (1, 'An arrow dropping onto a line: download.') }
+    if id == 76 { return (14, 'A water drop.') }
+    if id == 77 { return (1, 'A pencil: edit.') }
+    if id == 78 { return (15, 'An eraser: clear or erase.') }
+    if id == 79 { return (2, 'A cross in a circle: error.') }
+    if id == 80 { return (0, 'Arrows to opposite corners: expand.') }
+    if id == 81 { return (0, 'A card with a plus under a back layer: expand all.') }
+    if id == 82 { return (1, 'Open externally.') }
+    if id == 83 { return (1, 'An eye: show.') }
+    if id == 84 { return (1, 'A struck-out eye: hide.') }
+    if id == 85 { return (6, 'Two triangles pointing right: fast forward.') }
+    if id == 86 { return (3, 'A file.') }
+    if id == 87 { return (3, 'A file with a zipper: an archive.') }
+    if id == 88 { return (3, 'A file with a music note: audio.') }
+    if id == 89 { return (3, 'A file with two rows of dots: a binary or library.') }
+    if id == 90 { return (3, 'A file with angle brackets: source code.') }
+    if id == 91 { return (3, 'A file with a gear: configuration.') }
+    if id == 92 { return (3, 'A file with two key and value rows: data.') }
+    if id == 93 { return (3, 'A file with stacked containers on a hull: Docker.') }
+    if id == 94 { return (3, 'A file with a letter A: a font.') }
+    if id == 95 { return (3, 'A file with a branch graph: a Git file.') }
+    if id == 96 { return (3, 'A file with mountains and a sun: an image.') }
+    if id == 97 { return (3, 'A file with a letter i: a readme.') }
+    if id == 98 { return (3, 'A file with curly braces: JSON.') }
+    if id == 99 { return (3, 'A file with a key: environment variables or secrets.') }
+    if id == 100 { return (3, 'A file with a ribboned badge: a license.') }
+    if id == 101 { return (3, 'A file with a padlock: a lock file, certificate or key.') }
+    if id == 102 { return (3, 'A file with a hash sign: Markdown.') }
+    if id == 103 { return (3, 'A file with an arrow pointing out: open a file.') }
+    if id == 104 { return (3, 'A file with a cube: a package manifest.') }
+    if id == 105 { return (3, 'A file with a plus: new file.') }
+    if id == 106 { return (3, 'A file with a prompt: a shell script.') }
+    if id == 107 { return (3, 'A file with lines of text: a document or log.') }
+    if id == 108 { return (3, 'A file with a play triangle: video.') }
+    if id == 109 { return (3, 'Two stacked sheets: files.') }
+    if id == 110 { return (6, 'A film strip: film.') }
+    if id == 111 { return (1, 'A funnel: filter.') }
+    if id == 112 { return (11, 'A flag: mark or report.') }
+    if id == 113 { return (14, 'A flame: fire, hot or trending.') }
+    if id == 114 { return (5, 'A card floating in a window: dialog.') }
+    if id == 115 { return (3, 'A folder.') }
+    if id == 116 { return (3, 'An open folder with its front tipped forward.') }
+    if id == 117 { return (3, 'A folder with a plus sign: new folder.') }
+    if id == 118 { return (3, 'A stack of folders: a box under two shorter layers.') }
+    if id == 119 { return (4, 'A letter A: a font.') }
+    if id == 120 { return (4, 'Indented lines: format code.') }
+    if id == 121 { return (1, 'A gear: settings.') }
+    if id == 122 { return (12, 'A gift box: a present or reward.') }
+    if id == 123 { return (9, 'Two commits joined by a curve: a Git branch.') }
+    if id == 124 { return (11, 'A globe: web.') }
+    if id == 125 { return (1, 'Two rows of dots: drag handle.') }
+    if id == 126 { return (1, 'Two columns of dots: drag handle.') }
+    if id == 127 { return (8, 'A drive box: disk storage.') }
+    if id == 128 { return (16, 'A number sign.') }
+    if id == 129 { return (4, 'An H with a 1: first-level heading.') }
+    if id == 130 { return (4, 'An H with a 2: second-level heading.') }
+    if id == 131 { return (4, 'An H with a 3: third-level heading.') }
+    if id == 132 { return (6, 'A pair of headphones: listening.') }
+    if id == 133 { return (16, 'A heart: favorite.') }
+    if id == 134 { return (2, 'A question mark in a circle: help.') }
+    if id == 135 { return (4, 'A letter A over a line: highlighted text.') }
+    if id == 136 { return (13, 'A clock with a backward arrow: history.') }
+    if id == 137 { return (11, 'A house: home.') }
+    if id == 138 { return (13, 'An hourglass: waiting.') }
+    if id == 139 { return (3, 'A file struck through: ignored files.') }
+    if id == 140 { return (6, 'Mountains and a sun in a frame: an image.') }
+    if id == 141 { return (7, 'A tray with a slot: inbox.') }
+    if id == 142 { return (4, 'Lines with an arrow pointing right: indent.') }
+    if id == 143 { return (16, 'An infinity sign.') }
+    if id == 144 { return (2, 'An i in a circle: information.') }
+    if id == 145 { return (2, 'A letter i: information or a readme.') }
+    if id == 146 { return (4, 'A cross between two bars: inline math.') }
+    if id == 147 { return (4, 'A slanted letter I: italic.') }
+    if id == 148 { return (10, 'A key with one tooth: a password, secret or access.') }
+    if id == 149 { return (9, 'Two rows of a dot and a line: keys and values.') }
+    if id == 150 { return (8, 'A keyboard: shortcuts.') }
+    if id == 151 { return (8, 'An open laptop: computer.') }
+    if id == 152 { return (15, 'Stacked layers.') }
+    if id == 153 { return (14, 'A leaf: nature or eco.') }
+    if id == 154 { return (16, 'A light bulb: an idea or tip.') }
+    if id == 155 { return (1, 'Two chain links: a link.') }
+    if id == 156 { return (4, 'A list.') }
+    if id == 157 { return (4, 'Lines numbered 1 and 2: an ordered list.') }
+    if id == 158 { return (5, 'An indented list: tree view.') }
+    if id == 159 { return (2, 'A ring with a gap: loading.') }
+    if id == 160 { return (1, 'A circle with four ticks: locate.') }
+    if id == 161 { return (10, 'A closed lock.') }
+    if id == 162 { return (10, 'A closed lock with a keyhole.') }
+    if id == 163 { return (1, 'An arrow entering a door: sign in.') }
+    if id == 164 { return (1, 'An arrow leaving a door: sign out.') }
+    if id == 165 { return (7, 'An envelope: mail.') }
+    if id == 166 { return (11, 'A folded map.') }
+    if id == 167 { return (11, 'A map pin: a location.') }
+    if id == 168 { return (4, 'An M and a down arrow in a box: Markdown.') }
+    if id == 169 { return (5, 'Three horizontal lines: menu.') }
+    if id == 170 { return (7, 'A round speech bubble: message.') }
+    if id == 171 { return (7, 'A square speech bubble: message.') }
+    if id == 172 { return (6, 'A microphone: voice input.') }
+    if id == 173 { return (6, 'A struck-through microphone: muted input.') }
+    if id == 174 { return (1, 'A minus sign.') }
+    if id == 175 { return (1, 'A minus in a circle: remove.') }
+    if id == 176 { return (5, 'Four squares in a grid: modules.') }
+    if id == 177 { return (8, 'A screen on a stand: desktop display.') }
+    if id == 178 { return (14, 'A moon: dark.') }
+    if id == 179 { return (1, 'Three dots: more.') }
+    if id == 180 { return (8, 'A computer mouse: pointer device.') }
+    if id == 181 { return (0, 'Arrows in four directions: move.') }
+    if id == 182 { return (6, 'Two beamed notes: music.') }
+    if id == 183 { return (6, 'A single eighth note: audio.') }
+    if id == 184 { return (11, 'A navigation arrow: current direction.') }
+    if id == 185 { return (4, 'Lines with an arrow pointing left: outdent.') }
+    if id == 186 { return (9, 'A taped box with an open lid: package.') }
+    if id == 187 { return (15, 'A painter’s palette: colors or theme.') }
+    if id == 188 { return (5, 'A window with a bottom panel.') }
+    if id == 189 { return (5, 'A bottom panel with an arrow up: move to the editor.') }
+    if id == 190 { return (5, 'A window with a right panel.') }
+    if id == 191 { return (5, 'A right panel with an arrow left: move to the editor.') }
+    if id == 192 { return (7, 'A paper clip: attachment.') }
+    if id == 193 { return (6, 'Pause.') }
+    if id == 194 { return (15, 'A pen nib: the vector pen tool.') }
+    if id == 195 { return (16, 'A percent sign.') }
+    if id == 196 { return (7, 'A handset: call.') }
+    if id == 197 { return (1, 'A pushpin: pin.') }
+    if id == 198 { return (15, 'An eyedropper: pick a color.') }
+    if id == 199 { return (6, 'Play.') }
+    if id == 200 { return (6, 'A play triangle in a rounded square: video.') }
+    if id == 201 { return (1, 'A plus sign.') }
+    if id == 202 { return (1, 'A plus in a circle: add.') }
+    if id == 203 { return (1, 'A power symbol: turn on or off.') }
+    if id == 204 { return (1, 'A printer: print.') }
+    if id == 205 { return (9, 'A prompt without a box: a shell script.') }
+    if id == 206 { return (4, 'Lines beside a bar: a block quote.') }
+    if id == 207 { return (12, 'A receipt: a bill or invoice.') }
+    if id == 208 { return (0, 'Redo.') }
+    if id == 209 { return (0, 'Refresh.') }
+    if id == 210 { return (9, 'A dot and an asterisk: a regular expression.') }
+    if id == 211 { return (0, 'Two arrows in a loop: repeat.') }
+    if id == 212 { return (1, 'An arrow bending down into a text box: replace.') }
+    if id == 213 { return (1, 'An arrow bending down into stacked text boxes: replace all.') }
+    if id == 214 { return (0, 'A return arrow: enter.') }
+    if id == 215 { return (6, 'Two triangles pointing left: rewind.') }
+    if id == 216 { return (9, 'A rocket: launch or deploy.') }
+    if id == 217 { return (0, 'An arrow turning back to the left: roll back.') }
+    if id == 218 { return (0, 'A circular arrow turning counterclockwise: rotate left.') }
+    if id == 219 { return (7, 'A dot with two waves: feed.') }
+    if id == 220 { return (1, 'A floppy disk: save.') }
+    if id == 221 { return (1, 'Scissors: cut.') }
+    if id == 222 { return (1, 'A magnifier: search.') }
+    if id == 223 { return (1, 'A paper plane: send.') }
+    if id == 224 { return (8, 'Two stacked units: server.') }
+    if id == 225 { return (1, 'Two sliders with knobs: settings.') }
+    if id == 226 { return (1, 'Three connected nodes: share.') }
+    if id == 227 { return (10, 'A shield: security.') }
+    if id == 228 { return (10, 'A shield with a check mark: protected.') }
+    if id == 229 { return (12, 'A shopping bag.') }
+    if id == 230 { return (12, 'A shopping cart.') }
+    if id == 231 { return (0, 'Arrows from opposite corners: shrink.') }
+    if id == 232 { return (0, 'Two crossing arrows: shuffle.') }
+    if id == 233 { return (5, 'A window with a left sidebar.') }
+    if id == 234 { return (5, 'A window with a collapsed left sidebar.') }
+    if id == 235 { return (4, 'A sigma: a math formula.') }
+    if id == 236 { return (5, 'A window split into top and bottom.') }
+    if id == 237 { return (6, 'A triangle against a bar: previous track.') }
+    if id == 238 { return (6, 'A triangle against a bar: next track.') }
+    if id == 239 { return (8, 'A phone screen: mobile.') }
+    if id == 240 { return (16, 'A smiling face: happy or feedback.') }
+    if id == 241 { return (14, 'A snowflake: cold or frozen.') }
+    if id == 242 { return (0, 'Up and down arrows: sort.') }
+    if id == 243 { return (14, 'Two four-pointed stars: generate.') }
+    if id == 244 { return (5, 'A window split into two halves.') }
+    if id == 245 { return (4, 'A check mark in a rounded square: a task.') }
+    if id == 246 { return (16, 'A star.') }
+    if id == 247 { return (6, 'A square: stop.') }
+    if id == 248 { return (4, 'A letter S struck through.') }
+    if id == 249 { return (2, 'A check mark in a circle: success.') }
+    if id == 250 { return (14, 'A sun: light.') }
+    if id == 251 { return (9, 'A circle with a dot: variable.') }
+    if id == 252 { return (3, 'A short arrow pointing up and right: a symbolic link.') }
+    if id == 253 { return (0, 'Two arrows chasing around a circle: sync.') }
+    if id == 254 { return (4, 'A box with a header row, two rows and a column: a table or spreadsheet.') }
+    if id == 255 { return (4, 'Lines with alternate ones indented: a table of contents.') }
+    if id == 256 { return (8, 'A tablet screen: tablet.') }
+    if id == 257 { return (9, 'A tag: label.') }
+    if id == 258 { return (8, 'A prompt in a box: terminal.') }
+    if id == 259 { return (4, 'Three lines, the last short: text.') }
+    if id == 260 { return (16, 'A thumb pointing down: dislike or reject.') }
+    if id == 261 { return (16, 'A thumb pointing up: like or approve.') }
+    if id == 262 { return (13, 'A stopwatch: a timer.') }
+    if id == 263 { return (1, 'A trash can: delete.') }
+    if id == 264 { return (16, 'A triangle.') }
+    if id == 265 { return (12, 'A delivery truck: shipping.') }
+    if id == 266 { return (4, 'A letter T: text type.') }
+    if id == 267 { return (14, 'An umbrella: rain protection.') }
+    if id == 268 { return (4, 'An underlined U: underline.') }
+    if id == 269 { return (0, 'Undo.') }
+    if id == 270 { return (1, 'A broken chain link: unlink.') }
+    if id == 271 { return (10, 'An open lock.') }
+    if id == 272 { return (1, 'Upload.') }
+    if id == 273 { return (1, 'An arrow rising from a line: upload.') }
+    if id == 274 { return (8, 'A USB plug: connector.') }
+    if id == 275 { return (10, 'A person: user.') }
+    if id == 276 { return (10, 'A person with a check mark: a verified user.') }
+    if id == 277 { return (10, 'A person with a minus: remove a user.') }
+    if id == 278 { return (10, 'A person with a plus: add a user.') }
+    if id == 279 { return (10, 'Two people: a group.') }
+    if id == 280 { return (6, 'A video camera: video.') }
+    if id == 281 { return (6, 'A speaker with one wave: volume.') }
+    if id == 282 { return (6, 'A speaker with two waves: loud volume.') }
+    if id == 283 { return (6, 'A speaker with a cross: muted sound.') }
+    if id == 284 { return (12, 'A wallet: balance or funds.') }
+    if id == 285 { return (2, 'An exclamation mark in a triangle: warning.') }
+    if id == 286 { return (4, 'Letters on a bracket: match whole words.') }
+    if id == 287 { return (8, 'A dot with three waves: wireless network.') }
+    if id == 288 { return (8, 'Struck-through waves: no network.') }
+    if id == 289 { return (5, 'A square: maximize the window.') }
+    if id == 290 { return (5, 'Two overlapping squares: restore the window.') }
+    if id == 291 { return (9, 'Two boxes joined by a bent line: a worktree checked out from the same repository.') }
+    if id == 292 { return (9, 'A wrench: tools or maintenance.') }
+    if id == 293 { return (14, 'A lightning bolt: power or speed.') }
+    if id == 294 { return (3, 'A box with a zipper: a compressed archive.') }
+    if id == 295 { return (1, 'A magnifier with a plus: zoom in.') }
+    if id == 296 { return (1, 'A magnifier with a minus: zoom out.') }
+    return (-1, '')
 }
-pub fn icon_category(int id):int {
-    if id == 0 { return 13 }
-    if id == 1 { return 2 }
-    if id == 2 { return 4 }
-    if id == 3 { return 4 }
-    if id == 4 { return 4 }
-    if id == 5 { return 4 }
-    if id == 6 { return 9 }
-    if id == 7 { return 1 }
-    if id == 8 { return 0 }
-    if id == 9 { return 0 }
-    if id == 10 { return 0 }
-    if id == 11 { return 0 }
-    if id == 12 { return 0 }
-    if id == 13 { return 0 }
-    if id == 14 { return 0 }
-    if id == 15 { return 16 }
-    if id == 16 { return 16 }
-    if id == 17 { return 16 }
-    if id == 18 { return 2 }
-    if id == 19 { return 8 }
-    if id == 20 { return 8 }
-    if id == 21 { return 7 }
-    if id == 22 { return 7 }
-    if id == 23 { return 8 }
-    if id == 24 { return 4 }
-    if id == 25 { return 1 }
-    if id == 26 { return 9 }
-    if id == 27 { return 9 }
-    if id == 28 { return 15 }
-    if id == 29 { return 9 }
-    if id == 30 { return 11 }
-    if id == 31 { return 13 }
-    if id == 32 { return 13 }
-    if id == 33 { return 4 }
-    if id == 34 { return 6 }
-    if id == 35 { return 5 }
-    if id == 36 { return 1 }
-    if id == 37 { return 0 }
-    if id == 38 { return 0 }
-    if id == 39 { return 0 }
-    if id == 40 { return 0 }
-    if id == 41 { return 0 }
-    if id == 42 { return 0 }
-    if id == 43 { return 0 }
-    if id == 44 { return 16 }
-    if id == 45 { return 1 }
-    if id == 46 { return 1 }
-    if id == 47 { return 1 }
-    if id == 48 { return 13 }
-    if id == 49 { return 1 }
-    if id == 50 { return 9 }
-    if id == 51 { return 14 }
-    if id == 52 { return 9 }
-    if id == 53 { return 16 }
-    if id == 54 { return 0 }
-    if id == 55 { return 0 }
-    if id == 56 { return 0 }
-    if id == 57 { return 0 }
-    if id == 58 { return 0 }
-    if id == 59 { return 9 }
-    if id == 60 { return 5 }
-    if id == 61 { return 11 }
-    if id == 62 { return 9 }
-    if id == 63 { return 14 }
-    if id == 64 { return 1 }
-    if id == 65 { return 8 }
-    if id == 66 { return 12 }
-    if id == 67 { return 15 }
-    if id == 68 { return 9 }
-    if id == 69 { return 8 }
-    if id == 70 { return 4 }
-    if id == 71 { return 9 }
-    if id == 72 { return 4 }
-    if id == 73 { return 12 }
-    if id == 74 { return 1 }
-    if id == 75 { return 1 }
-    if id == 76 { return 14 }
-    if id == 77 { return 1 }
-    if id == 78 { return 15 }
-    if id == 79 { return 2 }
-    if id == 80 { return 0 }
-    if id == 81 { return 0 }
-    if id == 82 { return 1 }
-    if id == 83 { return 1 }
-    if id == 84 { return 1 }
-    if id == 85 { return 6 }
-    if id == 86 { return 3 }
-    if id == 87 { return 3 }
-    if id == 88 { return 3 }
-    if id == 89 { return 3 }
-    if id == 90 { return 3 }
-    if id == 91 { return 3 }
-    if id == 92 { return 3 }
-    if id == 93 { return 3 }
-    if id == 94 { return 3 }
-    if id == 95 { return 3 }
-    if id == 96 { return 3 }
-    if id == 97 { return 3 }
-    if id == 98 { return 3 }
-    if id == 99 { return 3 }
-    if id == 100 { return 3 }
-    if id == 101 { return 3 }
-    if id == 102 { return 3 }
-    if id == 103 { return 3 }
-    if id == 104 { return 3 }
-    if id == 105 { return 3 }
-    if id == 106 { return 3 }
-    if id == 107 { return 3 }
-    if id == 108 { return 3 }
-    if id == 109 { return 3 }
-    if id == 110 { return 6 }
-    if id == 111 { return 1 }
-    if id == 112 { return 11 }
-    if id == 113 { return 14 }
-    if id == 114 { return 5 }
-    if id == 115 { return 3 }
-    if id == 116 { return 3 }
-    if id == 117 { return 3 }
-    if id == 118 { return 3 }
-    if id == 119 { return 4 }
-    if id == 120 { return 4 }
-    if id == 121 { return 1 }
-    if id == 122 { return 12 }
-    if id == 123 { return 9 }
-    if id == 124 { return 11 }
-    if id == 125 { return 1 }
-    if id == 126 { return 1 }
-    if id == 127 { return 8 }
-    if id == 128 { return 16 }
-    if id == 129 { return 4 }
-    if id == 130 { return 4 }
-    if id == 131 { return 4 }
-    if id == 132 { return 6 }
-    if id == 133 { return 16 }
-    if id == 134 { return 2 }
-    if id == 135 { return 4 }
-    if id == 136 { return 13 }
-    if id == 137 { return 11 }
-    if id == 138 { return 13 }
-    if id == 139 { return 3 }
-    if id == 140 { return 6 }
-    if id == 141 { return 7 }
-    if id == 142 { return 4 }
-    if id == 143 { return 16 }
-    if id == 144 { return 2 }
-    if id == 145 { return 2 }
-    if id == 146 { return 4 }
-    if id == 147 { return 4 }
-    if id == 148 { return 10 }
-    if id == 149 { return 9 }
-    if id == 150 { return 8 }
-    if id == 151 { return 8 }
-    if id == 152 { return 15 }
-    if id == 153 { return 14 }
-    if id == 154 { return 16 }
-    if id == 155 { return 1 }
-    if id == 156 { return 4 }
-    if id == 157 { return 4 }
-    if id == 158 { return 5 }
-    if id == 159 { return 2 }
-    if id == 160 { return 1 }
-    if id == 161 { return 10 }
-    if id == 162 { return 10 }
-    if id == 163 { return 1 }
-    if id == 164 { return 1 }
-    if id == 165 { return 7 }
-    if id == 166 { return 11 }
-    if id == 167 { return 11 }
-    if id == 168 { return 4 }
-    if id == 169 { return 5 }
-    if id == 170 { return 7 }
-    if id == 171 { return 7 }
-    if id == 172 { return 6 }
-    if id == 173 { return 6 }
-    if id == 174 { return 1 }
-    if id == 175 { return 1 }
-    if id == 176 { return 5 }
-    if id == 177 { return 8 }
-    if id == 178 { return 14 }
-    if id == 179 { return 1 }
-    if id == 180 { return 8 }
-    if id == 181 { return 0 }
-    if id == 182 { return 6 }
-    if id == 183 { return 6 }
-    if id == 184 { return 11 }
-    if id == 185 { return 4 }
-    if id == 186 { return 9 }
-    if id == 187 { return 15 }
-    if id == 188 { return 5 }
-    if id == 189 { return 5 }
-    if id == 190 { return 5 }
-    if id == 191 { return 5 }
-    if id == 192 { return 7 }
-    if id == 193 { return 6 }
-    if id == 194 { return 15 }
-    if id == 195 { return 16 }
-    if id == 196 { return 7 }
-    if id == 197 { return 1 }
-    if id == 198 { return 15 }
-    if id == 199 { return 6 }
-    if id == 200 { return 6 }
-    if id == 201 { return 1 }
-    if id == 202 { return 1 }
-    if id == 203 { return 1 }
-    if id == 204 { return 1 }
-    if id == 205 { return 9 }
-    if id == 206 { return 4 }
-    if id == 207 { return 12 }
-    if id == 208 { return 0 }
-    if id == 209 { return 0 }
-    if id == 210 { return 9 }
-    if id == 211 { return 0 }
-    if id == 212 { return 1 }
-    if id == 213 { return 1 }
-    if id == 214 { return 0 }
-    if id == 215 { return 6 }
-    if id == 216 { return 9 }
-    if id == 217 { return 0 }
-    if id == 218 { return 0 }
-    if id == 219 { return 7 }
-    if id == 220 { return 1 }
-    if id == 221 { return 1 }
-    if id == 222 { return 1 }
-    if id == 223 { return 1 }
-    if id == 224 { return 8 }
-    if id == 225 { return 1 }
-    if id == 226 { return 1 }
-    if id == 227 { return 10 }
-    if id == 228 { return 10 }
-    if id == 229 { return 12 }
-    if id == 230 { return 12 }
-    if id == 231 { return 0 }
-    if id == 232 { return 0 }
-    if id == 233 { return 5 }
-    if id == 234 { return 5 }
-    if id == 235 { return 4 }
-    if id == 236 { return 5 }
-    if id == 237 { return 6 }
-    if id == 238 { return 6 }
-    if id == 239 { return 8 }
-    if id == 240 { return 16 }
-    if id == 241 { return 14 }
-    if id == 242 { return 0 }
-    if id == 243 { return 14 }
-    if id == 244 { return 5 }
-    if id == 245 { return 4 }
-    if id == 246 { return 16 }
-    if id == 247 { return 6 }
-    if id == 248 { return 4 }
-    if id == 249 { return 2 }
-    if id == 250 { return 14 }
-    if id == 251 { return 9 }
-    if id == 252 { return 3 }
-    if id == 253 { return 0 }
-    if id == 254 { return 4 }
-    if id == 255 { return 4 }
-    if id == 256 { return 8 }
-    if id == 257 { return 9 }
-    if id == 258 { return 8 }
-    if id == 259 { return 4 }
-    if id == 260 { return 16 }
-    if id == 261 { return 16 }
-    if id == 262 { return 13 }
-    if id == 263 { return 1 }
-    if id == 264 { return 16 }
-    if id == 265 { return 12 }
-    if id == 266 { return 4 }
-    if id == 267 { return 14 }
-    if id == 268 { return 4 }
-    if id == 269 { return 0 }
-    if id == 270 { return 1 }
-    if id == 271 { return 10 }
-    if id == 272 { return 1 }
-    if id == 273 { return 1 }
-    if id == 274 { return 8 }
-    if id == 275 { return 10 }
-    if id == 276 { return 10 }
-    if id == 277 { return 10 }
-    if id == 278 { return 10 }
-    if id == 279 { return 10 }
-    if id == 280 { return 6 }
-    if id == 281 { return 6 }
-    if id == 282 { return 6 }
-    if id == 283 { return 6 }
-    if id == 284 { return 12 }
-    if id == 285 { return 2 }
-    if id == 286 { return 4 }
-    if id == 287 { return 8 }
-    if id == 288 { return 8 }
-    if id == 289 { return 5 }
-    if id == 290 { return 5 }
-    if id == 291 { return 9 }
-    if id == 292 { return 9 }
-    if id == 293 { return 14 }
-    if id == 294 { return 3 }
-    if id == 295 { return 1 }
-    if id == 296 { return 1 }
-    return -1
-}
+pub fn icon_doc(int id):string { return icon_about(id)[1] }
+pub fn icon_category(int id):int { return icon_about(id)[0] }
+// The names are in the order of their bytes.
 pub fn icon_by_name(string name):int {
-    if name == 'AlarmClock' { return 0 }
-    if name == 'Alert' { return 1 }
-    if name == 'AlignCenter' { return 2 }
-    if name == 'AlignJustify' { return 3 }
-    if name == 'AlignLeft' { return 4 }
-    if name == 'AlignRight' { return 5 }
-    if name == 'AngleBrackets' { return 6 }
-    if name == 'Archive' { return 7 }
-    if name == 'ArrowDown' { return 8 }
-    if name == 'ArrowDownLeft' { return 9 }
-    if name == 'ArrowLeft' { return 10 }
-    if name == 'ArrowLeftRight' { return 11 }
-    if name == 'ArrowRight' { return 12 }
-    if name == 'ArrowUp' { return 13 }
-    if name == 'ArrowUpRight' { return 14 }
-    if name == 'Asterisk' { return 15 }
-    if name == 'AtSign' { return 16 }
-    if name == 'Award' { return 17 }
-    if name == 'Ban' { return 18 }
-    if name == 'Battery' { return 19 }
-    if name == 'BatteryLow' { return 20 }
-    if name == 'Bell' { return 21 }
-    if name == 'BellOff' { return 22 }
-    if name == 'Bluetooth' { return 23 }
-    if name == 'Bold' { return 24 }
-    if name == 'Bookmark' { return 25 }
-    if name == 'Braces' { return 26 }
-    if name == 'Brackets' { return 27 }
-    if name == 'Brush' { return 28 }
-    if name == 'Bug' { return 29 }
-    if name == 'Building' { return 30 }
-    if name == 'Calendar' { return 31 }
-    if name == 'CalendarCheck' { return 32 }
-    if name == 'Callout' { return 33 }
-    if name == 'Camera' { return 34 }
-    if name == 'Card' { return 35 }
-    if name == 'Check' { return 36 }
-    if name == 'ChevronDown' { return 37 }
-    if name == 'ChevronLeft' { return 38 }
-    if name == 'ChevronRight' { return 39 }
-    if name == 'ChevronUp' { return 40 }
-    if name == 'ChevronUpDown' { return 41 }
-    if name == 'ChevronsLeft' { return 42 }
-    if name == 'ChevronsRight' { return 43 }
-    if name == 'Circle' { return 44 }
-    if name == 'ClearResults' { return 45 }
-    if name == 'Clipboard' { return 46 }
-    if name == 'ClipboardCheck' { return 47 }
-    if name == 'Clock' { return 48 }
-    if name == 'Close' { return 49 }
-    if name == 'Cloud' { return 50 }
-    if name == 'CloudRain' { return 51 }
-    if name == 'Code' { return 52 }
-    if name == 'Coffee' { return 53 }
-    if name == 'CollapseAll' { return 54 }
-    if name == 'CollapseDown' { return 55 }
-    if name == 'CollapseLeft' { return 56 }
-    if name == 'CollapseRight' { return 57 }
-    if name == 'CollapseUp' { return 58 }
-    if name == 'Commit' { return 59 }
-    if name == 'Compare' { return 60 }
-    if name == 'Compass' { return 61 }
-    if name == 'Containers' { return 62 }
-    if name == 'Contrast' { return 63 }
-    if name == 'Copy' { return 64 }
-    if name == 'Cpu' { return 65 }
-    if name == 'CreditCard' { return 66 }
-    if name == 'Crop' { return 67 }
-    if name == 'Cube' { return 68 }
-    if name == 'Database' { return 69 }
-    if name == 'Details' { return 70 }
-    if name == 'Diagram' { return 71 }
-    if name == 'Divider' { return 72 }
-    if name == 'DollarSign' { return 73 }
-    if name == 'Download' { return 74 }
-    if name == 'DownloadLine' { return 75 }
-    if name == 'Droplet' { return 76 }
-    if name == 'Edit' { return 77 }
-    if name == 'Eraser' { return 78 }
-    if name == 'Error' { return 79 }
-    if name == 'Expand' { return 80 }
-    if name == 'ExpandAll' { return 81 }
-    if name == 'ExternalLink' { return 82 }
-    if name == 'Eye' { return 83 }
-    if name == 'EyeOff' { return 84 }
-    if name == 'FastForward' { return 85 }
-    if name == 'File' { return 86 }
-    if name == 'FileArchive' { return 87 }
-    if name == 'FileAudio' { return 88 }
-    if name == 'FileBinary' { return 89 }
-    if name == 'FileCode' { return 90 }
-    if name == 'FileConfig' { return 91 }
-    if name == 'FileData' { return 92 }
-    if name == 'FileDocker' { return 93 }
-    if name == 'FileFont' { return 94 }
-    if name == 'FileGit' { return 95 }
-    if name == 'FileImage' { return 96 }
-    if name == 'FileInfo' { return 97 }
-    if name == 'FileJson' { return 98 }
-    if name == 'FileKey' { return 99 }
-    if name == 'FileLicense' { return 100 }
-    if name == 'FileLock' { return 101 }
-    if name == 'FileMarkdown' { return 102 }
-    if name == 'FileOpen' { return 103 }
-    if name == 'FilePackage' { return 104 }
-    if name == 'FilePlus' { return 105 }
-    if name == 'FileShell' { return 106 }
-    if name == 'FileText' { return 107 }
-    if name == 'FileVideo' { return 108 }
-    if name == 'Files' { return 109 }
-    if name == 'Film' { return 110 }
-    if name == 'Filter' { return 111 }
-    if name == 'Flag' { return 112 }
-    if name == 'Flame' { return 113 }
-    if name == 'FloatingWindow' { return 114 }
-    if name == 'Folder' { return 115 }
-    if name == 'FolderOpen' { return 116 }
-    if name == 'FolderPlus' { return 117 }
-    if name == 'Folders' { return 118 }
-    if name == 'Font' { return 119 }
-    if name == 'Format' { return 120 }
-    if name == 'Gear' { return 121 }
-    if name == 'Gift' { return 122 }
-    if name == 'GitBranch' { return 123 }
-    if name == 'Globe' { return 124 }
-    if name == 'GripHorizontal' { return 125 }
-    if name == 'GripVertical' { return 126 }
-    if name == 'HardDrive' { return 127 }
-    if name == 'Hash' { return 128 }
-    if name == 'Heading1' { return 129 }
-    if name == 'Heading2' { return 130 }
-    if name == 'Heading3' { return 131 }
-    if name == 'Headphones' { return 132 }
-    if name == 'Heart' { return 133 }
-    if name == 'Help' { return 134 }
-    if name == 'Highlight' { return 135 }
-    if name == 'History' { return 136 }
-    if name == 'Home' { return 137 }
-    if name == 'Hourglass' { return 138 }
-    if name == 'IgnoredFiles' { return 139 }
-    if name == 'Image' { return 140 }
-    if name == 'Inbox' { return 141 }
-    if name == 'Indent' { return 142 }
-    if name == 'Infinity' { return 143 }
-    if name == 'Info' { return 144 }
-    if name == 'InfoLetter' { return 145 }
-    if name == 'InlineMath' { return 146 }
-    if name == 'Italic' { return 147 }
-    if name == 'Key' { return 148 }
-    if name == 'KeyValue' { return 149 }
-    if name == 'Keyboard' { return 150 }
-    if name == 'Laptop' { return 151 }
-    if name == 'Layers' { return 152 }
-    if name == 'Leaf' { return 153 }
-    if name == 'Lightbulb' { return 154 }
-    if name == 'Link' { return 155 }
-    if name == 'List' { return 156 }
-    if name == 'ListOrdered' { return 157 }
-    if name == 'ListTree' { return 158 }
-    if name == 'Loader' { return 159 }
-    if name == 'Locate' { return 160 }
-    if name == 'Lock' { return 161 }
-    if name == 'LockKeyhole' { return 162 }
-    if name == 'LogIn' { return 163 }
-    if name == 'LogOut' { return 164 }
-    if name == 'Mail' { return 165 }
-    if name == 'Map' { return 166 }
-    if name == 'MapPin' { return 167 }
-    if name == 'Markdown' { return 168 }
-    if name == 'Menu' { return 169 }
-    if name == 'MessageCircle' { return 170 }
-    if name == 'MessageSquare' { return 171 }
-    if name == 'Mic' { return 172 }
-    if name == 'MicOff' { return 173 }
-    if name == 'Minus' { return 174 }
-    if name == 'MinusCircle' { return 175 }
-    if name == 'Modules' { return 176 }
-    if name == 'Monitor' { return 177 }
-    if name == 'Moon' { return 178 }
-    if name == 'More' { return 179 }
-    if name == 'Mouse' { return 180 }
-    if name == 'Move' { return 181 }
-    if name == 'Music' { return 182 }
-    if name == 'MusicNote' { return 183 }
-    if name == 'Navigation' { return 184 }
-    if name == 'Outdent' { return 185 }
-    if name == 'Package' { return 186 }
-    if name == 'Palette' { return 187 }
-    if name == 'PanelBottom' { return 188 }
-    if name == 'PanelBottomToEditor' { return 189 }
-    if name == 'PanelRight' { return 190 }
-    if name == 'PanelRightToEditor' { return 191 }
-    if name == 'Paperclip' { return 192 }
-    if name == 'Pause' { return 193 }
-    if name == 'PenTool' { return 194 }
-    if name == 'Percent' { return 195 }
-    if name == 'Phone' { return 196 }
-    if name == 'Pin' { return 197 }
-    if name == 'Pipette' { return 198 }
-    if name == 'Play' { return 199 }
-    if name == 'PlaySquare' { return 200 }
-    if name == 'Plus' { return 201 }
-    if name == 'PlusCircle' { return 202 }
-    if name == 'Power' { return 203 }
-    if name == 'Printer' { return 204 }
-    if name == 'Prompt' { return 205 }
-    if name == 'Quote' { return 206 }
-    if name == 'Receipt' { return 207 }
-    if name == 'Redo' { return 208 }
-    if name == 'Refresh' { return 209 }
-    if name == 'Regex' { return 210 }
-    if name == 'Repeat' { return 211 }
-    if name == 'Replace' { return 212 }
-    if name == 'ReplaceAll' { return 213 }
-    if name == 'ReturnKey' { return 214 }
-    if name == 'Rewind' { return 215 }
-    if name == 'Rocket' { return 216 }
-    if name == 'Rollback' { return 217 }
-    if name == 'RotateCcw' { return 218 }
-    if name == 'Rss' { return 219 }
-    if name == 'Save' { return 220 }
-    if name == 'Scissors' { return 221 }
-    if name == 'Search' { return 222 }
-    if name == 'Send' { return 223 }
-    if name == 'Server' { return 224 }
-    if name == 'Settings' { return 225 }
-    if name == 'Share' { return 226 }
-    if name == 'Shield' { return 227 }
-    if name == 'ShieldCheck' { return 228 }
-    if name == 'ShoppingBag' { return 229 }
-    if name == 'ShoppingCart' { return 230 }
-    if name == 'Shrink' { return 231 }
-    if name == 'Shuffle' { return 232 }
-    if name == 'Sidebar' { return 233 }
-    if name == 'SidebarCollapsed' { return 234 }
-    if name == 'Sigma' { return 235 }
-    if name == 'SingleColumn' { return 236 }
-    if name == 'SkipBack' { return 237 }
-    if name == 'SkipForward' { return 238 }
-    if name == 'Smartphone' { return 239 }
-    if name == 'Smile' { return 240 }
-    if name == 'Snowflake' { return 241 }
-    if name == 'Sort' { return 242 }
-    if name == 'Sparkle' { return 243 }
-    if name == 'SplitView' { return 244 }
-    if name == 'SquareCheck' { return 245 }
-    if name == 'Star' { return 246 }
-    if name == 'Stop' { return 247 }
-    if name == 'Strikethrough' { return 248 }
-    if name == 'Success' { return 249 }
-    if name == 'Sun' { return 250 }
-    if name == 'SymbolField' { return 251 }
-    if name == 'Symlink' { return 252 }
-    if name == 'Sync' { return 253 }
-    if name == 'Table' { return 254 }
-    if name == 'TableOfContents' { return 255 }
-    if name == 'Tablet' { return 256 }
-    if name == 'Tag' { return 257 }
-    if name == 'Terminal' { return 258 }
-    if name == 'Text' { return 259 }
-    if name == 'ThumbsDown' { return 260 }
-    if name == 'ThumbsUp' { return 261 }
-    if name == 'Timer' { return 262 }
-    if name == 'Trash' { return 263 }
-    if name == 'Triangle' { return 264 }
-    if name == 'Truck' { return 265 }
-    if name == 'Type' { return 266 }
-    if name == 'Umbrella' { return 267 }
-    if name == 'Underline' { return 268 }
-    if name == 'Undo' { return 269 }
-    if name == 'Unlink' { return 270 }
-    if name == 'Unlock' { return 271 }
-    if name == 'Upload' { return 272 }
-    if name == 'UploadLine' { return 273 }
-    if name == 'Usb' { return 274 }
-    if name == 'User' { return 275 }
-    if name == 'UserCheck' { return 276 }
-    if name == 'UserMinus' { return 277 }
-    if name == 'UserPlus' { return 278 }
-    if name == 'Users' { return 279 }
-    if name == 'Video' { return 280 }
-    if name == 'Volume' { return 281 }
-    if name == 'VolumeHigh' { return 282 }
-    if name == 'VolumeOff' { return 283 }
-    if name == 'Wallet' { return 284 }
-    if name == 'Warning' { return 285 }
-    if name == 'WholeWord' { return 286 }
-    if name == 'Wifi' { return 287 }
-    if name == 'WifiOff' { return 288 }
-    if name == 'WindowMaximize' { return 289 }
-    if name == 'WindowRestore' { return 290 }
-    if name == 'Worktree' { return 291 }
-    if name == 'Wrench' { return 292 }
-    if name == 'Zap' { return 293 }
-    if name == 'Zipper' { return 294 }
-    if name == 'ZoomIn' { return 295 }
-    if name == 'ZoomOut' { return 296 }
+    var from = 0
+    var to = icon_count()
+    for from < to {
+        var middle = (from + to) / 2
+        if icon_name(middle) < name { from = middle + 1 } else { to = middle }
+    }
+    if from < icon_count() && icon_name(from) == name { return from }
     return -1
 }
 pub fn icon_category_size(int cat):int {
-    if cat < 0 || cat >= 17 { return 0 }
+    if cat < 0 { return 0 }
     var total = 0
-    if cat == 0 { total = 33 }
-    if cat == 1 { total = 44 }
-    if cat == 2 { total = 9 }
-    if cat == 3 { total = 31 }
-    if cat == 4 { total = 31 }
-    if cat == 5 { total = 16 }
-    if cat == 6 { total = 20 }
-    if cat == 7 { total = 9 }
-    if cat == 8 { total = 17 }
-    if cat == 9 { total = 20 }
-    if cat == 10 { total = 11 }
-    if cat == 11 { total = 8 }
-    if cat == 12 { total = 8 }
-    if cat == 13 { total = 7 }
-    if cat == 14 { total = 11 }
-    if cat == 15 { total = 7 }
-    if cat == 16 { total = 15 }
+    for var id = 0; id < icon_count(); id += 1 {
+        if icon_category(id) == cat { total += 1 }
+    }
     return total
 }
 pub fn icon_of_category(int cat, ptr<vec<int>> out):int {
+    if cat < 0 { return 0 }
     var n = 0
-    if cat == 13 { out.push(0); n += 1 }
-    if cat == 2 { out.push(1); n += 1 }
-    if cat == 4 { out.push(2); n += 1 }
-    if cat == 4 { out.push(3); n += 1 }
-    if cat == 4 { out.push(4); n += 1 }
-    if cat == 4 { out.push(5); n += 1 }
-    if cat == 9 { out.push(6); n += 1 }
-    if cat == 1 { out.push(7); n += 1 }
-    if cat == 0 { out.push(8); n += 1 }
-    if cat == 0 { out.push(9); n += 1 }
-    if cat == 0 { out.push(10); n += 1 }
-    if cat == 0 { out.push(11); n += 1 }
-    if cat == 0 { out.push(12); n += 1 }
-    if cat == 0 { out.push(13); n += 1 }
-    if cat == 0 { out.push(14); n += 1 }
-    if cat == 16 { out.push(15); n += 1 }
-    if cat == 16 { out.push(16); n += 1 }
-    if cat == 16 { out.push(17); n += 1 }
-    if cat == 2 { out.push(18); n += 1 }
-    if cat == 8 { out.push(19); n += 1 }
-    if cat == 8 { out.push(20); n += 1 }
-    if cat == 7 { out.push(21); n += 1 }
-    if cat == 7 { out.push(22); n += 1 }
-    if cat == 8 { out.push(23); n += 1 }
-    if cat == 4 { out.push(24); n += 1 }
-    if cat == 1 { out.push(25); n += 1 }
-    if cat == 9 { out.push(26); n += 1 }
-    if cat == 9 { out.push(27); n += 1 }
-    if cat == 15 { out.push(28); n += 1 }
-    if cat == 9 { out.push(29); n += 1 }
-    if cat == 11 { out.push(30); n += 1 }
-    if cat == 13 { out.push(31); n += 1 }
-    if cat == 13 { out.push(32); n += 1 }
-    if cat == 4 { out.push(33); n += 1 }
-    if cat == 6 { out.push(34); n += 1 }
-    if cat == 5 { out.push(35); n += 1 }
-    if cat == 1 { out.push(36); n += 1 }
-    if cat == 0 { out.push(37); n += 1 }
-    if cat == 0 { out.push(38); n += 1 }
-    if cat == 0 { out.push(39); n += 1 }
-    if cat == 0 { out.push(40); n += 1 }
-    if cat == 0 { out.push(41); n += 1 }
-    if cat == 0 { out.push(42); n += 1 }
-    if cat == 0 { out.push(43); n += 1 }
-    if cat == 16 { out.push(44); n += 1 }
-    if cat == 1 { out.push(45); n += 1 }
-    if cat == 1 { out.push(46); n += 1 }
-    if cat == 1 { out.push(47); n += 1 }
-    if cat == 13 { out.push(48); n += 1 }
-    if cat == 1 { out.push(49); n += 1 }
-    if cat == 9 { out.push(50); n += 1 }
-    if cat == 14 { out.push(51); n += 1 }
-    if cat == 9 { out.push(52); n += 1 }
-    if cat == 16 { out.push(53); n += 1 }
-    if cat == 0 { out.push(54); n += 1 }
-    if cat == 0 { out.push(55); n += 1 }
-    if cat == 0 { out.push(56); n += 1 }
-    if cat == 0 { out.push(57); n += 1 }
-    if cat == 0 { out.push(58); n += 1 }
-    if cat == 9 { out.push(59); n += 1 }
-    if cat == 5 { out.push(60); n += 1 }
-    if cat == 11 { out.push(61); n += 1 }
-    if cat == 9 { out.push(62); n += 1 }
-    if cat == 14 { out.push(63); n += 1 }
-    if cat == 1 { out.push(64); n += 1 }
-    if cat == 8 { out.push(65); n += 1 }
-    if cat == 12 { out.push(66); n += 1 }
-    if cat == 15 { out.push(67); n += 1 }
-    if cat == 9 { out.push(68); n += 1 }
-    if cat == 8 { out.push(69); n += 1 }
-    if cat == 4 { out.push(70); n += 1 }
-    if cat == 9 { out.push(71); n += 1 }
-    if cat == 4 { out.push(72); n += 1 }
-    if cat == 12 { out.push(73); n += 1 }
-    if cat == 1 { out.push(74); n += 1 }
-    if cat == 1 { out.push(75); n += 1 }
-    if cat == 14 { out.push(76); n += 1 }
-    if cat == 1 { out.push(77); n += 1 }
-    if cat == 15 { out.push(78); n += 1 }
-    if cat == 2 { out.push(79); n += 1 }
-    if cat == 0 { out.push(80); n += 1 }
-    if cat == 0 { out.push(81); n += 1 }
-    if cat == 1 { out.push(82); n += 1 }
-    if cat == 1 { out.push(83); n += 1 }
-    if cat == 1 { out.push(84); n += 1 }
-    if cat == 6 { out.push(85); n += 1 }
-    if cat == 3 { out.push(86); n += 1 }
-    if cat == 3 { out.push(87); n += 1 }
-    if cat == 3 { out.push(88); n += 1 }
-    if cat == 3 { out.push(89); n += 1 }
-    if cat == 3 { out.push(90); n += 1 }
-    if cat == 3 { out.push(91); n += 1 }
-    if cat == 3 { out.push(92); n += 1 }
-    if cat == 3 { out.push(93); n += 1 }
-    if cat == 3 { out.push(94); n += 1 }
-    if cat == 3 { out.push(95); n += 1 }
-    if cat == 3 { out.push(96); n += 1 }
-    if cat == 3 { out.push(97); n += 1 }
-    if cat == 3 { out.push(98); n += 1 }
-    if cat == 3 { out.push(99); n += 1 }
-    if cat == 3 { out.push(100); n += 1 }
-    if cat == 3 { out.push(101); n += 1 }
-    if cat == 3 { out.push(102); n += 1 }
-    if cat == 3 { out.push(103); n += 1 }
-    if cat == 3 { out.push(104); n += 1 }
-    if cat == 3 { out.push(105); n += 1 }
-    if cat == 3 { out.push(106); n += 1 }
-    if cat == 3 { out.push(107); n += 1 }
-    if cat == 3 { out.push(108); n += 1 }
-    if cat == 3 { out.push(109); n += 1 }
-    if cat == 6 { out.push(110); n += 1 }
-    if cat == 1 { out.push(111); n += 1 }
-    if cat == 11 { out.push(112); n += 1 }
-    if cat == 14 { out.push(113); n += 1 }
-    if cat == 5 { out.push(114); n += 1 }
-    if cat == 3 { out.push(115); n += 1 }
-    if cat == 3 { out.push(116); n += 1 }
-    if cat == 3 { out.push(117); n += 1 }
-    if cat == 3 { out.push(118); n += 1 }
-    if cat == 4 { out.push(119); n += 1 }
-    if cat == 4 { out.push(120); n += 1 }
-    if cat == 1 { out.push(121); n += 1 }
-    if cat == 12 { out.push(122); n += 1 }
-    if cat == 9 { out.push(123); n += 1 }
-    if cat == 11 { out.push(124); n += 1 }
-    if cat == 1 { out.push(125); n += 1 }
-    if cat == 1 { out.push(126); n += 1 }
-    if cat == 8 { out.push(127); n += 1 }
-    if cat == 16 { out.push(128); n += 1 }
-    if cat == 4 { out.push(129); n += 1 }
-    if cat == 4 { out.push(130); n += 1 }
-    if cat == 4 { out.push(131); n += 1 }
-    if cat == 6 { out.push(132); n += 1 }
-    if cat == 16 { out.push(133); n += 1 }
-    if cat == 2 { out.push(134); n += 1 }
-    if cat == 4 { out.push(135); n += 1 }
-    if cat == 13 { out.push(136); n += 1 }
-    if cat == 11 { out.push(137); n += 1 }
-    if cat == 13 { out.push(138); n += 1 }
-    if cat == 3 { out.push(139); n += 1 }
-    if cat == 6 { out.push(140); n += 1 }
-    if cat == 7 { out.push(141); n += 1 }
-    if cat == 4 { out.push(142); n += 1 }
-    if cat == 16 { out.push(143); n += 1 }
-    if cat == 2 { out.push(144); n += 1 }
-    if cat == 2 { out.push(145); n += 1 }
-    if cat == 4 { out.push(146); n += 1 }
-    if cat == 4 { out.push(147); n += 1 }
-    if cat == 10 { out.push(148); n += 1 }
-    if cat == 9 { out.push(149); n += 1 }
-    if cat == 8 { out.push(150); n += 1 }
-    if cat == 8 { out.push(151); n += 1 }
-    if cat == 15 { out.push(152); n += 1 }
-    if cat == 14 { out.push(153); n += 1 }
-    if cat == 16 { out.push(154); n += 1 }
-    if cat == 1 { out.push(155); n += 1 }
-    if cat == 4 { out.push(156); n += 1 }
-    if cat == 4 { out.push(157); n += 1 }
-    if cat == 5 { out.push(158); n += 1 }
-    if cat == 2 { out.push(159); n += 1 }
-    if cat == 1 { out.push(160); n += 1 }
-    if cat == 10 { out.push(161); n += 1 }
-    if cat == 10 { out.push(162); n += 1 }
-    if cat == 1 { out.push(163); n += 1 }
-    if cat == 1 { out.push(164); n += 1 }
-    if cat == 7 { out.push(165); n += 1 }
-    if cat == 11 { out.push(166); n += 1 }
-    if cat == 11 { out.push(167); n += 1 }
-    if cat == 4 { out.push(168); n += 1 }
-    if cat == 5 { out.push(169); n += 1 }
-    if cat == 7 { out.push(170); n += 1 }
-    if cat == 7 { out.push(171); n += 1 }
-    if cat == 6 { out.push(172); n += 1 }
-    if cat == 6 { out.push(173); n += 1 }
-    if cat == 1 { out.push(174); n += 1 }
-    if cat == 1 { out.push(175); n += 1 }
-    if cat == 5 { out.push(176); n += 1 }
-    if cat == 8 { out.push(177); n += 1 }
-    if cat == 14 { out.push(178); n += 1 }
-    if cat == 1 { out.push(179); n += 1 }
-    if cat == 8 { out.push(180); n += 1 }
-    if cat == 0 { out.push(181); n += 1 }
-    if cat == 6 { out.push(182); n += 1 }
-    if cat == 6 { out.push(183); n += 1 }
-    if cat == 11 { out.push(184); n += 1 }
-    if cat == 4 { out.push(185); n += 1 }
-    if cat == 9 { out.push(186); n += 1 }
-    if cat == 15 { out.push(187); n += 1 }
-    if cat == 5 { out.push(188); n += 1 }
-    if cat == 5 { out.push(189); n += 1 }
-    if cat == 5 { out.push(190); n += 1 }
-    if cat == 5 { out.push(191); n += 1 }
-    if cat == 7 { out.push(192); n += 1 }
-    if cat == 6 { out.push(193); n += 1 }
-    if cat == 15 { out.push(194); n += 1 }
-    if cat == 16 { out.push(195); n += 1 }
-    if cat == 7 { out.push(196); n += 1 }
-    if cat == 1 { out.push(197); n += 1 }
-    if cat == 15 { out.push(198); n += 1 }
-    if cat == 6 { out.push(199); n += 1 }
-    if cat == 6 { out.push(200); n += 1 }
-    if cat == 1 { out.push(201); n += 1 }
-    if cat == 1 { out.push(202); n += 1 }
-    if cat == 1 { out.push(203); n += 1 }
-    if cat == 1 { out.push(204); n += 1 }
-    if cat == 9 { out.push(205); n += 1 }
-    if cat == 4 { out.push(206); n += 1 }
-    if cat == 12 { out.push(207); n += 1 }
-    if cat == 0 { out.push(208); n += 1 }
-    if cat == 0 { out.push(209); n += 1 }
-    if cat == 9 { out.push(210); n += 1 }
-    if cat == 0 { out.push(211); n += 1 }
-    if cat == 1 { out.push(212); n += 1 }
-    if cat == 1 { out.push(213); n += 1 }
-    if cat == 0 { out.push(214); n += 1 }
-    if cat == 6 { out.push(215); n += 1 }
-    if cat == 9 { out.push(216); n += 1 }
-    if cat == 0 { out.push(217); n += 1 }
-    if cat == 0 { out.push(218); n += 1 }
-    if cat == 7 { out.push(219); n += 1 }
-    if cat == 1 { out.push(220); n += 1 }
-    if cat == 1 { out.push(221); n += 1 }
-    if cat == 1 { out.push(222); n += 1 }
-    if cat == 1 { out.push(223); n += 1 }
-    if cat == 8 { out.push(224); n += 1 }
-    if cat == 1 { out.push(225); n += 1 }
-    if cat == 1 { out.push(226); n += 1 }
-    if cat == 10 { out.push(227); n += 1 }
-    if cat == 10 { out.push(228); n += 1 }
-    if cat == 12 { out.push(229); n += 1 }
-    if cat == 12 { out.push(230); n += 1 }
-    if cat == 0 { out.push(231); n += 1 }
-    if cat == 0 { out.push(232); n += 1 }
-    if cat == 5 { out.push(233); n += 1 }
-    if cat == 5 { out.push(234); n += 1 }
-    if cat == 4 { out.push(235); n += 1 }
-    if cat == 5 { out.push(236); n += 1 }
-    if cat == 6 { out.push(237); n += 1 }
-    if cat == 6 { out.push(238); n += 1 }
-    if cat == 8 { out.push(239); n += 1 }
-    if cat == 16 { out.push(240); n += 1 }
-    if cat == 14 { out.push(241); n += 1 }
-    if cat == 0 { out.push(242); n += 1 }
-    if cat == 14 { out.push(243); n += 1 }
-    if cat == 5 { out.push(244); n += 1 }
-    if cat == 4 { out.push(245); n += 1 }
-    if cat == 16 { out.push(246); n += 1 }
-    if cat == 6 { out.push(247); n += 1 }
-    if cat == 4 { out.push(248); n += 1 }
-    if cat == 2 { out.push(249); n += 1 }
-    if cat == 14 { out.push(250); n += 1 }
-    if cat == 9 { out.push(251); n += 1 }
-    if cat == 3 { out.push(252); n += 1 }
-    if cat == 0 { out.push(253); n += 1 }
-    if cat == 4 { out.push(254); n += 1 }
-    if cat == 4 { out.push(255); n += 1 }
-    if cat == 8 { out.push(256); n += 1 }
-    if cat == 9 { out.push(257); n += 1 }
-    if cat == 8 { out.push(258); n += 1 }
-    if cat == 4 { out.push(259); n += 1 }
-    if cat == 16 { out.push(260); n += 1 }
-    if cat == 16 { out.push(261); n += 1 }
-    if cat == 13 { out.push(262); n += 1 }
-    if cat == 1 { out.push(263); n += 1 }
-    if cat == 16 { out.push(264); n += 1 }
-    if cat == 12 { out.push(265); n += 1 }
-    if cat == 4 { out.push(266); n += 1 }
-    if cat == 14 { out.push(267); n += 1 }
-    if cat == 4 { out.push(268); n += 1 }
-    if cat == 0 { out.push(269); n += 1 }
-    if cat == 1 { out.push(270); n += 1 }
-    if cat == 10 { out.push(271); n += 1 }
-    if cat == 1 { out.push(272); n += 1 }
-    if cat == 1 { out.push(273); n += 1 }
-    if cat == 8 { out.push(274); n += 1 }
-    if cat == 10 { out.push(275); n += 1 }
-    if cat == 10 { out.push(276); n += 1 }
-    if cat == 10 { out.push(277); n += 1 }
-    if cat == 10 { out.push(278); n += 1 }
-    if cat == 10 { out.push(279); n += 1 }
-    if cat == 6 { out.push(280); n += 1 }
-    if cat == 6 { out.push(281); n += 1 }
-    if cat == 6 { out.push(282); n += 1 }
-    if cat == 6 { out.push(283); n += 1 }
-    if cat == 12 { out.push(284); n += 1 }
-    if cat == 2 { out.push(285); n += 1 }
-    if cat == 4 { out.push(286); n += 1 }
-    if cat == 8 { out.push(287); n += 1 }
-    if cat == 8 { out.push(288); n += 1 }
-    if cat == 5 { out.push(289); n += 1 }
-    if cat == 5 { out.push(290); n += 1 }
-    if cat == 9 { out.push(291); n += 1 }
-    if cat == 9 { out.push(292); n += 1 }
-    if cat == 14 { out.push(293); n += 1 }
-    if cat == 3 { out.push(294); n += 1 }
-    if cat == 1 { out.push(295); n += 1 }
-    if cat == 1 { out.push(296); n += 1 }
+    for var id = 0; id < icon_count(); id += 1 {
+        if icon_category(id) == cat { out.push(id); n += 1 }
+    }
     return n
 }
 pub fn icon_keywords_into(int id, ptr<vec<string>> out):int {
