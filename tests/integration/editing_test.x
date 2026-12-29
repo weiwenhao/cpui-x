@@ -429,6 +429,52 @@ fn an_input_method_composition_keeps_the_committed_caret() {
     tk.check(app.text == 'abcd你', tk.cat('composition caret: committed at the old caret: ', app.text))
 }
 
+type two_inputs_t:core.app_t = struct {
+    string first
+    string second
+    int focus
+}
+
+pub fn two_inputs_t.ui(*self, ptr<core.ui_core_t> ui):void {
+    ui.text_input(&self.first).aria_label('First').autofocus().show()
+    var second = ui.text_input(&self.second).aria_label('Second').response()
+    if self.focus == 2 { ui.focus(second) }
+}
+
+// What is composed stays with the input it was begun in: the input method is told when that is left, or the caret put elsewhere.
+fn a_composition_does_not_follow_to_another_input() {
+    var app = two_inputs_t{first: '', second: ''}
+    var h = tk.harness_new(core.app_runner_app_for(&app))
+    h.frame()
+    var out = h.compose('ce shi')
+    tk.check(out.ime && !out.ime_restart, 'left composition: composing goes on')
+    out = h.click(core.ACCESS_ROLE_TEXT_INPUT, 'Second')
+    tk.check(h.input().preedit == '' && h.output.ime, 'left composition: gone with the click')
+    h.compose('a')
+    h.hover(core.ACCESS_ROLE_TEXT_INPUT, 'First')
+    out = h.press()
+    tk.check(out.ime && out.ime_restart && h.input().preedit == '', 'left composition: a click in another input')
+    out = h.release()
+    tk.check(!out.ime_restart, 'left composition: told once')
+    h.compose('b')
+    out = h.press()
+    tk.check(out.ime_restart && h.input().preedit == '', 'left composition: a click in the same input')
+    h.release()
+    out = h.compose('c')
+    tk.check(!out.ime_restart, 'left composition: a new one')
+    // The input method ends it itself.
+    out = h.type_text('测')
+    tk.check(!out.ime_restart && app.first == '测', tk.cat('left composition: committed: ', app.first))
+    h.compose('d')
+    app.focus = 2
+    out = h.frame()
+    tk.check(out.ime_restart && h.input().preedit == '', 'left composition: the focus moved by the program')
+    app.focus = 0
+    out = h.frame()
+    tk.check(out.ime && !out.ime_restart, 'left composition: nothing composed')
+    tk.check(app.second == '', 'left composition: nothing typed')
+}
+
 // End and Home stay on the visual row of a soft wrap, and Up and Down follow the rows.
 fn end_and_home_stay_on_the_wrapped_row() {
     var app = area_t{text: repeat_text('0123456789', 5)}
@@ -902,6 +948,7 @@ fn main() {
     a_value_set_by_assistive_technology_obeys_the_input_limits()
     input_methods_compose_after_trailing_spaces_in_multiline_inputs()
     an_input_method_composition_keeps_the_committed_caret()
+    a_composition_does_not_follow_to_another_input()
     end_and_home_stay_on_the_wrapped_row()
     the_caret_reaches_past_trailing_spaces_in_multiline_inputs()
     a_key_taken_before_the_input_does_not_reach_it()

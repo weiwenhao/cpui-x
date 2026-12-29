@@ -9,6 +9,8 @@ pub type frame_output_t = struct {
     bool drawn
     bool repaint
     bool ime
+    // What was composed is given up: the input method begins anew.
+    bool ime_restart
     bool has_ime_area
     render.rect_t ime_area
     f32 damaged

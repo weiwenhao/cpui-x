@@ -137,6 +137,9 @@ pub type ui_text_inputs_t = struct {
     u64 ime_id
     u32 ime_node
     render.rect_t ime_caret
+    // The input that showed a composition in the last frame, 0 for none, and whether that was given up in this one.
+    u64 ime_composed
+    bool ime_abandoned
     // after_layout's ime_area: the caret in the window, while any of it shows.
     bool ime_area_set
     render.rect_t ime_area
@@ -168,6 +171,24 @@ pub fn ui_text_inputs_t.clear_build(*self):void {
     frame_vec_clear(&self.editables)
     // Context::reset_pass: the IME target is found anew.
     self.ime_set = false
+}
+
+fn context_core_t.ime_abandon(*self):void {
+    self.input.preedit = ''
+    self.input.has_preedit_cursor = false
+    self.text_inputs.ime_abandoned = true
+}
+
+// Whether the input method is to begin anew: what it composes was given up, or is not of the input that has the focus now.
+// Not all systems end a composition when the pointer goes down, and it would go on in the other input.
+pub fn context_core_t.ime_restarts(*self):bool {
+    var st = &self.text_inputs
+    if st.ime_set && self.input.preedit.len() > 0 && st.ime_composed != 0 && st.ime_composed != st.ime_id { self.ime_abandon() }
+    var restarts = st.ime_set && st.ime_abandoned
+    st.ime_abandoned = false
+    st.ime_composed = 0
+    if st.ime_set && self.input.preedit.len() > 0 { st.ime_composed = st.ime_id }
+    return restarts
 }
 
 fn ui_text_inputs_t.caret_index(*self, u64 id):int {
@@ -850,12 +871,8 @@ fn ui_core_t.ui_text_input_show(*self, ui_text_input_t b):ui_core_response_t {
     var text_x = at_text[0] - last.x - inset + scroll_x
     var text_y = at_text[1] - last.y - pad_y + scroll_y
     if has_pointer && !disabled {
-        // A click inside the same input while a composition is active abandons the preedit: the
-        // OS IME keeps composing at the old caret while the underline would jump to the click.
-        if self.ctx.input.pressed && self.ctx.has_hot && self.ctx.hot == id && self.ctx.input.preedit.len() > 0 {
-            self.ctx.input.preedit = ''
-            self.ctx.input.has_preedit_cursor = false
-        }
+        // A click in an input abandons what is composed, in this one or in another: it was for the old caret.
+        if self.ctx.input.pressed && self.ctx.has_hot && self.ctx.hot == id && self.ctx.input.preedit.len() > 0 { self.ctx.ime_abandon() }
         editor.pointer(self, id, text_x, text_y)
     }
     if has_pointer && response.secondary_clicked { editor.secondary(self, id, text_x, text_y) }

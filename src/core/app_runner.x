@@ -1110,6 +1110,8 @@ fn app_runner_t.finish_rendered_frame(*self, bool drawn, f32 damaged):frame_outp
     out.clipboard_image = cout.clipboard_image
     // finish_output: the input method is on while an editable input has the focus.
     out.ime = self.ui.ctx.text_inputs.ime_set
+    out.ime_restart = self.ui.ctx.ime_restarts()
+    if out.ime_restart { out.repaint = true }
     out.has_ime_area = self.ui.ctx.text_inputs.ime_area_set
     out.ime_area = self.ui.ctx.text_inputs.ime_area
     var has_wake = false

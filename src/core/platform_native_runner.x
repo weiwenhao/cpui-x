@@ -125,6 +125,7 @@ pub fn app_runner_native_t.apply_frame_output(*self, ptr<frame_output_t> out):bo
     var zoom_ime = ctx.zoom()
     var area = out.ime_area
     area = render.rect_new(area.x * zoom_ime, area.y * zoom_ime, area.w * zoom_ime, area.h * zoom_ime)
+    if out.ime_restart { platform_native_set_ime(self.handle, false, false, area) }
     platform_native_set_ime(self.handle, out.ime, out.has_ime_area, area)
     if out.cursor != self.cursor {
         if !platform_native_window_set_cursor(self.handle, out.cursor) { ok = false }
