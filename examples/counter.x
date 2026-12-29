@@ -17,6 +17,6 @@ pub fn counter_t.ui(*self, ptr<core.ui_core_t> ui):void {
 }
 
 fn main() {
-    var app = counter_t{name: ''}
+    var app = counter_t{}
     core.app_run(core.options_new('Counter').size(320.0, 240.0), core.app_runner_app_for(&app))
 }

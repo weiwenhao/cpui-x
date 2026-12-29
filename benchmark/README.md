@@ -9,17 +9,31 @@ cpui-x against [CPUI](https://github.com/DEEIX-AI/cpui) 0.4.3, measured on 2026-
 
 ## Screens of applications
 
-The 46 screens in [screens.x](screens.x) are written line by line the same in Rust, in [cpui](cpui). Start and memory are CPUI / cpui-x.
+The 46 screens in [screens.x](screens.x) are written line by line the same in Rust, in [cpui](cpui).
 
-| | M4 | i5 |
-|---|---:|---:|
-| Speed, geometric mean | 4.6× | 4.6× |
-| Screens slower than in CPUI | 0 | 0 |
-| Start, geometric mean | 0.45× | 0.31× |
-| Memory, geometric mean | 0.90× | 0.80× |
-| CPU at 60 frames a second, geometric mean | 0.47× | 0.41× |
-| Program, without the names of functions | 3.0 MB, CPUI 3.4 MB | 4.4 MB, CPUI 5.1 MB |
-| Build from nothing | 1.2 s, CPUI 41.8 s | 2.3 s, CPUI 79.5 s |
+**Mac mini M4**
+
+| Lower is better | CPUI (Rust) | cpui-x | cpui-x is |
+|---|---:|---:|---|
+| Draw a frame | 227 µs | **49 µs** | 4.6× faster |
+| Start to the first frame | 8.7 ms | **3.9 ms** | 2.2× faster |
+| Peak memory | 17.4 MB | **15.8 MB** | 9% less |
+| CPU at 60 frames a second | 9.2% | **4.3%** | 53% less |
+| Size of the program | 3.4 MB | **3.0 MB** | 13% less |
+| Build from nothing | 41.8 s | **1.2 s** | 35× faster |
+
+**Core i5-10500, Linux**
+
+| Lower is better | CPUI (Rust) | cpui-x | cpui-x is |
+|---|---:|---:|---|
+| Draw a frame | 593 µs | **128 µs** | 4.6× faster |
+| Start to the first frame | 14.7 ms | **4.5 ms** | 3.3× faster |
+| Peak memory | 26.5 MB | **21.3 MB** | 20% less |
+| CPU at 60 frames a second | 5.3% | **2.2%** | 59% less |
+| Size of the program | 5.1 MB | **4.4 MB** | 14% less |
+| Build from nothing | 79.5 s | **2.3 s** | 35× faster |
+
+The first four rows are geometric means. No screen is slower than in CPUI. The programs are without the names of functions.
 
 On the M4 the 13 screens without Chinese have the same pixels as CPUI's. In the others the edges of Chinese characters differ slightly, in at most 1 % of the pixels of the frames looked at and by 4 of 255 on average: CPUI has macOS draw the glyphs of PingFang, cpui-x draws them itself. On Linux most screens differ, because the two pick other weights of the system's fonts there.
 
@@ -29,6 +43,8 @@ An animation that leaves most of its time idle is drawn by one thread, which cos
 
 <details>
 <summary>All 46 screens</summary>
+
+Start and memory are CPUI / cpui-x.
 
 | Screen | M4: CPUI | cpui-x | faster | start | memory | i5: CPUI | cpui-x | faster | start | memory |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

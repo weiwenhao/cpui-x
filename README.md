@@ -68,7 +68,7 @@ pub fn counter_t.ui(*self, ptr<core.ui_core_t> ui):void {
 }
 
 fn main() {
-    var app = counter_t{name: ''}
+    var app = counter_t{}
     core.app_run(core.options_new('Counter').size(320.0, 240.0), core.app_runner_app_for(&app))
 }
 ```
@@ -113,18 +113,31 @@ nax build -o build/list examples/list.x          # a list of 100,000 rows
 
 ## Performance
 
-Compared with CPUI 0.4.3 on 46 screens such as tables, editors, charts and dialogs:
+cpui-x and CPUI 0.4.3 with the same 46 screens, such as tables, editors, charts and dialogs:
 
-| | Mac mini M4 | Core i5-10500, Linux |
-|---|---:|---:|
-| Speed of a frame | **4.6×** | **4.6×** |
-| Start to the first frame | **0.45×** the time | **0.31×** the time |
-| Peak memory | 0.90× | 0.80× |
-| CPU at 60 frames a second | 0.47× | 0.41× |
-| Size of the program | 3.0 MB, CPUI 3.4 MB | 4.4 MB, CPUI 5.1 MB |
-| Build from nothing | 1.2 s, CPUI 41.8 s | 2.3 s, CPUI 79.5 s |
+**Mac mini M4**
 
-These are averages. No screen is slower than in CPUI, and none starts later. See the [benchmark](benchmark) for every screen and how to run it.
+| Lower is better | CPUI (Rust) | cpui-x | cpui-x is |
+|---|---:|---:|---|
+| Draw a frame | 227 µs | **49 µs** | 4.6× faster |
+| Start to the first frame | 8.7 ms | **3.9 ms** | 2.2× faster |
+| Peak memory | 17.4 MB | **15.8 MB** | 9% less |
+| CPU at 60 frames a second | 9.2% | **4.3%** | 53% less |
+| Size of the program | 3.4 MB | **3.0 MB** | 13% less |
+| Build from nothing | 41.8 s | **1.2 s** | 35× faster |
+
+**Core i5-10500, Linux**
+
+| Lower is better | CPUI (Rust) | cpui-x | cpui-x is |
+|---|---:|---:|---|
+| Draw a frame | 593 µs | **128 µs** | 4.6× faster |
+| Start to the first frame | 14.7 ms | **4.5 ms** | 3.3× faster |
+| Peak memory | 26.5 MB | **21.3 MB** | 20% less |
+| CPU at 60 frames a second | 5.3% | **2.2%** | 59% less |
+| Size of the program | 5.1 MB | **4.4 MB** | 14% less |
+| Build from nothing | 79.5 s | **2.3 s** | 35× faster |
+
+The first four rows are geometric means over the screens; the CPU is a share of one core. No screen is slower than in CPUI, and none starts later. See the [benchmark](benchmark) for every screen and how to run it.
 
 ## Platforms
 

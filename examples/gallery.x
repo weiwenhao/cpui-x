@@ -56,7 +56,7 @@ pub type gallery_t:core.app_t = struct {
 }
 
 pub fn gallery_new():gallery_t {
-    var g = gallery_t{name: '', note: '', query: '', git: true, notify: true, volume: 64.0, density: 1, row: 2, threads: 4, upload: 60, page: 3, step: 1}
+    var g = gallery_t{git: true, notify: true, volume: 64.0, density: 1, row: 2, threads: 4, upload: 60, page: 3, step: 1}
     g.templates = vec<core.select_option_t>.alloc(&ac.heap, core.select_option_t{}, 0)
     g.templates.push(core.select_option(0, 'Empty window'))
     g.templates.push(core.select_option(1, 'Counter'))
