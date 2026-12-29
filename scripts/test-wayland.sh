@@ -69,6 +69,8 @@ check "a late request for a text copied before" 1 "pasted 1 bytes: a" \
     counter "${field[@]}" key,30 "${copy[@]}" mods,4 late,46 mods,0 wait,100 paste close
 check "a late keymap for a keyboard that is gone" 1 "pasted 1 bytes: a" \
     counter "${field[@]}" replug focus key,30 "${copy[@]}" paste close
+check "a click that commits what was composed" 1 "pasted 2 bytes: ab" \
+    counter "${field[@]}" preedit,ab,2,2 pick,60,80,ab wait,100 enter,130,120 click "${copy[@]}" paste close
 DECORATION=1 check "the window menu under the pointer" 1 "window menu 100 -25" counter part,8,100,10 rclick close
 DECORATION=1 check "a window as small as its title bar" 1 "window 160x1 in 160x1 geometry 0 -35 160 36" \
     counter size,160,35,4 wait,100 save,/dev/null close

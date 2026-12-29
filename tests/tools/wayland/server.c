@@ -4,7 +4,7 @@
 // Steps: enter,X,Y (the window) part,N,X,Y (its Nth subsurface) leave move,X,Y click down up rclick wheel,N focus blur key,N
 // hold,N,MS release,N mods,N layout,N size,W,H,STATE... wait,MS save,FILE close clip,TEXT fill,N (a clipboard of N letters) unclip paste
 // drop (asks for the copied text and does not read it) preedit,TEXT,BEGIN,END
-// commit,TEXT scale,120THS
+// commit,TEXT pick,X,Y,TEXT (a click that commits) scale,120THS
 // HIDE=a,b leaves out these globals; KEYMAP is a file with an XKB keymap; SCALE the scale in 120ths; DECORATION=1 answers that
 // windows draw their own title bars.
 #define _GNU_SOURCE
@@ -340,6 +340,14 @@ static int play(void *d) {
         zwp_text_input_v3_send_done(text_input, 1);
     }
     else if (IS("commit")) { zwp_text_input_v3_send_commit_string(text_input, rest); zwp_text_input_v3_send_done(text_input, 1); }
+    else if (IS("pick") && sscanf(rest, "%d,%d,%n", &x, &y, &n) == 2) {
+        // As KWin does: what was composed is committed as the pointer goes down, and both come at once.
+        zwp_text_input_v3_send_commit_string(text_input, rest + n);
+        zwp_text_input_v3_send_done(text_input, 1);
+        wl_pointer_send_motion(pointer, now(), wl_fixed_from_int(x), wl_fixed_from_int(y));
+        button(0x110, 1);
+        button(0x110, 0);
+    }
     else if (IS("wait")) wait = atoi(rest);
     else if (IS("save")) { save(rest); wait = 1; }
     // close,2 asks twice at once, before the program can have answered.

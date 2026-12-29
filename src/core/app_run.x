@@ -23,6 +23,8 @@ pub type app_windows_t = struct {
     bool started
     // ActiveEventLoop::exit: the loop ends.
     bool exiting
+    // An event taken from the system and left for the next turn (pump).
+    platform_native_event_t held
     // Whether system windows may be put on the screen: false for headless runs, which go on as
     // if they were shown.
     bool show_allowed
@@ -623,6 +625,7 @@ pub fn app_windows_t.remove(*self, int index):void {
             if view.has_window {
                 // platform::ime_close: a composition is dropped with the window.
                 platform_native_set_ime(view.handle, false, false, render.rect_new(0.0, 0.0, 0.0, 0.0))
+                if self.held.window == view.handle.id { self.held = platform_native_event_t{} }
                 view.close_native_window()
             }
             view.runner.window_open = false
@@ -710,16 +713,33 @@ pub fn app_windows_t.event(*self, platform_native_event_t ev):void {
     view.redraw = true
 }
 
-// The events the system queued: each to its window or the app.
+// The events the system queued: each to its window or the app. A click after something typed waits for the next turn: a frame
+// moves the focus to where it was clicked before it takes the text, and what an input method commits because the pointer goes
+// down would go into the field that was clicked.
 pub fn app_windows_t.pump(*self):void {
     platform_native_pump()
+    if self.held.kind != PLATFORM_NATIVE_EVENT_NONE {
+        var held = self.held
+        self.held = platform_native_event_t{}
+        self.event(held)
+    }
     var i = 0
     for i < 256 && !self.exiting {
         var ev = platform_native_poll_event()
         if ev.kind == PLATFORM_NATIVE_EVENT_NONE { break }
+        if self.clicks_after_typing(ev) {
+            self.held = ev
+            break
+        }
         self.event(ev)
         i += 1
     }
+}
+
+fn app_windows_t.clicks_after_typing(*self, platform_native_event_t ev):bool {
+    if ev.kind != PLATFORM_NATIVE_EVENT_MOUSE_DOWN && ev.kind != PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_DOWN { return false }
+    var index = self.find(ev.window)
+    return index >= 0 && self.views[index].runner.ui.ctx.input.text.len() > 0
 }
 
 // One turn of the event loop: the events, then the frames asked for, then
@@ -736,8 +756,8 @@ pub fn app_windows_t.turn(*self, f64 now):(bool, f64) {
         }
         i += 1
     }
-    var has = false
-    f64 wake = 0.0
+    var has = self.held.kind != PLATFORM_NATIVE_EVENT_NONE
+    f64 wake = now
     i = 0
     for i < self.views.len() {
         var view = self.views[i]
