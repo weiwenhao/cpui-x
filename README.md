@@ -1,22 +1,32 @@
-<div align="center">
-  <h1>CPUI-X</h1>
-  <p>Native desktop apps in <a href="https://github.com/naxlang/nax">nax</a>, drawn on the CPU.</p>
-  <p>
-    <a href="#quick-start">Quick start</a> ·
-    <a href="#widgets">Widgets</a> ·
-    <a href="examples">Examples</a> ·
-    <a href="benchmark">Benchmark</a> ·
-    <a href="README_CN.md">简体中文</a>
-  </p>
-  <p><a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"></a></p>
-</div>
+<h1 align="center">
+  <img src="docs/images/logo.svg" alt="" width="128" height="128"><br>
+  CPUI-X
+</h1>
+
+<p align="center">
+  Native desktop apps in <a href="https://github.com/naxlang/nax">nax</a>, drawn on the CPU. Fast, lightweight, and open source.
+</p>
+
+<p align="center">
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="#widgets"><strong>Widgets</strong></a> ·
+  <a href="examples"><strong>Examples</strong></a> ·
+  <a href="benchmark"><strong>Benchmark</strong></a> ·
+  <a href="README_CN.md"><strong>简体中文</strong></a>
+</p>
+
+<p align="center">
+  <a href="#platforms"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-Apple%20silicon.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple"><img alt="macOS on Apple silicon" src="https://shieldcn.dev/badge/MACOS-Apple%20silicon.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple"></picture></a>
+  <a href="#platforms"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LINUX-Wayland.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=linux&amp;valueColor=FBBF24"><img alt="Linux on Wayland" src="https://shieldcn.dev/badge/LINUX-Wayland.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=linux&amp;valueColor=B45309"></picture></a>
+  <a href="#platforms"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/WINDOWS-experimental.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Grid2X2&amp;valueColor=60A5FA"><img alt="Windows, experimental" src="https://shieldcn.dev/badge/WINDOWS-experimental.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Grid2X2&amp;valueColor=2563EB"></picture></a>
+  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale"><img alt="License: Apache-2.0" src="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale"></picture></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/gallery.jpg" alt="The widget gallery, half in the light theme and half in the dark one">
+</p>
 
 CPUI-X is a UI library for desktop applications. It needs no GPU: a small window takes 16 MB of memory, and its program is 3 MB. Its interface and look follow [CPUI](https://github.com/DEEIX-AI/cpui), which is written in Rust.
-
-<p>
-  <img src="docs/images/gallery-light.png" width="49%" alt="The widget gallery in the light theme">
-  <img src="docs/images/gallery-dark.png" width="49%" alt="The widget gallery in the dark theme">
-</p>
 
 ## Features
 
@@ -93,6 +103,11 @@ For a release, `--ldflags "-s -no_exported_symbols -framework AppKit"` on macOS 
 | Custom drawing | Canvas |
 
 There are 300 built-in icons in `cpui.src.icons`. Besides the windows of an application there are tray icons, global shortcuts and single instances in `cpui.src.desktop`, and notifications in `cpui.src.notify`.
+
+<p>
+  <img src="docs/images/gallery-light.png" width="49%" alt="The widget gallery in the light theme">
+  <img src="docs/images/gallery-dark.png" width="49%" alt="The widget gallery in the dark theme">
+</p>
 
 ## Examples
 

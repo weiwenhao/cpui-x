@@ -1,22 +1,32 @@
-<div align="center">
-  <h1>CPUI-X</h1>
-  <p>用 <a href="https://github.com/naxlang/nax">nax</a> 编写原生桌面应用，界面全部由 CPU 绘制。</p>
-  <p>
-    <a href="#快速开始">快速开始</a> ·
-    <a href="#组件">组件</a> ·
-    <a href="examples">示例</a> ·
-    <a href="benchmark">性能测试</a> ·
-    <a href="README.md">English</a>
-  </p>
-  <p><a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"></a></p>
-</div>
+<h1 align="center">
+  <img src="docs/images/logo.svg" alt="" width="128" height="128"><br>
+  CPUI-X
+</h1>
+
+<p align="center">
+  用 <a href="https://github.com/naxlang/nax">nax</a> 编写原生桌面应用，全部由 CPU 绘制。快速、轻量、开源。
+</p>
+
+<p align="center">
+  <a href="#快速开始"><strong>快速开始</strong></a> ·
+  <a href="#组件"><strong>组件</strong></a> ·
+  <a href="examples"><strong>示例</strong></a> ·
+  <a href="#性能"><strong>性能</strong></a> ·
+  <a href="README.md"><strong>English</strong></a>
+</p>
+
+<p align="center">
+  <a href="#平台"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-Apple%20silicon.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple"><img alt="macOS，Apple 芯片" src="https://shieldcn.dev/badge/MACOS-Apple%20silicon.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple"></picture></a>
+  <a href="#平台"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LINUX-Wayland.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=linux&amp;valueColor=FBBF24"><img alt="Linux，Wayland" src="https://shieldcn.dev/badge/LINUX-Wayland.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=linux&amp;valueColor=B45309"></picture></a>
+  <a href="#平台"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/WINDOWS-experimental.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Grid2X2&amp;valueColor=60A5FA"><img alt="Windows，实验性" src="https://shieldcn.dev/badge/WINDOWS-experimental.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Grid2X2&amp;valueColor=2563EB"></picture></a>
+  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale"><img alt="许可证：Apache-2.0" src="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale"></picture></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/gallery.jpg" alt="组件展示，一半浅色主题，一半深色主题">
+</p>
 
 CPUI-X 是一个桌面应用 UI 库，不需要 GPU：一个小窗口占用 16 MB 内存，程序体积 3 MB。接口和外观沿用 Rust 编写的 [CPUI](https://github.com/DEEIX-AI/cpui)。
-
-<p>
-  <img src="docs/images/gallery-light.png" width="49%" alt="浅色主题下的组件一览">
-  <img src="docs/images/gallery-dark.png" width="49%" alt="深色主题下的组件一览">
-</p>
 
 ## 特性
 
@@ -93,6 +103,11 @@ nax build -o counter main.x
 | 自定义绘制 | Canvas |
 
 `cpui.src.icons` 里有 300 个内置图标。除了应用窗口，`cpui.src.desktop` 提供托盘图标、全局快捷键和单实例运行，`cpui.src.notify` 提供系统通知。
+
+<p>
+  <img src="docs/images/gallery-light.png" width="49%" alt="浅色主题下的组件一览">
+  <img src="docs/images/gallery-dark.png" width="49%" alt="深色主题下的组件一览">
+</p>
 
 ## 示例
 
