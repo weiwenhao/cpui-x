@@ -355,10 +355,21 @@ pub fn shaped_line_t.apply_spacing(*self, string text, f32 spacing, f32 digit):v
     self.width += shift
 }
 
-fn text_is_han(int c):bool { return ot_script(c) == (OT_SCRIPT_HAN as u32) }
+// The characters that macOS parts from Latin letters: Han, kana and bopomofo, without the marks among them.
+fn text_is_wide(int c):bool {
+    if c >= 0x3400 { return ot_script(c) == (OT_SCRIPT_HAN as u32) }
+    return c == 0x3006 || c == 0x3007 || (c >= 0x3021 && c <= 0x3029) || (c >= 0x3041 && c <= 0x3096) || (c >= 0x309f && c <= 0x30fb) || c == 0x30ff || (c >= 0x3105 && c <= 0x312f) || (c >= 0x31a0 && c <= 0x31bf) || (c >= 0x31f0 && c <= 0x31ff)
+}
+
+// What it parts them from: letters and digits but those of Hebrew, Arabic and Hangul, and some marks; of the parentheses
+// `bracket`, the one that is open toward the other side.
+fn text_is_narrow(int c, int bracket):bool {
+    if c == bracket || c == 37 || c == 43 || c == 47 || c == 64 || (c >= 123 && c <= 126) { return true }
+    return char_is_alphanumeric(c) && c < 0x2e80 && !(c >= 0x590 && c <= 0x8ff) && !(c >= 0x1100 && c <= 0x11ff)
+}
 
 // Each cluster wider by what its font's `trak` table has for `size` (font_set_t.native), also the last one, as CoreText does,
-// and by an eighth of the size between Han and a letter or digit.
+// and by an eighth of the size between Han and a letter or digit where the system leaves that.
 fn shaped_line_t.track(*self, ptr<font_system_t> system, string text, f32 size):void {
     var slot = -1
     var each = 0.0 as f32
@@ -378,10 +389,11 @@ fn shaped_line_t.track(*self, ptr<font_system_t> system, string text, f32 size):
             each = font_tracking(system.slots[slot].sfnt, size) * size
         }
         var more = each
-        if (c.end as int) < text.len() && (text[c.start as int] < (0x80 as u8)) != (text[c.end as int] < (0x80 as u8)) {
+        // The wide ones begin with 0xe3 or a higher byte, the others with a lower one.
+        if (c.end as int) < text.len() && (text[c.start as int] < (0xe3 as u8)) != (text[c.end as int] < (0xe3 as u8)) {
             var one = text_utf8_at(text, c.start as int)[0]
             var other = text_utf8_at(text, c.end as int)[0]
-            if (char_is_alphanumeric(one) && text_is_han(other)) || (text_is_han(one) && char_is_alphanumeric(other)) { more += size / 8.0 }
+            if ((text_is_narrow(one, 41) && text_is_wide(other)) || (text_is_wide(one) && text_is_narrow(other, 40))) && system.parts_han() { more += size / 8.0 }
         }
         c.w += more
         shift += more

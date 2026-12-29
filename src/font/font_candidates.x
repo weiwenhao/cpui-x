@@ -222,14 +222,20 @@ pub fn font_candidates_han_preferred(vec<string> user_languages, bool has_app, s
     return FONT_HAN_SIMPLIFIED
 }
 
-// The forms the first of the user's languages has, -1 for one without Han. Text in it has some marks of the font for them.
-fn font_candidates_han_first():int {
+// The forms the first of the user's languages has, -1 for one without Han, and whether one of them is Chinese or Japanese:
+// text in the first has some marks of the font for them, and for a reader of these the system parts Han from Latin letters.
+fn font_candidates_of_user():(int, bool) {
     var languages = system_languages()
-    var han = -1
-    if languages.len() > 0 { han = font_candidates_han_of(languages[0]) }
-    for i in 0..languages.len() { languages[i].deinit() }
+    var first = -1
+    var parts = false
+    for i in 0..languages.len() {
+        var han = font_candidates_han_of(languages[i])
+        if i == 0 { first = han }
+        if han >= 0 && han != FONT_HAN_KOREAN { parts = true }
+        languages[i].deinit()
+    }
     languages.deinit()
-    return han
+    return (first, parts)
 }
 
 // The one the languages of the system's settings ask for.
@@ -371,6 +377,11 @@ fn font_candidates_apple_generic_one(string path):font_choices_t {
     return c
 }
 
+// Spelled as on disk, decomposed, so that the other weights beside it are found.
+const FONT_HIRAGINO = '/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc'
+// The name of its cut for interfaces.
+const FONT_HIRAGINO_INTERFACE = '.HiraKakuInterface-W4'
+
 // apple::defaults: the font with the forms of `han`; none for simplified ones, which PingFang SC, always there, draws.
 fn font_candidates_apple_han(int han):vec<font_file_t> {
     var files = font_system_files_new()
@@ -379,7 +390,7 @@ fn font_candidates_apple_han(int han):vec<font_file_t> {
     } else if han == FONT_HAN_HONGKONG {
         font_files_add_face(&files, '/System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc', 'PingFangHK-Regular')
     } else if han == FONT_HAN_JAPANESE {
-        font_files_add(&files, '/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc')
+        font_files_add(&files, FONT_HIRAGINO)
     } else if han == FONT_HAN_KOREAN {
         font_files_add_face(&files, '/System/Library/Fonts/AppleSDGothicNeo.ttc', 'AppleSDGothicNeo-Regular')
     }
@@ -401,9 +412,9 @@ fn font_candidates_native(vec<font_file_t> files, int cut):vec<font_file_t> {
         if cut == FONT_CUT_LARGE {
             if f.postscript == 'PingFangSC-Regular' { f.postscript = '.PingFangUIDisplaySC-Regular' } else if f.postscript == 'PingFangTC-Regular' { f.postscript = '.PingFangUIDisplayTC-Regular' } else if f.postscript == 'PingFangHK-Regular' { f.postscript = '.PingFangUIDisplayHK-Regular' } else { continue }
         } else {
-            if f.postscript == 'PingFangSC-Regular' { f.postscript = '.PingFangUITextSC-Regular' } else if f.postscript == 'PingFangTC-Regular' { f.postscript = '.PingFangUITextTC-Regular' } else if f.postscript == 'PingFangHK-Regular' { f.postscript = '.PingFangUITextHK-Regular' } else if f.path == '/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc' {
+            if f.postscript == 'PingFangSC-Regular' { f.postscript = '.PingFangUITextSC-Regular' } else if f.postscript == 'PingFangTC-Regular' { f.postscript = '.PingFangUITextTC-Regular' } else if f.postscript == 'PingFangHK-Regular' { f.postscript = '.PingFangUITextHK-Regular' } else if f.path == FONT_HIRAGINO {
                 f.has_postscript = true
-                f.postscript = '.HiraKakuInterface-W4'
+                f.postscript = FONT_HIRAGINO_INTERFACE
             }
         }
         out.push(f)
@@ -411,9 +422,13 @@ fn font_candidates_native(vec<font_file_t> files, int cut):vec<font_file_t> {
     return out
 }
 
-// The font the system takes some marks from, in the forms of `han`; none for Japanese and Korean.
+// The font the system takes some marks from, in the forms of `han`; none for Korean.
 fn font_candidates_symbols(int han):vec<font_file_t> {
     var files = font_system_files_new()
+    if han == FONT_HAN_JAPANESE {
+        font_files_add_face(&files, FONT_HIRAGINO, FONT_HIRAGINO_INTERFACE)
+        return files
+    }
     var name = ''
     if han == FONT_HAN_SIMPLIFIED { name = '.CJKSymbolsFallbackSC-Regular' }
     if han == FONT_HAN_TRADITIONAL { name = '.CJKSymbolsFallbackTC-Regular' }
@@ -451,7 +466,7 @@ pub fn font_candidates_apple(int han):font_candidates_t {
     cand.fallbacks.push(font_candidates_apple_generic_one('/System/Library/Fonts/Menlo.ttc'))
     cand.fallbacks.push(font_candidates_apple_generic_one('/System/Library/Fonts/Apple Symbols.ttf'))
     cand.fallbacks.push(font_candidates_apple_generic_one('/System/Library/Fonts/Apple Color Emoji.ttc'))
-    cand.fallbacks.push(font_candidates_apple_generic_one('/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc'))
+    cand.fallbacks.push(font_candidates_apple_generic_one(FONT_HIRAGINO))
     cand.fallbacks.push(font_candidates_apple_generic_one('/System/Library/Fonts/AppleSDGothicNeo.ttc'))
     cand.emoji = 5
 

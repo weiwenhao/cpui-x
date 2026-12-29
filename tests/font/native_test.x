@@ -23,6 +23,9 @@ fn main() {
         var kana = resolved(&o, 0x306e, 13.0)
         tk.check(kana[0] == '.CJKSymbolsFallbackSC-Regular' || kana[0] == '.CJKSymbolsFallbackTC-Regular' || kana[0] == '.CJKSymbolsFallbackHK-Regular', 'kana has the font for marks')
     }
+    o.font_system.picks.has_user = true
+    o.font_system.picks.first_han = -1
+    tk.check(resolved(&o, 0xb7, 13.0)[0] == resolved(&o, 97, 13.0)[0], 'marks have the font of letters for a first language without Han')
     tk.check(resolved(&o, 97, 13.0)[0] == resolved(&o, 97, 20.0)[0], 'letters have one font')
     fonts.native = false
     var other = core.offscreen_with_fonts(100.0, 40.0, 1.0, fonts)

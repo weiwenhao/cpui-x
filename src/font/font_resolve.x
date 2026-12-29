@@ -554,18 +554,29 @@ fn font_system_is_kana(int c):bool {
     return (c >= 0x3005 && c <= 0x3007) || c == 0x3012 || c == 0x3013 || (c >= 0x3041 && c <= 0x30fe)
 }
 
-// The glyph of the mark `c` in that font: kana for all who do not read Japanese, double quotes for those whose first
-// language is simplified Chinese, the others for Chinese of any form.
+fn font_system_t.ask_user(*self):void {
+    if self.picks.has_user { return }
+    var (first, parts) = font_candidates_of_user()
+    self.picks.first_han = first
+    self.picks.parts_han = parts
+    self.picks.has_user = true
+}
+
+// Whether the system leaves room between Han and Latin letters for this user.
+pub fn font_system_t.parts_han(*self):bool {
+    self.ask_user()
+    return self.picks.parts_han
+}
+
+// The glyph of the mark `c` in that font: kana for all, double quotes for those whose first language is simplified Chinese,
+// the others for Chinese of any form and Japanese.
 fn font_system_t.mark_font(*self, i16 shift, int c):font_system_resolved_glyph_t {
     var none = font_system_resolved_glyph_t{}
     if !font_system_is_kana(c) {
-        var picks = self.picks
-        if !picks.has_first_han {
-            picks.first_han = font_candidates_han_first()
-            picks.has_first_han = true
-        }
-        var han = picks.first_han
-        if han != FONT_HAN_SIMPLIFIED && (c >> 8 == 0x20 && c != 0x201a || (han != FONT_HAN_TRADITIONAL && han != FONT_HAN_HONGKONG)) { return none }
+        self.ask_user()
+        var han = self.picks.first_han
+        if han < 0 || han == FONT_HAN_KOREAN { return none }
+        if han != FONT_HAN_SIMPLIFIED && c >= 0x201c && c <= 0x201e { return none }
     }
     for i in 0..self.fallback_sets.len() {
         if self.fallback_sets[i].shift != shift || i >= self.symbols.len() || self.symbols[i] == 0 { continue }

@@ -87,9 +87,10 @@ pub type font_system_picks_t = struct {
     string windows_dir
     vec<font_system_placed_t> fonts
     vec<font_file_t> unopenable
-    // font_candidates_han_first, once asked.
-    bool has_first_han
+    // font_candidates_of_user, once asked.
+    bool has_user
     int first_han
+    bool parts_han
     vec<int> miss_blocks
     vec<int> miss_counts
 }

@@ -437,6 +437,9 @@ fn tracking_widens_each_character_when_asked_for() {
     fonts.native = true
     var o = core.offscreen_with_fonts(100.0, 40.0, 1.0, fonts)
     var font = font_ui(20.0)
+    // As for a user who reads Chinese.
+    o.font_system.picks.has_user = true
+    o.font_system.picks.parts_han = true
     // 40 of 1000 units, at 20: 0.8.
     var near = fn(string s, f32 wanted):bool {
         var off = o.font_system.measure(font, s) - wanted
@@ -447,6 +450,10 @@ fn tracking_widens_each_character_when_asked_for() {
     tk.check(near('a a', 32.4), 'letters and a space, tracked')
     var x = o.font_system.caret_x(font, 'aaa', -1, 2) - 21.6
     tk.check(x < 0.001 && x > -0.001, 'the caret behind two tracked letters')
+    var other = core.offscreen_with_fonts(100.0, 40.0, 1.0, fonts)
+    other.font_system.picks.has_user = true
+    var together = other.font_system.measure(font, '中a') - 21.6
+    tk.check(together < 0.001 && together > -0.001, 'no room between them for a user who reads neither Chinese nor Japanese')
 }
 
 // A letter elsewhere in the line must not move a number, by kerning, or a symbol, by drawing it
