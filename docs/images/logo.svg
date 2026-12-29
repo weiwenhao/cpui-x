@@ -1,12 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>CPUI-X</title>
-  <defs>
-    <linearGradient id="plate" x2="0" y2="1"><stop stop-color="#2a2b31"/><stop offset="1" stop-color="#0c0c0e"/></linearGradient>
-    <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".24"/><stop offset=".4" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>
-    <linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="90" y1="90" x2="422" y2="422"><stop stop-color="#7ce7ff"/><stop offset=".5" stop-color="#3b9dff"/><stop offset="1" stop-color="#2456f0"/></linearGradient>
-  </defs>
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#plate)"/>
-  <rect x="17.5" y="17.5" width="477" height="477" rx="110.5" fill="none" stroke="url(#rim)" stroke-width="3"/>
-  <path fill="#fff" fill-opacity=".065" d="M171 84h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM242 84h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM313 84h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM100 155h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM242 155h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM384 155h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM100 226h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM171 226h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM313 226h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM384 226h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM100 297h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM242 297h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM384 297h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM171 368h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM242 368h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM313 368h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16z"/>
-  <path fill="url(#lit)" d="M100 84h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM384 84h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM171 155h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM313 155h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM242 226h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM171 297h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM313 297h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM100 368h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16zM384 368h28a16 16 0 0 1 16 16v28a16 16 0 0 1-16 16h-28a16 16 0 0 1-16-16v-28a16 16 0 0 1 16-16z"/>
+  <linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="504" y2="504">
+    <stop stop-color="#7ce7ff"/><stop offset=".5" stop-color="#3b9dff"/><stop offset="1" stop-color="#2456f0"/>
+  </linearGradient>
+  <g fill="#8b949e" fill-opacity=".26">
+    <rect x="180" y="8" width="152" height="152" rx="38"/>
+    <rect x="8" y="180" width="152" height="152" rx="38"/>
+    <rect x="352" y="180" width="152" height="152" rx="38"/>
+    <rect x="180" y="352" width="152" height="152" rx="38"/>
+  </g>
+  <g fill="url(#lit)">
+    <rect x="8" y="8" width="152" height="152" rx="38"/>
+    <rect x="352" y="8" width="152" height="152" rx="38"/>
+    <rect x="180" y="180" width="152" height="152" rx="38"/>
+    <rect x="8" y="352" width="152" height="152" rx="38"/>
+    <rect x="352" y="352" width="152" height="152" rx="38"/>
+  </g>
 </svg>
