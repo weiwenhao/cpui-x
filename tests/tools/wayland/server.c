@@ -16,6 +16,7 @@
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -281,11 +282,14 @@ static void offered_receive(Client *c, Res *r, const char *type, int fd) {
     wl_client_flush(c);
     for (int i = 0; i + 1 < offered_count; i += 2) if (!strcmp(offered[i], type)) {
         if (offered[i + 1][0] != '@') { write(fd, offered[i + 1], strlen(offered[i + 1])); continue; }
+        // Another program writes it, while the compositor goes on.
+        if (fork()) break;
         char part[65536];
         long got;
         FILE *f = fopen(offered[i + 1] + 1, "rb");
         while (f && (got = fread(part, 1, sizeof part, f)) > 0) write(fd, part, got);
-        if (f) fclose(f); else say("ERROR no file %s", offered[i + 1] + 1);
+        if (!f) say("ERROR no file %s", offered[i + 1] + 1);
+        _exit(0);
     }
     close(fd);
 }
@@ -583,6 +587,7 @@ static struct wl_listener came = {.notify = client_came};
 
 int main(int count, char **args) {
     setvbuf(stdout, 0, _IOLBF, 0);
+    signal(SIGCHLD, SIG_IGN);
     if (getenv("SCALE")) scale = atoi(getenv("SCALE"));
     if (getenv("DECORATION")) decoration = atoi(getenv("DECORATION"));
     keymap = calloc(1, 1 << 20);
