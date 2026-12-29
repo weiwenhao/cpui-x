@@ -177,19 +177,15 @@ fn list_heights_t.shift(*self, int by):void {
     var rows = vec<f32>.alloc(&ac.heap, 0.0 as f32, 0)
     var from = 0
     if by > 0 {
-        var k = 0
-        for k < by {
+        for var k = 0; k < by; k += 1 {
             rows.push(-1.0 as f32)
-            k += 1
         }
     } else {
         from = -by
         if from > n { from = n }
     }
-    var i = from
-    for i < n {
+    for var i = from; i < n; i += 1 {
         rows.push(self.rows[i])
-        i += 1
     }
     self.rows.deinit()
     self.rows = rows
@@ -198,11 +194,9 @@ fn list_heights_t.shift(*self, int by):void {
 
 fn list_heights_t.rebuild(*self):void {
     frame_vec_clear(&self.sums)
-    var row = 0
     var n = self.rows.len()
-    for row < n {
+    for var row = 0; row < n; row += 1 {
         self.push_sum(self.height(row))
-        row += 1
     }
 }
 
@@ -281,10 +275,8 @@ fn list_places_t.row_at(self, f32 offset):int {
 fn list_places_t.measured_from(self, int row):bool {
     if !self.own { return true }
     var h = self.of()
-    var r = row
-    for r < h.len() {
+    for var r = row; r < h.len(); r += 1 {
         if !h.is_measured(r) { return false }
-        r += 1
     }
     return true
 }
@@ -352,8 +344,7 @@ fn list_rows_t.update(*self, int count, int kind, f32 each, u64 list, bool follo
             } else {
                 var far = count
                 if self.top + 1 > far { far = self.top + 1 }
-                var d = 1
-                for d < far && moved < 0 {
+                for var d = 1; d < far && moved < 0; d += 1 {
                     var above = self.top - d
                     if above >= 0 && above < count && list_row_scope(list, key, above) == wanted {
                         moved = above
@@ -361,7 +352,6 @@ fn list_rows_t.update(*self, int count, int kind, f32 each, u64 list, bool follo
                         var below = self.top + d
                         if below < count && list_row_scope(list, key, below) == wanted { moved = below }
                     }
-                    d += 1
                 }
             }
         }
@@ -391,11 +381,9 @@ fn list_rows_t.update(*self, int count, int kind, f32 each, u64 list, bool follo
 
 // Context::lists.get(id): the list's index, or -1.
 fn context_core_t.find_list(*self, u64 id):int {
-    var i = 0
     var n = self.lists.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.lists[i].id == id { return i }
-        i += 1
     }
     return -1
 }

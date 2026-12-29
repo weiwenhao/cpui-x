@@ -220,10 +220,8 @@ fn damage_rows_look_t.reach(*self, ptr<damage_rows_t> rows, int k, ptr<i32> from
         baseline = paint_baseline_of(self.top_of(k), self.metrics, self.line, self.frame.scale)
     } else {
         x += wrap_align_offset(self.align, self.inner.w - width, false)
-        var i = 0
-        for i < k {
+        for var i = 0; i < k; i += 1 {
             baseline += self.advance
-            i += 1
         }
     }
     var ink = render.frame_text_line_rows(&self.frame, self.system, &layout, x, baseline, self.color, self.detail)

@@ -84,10 +84,8 @@ fn fluent_arg_from_value(string name, fluent_value_t v):i18n_arg_t {
 }
 
 pub fn i18n_arg_find(vec<i18n_arg_t> args, string name):int {
-    var i = 0
-    for i < args.len() {
+    for var i = 0; i < args.len(); i += 1 {
         if args[i].name == name { return i }
-        i += 1
     }
     return -1
 }
@@ -96,15 +94,11 @@ pub fn i18n_concat(string a, string b):string {
     if a.len() == 0 { return b }
     if b.len() == 0 { return a }
     var buf = vec<u8>.alloc(&ac.heap, 0, 0)
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         buf.push(a[i])
-        i += 1
     }
-    i = 0
-    for i < b.len() {
+    for var i = 0; i < b.len(); i += 1 {
         buf.push(b[i])
-        i += 1
     }
     var out = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len())
     buf.deinit()
@@ -188,10 +182,8 @@ fn fluent_bytes_string(vec<u8> buf):string {
 }
 
 fn fluent_buf_append(ptr<vec<u8>> buf, string s, int a, int b):void {
-    var i = a
-    for i < b {
+    for var i = a; i < b; i += 1 {
         (*buf).push(s[i])
-        i += 1
     }
 }
 
@@ -203,10 +195,8 @@ fn fluent_reset_buf(ptr<vec<u8>> buf):void {
 fn fluent_valid_id(string s):bool {
     if s.len() == 0 { return false }
     if !fluent_is_id_start(s[0]) { return false }
-    var i = 1
-    for i < s.len() {
+    for var i = 1; i < s.len(); i += 1 {
         if !fluent_is_id_char(s[i]) { return false }
-        i += 1
     }
     return true
 }
@@ -214,11 +204,9 @@ fn fluent_valid_id(string s):bool {
 pub fn fluent_str_cmp(string a, string b):int {
     var n = a.len()
     if b.len() < n { n = b.len() }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if a[i] < b[i] { return -1 }
         if a[i] > b[i] { return 1 }
-        i += 1
     }
     if a.len() < b.len() { return -1 }
     if a.len() > b.len() { return 1 }
@@ -226,38 +214,30 @@ pub fn fluent_str_cmp(string a, string b):int {
 }
 
 fn fluent_vars_insert(ptr<vec<string>> vars, string name):void {
-    var i = 0
-    for i < (*vars).len() {
+    for var i = 0; i < (*vars).len(); i += 1 {
         var c = fluent_str_cmp((*vars)[i], name)
         if c == 0 { return }
         if c > 0 {
             var next = vec<string>.alloc(&ac.heap, '', 0)
-            var j = 0
-            for j < i {
+            for var j = 0; j < i; j += 1 {
                 next.push((*vars)[j])
-                j += 1
             }
             next.push(name)
-            j = i
-            for j < (*vars).len() {
+            for var j = i; j < (*vars).len(); j += 1 {
                 next.push((*vars)[j])
-                j += 1
             }
             (*vars).deinit()
             *vars = next
             return
         }
-        i += 1
     }
     (*vars).push(name)
 }
 
 pub fn fluent_vars_equal(vec<string> a, vec<string> b):bool {
     if a.len() != b.len() { return false }
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         if a[i] != b[i] { return false }
-        i += 1
     }
     return true
 }
@@ -268,10 +248,8 @@ fn fluent_error(ptr<vec<fluent_error_t>> errors, int line, string message):void 
 
 fn fluent_line_at(string s, int idx, int base):int {
     var line = base
-    var i = 0
-    for i < idx && i < s.len() {
+    for var i = 0; i < idx && i < s.len(); i += 1 {
         if s[i] == 10 { line += 1 }
-        i += 1
     }
     return line
 }
@@ -288,10 +266,8 @@ fn fluent_emit_message(ptr<vec<fluent_message_t>> out, ptr<vec<fluent_error_t>> 
         fluent_reset_buf(attr_buf)
     }
     var dup = false
-    var i = 0
-    for i < (*out).len() {
+    for var i = 0; i < (*out).len(); i += 1 {
         if (*out)[i].id == cur_id && (*out)[i].is_term == is_term { dup = true; break }
-        i += 1
     }
     if dup {
         if is_term {
@@ -420,10 +396,8 @@ pub fn fluent_parse(string source):fluent_resource_t {
                 brace_depth = 0
             }
             var eq = -1
-            var i = first
-            for i < line_end {
+            for var i = first; i < line_end; i += 1 {
                 if source[i] == 61 { eq = i; break }
-                i += 1
             }
             if eq < 0 {
                 fluent_error(errors_ptr, line_no, 'expected a message')
@@ -466,10 +440,8 @@ pub fn fluent_parse(string source):fluent_resource_t {
         var handled_attr = false
         if source[first] == 46 {
             var eq = -1
-            var i = first + 1
-            for i < line_end {
+            for var i = first + 1; i < line_end; i += 1 {
                 if source[i] == 61 { eq = i; break }
-                i += 1
             }
             if eq > first {
                 var ar = fluent_trim_range(source, first + 1, eq)
@@ -516,21 +488,17 @@ pub fn fluent_parse(string source):fluent_resource_t {
     attr_buf.deinit()
 
     // Syntax-check every pattern with real placeable parsing; collect errors.
-    var mi = 0
-    for mi < out.messages.len() {
+    for var mi = 0; mi < out.messages.len(); mi += 1 {
         var m = out.messages[mi]
         var dummy = vec<string>.alloc(&ac.heap, '', 0)
         if m.has_value {
             fluent_validate_pattern(m.value, &dummy, errors_ptr, m.line)
         }
-        var ai = 0
-        for ai < m.attributes.len() {
+        for var ai = 0; ai < m.attributes.len(); ai += 1 {
             var a = m.attributes[ai]
             fluent_validate_pattern(a.pattern, &dummy, errors_ptr, a.line)
-            ai += 1
         }
         dummy.deinit()
-        mi += 1
     }
     return out
 }
@@ -625,14 +593,12 @@ fn fluent_parse_quoted_string(string s, int a, int b, ptr<int> out_next, ptr<str
                 if e == 85 { n = 6 }
                 if i + 2 + n > b { break }
                 var cp = 0
-                var k = 0
                 var good = true
-                for k < n {
+                for var k = 0; k < n; k += 1 {
                     var d = s[i + 2 + k]
                     var val = 0
                     if d >= 48 && d <= 57 { val = (d as i64) - 48 } else if d >= 65 && d <= 70 { val = (d as i64) - 55 } else if d >= 97 && d <= 102 { val = (d as i64) - 87 } else { good = false; break }
                     cp = cp * 16 + val
-                    k += 1
                 }
                 if !good { break }
                 // encode UTF-8 scalar
@@ -732,10 +698,8 @@ fn fluent_validate_variant_key(string s, int a, int b, ptr<bool> ok):void {
         if next2 == t[1] { *ok = true }
         return
     }
-    var i = t[0]
-    for i < t[1] {
+    for var i = t[0]; i < t[1]; i += 1 {
         if !fluent_is_id_char(s[i]) { return }
-        i += 1
     }
     *ok = true
 }
@@ -1110,10 +1074,8 @@ fn fluent_value_literal(string s, int a, int b):fluent_value_t {
     var lit = i18n_slice(s, a, b)
     var value = libc.strtod(lit.to_cstr(), 0 as anyptr)
     var dot = -1
-    var i = 0
-    for i < lit.len() {
+    for var i = 0; i < lit.len(); i += 1 {
         if lit[i] == 46 { dot = i; break }
-        i += 1
     }
     var out = fluent_value_t{kind: 1, num: value, ok: true}
     if dot >= 0 {
@@ -1129,10 +1091,8 @@ fn fluent_value_display(fluent_value_t v):string {
     var val = i18n_f64_to_string(v.num)
     if v.has_min_fraction {
         var dot = -1
-        var i = 0
-        for i < val.len() {
+        for var i = 0; i < val.len(); i += 1 {
             if val[i] == 46 { dot = i; break }
-            i += 1
         }
         var frac = 0
         if dot >= 0 { frac = val.len() - dot - 1 }
@@ -1143,10 +1103,8 @@ fn fluent_value_display(fluent_value_t v):string {
         }
         if missing > 0 {
             var z = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-            var k = 0
-            for k < missing {
+            for var k = 0; k < missing; k += 1 {
                 z.push(48 as u8)
-                k += 1
             }
             var zeros = string.alloc(&ac.heap, &z[0] as anyptr, z.len())
             z.deinit()
@@ -1157,19 +1115,15 @@ fn fluent_value_display(fluent_value_t v):string {
 }
 
 fn fluent_find_message(vec<fluent_message_t> messages, string id, bool is_term):int {
-    var i = 0
-    for i < messages.len() {
+    for var i = 0; i < messages.len(); i += 1 {
         if messages[i].id == id && messages[i].is_term == is_term { return i }
-        i += 1
     }
     return -1
 }
 
 fn fluent_find_attribute(vec<fluent_attribute_t> attrs, string id):int {
-    var i = 0
-    for i < attrs.len() {
+    for var i = 0; i < attrs.len(); i += 1 {
         if attrs[i].id == id { return i }
-        i += 1
     }
     return -1
 }
@@ -1205,45 +1159,35 @@ fn fluent_value_operands(fluent_value_t v):(f64, i64, i64, i64, i64) {
     if a < 0.0 { a = -a }
     var s = i18n_f64_to_string(a)
     var dot = -1
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         if s[i] == 46 { dot = i; break }
-        i += 1
     }
     var ilen = s.len()
     if dot >= 0 { ilen = dot }
     var ival = 0 as i64
-    i = 0
-    for i < ilen {
+    for var i = 0; i < ilen; i += 1 {
         if s[i] >= 48 && s[i] <= 57 { ival = ival * 10 + ((s[i] as i64) - 48) }
-        i += 1
     }
     var vlen = 0
     var fval = 0 as i64
     var tval = 0 as i64
     if dot >= 0 {
         vlen = s.len() - dot - 1
-        var j = dot + 1
-        for j < s.len() {
+        for var j = dot + 1; j < s.len(); j += 1 {
             if s[j] >= 48 && s[j] <= 57 { fval = fval * 10 + ((s[j] as i64) - 48) }
-            j += 1
         }
         var end = s.len()
         for end > dot + 1 && s[end - 1] == 48 {
             end -= 1
         }
-        j = dot + 1
-        for j < end {
+        for var j = dot + 1; j < end; j += 1 {
             if s[j] >= 48 && s[j] <= 57 { tval = tval * 10 + ((s[j] as i64) - 48) }
-            j += 1
         }
     }
     if v.has_min_fraction && v.min_fraction > vlen {
         var extra = v.min_fraction - vlen
-        var k = 0
-        for k < extra {
+        for var k = 0; k < extra; k += 1 {
             fval = fval * 10
-            k += 1
         }
         vlen = v.min_fraction
     }

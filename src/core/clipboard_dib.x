@@ -64,10 +64,8 @@ pub fn clipboard_rgba_dib(u32 width, u32 height, anyptr rgba):vec<u8> {
     dib.push((((0x73524742) >> 8) & 255) as u8)
     dib.push((((0x73524742) >> 16) & 255) as u8)
     dib.push((((0x73524742) >> 24) & 255) as u8)
-    var z = 0
-    for z < 48 {
+    for var z = 0; z < 48; z += 1 {
         dib.push(0)
-        z += 1
     }
     dib.push(((4) & 255) as u8)
     dib.push((((4) >> 8) & 255) as u8)
@@ -88,15 +86,13 @@ pub fn clipboard_rgba_dib(u32 width, u32 height, anyptr rgba):vec<u8> {
     var roww = height as int
     for roww > 0 {
         roww -= 1
-        var x = 0
-        for x < width as int {
+        for var x = 0; x < width as int; x += 1 {
             var off = (roww * (width as int) + x) * 4
             var r = *( (rgba as int + off) as anyptr as ptr<u8> )
             var g = *( (rgba as int + off + 1) as anyptr as ptr<u8> )
             var b = *( (rgba as int + off + 2) as anyptr as ptr<u8> )
             var a = *( (rgba as int + off + 3) as anyptr as ptr<u8> )
             dib.push(b); dib.push(g); dib.push(r); dib.push(a)
-            x += 1
         }
     }
     return dib
@@ -195,11 +191,9 @@ pub fn clipboard_dib_rgba(anyptr dib, int len):clipboard_dib_result_t {
             alpha = dib_u32(dib, len, 52)
             if alpha < 0 { return bad }
         }
-        var i = 0
-        for i < 3 {
+        for var i = 0; i < 3; i += 1 {
             masks[i] = dib_u32(dib, len, 40 + 4 * i)
             if masks[i] < 0 { return bad }
-            i += 1
         }
         masks[3] = alpha
         if header == 40 {
@@ -208,10 +202,8 @@ pub fn clipboard_dib_rgba(anyptr dib, int len):clipboard_dib_result_t {
         } else {
             // Windows, making a later header from another, repeats the masks after it.
             var repeated = true
-            i = 0
-            for i < 3 {
+            for var i = 0; i < 3; i += 1 {
                 if dib_u32(dib, len, header + 4 * i) != masks[i] { repeated = false }
-                i += 1
             }
             if repeated { masks_after = 12 }
         }
@@ -233,13 +225,11 @@ pub fn clipboard_dib_rgba(anyptr dib, int len):clipboard_dib_result_t {
     var pixels_at = palette_at + palette_len
     if pixels_at + stride * height > len { return bad }
     var out = vec<u8>.alloc(&ac.heap, 0, 0)
-    var y = 0
-    for y < height {
+    for var y = 0; y < height; y += 1 {
         var row = height - 1 - y
         if top_down { row = y }
         var row_at = pixels_at + row * stride
-        var x = 0
-        for x < width {
+        for var x = 0; x < width; x += 1 {
             var r = 0
             var g = 0
             var b = 0
@@ -272,9 +262,7 @@ pub fn clipboard_dib_rgba(anyptr dib, int len):clipboard_dib_result_t {
             out.push(g as u8)
             out.push(b as u8)
             out.push(a as u8)
-            x += 1
         }
-        y += 1
     }
     // The fourth byte of a 32-bit bitmap without an alpha mask is often left zero: opaque.
     if bits == 32 {

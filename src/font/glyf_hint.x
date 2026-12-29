@@ -417,8 +417,7 @@ fn tth_zone_t.unscaled_coord(*self, int i, int axis):int {
 // a bad contour or point.
 fn tth_zone_t.iup(*self, int axis):bool {
     var point = 0
-    var i = 0
-    for i < self.contours.len() {
+    for var i = 0; i < self.contours.len(); i += 1 {
         var end_point = self.contours[i]
         var first_point = point
         if end_point >= self.points.len() {
@@ -451,7 +450,6 @@ fn tth_zone_t.iup(*self, int axis):bool {
                 }
             }
         }
-        i += 1
     }
     return true
 }
@@ -462,10 +460,8 @@ fn tth_zone_t.iup_shift(*self, int axis, int p1, int p2, int p):bool {
     var delta = cff_wrap(self.coord(p, axis) - self.original_coord(p, axis))
     if delta == 0 { return true }
     if p2 >= self.points.len() { return false }
-    var i = p1
-    for i <= p2 {
+    for var i = p1; i <= p2; i += 1 {
         if i != p { self.set_coord(i, axis, self.coord(i, axis) + delta) }
-        i += 1
     }
     return true
 }
@@ -555,10 +551,8 @@ fn tth_cow_t.get(*self, int i):int {
 
 fn tth_cow_t.set(*self, int i, int v):bool {
     if !self.use_mut {
-        var k = 0
-        for k < self.data.len() {
+        for var k = 0; k < self.data.len(); k += 1 {
             self.data_mut[k] = self.data[k]
-            k += 1
         }
         self.use_mut = true
     }
@@ -617,10 +611,8 @@ fn tth_def_get(vec<tth_def_t> defs, int key):int {
 }
 
 fn tth_def_reset(vec<tth_def_t> defs) {
-    var i = 0
-    for i < defs.len() {
+    for var i = 0; i < defs.len(); i += 1 {
         defs[i] = tth_def_t{}
-        i += 1
     }
 }
 

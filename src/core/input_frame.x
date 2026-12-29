@@ -200,27 +200,23 @@ pub fn input_frame_t.hold_later(*self):void {
     var text_len = self.text.len()
     var count = self.key_text.len()
     var split = -1
-    var n = 0
-    for n < count {
+    for var n = 0; n < count; n += 1 {
         var key = self.key_text[n].key
         if key != KEY_SPACE {
             var at = self.key_text[n].at
             // The text length at the next key that is not Space, else all of the text.
             var next = text_len
-            var j = n + 1
-            for j < count {
+            for var j = n + 1; j < count; j += 1 {
                 if self.key_text[j].key != KEY_SPACE {
                     next = self.key_text[j].at
                     break
                 }
-                j += 1
             }
             if next > at || (key == KEY_TAB && (n + 1 < count || at < text_len)) {
                 split = n
                 break
             }
         }
-        n += 1
     }
     if split < 0 { return }
     var at = self.key_text[split].at
@@ -265,10 +261,8 @@ pub fn input_frame_t.hold_later(*self):void {
 
 // Whether a shortcut of this frame pastes.
 fn input_frame_t.pastes(*self):bool {
-    var i = 0
-    for i < self.shortcuts.len() {
+    for var i = 0; i < self.shortcuts.len(); i += 1 {
         if self.shortcuts[i].pastes(self.is_apple) { return true }
-        i += 1
     }
     return false
 }
@@ -282,10 +276,8 @@ pub fn input_frame_t.hold_for_focus(*self, u64 claimed):bool {
     // Do not replay input that an earlier widget in this build already took.
     if !has_text && self.keys.len() == 0 { return false }
     if has_text && keyset_claims_text(claimed) { return false }
-    var i = 0
-    for i < self.keys.len() {
+    for var i = 0; i < self.keys.len(); i += 1 {
         if keyset_contains(claimed, self.keys[i]) { return false }
-        i += 1
     }
     // mem::swap of text and keys with the (empty) held ones.
     var text = self.text
@@ -298,8 +290,7 @@ pub fn input_frame_t.hold_for_focus(*self, u64 claimed):bool {
     // shortcuts.retain(!pastes): the paste ones are held.
     if paste {
         var kept = 0
-        i = 0
-        for i < self.shortcuts.len() {
+        for var i = 0; i < self.shortcuts.len(); i += 1 {
             var sc = self.shortcuts[i]
             if sc.pastes(self.is_apple) {
                 self.held_focus_paste.push(sc)
@@ -307,7 +298,6 @@ pub fn input_frame_t.hold_for_focus(*self, u64 claimed):bool {
                 self.shortcuts[kept] = sc
                 kept += 1
             }
-            i += 1
         }
         frame_vec_truncate(&self.shortcuts, kept)
     }
@@ -341,15 +331,11 @@ fn input_frame_t.quiet(*self):bool {
 
 // Whether Tab is among the keys, pressed now or held back until the focus is known.
 fn input_frame_t.brings_tab(*self):bool {
-    var i = 0
-    for i < self.keys.len() {
+    for var i = 0; i < self.keys.len(); i += 1 {
         if self.keys[i] == KEY_TAB { return true }
-        i += 1
     }
-    i = 0
-    for i < self.held_focus_keys.len() {
+    for var i = 0; i < self.held_focus_keys.len(); i += 1 {
         if self.held_focus_keys[i] == KEY_TAB { return true }
-        i += 1
     }
     return false
 }
@@ -400,10 +386,8 @@ pub fn input_frame_t.release_held(*self):bool {
     var key_text = self.key_text
     self.key_text = self.held_keys
     self.held_keys = key_text
-    var i = 0
-    for i < self.key_text.len() {
+    for var i = 0; i < self.key_text.len(); i += 1 {
         self.keys.push(self.key_text[i].key)
-        i += 1
     }
     return true
 }

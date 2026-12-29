@@ -116,8 +116,7 @@ fn ah_glyf_load_simple(font_sfnt_t f, font_coords_t coords, bool varies, int gid
         }
     }
     var point_base = out.xs.len()
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var ux = p.xs[i] as int
         var uy = p.ys[i] as int
         if have {
@@ -128,7 +127,6 @@ fn ah_glyf_load_simple(font_sfnt_t f, font_coords_t coords, bool varies, int gid
         out.xs.push(ux)
         out.ys.push(uy)
         out.flags.push(((p.flags[i] as int) & 0x81) as u8)
-        i += 1
     }
     var p0 = phantom_units
     var p1 = phantom_units + advance
@@ -138,10 +136,8 @@ fn ah_glyf_load_simple(font_sfnt_t f, font_coords_t coords, bool varies, int gid
     }
     out.p0 = cff_wrap(p0)
     out.p1 = cff_wrap(p1)
-    i = 0
-    for i < p.ends.len() {
+    for var i = 0; i < p.ends.len(); i += 1 {
         out.ends.push(p.ends[i] + point_base)
-        i += 1
     }
     p.release()
     dx.deinit()
@@ -181,8 +177,7 @@ fn ah_glyf_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int 
     out.p1 = cff_wrap(u1)
     var point_base = out.xs.len()
     pos = base + 10
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var flags = fv_u16(f, pos)
         var child = fv_u16(f, pos + 2)
         pos += 4
@@ -252,13 +247,11 @@ fn ah_glyf_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int 
             out.p1 = saved1
         }
         if have_xform {
-            var k = start
-            for k < end {
+            for var k = start; k < end; k += 1 {
                 var x = out.xs[k]
                 var y = out.ys[k]
                 out.xs[k] = cff_wrap(cff_mul(x, xx) + cff_mul(y, xy))
                 out.ys[k] = cff_wrap(cff_mul(x, yx) + cff_mul(y, yy))
-                k += 1
             }
         }
         var ox = 0
@@ -288,14 +281,11 @@ fn ah_glyf_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int 
             oy = cff_wrap(out.ys[bp] - out.ys[cp])
         }
         if ox != 0 || oy != 0 {
-            var k2 = start
-            for k2 < end {
+            for var k2 = start; k2 < end; k2 += 1 {
                 out.xs[k2] = cff_wrap(out.xs[k2] + ox)
                 out.ys[k2] = cff_wrap(out.ys[k2] + oy)
-                k2 += 1
             }
         }
-        i += 1
     }
     dx.deinit()
     dy.deinit()
@@ -311,20 +301,16 @@ pub fn ah_glyf_draw_unscaled(font_sfnt_t f, font_coords_t coords, int gid, ptr<a
     if !ah_glyf_load(f, coords, varies, gid, 0, out) { return (false, 0) }
     // Pass::finish: positioned relative to the left side bearing.
     if out.p0 != 0 {
-        var i = 0
-        for i < out.xs.len() {
+        for var i = 0; i < out.xs.len(); i += 1 {
             out.xs[i] = cff_wrap(out.xs[i] - out.p0)
-            i += 1
         }
     }
     // The contour end points must cover the points in order.
     var start = 0
-    var c = 0
-    for c < out.ends.len() {
+    for var c = 0; c < out.ends.len(); c += 1 {
         var end = out.ends[c]
         if end < start || end >= out.xs.len() { return (false, 0) }
         start = end + 1
-        c += 1
     }
     return (true, cff_wrap(out.p1 - out.p0))
 }
@@ -370,19 +356,15 @@ pub fn ah_unscaled_buf_t.len(*self):int { return self.xs.len() }
 // The UnscaledOutlineSink calls of a drawn glyf outline.
 fn ah_unscaled_buf_t.fill_from(*self, ah_glyf_t g) {
     var start = 0
-    var c = 0
-    for c < g.ends.len() {
+    for var c = 0; c < g.ends.len(); c += 1 {
         var end = g.ends[c]
-        var i = start
-        for i <= end {
+        for var i = start; i <= end; i += 1 {
             self.xs.push(ah_clamp_coord(g.xs[i]))
             self.ys.push(ah_clamp_coord(g.ys[i]))
             self.flags.push(g.flags[i])
             self.starts.push(i == start)
-            i += 1
         }
         start = end + 1
-        c += 1
     }
 }
 
@@ -430,8 +412,7 @@ pub fn ah_unscaled_buf_t.find_last_contour(*self, bool top_like, ptr<ah_blue_sca
     var cur_start = 0
     var cur_end = 0
     var found = false
-    var ix = 0
-    for ix < n {
+    for var ix = 0; ix < n; ix += 1 {
         var skip = false
         if self.starts[ix] {
             if found {
@@ -450,7 +431,6 @@ pub fn ah_unscaled_buf_t.find_last_contour(*self, bool top_like, ptr<ah_blue_sca
                 found = true
             }
         }
-        ix += 1
     }
     if found {
         best_start = cur_start

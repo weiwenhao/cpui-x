@@ -59,15 +59,13 @@ fn icon_size_at(int i):f32 {
 
 fn icons_stems_blur(vec<icon_stem_t> stems, f32 unit, f32 width, f32 by):f32 {
     var total = 0.0 as f32
-    var i = 0
-    for i < stems.len() {
+    for var i = 0; i < stems.len(); i += 1 {
         var at = stems[i].at * unit + by
         var a = at - width / 2.0 as f32
         var b = at + width / 2.0 as f32
         var part_a = (a - icon_floor_px(a)) * (icon_ceil_px(a) - a)
         var part_b = (b - icon_floor_px(b)) * (icon_ceil_px(b) - b)
         total = total + stems[i].length * (part_a + part_b)
-        i += 1
     }
     return total
 }
@@ -75,11 +73,9 @@ fn icons_stems_blur(vec<icon_stem_t> stems, f32 unit, f32 width, f32 by):f32 {
 fn icons_stems_place(vec<icon_stem_t> stems, f32 unit, f32 width, f32 room0, f32 room1, ptr<icon_place_pair_t> out):void {
     var best_by = 0.0 as f32
     var best_blur = icons_stems_blur(stems, unit, width, 0.0 as f32)
-    var i = 0
-    for i < stems.len() {
+    for var i = 0; i < stems.len(); i += 1 {
         var base = stems[i].at * unit
-        var e = 0
-        for e < 2 {
+        for var e = 0; e < 2; e += 1 {
             var edge = base - width / 2.0 as f32
             if e == 1 { edge = base + width / 2.0 as f32 }
             var by = icon_round_px(edge) - edge
@@ -91,9 +87,7 @@ fn icons_stems_place(vec<icon_stem_t> stems, f32 unit, f32 width, f32 room0, f32
                     best_blur = blurred
                 }
             }
-            e += 1
         }
-        i += 1
     }
     out.by = best_by
     out.blur = best_blur
@@ -115,8 +109,7 @@ pub fn icon_fit_shapes(vec<icon_shape_t> shapes, f32 side, f32 width, ptr<icon_f
     var max_x = (-3.4028235e38 as f32)
     var min_y = (3.4028235e38 as f32)
     var max_y = (-3.4028235e38 as f32)
-    var i = 0
-    for i < shapes.len() {
+    for var i = 0; i < shapes.len(); i += 1 {
         var s = shapes[i]
         if s.kind == ICON_SHAPE_LINE {
             icons_reach_extend(&min_x, &max_x, &min_y, &max_y, s.ax, s.ay)
@@ -144,23 +137,18 @@ pub fn icon_fit_shapes(vec<icon_shape_t> shapes, f32 side, f32 width, ptr<icon_f
                 icons_reach_extend(&min_x, &max_x, &min_y, &max_y, s.ax + r, s.ay + r)
             }
         }
-        i += 1
     }
     var width_x = width
     var width_y = width
     if across.len() == 0 && dots_x.len() > 0 {
-        var j = 0
-        for j < dots_x.len() {
+        for var j = 0; j < dots_x.len(); j += 1 {
             across.push(dots_x[j])
-            j += 1
         }
         width_x = 1.0 as f32
     }
     if down.len() == 0 && dots_y.len() > 0 {
-        var j = 0
-        for j < dots_y.len() {
+        for var j = 0; j < dots_y.len(); j += 1 {
             down.push(dots_y[j])
-            j += 1
         }
         width_y = 1.0 as f32
     }
@@ -168,8 +156,7 @@ pub fn icon_fit_shapes(vec<icon_shape_t> shapes, f32 side, f32 width, ptr<icon_f
     var best_ox = 0.0 as f32
     var best_oy = 0.0 as f32
     var best_blur = (3.4028235e38 as f32)
-    var si = 0
-    for si < 5 {
+    for var si = 0; si < 5; si += 1 {
         var size = icon_size_at(si)
         if icons_abs_f32(size - 1.0 as f32) * side <= 1.0 as f32 {
             var unit = size * side / ICON_GRID
@@ -177,10 +164,8 @@ pub fn icon_fit_shapes(vec<icon_shape_t> shapes, f32 side, f32 width, ptr<icon_f
             var shift = inset / unit
             var half = width * ICON_GRID / side / 2.0 as f32
             var moved_a = vec<icon_stem_t>.alloc(&ac.heap, icon_stem_t{}, 0)
-            var j = 0
-            for j < across.len() {
+            for var j = 0; j < across.len(); j += 1 {
                 moved_a.push(icon_stem_t{at: across[j].at + shift, length: across[j].length})
-                j += 1
             }
             var low_a = -((min_x - half) * unit + inset)
             var high_a = side - ((max_x + half) * unit + inset)
@@ -192,10 +177,8 @@ pub fn icon_fit_shapes(vec<icon_shape_t> shapes, f32 side, f32 width, ptr<icon_f
             icons_stems_place(moved_a, unit, width_x, room0_a, room1_a, &pa)
             moved_a.deinit()
             var moved_d = vec<icon_stem_t>.alloc(&ac.heap, icon_stem_t{}, 0)
-            j = 0
-            for j < down.len() {
+            for var j = 0; j < down.len(); j += 1 {
                 moved_d.push(icon_stem_t{at: down[j].at + shift, length: down[j].length})
-                j += 1
             }
             var low_d = -((min_y - half) * unit + inset)
             var high_d = side - ((max_y + half) * unit + inset)
@@ -214,7 +197,6 @@ pub fn icon_fit_shapes(vec<icon_shape_t> shapes, f32 side, f32 width, ptr<icon_f
                 best_blur = total
             }
         }
-        si += 1
     }
     across.deinit()
     down.deinit()

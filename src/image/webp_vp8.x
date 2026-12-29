@@ -48,11 +48,9 @@ fn wp_bool_t.init(*self, anyptr data, int len) {
     self.bits = -8
     var rest = len % 4
     self.final_bytes = 0
-    var i = 0
-    for i < rest {
+    for var i = 0; i < rest; i += 1 {
         var b = *((data as int + self.chunks * 4 + i) as anyptr as ptr<u8>)
         self.final_bytes = self.final_bytes | ((b as int) << (8 * i))
-        i += 1
     }
     self.final_left = rest
 }
@@ -112,13 +110,11 @@ fn wp_bool_t.bit(*self, int prob):bool {
 
 fn wp_bool_t.literal(*self, int n):int {
     var v = 0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         v = (v << 1) & 0xff
         if self.bit(128) {
             v += 1
         }
-        i += 1
     }
     return v
 }
@@ -355,12 +351,10 @@ fn wp_vp8_t.check(*self, ptr<wp_bool_t> b):bool {
 }
 
 fn wp_vp8_t.update_token_probabilities(*self):bool {
-    var i = 0
-    for i < 1056 {
+    for var i = 0; i < 1056; i += 1 {
         if self.b.bit(g_wp_coeff_update_probs[i] as int) {
             self.token_probs[i] = self.b.literal(8) as u8
         }
-        i += 1
     }
     return self.check(&self.b)
 }
@@ -371,8 +365,7 @@ fn wp_vp8_t.init_partitions(*self, int n):bool {
         if sizes < 0 {
             return false
         }
-        var i = 0
-        for i < n - 1 {
+        for var i = 0; i < n - 1; i += 1 {
             var s = sizes + i * 3
             var size = self.byte_at(s) | (self.byte_at(s + 1) << 8) | (self.byte_at(s + 2) << 16)
             var at = self.take(size)
@@ -380,7 +373,6 @@ fn wp_vp8_t.init_partitions(*self, int n):bool {
                 return false
             }
             self.parts[i].init((self.data as int + at) as anyptr, size)
-            i += 1
         }
     }
     // read_to_end
@@ -424,8 +416,7 @@ fn wp_vp8_t.read_quantization_indices(*self):bool {
     if self.segments_enabled {
         n = 4
     }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var base = yac_abs
         if self.segments_enabled {
             base = self.segment[i].quantizer_level as int
@@ -446,22 +437,17 @@ fn wp_vp8_t.read_quantization_indices(*self):bool {
         if self.segment[i].uvdc > 132 {
             self.segment[i].uvdc = 132
         }
-        i += 1
     }
     return self.check(&self.b)
 }
 
 fn wp_vp8_t.read_loop_filter_adjustments(*self):bool {
     if self.b.bit(128) {
-        var i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             self.ref_delta[i] = self.b.optional_signed(6) as i32
-            i += 1
         }
-        i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             self.mode_delta[i] = self.b.optional_signed(6) as i32
-            i += 1
         }
     }
     return self.check(&self.b)
@@ -477,31 +463,23 @@ fn wp_vp8_t.read_segment_updates(*self):bool {
     var update_data = self.b.bit(128)
     if update_data {
         var mode = self.b.bit(128)
-        var i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             self.segment[i].delta_values = !mode
-            i += 1
         }
-        i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             self.segment[i].quantizer_level = wp_i8(self.b.optional_signed(7))
-            i += 1
         }
-        i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             self.segment[i].loopfilter_level = wp_i8(self.b.optional_signed(6))
-            i += 1
         }
     }
     if self.segments_update_map {
-        var i = 0
-        for i < 3 {
+        for var i = 0; i < 3; i += 1 {
             var prob = 255
             if self.b.bit(128) {
                 prob = self.b.literal(8)
             }
             self.segment_probs[i] = prob as u8
-            i += 1
         }
     }
     return self.check(&self.b)
@@ -595,21 +573,15 @@ fn wp_vp8_t.read_frame_header(*self):bool {
 }
 
 fn wp_vp8_t.reset_left(*self) {
-    var i = 0
-    for i < 13 {
+    for var i = 0; i < 13; i += 1 {
         self.left[i] = 0
-        i += 1
     }
-    i = 0
-    for i < 17 {
+    for var i = 0; i < 17; i += 1 {
         self.left_y[i] = 129
-        i += 1
     }
-    i = 0
-    for i < 9 {
+    for var i = 0; i < 9; i += 1 {
         self.left_u[i] = 129
         self.left_v[i] = 129
-        i += 1
     }
 }
 
@@ -626,40 +598,30 @@ fn wp_vp8_t.read_macroblock_header(*self, int mbx):bool {
     self.luma_mode = self.b.tree(&g_wp_ymode_tree[0], &g_wp_ymode_probs[0], 0)
     var t = mbx * 13
     if self.luma_mode == WP_B {
-        var y = 0
-        for y < 4 {
-            var x = 0
-            for x < 4 {
+        for var y = 0; y < 4; y += 1 {
+            for var x = 0; x < 4; x += 1 {
                 var top = self.top[t + x] as int
                 var left = self.left[y] as int
                 var mode = self.b.tree(&g_wp_bpred_tree[0], &g_wp_bpred_probs[(top * 10 + left) * 9], 0)
                 self.bpred[x + y * 4] = mode as u8
                 self.top[t + x] = mode as u8
                 self.left[y] = mode as u8
-                x += 1
             }
-            y += 1
         }
     } else {
         var mode = g_wp_luma_intra[self.luma_mode]
         // MacroBlock::default(): bpred is all DC but its last row
-        var i = 0
-        for i < 12 {
+        for var i = 0; i < 12; i += 1 {
             self.bpred[i] = 0
-            i += 1
         }
-        i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             self.bpred[12 + i] = mode
             self.left[i] = mode
-            i += 1
         }
     }
     self.chroma_mode = self.b.tree(&g_wp_uv_tree[0], &g_wp_uv_probs[0], 0)
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         self.top[t + i] = self.bpred[12 + i]
-        i += 1
     }
     return self.check(&self.b)
 }
@@ -776,10 +738,8 @@ fn wp_pb(ptr<u8> p, int i):int {
 
 fn wp_vp8_t.read_residual_data(*self, int mbx, int p):bool {
     var s = self.segment_id
-    var i = 0
-    for i < 384 {
+    for var i = 0; i < 384; i += 1 {
         self.blocks[i] = 0
-        i += 1
     }
     var d = &self.parts[p]
     var t = mbx * 13 + 4
@@ -796,17 +756,13 @@ fn wp_vp8_t.read_residual_data(*self, int mbx, int p):bool {
         self.left[4] = n as u8
         self.top[t] = n as u8
         wp_iwht4x4(&y2[0] as anyptr)
-        var k = 0
-        for k < 16 {
+        for var k = 0; k < 16; k += 1 {
             self.blocks[16 * k] = y2[k]
-            k += 1
         }
     }
-    var y = 0
-    for y < 4 {
+    for var y = 0; y < 4; y += 1 {
         var left = self.left[4 + y + 1] as int
-        var x = 0
-        for x < 4 {
+        for var x = 0; x < 4; x += 1 {
             var index = x + y * 4
             var complexity = (self.top[t + x + 1] as int) + left
             var n = self.read_coefficients(d, index, plane, complexity, self.segment[s].ydc as int, self.segment[s].yac as int)
@@ -819,18 +775,14 @@ fn wp_vp8_t.read_residual_data(*self, int mbx, int p):bool {
             }
             left = n
             self.top[t + x + 1] = n as u8
-            x += 1
         }
         self.left[4 + y + 1] = left as u8
-        y += 1
     }
     var j = 5
     for j <= 7 {
-        y = 0
-        for y < 2 {
+        for var y = 0; y < 2; y += 1 {
             var left = self.left[4 + y + j] as int
-            var x = 0
-            for x < 2 {
+            for var x = 0; x < 2; x += 1 {
                 var base = 20
                 if j == 5 {
                     base = 16
@@ -847,10 +799,8 @@ fn wp_vp8_t.read_residual_data(*self, int mbx, int p):bool {
                 }
                 left = n
                 self.top[t + x + j] = n as u8
-                x += 1
             }
             self.left[4 + y + j] = left as u8
-            y += 1
         }
         j += 2
     }
@@ -861,11 +811,9 @@ fn wp_vp8_t.read_residual_data(*self, int mbx, int p):bool {
 fn wp_vp8_t.read_y2(*self, ptr<wp_bool_t> d, ptr<[i32; 16]> y2, int complexity, int dcq, int acq):int {
     // borrow block 0 of `blocks`, which is all zero yet
     var n = self.read_coefficients(d, 0, 1, complexity, dcq, acq)
-    var k = 0
-    for k < 16 {
+    for var k = 0; k < 16; k += 1 {
         (*y2)[k] = self.blocks[k]
         self.blocks[k] = 0
-        k += 1
     }
     return n
 }
@@ -877,16 +825,12 @@ fn wp_vp8_t.skip_residual(*self, int mbx) {
         self.left[4] = 0
         self.top[t] = 0
     }
-    var i = 1
-    for i < 9 {
+    for var i = 1; i < 9; i += 1 {
         self.left[4 + i] = 0
         self.top[t + i] = 0
-        i += 1
     }
-    i = 0
-    for i < 384 {
+    for var i = 0; i < 384; i += 1 {
         self.blocks[i] = 0
-        i += 1
     }
 }
 
@@ -897,10 +841,8 @@ pub fn wp_vp8_decode(anyptr data, int len, ptr<wp_frame_t> out, ptr<int> err, pt
     d.data = data
     d.len = len
     d.b = wp_bool_none()
-    var i = 0
-    for i < 8 {
+    for var i = 0; i < 8; i += 1 {
         d.parts[i] = wp_bool_none()
-        i += 1
     }
     d.num_partitions = 1
     d.segment_probs[0] = 255
@@ -932,16 +874,12 @@ fn wp_vp8_t.decode_frame(*self):bool {
     if !self.read_frame_header() {
         return false
     }
-    var mby = 0
-    for mby < self.mbh {
+    for var mby = 0; mby < self.mbh; mby += 1 {
         var p = mby % self.num_partitions
-        var i = 0
-        for i < 13 {
+        for var i = 0; i < 13; i += 1 {
             self.left[i] = 0
-            i += 1
         }
-        var mbx = 0
-        for mbx < self.mbw {
+        for var mbx = 0; mbx < self.mbw; mbx += 1 {
             if !self.read_macroblock_header(mbx) {
                 return false
             }
@@ -955,29 +893,19 @@ fn wp_vp8_t.decode_frame(*self):bool {
             self.intra_predict_luma(mbx, mby)
             self.intra_predict_chroma(mbx, mby)
             self.mbs.push(wp_mb_t{luma_mode: self.luma_mode as u8, segment: self.segment_id as u8, skipped: self.skipped, non_zero_dct: self.non_zero_dct})
-            mbx += 1
         }
-        i = 0
-        for i < 17 {
+        for var i = 0; i < 17; i += 1 {
             self.left_y[i] = 129
-            i += 1
         }
-        i = 0
-        for i < 9 {
+        for var i = 0; i < 9; i += 1 {
             self.left_u[i] = 129
             self.left_v[i] = 129
-            i += 1
         }
-        mby += 1
     }
-    mby = 0
-    for mby < self.mbh {
-        var mbx = 0
-        for mbx < self.mbw {
+    for var mby = 0; mby < self.mbh; mby += 1 {
+        for var mbx = 0; mbx < self.mbw; mbx += 1 {
             self.loop_filter(mbx, mby, self.mbs[mby * self.mbw + mbx])
-            mbx += 1
         }
-        mby += 1
     }
     return true
 }
@@ -993,47 +921,35 @@ fn wp_vp8_t.intra_predict_luma(*self, int mbx, int mby) {
     var ws = &self.ws[0] as anyptr
     // create_border_luma
     if mby == 0 {
-        var i = 1
-        for i < stride {
+        for var i = 1; i < stride; i += 1 {
             self.ws[i] = 127
-            i += 1
         }
     } else {
-        var i = 0
-        for i < 16 {
+        for var i = 0; i < 16; i += 1 {
             self.ws[1 + i] = self.top_y[mbx * 16 + i]
-            i += 1
         }
         if mbx == self.mbw - 1 {
             var v = self.top_y[mbx * 16 + 15]
-            i = 16
-            for i < 20 {
+            for var i = 16; i < 20; i += 1 {
                 self.ws[1 + i] = v
-                i += 1
             }
         } else {
-            i = 16
-            for i < 20 {
+            for var i = 16; i < 20; i += 1 {
                 self.ws[1 + i] = self.top_y[mbx * 16 + i]
-                i += 1
             }
         }
     }
-    var i = 17
-    for i < stride {
+    for var i = 17; i < stride; i += 1 {
         self.ws[4 * stride + i] = self.ws[i]
         self.ws[8 * stride + i] = self.ws[i]
         self.ws[12 * stride + i] = self.ws[i]
-        i += 1
     }
-    i = 0
-    for i < 16 {
+    for var i = 0; i < 16; i += 1 {
         if mbx == 0 {
             self.ws[(i + 1) * stride] = 129
         } else {
             self.ws[(i + 1) * stride] = self.left_y[1 + i]
         }
-        i += 1
     }
     if mby == 0 {
         self.ws[0] = 127
@@ -1060,18 +976,14 @@ fn wp_vp8_t.intra_predict_luma(*self, int mbx, int mby) {
     }
 
     self.left_y[0] = self.ws[16]
-    i = 0
-    for i < 16 {
+    for var i = 0; i < 16; i += 1 {
         self.left_y[1 + i] = self.ws[(i + 1) * stride + 16]
         self.top_y[mbx * 16 + i] = self.ws[16 * stride + 1 + i]
-        i += 1
     }
     var mw = self.mbw
-    var y = 0
-    for y < 16 {
+    for var y = 0; y < 16; y += 1 {
         var dst = &self.ybuf[(mby * 16 + y) * mw * 16 + mbx * 16] as anyptr
         libc.memcpy(dst, (ws as int + (1 + y) * stride + 1) as anyptr, 16)
-        y += 1
     }
 }
 
@@ -1097,33 +1009,28 @@ fn wp_vp8_t.intra_predict_chroma(*self, int mbx, int mby) {
     }
     var res = &self.blocks[0] as anyptr as int
     wp_add_residue_uv((uws as int + stride + 1) as anyptr, (vws as int + stride + 1) as anyptr, stride, (res + 16 * 16 * 4) as anyptr, (res + 20 * 16 * 4) as anyptr)
-    var y = 0
     wp_set_chroma_border(&self.left_u[0] as anyptr, &self.top_u[0] as anyptr, uws, mbx)
     wp_set_chroma_border(&self.left_v[0] as anyptr, &self.top_v[0] as anyptr, vws, mbx)
     var mw = self.mbw
-    for y < 8 {
+    for var y = 0; y < 8; y += 1 {
         var at = (mby * 8 + y) * mw * 8 + mbx * 8
         libc.memcpy(&self.ubuf[at] as anyptr, (uws as int + (1 + y) * stride + 1) as anyptr, 8)
         libc.memcpy(&self.vbuf[at] as anyptr, (vws as int + (1 + y) * stride + 1) as anyptr, 8)
-        y += 1
     }
 }
 
 fn wp_set_chroma_border(anyptr left, anyptr top, anyptr block, int mbx) {
     var stride = 9
     wp_st(left, 0, wp_ld(block, 8))
-    var i = 0
-    for i < 8 {
+    for var i = 0; i < 8; i += 1 {
         wp_st(left, 1 + i, wp_ld(block, (i + 1) * stride + 8))
         wp_st(top, mbx * 8 + i, wp_ld(block, 8 * stride + 1 + i))
-        i += 1
     }
 }
 
 fn wp_border_chroma(anyptr b, int mbx, int mby, anyptr top, anyptr left) {
     var stride = 9
-    var i = 0
-    for i < 8 {
+    for var i = 0; i < 8; i += 1 {
         if mby == 0 {
             wp_st(b, 1 + i, 127)
         } else {
@@ -1134,7 +1041,6 @@ fn wp_border_chroma(anyptr b, int mbx, int mby, anyptr top, anyptr left) {
         } else {
             wp_st(b, (i + 1) * stride, wp_ld(left, 1 + i))
         }
-        i += 1
     }
     if mby == 0 {
         wp_st(b, 0, 127)
@@ -1165,35 +1071,27 @@ fn wp_clamp255(int v):int {
 
 // add_residue of a 4x4 block of i32 at `r` to the pixels at `p`.
 fn wp_add_residue_scalar(anyptr p, int stride, anyptr r) {
-    var y = 0
-    for y < 4 {
-        var x = 0
-        for x < 4 {
+    for var y = 0; y < 4; y += 1 {
+        for var x = 0; x < 4; x += 1 {
             var a = *((r as int + (y * 4 + x) * 4) as anyptr as ptr<i32>) as int
             var at = y * stride + x
             wp_st(p, at, wp_clamp255(a + wp_ld(p, at)))
-            x += 1
         }
-        y += 1
     }
 }
 
 // predict_vpred: the row above copied to the `size` rows below, all `stride - 1` columns.
 fn wp_predict_vpred(anyptr a, int size, int stride) {
-    var y = 1
-    for y <= size {
+    for var y = 1; y <= size; y += 1 {
         libc.memcpy((a as int + y * stride + 1) as anyptr, (a as int + 1) as anyptr, (stride - 1) as u64)
-        y += 1
     }
 }
 
 // predict_hpred: the column to the left copied to the right, to the end of the row.
 fn wp_predict_hpred(anyptr a, int size, int stride) {
-    var y = 1
-    for y <= size {
+    for var y = 1; y <= size; y += 1 {
         var left = wp_ld(a, y * stride)
         libc.memset((a as int + y * stride + 1) as anyptr, (left) as i32, (stride - 1) as u64)
-        y += 1
     }
 }
 
@@ -1204,18 +1102,14 @@ fn wp_predict_dcpred(anyptr a, int size, int stride, bool above, bool left) {
         shf = 2
     }
     if left {
-        var y = 0
-        for y < size {
+        for var y = 0; y < size; y += 1 {
             sum += wp_ld(a, (y + 1) * stride)
-            y += 1
         }
         shf += 1
     }
     if above {
-        var x = 1
-        for x <= size {
+        for var x = 1; x <= size; x += 1 {
             sum += wp_ld(a, x)
-            x += 1
         }
         shf += 1
     }
@@ -1223,25 +1117,19 @@ fn wp_predict_dcpred(anyptr a, int size, int stride, bool above, bool left) {
     if left || above {
         dc = (sum + (1 << (shf - 1))) >> shf
     }
-    var y = 0
-    for y < size {
+    for var y = 0; y < size; y += 1 {
         libc.memset((a as int + 1 + stride * (y + 1)) as anyptr, (dc) as i32, size as u64)
-        y += 1
     }
 }
 
 fn wp_predict_tmpred(anyptr a, int size, int x0, int y0, int stride) {
     var p = wp_ld(a, (y0 - 1) * stride + x0 - 1)
-    var y = 0
-    for y < size {
+    for var y = 0; y < size; y += 1 {
         var left_minus_p = wp_ld(a, (y0 + y) * stride + x0 - 1) - p
-        var x = 0
-        for x < size {
+        for var x = 0; x < size; x += 1 {
             var abv = wp_ld(a, (y0 - 1) * stride + x0 + x)
             wp_st(a, (y0 + y) * stride + x0 + x, wp_clamp255(left_minus_p + abv))
-            x += 1
         }
-        y += 1
     }
 }
 
@@ -1255,18 +1143,14 @@ fn wp_avg2(int t, int r):int {
 
 // predict_4x4: each subblock predicted from its border and its residue added, in raster order.
 fn wp_predict_4x4_scalar(anyptr ws, int stride, anyptr modes, anyptr res) {
-    var sby = 0
-    for sby < 4 {
-        var sbx = 0
-        for sbx < 4 {
+    for var sby = 0; sby < 4; sby += 1 {
+        for var sbx = 0; sbx < 4; sbx += 1 {
             var i = sbx + sby * 4
             var y0 = sby * 4 + 1
             var x0 = sbx * 4 + 1
             wp_predict_sub(ws, wp_ld(modes, i), x0, y0, stride)
             wp_add_residue((ws as int + y0 * stride + x0) as anyptr, stride, (res as int + i * 64) as anyptr)
-            sbx += 1
         }
-        sby += 1
     }
 }
 
@@ -1280,17 +1164,13 @@ fn wp_predict_sub(anyptr a, int mode, int x0, int y0, int stride) {
     if mode == 0 {
         // predict_bdcpred
         var v = 4
-        var i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             v += wp_ld(a, top + i)
             v += wp_ld(a, pos + i * stride - 1)
-            i += 1
         }
         v = v >> 3
-        i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             libc.memset((a as int + pos + i * stride) as anyptr, (v) as i32, 4)
-            i += 1
         }
         return
     }
@@ -1313,14 +1193,12 @@ fn wp_predict_sub(anyptr a, int mode, int x0, int y0, int stride) {
     var r3 = pos + 3 * stride
     if mode == 2 {
         // VE
-        var i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             var at = pos + i * stride
             wp_st(a, at, wp_avg3(p, a0, a1))
             wp_st(a, at + 1, wp_avg3(a0, a1, a2))
             wp_st(a, at + 2, wp_avg3(a1, a2, a3))
             wp_st(a, at + 3, wp_avg3(a2, a3, a4))
-            i += 1
         }
     } else if mode == 3 {
         // HE
@@ -1331,26 +1209,22 @@ fn wp_predict_sub(anyptr a, int mode, int x0, int y0, int stride) {
     } else if mode == 4 {
         // LD
         [int; 7] v = [wp_avg3(a0, a1, a2), wp_avg3(a1, a2, a3), wp_avg3(a2, a3, a4), wp_avg3(a3, a4, a5), wp_avg3(a4, a5, a6), wp_avg3(a5, a6, a7), wp_avg3(a6, a7, a7)]
-        var i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             var at = pos + i * stride
             wp_st(a, at, v[i])
             wp_st(a, at + 1, v[i + 1])
             wp_st(a, at + 2, v[i + 2])
             wp_st(a, at + 3, v[i + 3])
-            i += 1
         }
     } else if mode == 5 {
         // RD: e0..e8 are l3, l2, l1, l0, p, a0, a1, a2, a3
         [int; 7] v = [wp_avg3(l3, l2, l1), wp_avg3(l2, l1, l0), wp_avg3(l1, l0, p), wp_avg3(l0, p, a0), wp_avg3(p, a0, a1), wp_avg3(a0, a1, a2), wp_avg3(a1, a2, a3)]
-        var i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             var at = pos + i * stride
             wp_st(a, at, v[3 - i])
             wp_st(a, at + 1, v[4 - i])
             wp_st(a, at + 2, v[5 - i])
             wp_st(a, at + 3, v[6 - i])
-            i += 1
         }
     } else if mode == 6 {
         // VR
@@ -1454,8 +1328,7 @@ fn wp_sti(anyptr b, int i, int v) {
 
 // idct4x4 in i64, each pass's results kept as i32.
 fn wp_idct4x4_scalar(anyptr block) {
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var x0 = wp_ldi(block, i)
         var x1 = wp_ldi(block, 4 + i)
         var x2 = wp_ldi(block, 8 + i)
@@ -1468,10 +1341,8 @@ fn wp_idct4x4_scalar(anyptr block) {
         wp_sti(block, 4 + i, b1 + c1)
         wp_sti(block, 12 + i, a1 - d1)
         wp_sti(block, 8 + i, b1 - c1)
-        i += 1
     }
-    i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var x0 = wp_ldi(block, 4 * i)
         var x1 = wp_ldi(block, 4 * i + 1)
         var x2 = wp_ldi(block, 4 * i + 2)
@@ -1484,14 +1355,12 @@ fn wp_idct4x4_scalar(anyptr block) {
         wp_sti(block, 4 * i + 3, (a1 - d1 + 4) >> 3)
         wp_sti(block, 4 * i + 1, (b1 + c1 + 4) >> 3)
         wp_sti(block, 4 * i + 2, (b1 - c1 + 4) >> 3)
-        i += 1
     }
 }
 
 // iwht4x4, in i32 as Rust has it (its values cannot overflow: at most 16 coefficients of 2114 * 440).
 fn wp_iwht4x4(anyptr block) {
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var a1 = wp_ldi(block, i) + wp_ldi(block, 12 + i)
         var b1 = wp_ldi(block, 4 + i) + wp_ldi(block, 8 + i)
         var c1 = wp_ldi(block, 4 + i) - wp_ldi(block, 8 + i)
@@ -1500,10 +1369,8 @@ fn wp_iwht4x4(anyptr block) {
         wp_sti(block, 4 + i, c1 + d1)
         wp_sti(block, 8 + i, a1 - b1)
         wp_sti(block, 12 + i, d1 - c1)
-        i += 1
     }
-    i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var at = i * 4
         var a1 = wp_ldi(block, at) + wp_ldi(block, at + 3)
         var b1 = wp_ldi(block, at + 1) + wp_ldi(block, at + 2)
@@ -1513,7 +1380,6 @@ fn wp_iwht4x4(anyptr block) {
         wp_sti(block, at + 1, (c1 + d1 + 3) >> 3)
         wp_sti(block, at + 2, (a1 - b1 + 3) >> 3)
         wp_sti(block, at + 3, (d1 - c1 + 3) >> 3)
-        i += 1
     }
 }
 
@@ -1668,8 +1534,7 @@ fn wp_diff(int a, int b):int {
 // The 16 (or 8) pixels of an edge at `p`: across the edge pixels are `step` apart (p0 at -step, q0 at 0),
 // along it `along`. simple_segment_*: the simple filter, `count` 16.
 fn wp_simple_edge_scalar(anyptr e, int step, int along, int limit) {
-    var i = 0
-    for i < 16 {
+    for var i = 0; i < 16; i += 1 {
         var p = (e as int + i * along) as anyptr
         var p1 = wp_ld(p, -2 * step)
         var p0 = wp_ld(p, -step)
@@ -1678,7 +1543,6 @@ fn wp_simple_edge_scalar(anyptr e, int step, int along, int limit) {
         if wp_diff(p0, q0) * 2 + wp_diff(p1, q1) / 2 <= limit {
             wp_common_adjust(p, step, true)
         }
-        i += 1
     }
 }
 
@@ -1718,8 +1582,7 @@ fn wp_hev(anyptr p, int step, int threshold):bool {
 
 // subblock_filter_*, `count` pixels along the edge.
 fn wp_sub_edge_scalar(anyptr e, int step, int along, int count, int hev_threshold, int interior, int edge) {
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var p = (e as int + i * along) as anyptr
         if wp_should_filter(p, step, interior, edge) {
             var hv = wp_hev(p, step, hev_threshold)
@@ -1729,14 +1592,12 @@ fn wp_sub_edge_scalar(anyptr e, int step, int along, int count, int hev_threshol
                 wp_st(p, -2 * step, wp_s2u(wp_u2s(wp_ld(p, -2 * step)) + a))
             }
         }
-        i += 1
     }
 }
 
 // macroblock_filter_*, `count` pixels along the edge.
 fn wp_mb_edge_scalar(anyptr e, int step, int along, int count, int hev_threshold, int interior, int edge) {
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var p = (e as int + i * along) as anyptr
         if wp_should_filter(p, step, interior, edge) {
             if !wp_hev(p, step, hev_threshold) {
@@ -1760,6 +1621,5 @@ fn wp_mb_edge_scalar(anyptr e, int step, int along, int count, int hev_threshold
                 wp_common_adjust(p, step, true)
             }
         }
-        i += 1
     }
 }

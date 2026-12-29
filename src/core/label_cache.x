@@ -153,19 +153,15 @@ pub fn label_cache_t.hash(*self, ptr<font_t> f, anyptr data, int len):u64 {
 
 fn label_entry_deinit(ptr<label_entry_t> e):void {
     e.text.deinit()
-    var j = 0
-    for j < e.lines.len() {
+    for var j = 0; j < e.lines.len(); j += 1 {
         e.lines[j].ranges.deinit()
-        j += 1
     }
     e.lines.deinit()
 }
 
 pub fn label_cache_t.clear(*self):void {
-    var i = 0
-    for i < self.entries.len() {
+    for var i = 0; i < self.entries.len(); i += 1 {
         label_entry_deinit(&self.entries[i])
-        i += 1
     }
     frame_vec_clear(&self.entries)
     self.index.clear()
@@ -184,11 +180,9 @@ pub fn label_cache_t.deinit(*self):void {
 
 // Where the entries of a trail went when those marked -1 in `moved` were dropped.
 fn label_trail_t.follow_moves(*self, ptr<vec<i32>> moved):void {
-    var i = 0
-    for i < self.entries.len() {
+    for var i = 0; i < self.entries.len(); i += 1 {
         var at = self.entries[i]
         if at >= 0 { self.entries[i] = (*moved)[at as int] }
-        i += 1
     }
 }
 
@@ -200,20 +194,17 @@ pub fn label_cache_t.begin(*self, u64 pass):void {
     self.wrapped.begin()
     var kept = 0
     var dropped = false
-    var i = 0
-    for i < self.entries.len() {
+    for var i = 0; i < self.entries.len(); i += 1 {
         var e = &self.entries[i]
         if e.seen >= last {
             var lkept = 0
-            var j = 0
-            for j < e.lines.len() {
+            for var j = 0; j < e.lines.len(); j += 1 {
                 if e.lines[j].seen >= last {
                     if lkept != j { e.lines[lkept] = e.lines[j] }
                     lkept += 1
                 } else {
                     e.lines[j].ranges.deinit()
                 }
-                j += 1
             }
             frame_vec_truncate(&e.lines, lkept)
             if kept != i { self.entries[kept] = self.entries[i] }
@@ -224,15 +215,12 @@ pub fn label_cache_t.begin(*self, u64 pass):void {
             if !dropped {
                 dropped = true
                 frame_vec_clear(&self.moved)
-                var k = 0
-                for k < i {
+                for var k = 0; k < i; k += 1 {
                     self.moved.push(k as i32)
-                    k += 1
                 }
             }
             self.moved.push(-1)
         }
-        i += 1
     }
     frame_vec_truncate(&self.entries, kept)
     self.pass = pass
@@ -242,10 +230,8 @@ pub fn label_cache_t.begin(*self, u64 pass):void {
     self.placed.follow_moves(&self.moved)
     self.wrapped.follow_moves(&self.moved)
     self.index.clear()
-    var k = 0
-    for k < self.entries.len() {
+    for var k = 0; k < self.entries.len(); k += 1 {
         if self.index.find(self.entries[k].hash) < 0 { self.index.insert(self.entries[k].hash, k) }
-        k += 1
     }
 }
 
@@ -266,15 +252,13 @@ pub fn label_cache_t.find(*self, u64 hash, ptr<font_t> font, anyptr data, int le
         return at
     }
     // Another entry shares the hash: rare, so scan.
-    var i = 0
     var n = self.entries.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var e = &self.entries[i]
         if label_entry_matches(e, hash, font, data, len) {
             e.seen = self.pass
             return i
         }
-        i += 1
     }
     return -1
 }
@@ -286,11 +270,9 @@ fn label_cache_t.keep_used(*self):void {
 
 // The texts placed so far were counted but not asked for.
 fn label_cache_t.touch_placed(*self):void {
-    var i = 0
-    for i < self.placed.at && i < self.placed.entries.len() {
+    for var i = 0; i < self.placed.at && i < self.placed.entries.len(); i += 1 {
         var at = self.placed.entries[i] as int
         if at >= 0 { self.entries[at].seen = self.pass }
-        i += 1
     }
 }
 
@@ -319,11 +301,9 @@ fn label_one_line(string text):int {
     var len = text.len()
     if len == 0 { return -1 }
     var data = text.ref()
-    var i = 0
-    for i < len {
+    for var i = 0; i < len; i += 1 {
         var b = text_wrap_byte(data, i)
         if b == 10 || b == 9 { return -1 }
-        i += 1
     }
     return text_wrap_trim_end(text, 0, len)
 }
@@ -360,15 +340,13 @@ pub fn label_cache_t.find_lines(*self, int entry_idx, f32 width, bool has_clamp,
     var wb = label_f32_bits(width)
     var e = &self.entries[entry_idx]
     e.seen = self.pass
-    var j = 0
     var n = e.lines.len()
-    for j < n {
+    for var j = 0; j < n; j += 1 {
         var le = &e.lines[j]
         if le.width_bits == wb && le.has_clamp == has_clamp && (!has_clamp || le.clamp == clamp) {
             le.seen = self.pass
             return j
         }
-        j += 1
     }
     return -1
 }

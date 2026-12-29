@@ -297,25 +297,21 @@ pub fn app_runner_native_t.move_to_middle(*self):void {
     var monitors = screens[0]
     if monitors.len() == 0 { return }
     var main = 0
-    var i = 0
-    for i < monitors.len() {
+    for var i = 0; i < monitors.len(); i += 1 {
         if monitors[i].primary {
             main = i
             break
         }
-        i += 1
     }
     var area = monitors[main].work_area
     var cx = area.x + area.w / 2.0
     var cy = area.y + area.h / 2.0
     var within = monitors[main].work_area
-    i = 0
-    for i < monitors.len() {
+    for var i = 0; i < monitors.len(); i += 1 {
         if monitors[i].work_area.contains(cx, cy) {
             within = monitors[i].work_area
             break
         }
-        i += 1
     }
     var outer = platform_native_window_outer_rect(self.handle)
     var at = platform_window_middle(area, outer.width as f32, outer.height as f32, within)
@@ -353,10 +349,8 @@ pub fn app_view_finish_file_dialog(bool has_pending, u64 pending, u64 request):b
 // platform::monitors' raw screens, for screens::read and position_at.
 pub fn platform_monitors_raw(vec<platform_native_monitor_t> monitors):vec<platform_raw_monitor_t> {
     var raws = vec<platform_raw_monitor_t>.alloc(&ac.heap, platform_raw_monitor_t{}, 0)
-    var i = 0
-    for i < monitors.len() {
+    for var i = 0; i < monitors.len(); i += 1 {
         raws.push(platform_raw_monitor_t{physical: monitors[i].physical, scale: monitors[i].scale, primary: monitors[i].primary})
-        i += 1
     }
     return raws
 }

@@ -37,10 +37,8 @@ fn wl_text_follow():void {
         return
     }
     var same = g_wl_text_enabled
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         if g_wl_text_area[i] != w.ime_area[i] { same = false }
-        i += 1
     }
     if same { return }
     if !g_wl_text_enabled {

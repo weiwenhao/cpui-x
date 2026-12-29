@@ -256,8 +256,7 @@ fn ui_core_t.only_moved(*self, int i, ptr<style_t> style, ptr<ui_core_content_t>
 // The nodes of `looks` change looks with those in the list.
 fn ui_core_t.swap_looks(*self):void {
     var looks = &self.before.looks
-    var i = 0
-    for i < looks.len() {
+    for var i = 0; i < looks.len(); i += 1 {
         var look = &(*looks)[i]
         var node = &self.tree.nodes[look.node as int]
         var content = &self.elements[look.node as int]
@@ -289,7 +288,6 @@ fn ui_core_t.swap_looks(*self):void {
         drawing.draw_start = start
         drawing.draw_end = end
         drawing.draw_hash = hash
-        i += 1
     }
 }
 
@@ -361,8 +359,7 @@ fn ui_core_t.write_out(*self):void {
     self.tree.skipping = false
     var before = &self.before
     var n = self.tree.nodes.len()
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var how = self.tree.how[i]
         if how != SLOT_OTHER && how != SLOT_LATE {
             var node = &self.tree.nodes[i]
@@ -380,14 +377,11 @@ fn ui_core_t.write_out(*self):void {
                 node.shrink = content.wrap || content.shrink
             }
         }
-        i += 1
     }
-    i = 0
-    for i < before.looks.len() {
+    for var i = 0; i < before.looks.len(); i += 1 {
         var look = &before.looks[i]
         self.tree.nodes[look.node as int].style = look.style
         libc.memmove(&self.elements[look.node as int] as anyptr, &look.content as anyptr, @offsetof(ui_core_content_t, text_ellipsis) as u64)
-        i += 1
     }
     frame_vec_clear(&before.looks)
     before.looks_moved = 0

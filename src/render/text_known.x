@@ -109,15 +109,13 @@ fn text_run_of(ptr<font_system_t> system, u64 font_id, int kind, int custom_inde
         all.clusters = vec<line_cluster_t>.alloc(&ac.heap, line_cluster_t{}, 0)
     }
     var i = all.last
-    var n = 0
-    for n < TEXT_RUNS {
+    for var n = 0; n < TEXT_RUNS; n += 1 {
         var r = text_run_at(i)
         if r.serial != 0 && r.font_id == font_id && r.quarters == quarters && r.step == step && r.italic == italic && r.kind == kind && r.custom_index == custom_index {
             all.last = i
             return r
         }
         i = (i + 1) & (TEXT_RUNS - 1)
-        n += 1
     }
     all.last = all.turn
     all.turn = (all.turn + 1) & (TEXT_RUNS - 1)
@@ -133,12 +131,10 @@ fn text_run_of(ptr<font_system_t> system, u64 font_id, int kind, int custom_inde
         own = system.weighted(r.base, step)
         ascii = system.ascii_table(kind, custom_index, italic)
     }
-    var c = 32
-    for c < 127 {
+    for var c = 32; c < 127; c += 1 {
         var hit = *canvas_px_ptr(ascii, c)
         if hit == 0 || ((hit >> 16) & 0xff) as u8 != r.base { return r }
         if own >= 0 && text_simple_glyph(system, own as u8, c) == 0 { return r }
-        c += 1
     }
     var slot = r.base
     if own >= 0 { slot = own as u8 }
@@ -228,14 +224,12 @@ fn text_known_word(ptr<font_system_t> system, ptr<text_run_t> r, ptr<text_known_
     var ascii = system.ascii_table(r.kind, r.custom_index, r.italic)
     var chars = text_known_chars(len)
     var letters = false
-    var i = 0
-    for i < len {
+    for var i = 0; i < len; i += 1 {
         var c = canvas_byte_at(from as anyptr, i) as int
         if text_line_ascii_alpha(c) { letters = true }
         var glyph = (*canvas_px_ptr(ascii, c) & 0xffff) as u16
         if k.slot != r.base { glyph = text_simple_glyph(system, k.slot, c) }
         *text_simple_at(chars, i) = text_simple_char_t{c: c, at: i, script: OT_SCRIPT_LATIN as u32, glyph: glyph, slot: k.slot}
-        i += 1
     }
     k.word = text_known_shaped(system, r, k.slot, OT_SCRIPT_LATIN as u32, chars, len, len, letters)
     return k.word != null

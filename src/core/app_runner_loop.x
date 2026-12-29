@@ -25,15 +25,13 @@ fn app_runner_env_byte(ptr<u8> p, int at):int {
 fn app_runner_env_eq_ci(anyptr raw, string known):bool {
     if raw == (0 as anyptr) { return false }
     var p = (raw as anyptr) as ptr<u8>
-    var n = 0
-    for n < known.len() {
+    for var n = 0; n < known.len(); n += 1 {
         var c = app_runner_env_byte(p, n)
         if c == 0 { return false }
         if c >= 65 && c <= 90 { c = c + 32 }
         var k = known[n] as int
         if k >= 65 && k <= 90 { k = k + 32 }
         if c != k { return false }
-        n += 1
     }
     return app_runner_env_byte(p, known.len()) == 0
 }

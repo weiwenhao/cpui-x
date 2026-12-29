@@ -115,10 +115,8 @@ pub const ACCESS_REQUEST_STEP = 3
 pub fn access_root_id():u64 { return 18446744073709551615 as u64 }
 
 fn access_str_append(ptr<vec<u8>> buf, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         (*buf).push(s[i])
-        i += 1
     }
 }
 
@@ -537,10 +535,8 @@ pub const ACCESS_TOOLKIT_VERSION = '0.4.3'
 
 // Index of the node with `id` in `tree.nodes`, or -1.
 pub fn access_tree_t.find(*self, u64 id):int {
-    var i = 0
-    for i < self.nodes.len() {
+    for var i = 0; i < self.nodes.len(); i += 1 {
         if self.nodes[i].id == id { return i }
-        i += 1
     }
     return -1
 }
@@ -577,14 +573,12 @@ fn context_core_t.access_cut(*self, ptr<access_t> a):bool {
 pub fn context_core_t.access_target(*self, u64 id, int action):int {
     var floor = self.modal_floor()
     var n = self.access.len()
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var a = &self.access[i]
         if a.id == id && self.layer_of_node(a.node) >= floor && !self.access_cut(a) {
             if a.supports_action(action) { return i }
             return -1
         }
-        i += 1
     }
     return -1
 }
@@ -592,10 +586,8 @@ pub fn context_core_t.access_target(*self, u64 id, int action):int {
 // Whether a record of this build has id `id` (`ctx.access.iter().any(|a| a.id == id)`).
 pub fn context_core_t.access_has(*self, u64 id):bool {
     var n = self.access.len()
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.access[i].id == id { return true }
-        i += 1
     }
     return false
 }
@@ -710,10 +702,8 @@ pub fn context_core_t.take_access_value(*self, u64 id):(bool, string) {
 
 fn context_core_t.access_role_is_of(*self, u64 id):(bool, int) {
     var n = self.access.len()
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.access[i].is_of(id) { return (true, self.access[i].role) }
-        i += 1
     }
     return (false, 0)
 }
@@ -723,15 +713,11 @@ fn context_core_t.access_role_is_of(*self, u64 id):(bool, int) {
 pub fn context_core_t.role_of(*self, u64 id):(bool, int) {
     var own = self.access_role_is_of(id)
     if own[0] { return own }
-    var i = 0
-    for i < self.focus.parts.len() {
+    for var i = 0; i < self.focus.parts.len(); i += 1 {
         if self.focus.parts[i].part == id { return self.access_role_is_of(self.focus.parts[i].whole) }
-        i += 1
     }
-    i = 0
-    for i < self.parts_before.len() {
+    for var i = 0; i < self.parts_before.len(); i += 1 {
         if self.parts_before[i].part == id { return self.access_role_is_of(self.parts_before[i].whole) }
-        i += 1
     }
     return (false, 0)
 }
@@ -814,18 +800,15 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
     // Find ancestors within the active layer. A modal can be declared inside a background
     // row or accordion item, but its accessibility subtree belongs above that background.
     var owner = vec<int>.alloc(&ac.heap, -1, count)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var a = &ctx.access[i]
         var slot = a.node as int
         if slot < count && owner[slot] == -1 && ctx.layer_of_node(a.node) >= floor {
             owner[slot] = i
         }
-        i += 1
     }
     var parents = vec<int>.alloc(&ac.heap, -1, n)
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var found = -1
         var node = ctx.access[i].node as int
         if node < count {
@@ -840,15 +823,13 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
             }
         }
         parents[i] = found
-        i += 1
     }
     owner.deinit()
     // Items under a repeated key share ids; adapters reject a tree that lists one twice, so
     // keep the first.
     var seen = id_index_new()
     var hidden = vec<bool>.alloc(&ac.heap, false, n)
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var h = &ctx.access[i]
         var hide = ctx.layer_of_node(h.node) < floor || ctx.access_cut(h)
         if !hide {
@@ -859,14 +840,12 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
             }
         }
         hidden[i] = hide
-        i += 1
     }
     seen.deinit()
     // Records anywhere inside a widget named by its text are hidden. Parents are recorded after
     // children, so walk each ancestor chain.
     var shown = vec<bool>.alloc(&ac.heap, false, n)
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var s = &ctx.access[i]
         var show = !hidden[i]
         // Skip empty text (such as blank table cells).
@@ -890,13 +869,11 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
             }
         }
         shown[i] = show
-        i += 1
     }
     // children[p] in access order: a count per parent, then each one's place.
     var starts = vec<int>.alloc(&ac.heap, 0, n + 1)
     var top_count = 0
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if shown[i] {
             if parents[i] >= 0 {
                 starts[parents[i] + 1] += 1
@@ -904,18 +881,14 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
                 top_count += 1
             }
         }
-        i += 1
     }
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         starts[i + 1] += starts[i]
-        i += 1
     }
     var fill = vec<int>.alloc(&ac.heap, 0, n)
     var kids = vec<u64>.alloc(&ac.heap, 0, starts[n])
     var top = vec<u64>.alloc(&ac.heap, 0, 0)
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if shown[i] {
             var p2 = parents[i]
             if p2 >= 0 {
@@ -925,7 +898,6 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
                 top.push(ctx.access[i].id)
             }
         }
-        i += 1
     }
 
     var out = access_tree_t{}
@@ -934,8 +906,7 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
     out.root = access_root_id()
     out.scale = self.layout_scale
     out.nodes = vec<access_tree_node_t>.alloc(&ac.heap, access_tree_node_t{}, 0)
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if shown[i] {
             var a2 = &ctx.access[i]
             var node2 = access_tree_node_new(a2.id, a2.role)
@@ -1028,14 +999,11 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
             }
             node2.disabled = a2.disabled
             node2.action_mask = a2.action_mask()
-            var k2 = starts[i]
-            for k2 < starts[i + 1] {
+            for var k2 = starts[i]; k2 < starts[i + 1]; k2 += 1 {
                 node2.children.push(kids[k2])
-                k2 += 1
             }
             out.nodes.push(node2)
         }
-        i += 1
     }
     var root = access_tree_node_new(out.root, ACCESS_ROLE_WINDOW)
     root.children.deinit()
@@ -1046,13 +1014,11 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
     // described as a button.
     out.focus = out.root
     if ctx.focus.focus_set {
-        i = 0
-        for i < n {
+        for var i = 0; i < n; i += 1 {
             if shown[i] && ctx.access[i].id == ctx.focus.focus {
                 out.focus = ctx.focus.focus
                 break
             }
-            i += 1
         }
     }
     parents.deinit()

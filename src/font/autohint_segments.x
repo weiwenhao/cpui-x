@@ -32,12 +32,10 @@ fn ah_link_segments_default(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int 
     var dist_score = 3000
     var segments = axis.segments
     var n = segments.len()
-    var ix1 = 0
-    for ix1 < n {
+    for var ix1 = 0; ix1 < n; ix1 += 1 {
         if segments[ix1].dir == axis.major_dir {
             var pos1 = segments[ix1].pos
-            var ix2 = 0
-            for ix2 < n {
+            for var ix2 = 0; ix2 < n; ix2 += 1 {
                 var seg1 = segments[ix1]
                 var seg2 = segments[ix2]
                 var pos2 = seg2.pos
@@ -71,13 +69,10 @@ fn ah_link_segments_default(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int 
                         }
                     }
                 }
-                ix2 += 1
             }
         }
-        ix1 += 1
     }
-    ix1 = 0
-    for ix1 < n {
+    for var ix1 = 0; ix1 < n; ix1 += 1 {
         var ix2 = segments[ix1].link_ix
         if ix2 >= 0 {
             var seg2_link = segments[ix2].link_ix
@@ -86,7 +81,6 @@ fn ah_link_segments_default(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int 
                 segments[ix1].serif_ix = seg2_link
             }
         }
-        ix1 += 1
     }
 }
 
@@ -99,12 +93,10 @@ fn ah_link_segments_cjk(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int scal
     var dist_threshold = ah_fixed_div(64 * 3, scale)
     var segments = axis.segments
     var n = segments.len()
-    var ix1 = 0
-    for ix1 < n {
+    for var ix1 = 0; ix1 < n; ix1 += 1 {
         if segments[ix1].dir == axis.major_dir {
             var pos1 = segments[ix1].pos
-            var ix2 = 0
-            for ix2 < n {
+            for var ix2 = 0; ix2 < n; ix2 += 1 {
                 var seg1 = segments[ix1]
                 var seg2 = segments[ix2]
                 if ix1 != ix2 && ah_dir_is_opposite(seg1.dir, seg2.dir) {
@@ -129,20 +121,16 @@ fn ah_link_segments_cjk(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int scal
                         }
                     }
                 }
-                ix2 += 1
             }
         }
-        ix1 += 1
     }
-    ix1 = 0
-    for ix1 < n {
+    for var ix1 = 0; ix1 < n; ix1 += 1 {
         var seg1 = segments[ix1]
         var link1_ix = seg1.link_ix
         if seg1.score < dist_threshold && link1_ix >= 0 && link1_ix < n {
             var link1 = segments[link1_ix]
             if link1.link_ix == ix1 && link1.pos > seg1.pos {
-                var ix2 = 0
-                for ix2 < n {
+                for var ix2 = 0; ix2 < n; ix2 += 1 {
                     var seg2 = segments[ix2]
                     var skip = seg2.pos > seg1.pos || ix1 == ix2
                     var link2 = ah_segment_new()
@@ -159,8 +147,7 @@ fn ah_link_segments_cjk(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int scal
                     if !skip {
                         if seg1.len >= seg2.len * 3 {
                             var link2_ix = seg2.link_ix
-                            var k = 0
-                            for k < n {
+                            for var k = 0; k < n; k += 1 {
                                 var link_ix = segments[k].link_ix
                                 if link_ix == ix2 {
                                     segments[k].link_ix = -1
@@ -169,7 +156,6 @@ fn ah_link_segments_cjk(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int scal
                                     segments[k].link_ix = -1
                                     segments[k].serif_ix = ix1
                                 }
-                                k += 1
                             }
                         } else {
                             segments[ix1].link_ix = -1
@@ -177,14 +163,11 @@ fn ah_link_segments_cjk(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int scal
                             break
                         }
                     }
-                    ix2 += 1
                 }
             }
         }
-        ix1 += 1
     }
-    ix1 = 0
-    for ix1 < n {
+    for var ix1 = 0; ix1 < n; ix1 += 1 {
         var seg1 = segments[ix1]
         if seg1.link_ix >= 0 && seg1.link_ix < n {
             var seg2 = segments[seg1.link_ix]
@@ -193,14 +176,12 @@ fn ah_link_segments_cjk(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int scal
                 if seg2.score < dist_threshold || seg1.score < seg2.score * 4 { segments[ix1].serif_ix = seg2.link_ix }
             }
         }
-        ix1 += 1
     }
 }
 
 fn ah_assign_point_uvs(ptr<ah_outline_t> outline, int dim) {
     var pts = outline.points
-    var i = 0
-    for i < pts.len() {
+    for var i = 0; i < pts.len(); i += 1 {
         var p = &pts[i]
         if dim == AH_DIM_HORIZONTAL {
             p.u = p.fx
@@ -209,7 +190,6 @@ fn ah_assign_point_uvs(ptr<ah_outline_t> outline, int dim) {
             p.u = p.fy
             p.v = p.fx
         }
-        i += 1
     }
 }
 
@@ -250,8 +230,7 @@ fn ah_build_segments(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis):bool {
     var major_dir = ah_dir_normalize(axis.major_dir)
     var segment_dir = major_dir
     var points = outline.points
-    var c = 0
-    for c < outline.contour_first.len() {
+    for var c = 0; c < outline.contour_first.len(); c += 1 {
         var cf = outline.contour_first[c]
         var cl = outline.contour_last[c]
         var is_single_point_contour = cf == cl
@@ -384,7 +363,6 @@ fn ah_build_segments(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis):bool {
             }
             point_ix = ah_contour_next(cf, cl, point_ix)
         }
-        c += 1
     }
     return true
 }
@@ -396,8 +374,7 @@ fn ah_adjust_height(ptr<ah_segment_t> segment, int v1, int v2) {
 fn ah_adjust_segment_heights(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis) {
     var points = outline.points
     var segments = axis.segments
-    var i = 0
-    for i < segments.len() {
+    for var i = 0; i < segments.len(); i += 1 {
         var segment = &segments[i]
         var first = points[segment.first_ix]
         var last = points[segment.last_ix]
@@ -410,6 +387,5 @@ fn ah_adjust_segment_heights(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis) {
             if prev.v > first.v { ah_adjust_height(segment, prev.v, first.v) }
             if next.v < last.v { ah_adjust_height(segment, last.v, next.v) }
         }
-        i += 1
     }
 }

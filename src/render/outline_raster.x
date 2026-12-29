@@ -235,8 +235,7 @@ pub fn outline_ink_x_bounds(outline_glyph_t glyph):(f32, f32) {
     var cury = 0.0 as f32
     var startx = 0.0 as f32
     var starty = 0.0 as f32
-    var i = 0
-    for i < glyph.outline.len() {
+    for var i = 0; i < glyph.outline.len(); i += 1 {
         var c = glyph.outline[i]
         if c.kind == OUTLINE_CMD_MOVE {
             curx = c.x0
@@ -289,7 +288,6 @@ pub fn outline_ink_x_bounds(outline_glyph_t glyph):(f32, f32) {
                 cury = starty
             }
         }
-        i += 1
     }
     if !has { return (0.0 as f32, 0.0 as f32) }
     return (lo, hi)
@@ -311,29 +309,21 @@ fn outline_raster_mask_merge(outline_raster_mask_t a, outline_raster_mask_t b):o
     var w = right - left
     var h = top - bottom
     var data = vec<u8>.alloc(&ac.heap, 0, w * h)
-    var row = 0
-    for row < a.height {
+    for var row = 0; row < a.height; row += 1 {
         var dx = a.left - left
         var dy = top - a.top + row
-        var col = 0
-        for col < a.width {
+        for var col = 0; col < a.width; col += 1 {
             data[dy * w + dx + col] = a.data[row * a.width + col]
-            col += 1
         }
-        row += 1
     }
-    row = 0
-    for row < b.height {
+    for var row = 0; row < b.height; row += 1 {
         var dx2 = b.left - left
         var dy2 = top - b.top + row
-        var col2 = 0
-        for col2 < b.width {
+        for var col2 = 0; col2 < b.width; col2 += 1 {
             var at = dy2 * w + dx2 + col2
             var val = b.data[row * b.width + col2]
             if val > data[at] { data[at] = val }
-            col2 += 1
         }
-        row += 1
     }
     return outline_raster_mask_t{width: w, height: h, left: left, top: top, data: data}
 }
@@ -464,8 +454,7 @@ fn outline_rasterize_fill_analytic(outline_glyph_t glyph, outline_raster_params_
 
 fn outline_raster_build_glyph_path(outline_glyph_t glyph, outline_raster_affine_t a):path_t {
     var path = path_new()
-    var i = 0
-    for i < glyph.outline.len() {
+    for var i = 0; i < glyph.outline.len(); i += 1 {
         var c = glyph.outline[i]
         if c.kind == OUTLINE_CMD_MOVE {
             var p = outline_raster_map(c.x0, c.y0, a)
@@ -485,7 +474,6 @@ fn outline_raster_build_glyph_path(outline_glyph_t glyph, outline_raster_affine_
         } else if c.kind == OUTLINE_CMD_CLOSE {
             path.close()
         }
-        i += 1
     }
     return path
 }
@@ -500,14 +488,12 @@ fn outline_rasterize_zeno_path_offset(path_t path, f32 dx):outline_raster_mask_t
     var maxx = (0.0 as f32) - (1.0e30 as f32)
     var miny = (1.0e30 as f32)
     var maxy = (0.0 as f32) - (1.0e30 as f32)
-    var i = 0
-    for i < path.points.len() {
+    for var i = 0; i < path.points.len(); i += 1 {
         var p = path.points[i]
         if p.x < minx { minx = p.x }
         if p.x > maxx { maxx = p.x }
         if p.y < miny { miny = p.y }
         if p.y > maxy { maxy = p.y }
-        i += 1
     }
     if !outline_raster_finite(minx) || !outline_raster_finite(maxx) || !outline_raster_finite(miny) || !outline_raster_finite(maxy) { return empty }
     var left = libc.floorf(minx + dx) as int
@@ -521,11 +507,9 @@ fn outline_rasterize_zeno_path_offset(path_t path, f32 dx):outline_raster_mask_t
     var shift_x = ((0.0 as f32) - (left as f32)) + dx
     var shift_y = (0.0 as f32) - (bottom as f32)
     var local = path_t{verbs: path.verbs, points: vec<vpoint_t>.alloc(&ac.heap, vpoint_t{}, 0), open: false}
-    i = 0
-    for i < path.points.len() {
+    for var i = 0; i < path.points.len(); i += 1 {
         var p2 = path.points[i]
         local.points.push(vpoint_new(p2.x + shift_x, p2.y + shift_y))
-        i += 1
     }
     var data = vec<u8>.alloc(&ac.heap, 0 as u8, width * height)
     zeno_fill_path_mask_up(local, width, height, ZENO_FILL_NON_ZERO, &data[0])
@@ -543,8 +527,7 @@ fn outline_rasterize_zeno_path(path_t path, f32 sx, f32 sy):outline_raster_mask_
     var maxx = (0.0 as f32) - (1.0e30 as f32)
     var miny = (1.0e30 as f32)
     var maxy = (0.0 as f32) - (1.0e30 as f32)
-    var i = 0
-    for i < path.points.len() {
+    for var i = 0; i < path.points.len(); i += 1 {
         var p = path.points[i]
         var x = p.x * sx
         var y = p.y * sy
@@ -552,7 +535,6 @@ fn outline_rasterize_zeno_path(path_t path, f32 sx, f32 sy):outline_raster_mask_
         if x > maxx { maxx = x }
         if y < miny { miny = y }
         if y > maxy { maxy = y }
-        i += 1
     }
     if !outline_raster_finite(minx) || !outline_raster_finite(maxx) || !outline_raster_finite(miny) || !outline_raster_finite(maxy) { return empty }
     var left = libc.floorf(minx) as int
@@ -566,11 +548,9 @@ fn outline_rasterize_zeno_path(path_t path, f32 sx, f32 sy):outline_raster_mask_
     var local = path_t{verbs: path.verbs, points: vec<vpoint_t>.alloc(&ac.heap, vpoint_t{}, 0), open: false}
     var leftf = left as f32
     var bottomf = bottom as f32
-    i = 0
-    for i < path.points.len() {
+    for var i = 0; i < path.points.len(); i += 1 {
         var p2 = path.points[i]
         local.points.push(vpoint_new(p2.x * sx - leftf, p2.y * sy - bottomf))
-        i += 1
     }
     var data = vec<u8>.alloc(&ac.heap, 0 as u8, width * height)
     zeno_fill_path_mask_up(local, width, height, ZENO_FILL_NON_ZERO, &data[0])

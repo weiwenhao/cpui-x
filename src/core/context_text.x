@@ -32,10 +32,8 @@ pub type context_text_selection_t = struct {
 
 // The node of selectable text `id` of the last build, or -1.
 fn context_core_t.selectable_node(*self, u64 id):int {
-    var i = 0
-    for i < self.selectables.len() {
+    for var i = 0; i < self.selectables.len(); i += 1 {
         if self.selectables[i].id == id { return self.selectables[i].node as int }
-        i += 1
     }
     return -1
 }
@@ -215,14 +213,12 @@ fn ui_core_t.text_point_local(*self, u32 node, int pos, bool end):touch_end_t {
     var n = rows.line_count()
     var at = rows.start + pos
     var index = n - 1
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var b = self.text_rows_line(&rows, i).end as int
         if (end && at <= b) || (!end && at < b) {
             index = i
             break
         }
-        i += 1
     }
     var x = self.text_row(&rows, index).caret_x(self, at)
     var y = rows.top + (index as f32) * rows.advance
@@ -428,19 +424,15 @@ fn ui_core_t.wrap_rich(*self, int i):void {
         room = self.measure_ellipsis_width(face)
         var lines = text_wrap_units_take()
         ellipsis = text_wrap_clamp_lines_into(&lines, s, width + 0.5, clamp as int, room, widths.measure())
-        var k = 0
-        for k < lines.len() {
+        for var k = 0; k < lines.len(); k += 1 {
             self.text_lines.push(ui_core_range_t{start: range.start + lines[k].start as u32, end: range.start + lines[k].end as u32})
-            k += 1
         }
         text_wrap_units_give(lines)
     } else {
         var lines = text_wrap_units_take()
         text_wrap_break_lines_into(&lines, s, width + 0.5, widths.measure())
-        var k2 = 0
-        for k2 < lines.len() {
+        for var k2 = 0; k2 < lines.len(); k2 += 1 {
             self.text_lines.push(ui_core_range_t{start: range.start + lines[k2].start as u32, end: range.start + lines[k2].end as u32})
-            k2 += 1
         }
         text_wrap_units_give(lines)
     }
@@ -448,8 +440,7 @@ fn ui_core_t.wrap_rich(*self, int i):void {
     var paragraphs = text_wrap_paragraphs_new(s)
     var has_at = false
     var ellipsis_at = 0.0 as f32
-    var row = first_line
-    for row < self.text_lines.len() {
+    for var row = first_line; row < self.text_lines.len(); row += 1 {
         var line = self.text_lines[row]
         var dir = paragraphs.dir((line.start - range.start) as int)
         var rtl = text_direction_is_rtl(dir)
@@ -460,10 +451,8 @@ fn ui_core_t.wrap_rich(*self, int i):void {
         if ellipsis && row + 1 == self.text_lines.len() {
             // The ellipsis ends the text: on the left of a right-to-left line.
             if rtl {
-                var k3 = from
-                for k3 < self.pieces.len() {
+                for var k3 = from; k3 < self.pieces.len(); k3 += 1 {
                     self.pieces[k3].x += room
-                    k3 += 1
                 }
             } else {
                 end_x = w
@@ -474,16 +463,13 @@ fn ui_core_t.wrap_rich(*self, int i):void {
         var free = width - w
         if free < 0.0 { free = 0.0 }
         var shift = wrap_align_offset(align, free, rtl)
-        var k4 = from
-        for k4 < self.pieces.len() {
+        for var k4 = from; k4 < self.pieces.len(); k4 += 1 {
             self.pieces[k4].x += shift
-            k4 += 1
         }
         if has_end {
             has_at = true
             ellipsis_at = end_x + shift
         }
-        row += 1
     }
     var count = self.text_lines.len() - first_line
     if wrap { self.tree.nodes[i].content_h = metrics.height(count) }
@@ -509,13 +495,11 @@ fn ui_core_t.link_piece(*self, u32 node, int k):context_link_piece_t {
     var rich = self.rich_of(el)
     var piece = self.pieces[k]
     var found = -1
-    var li = rich.links.start as int
-    for li < rich.links.end as int {
+    for var li = rich.links.start as int; li < rich.links.end as int; li += 1 {
         if self.links[li].run == piece.run {
             found = li
             break
         }
-        li += 1
     }
     if found < 0 { return context_link_piece_t{} }
     // Context::link_layout: the content left and the top of the first line.
@@ -543,31 +527,25 @@ fn ui_core_t.link_hits(*self, int at, u64 id, u32 node):int {
     if !self.has_links(node) { return 0 }
     var rich = self.rich_of(&self.elements[node as int])
     var named = false
-    var li = rich.links.start as int
-    for li < rich.links.end as int {
+    for var li = rich.links.start as int; li < rich.links.end as int; li += 1 {
         if self.links[li].id == id {
             named = true
             break
         }
-        li += 1
     }
     if !named { return 0 }
     var clip = self.layout_clips[node as int]
     var layer = self.ctx.layers[node as int] as u16
     var t = layout_transform_identity()
     if self.tree.transforms.len() == self.tree.nodes.len() { t = self.tree.transforms[node as int] }
-    var k = rich.pieces.start as int
-    for k < rich.pieces.end as int {
+    for var k = rich.pieces.start as int; k < rich.pieces.end as int; k += 1 {
         var lp = self.link_piece(node, k)
         if lp.found { self.ctx.add_hit(lp.id, clip.intersect(t.rect(lp.rect)), layer) }
-        k += 1
     }
     // The paragraph's links are its last widgets.
     var rest = 0
-    var j = at + 1
-    for j < self.widgets.len() && self.widgets[j].node == node {
+    for var j = at + 1; j < self.widgets.len() && self.widgets[j].node == node; j += 1 {
         rest += 1
-        j += 1
     }
     return 1 + rest
 }
@@ -585,8 +563,7 @@ fn ui_core_t.link_rects(*self):void {
         var t = layout_transform_identity()
         if self.tree.transforms.len() == self.tree.nodes.len() { t = self.tree.transforms[node] }
         var pieces = self.rich_of(&self.elements[node]).pieces
-        var k = pieces.start as int
-        for k < pieces.end as int {
+        for var k = pieces.start as int; k < pieces.end as int; k += 1 {
             var lp = self.link_piece(node as u32, k)
             if lp.found {
                 var full = t.rect(lp.rect)
@@ -609,7 +586,6 @@ fn ui_core_t.link_rects(*self):void {
                     }
                 }
             }
-            k += 1
         }
         node += 1
     }
@@ -621,13 +597,11 @@ fn ui_core_t.drop_focus_from_cut_links(*self):void {
     if !self.ctx.focus.focus_set { return }
     var focus = self.ctx.focus.focus
     var on_link = false
-    var i = 0
-    for i < self.focusables.len() {
+    for var i = 0; i < self.focusables.len(); i += 1 {
         if self.focusables[i].id == focus {
             on_link = self.elements[self.focusables[i].node as int].kind == UI_CORE_CONTENT_RICH
             break
         }
-        i += 1
     }
     if on_link && !self.ctx.has_rect(focus) { self.ctx.focus.focus_set = false }
 }

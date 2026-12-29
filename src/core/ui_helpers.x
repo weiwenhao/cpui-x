@@ -55,11 +55,9 @@ fn ui_utf8_at(string s, int i):(int, int) {
 // calendar.rs mask(weekdays): a bit per weekday (Monday = bit 0), ignoring >= 7.
 pub fn ui_calendar_weekday_mask(vec<int> weekdays):u8 {
     var bits = 0
-    var i = 0
-    for i < weekdays.len() {
+    for var i = 0; i < weekdays.len(); i += 1 {
         var d = weekdays[i]
         if d >= 0 && d < 7 { bits = bits | (1 << d) }
-        i += 1
     }
     return bits as u8
 }

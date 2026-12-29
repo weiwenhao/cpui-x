@@ -7,10 +7,8 @@ mod font
 // Fonts::is_italic_slot: `slot` holds italic glyphs: a font's own italic or a weight derived
 // from one.
 pub fn font_system_t.is_italic_slot(*self, u8 slot):bool {
-    var i = 0
-    for i < self.italics.len() {
+    for var i = 0; i < self.italics.len(); i += 1 {
         if self.italics[i].italic == slot { return true }
-        i += 1
     }
     var sid = slot as int
     return sid < self.slots.len() && self.slots[sid].has_loaded && self.slots[sid].slanted

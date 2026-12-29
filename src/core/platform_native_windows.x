@@ -1187,14 +1187,12 @@ pub fn platform_native_wait_events(i32 timeout_ms):int {
 // OpenClipboard 5 times 5 ms apart, newlines normalized to \n on read.
 pub fn platform_native_clipboard_text():(bool, string) {
     var opened = false
-    var attempt = 0
-    for attempt < 5 {
+    for var attempt = 0; attempt < 5; attempt += 1 {
         if win32_open_clipboard(0 as anyptr) != 0 {
             opened = true
             break
         }
         if attempt + 1 < 5 { win32_sleep(5) }
-        attempt += 1
     }
     if !opened { return (false, '') }
     var out_has = false
@@ -1251,14 +1249,12 @@ pub fn platform_native_set_clipboard_text(string text):bool {
     }
     *((wide as int + (needed as int) * 2) as anyptr as ptr<u16>) = 0 as u16
     var opened = false
-    var attempt = 0
-    for attempt < 5 {
+    for var attempt = 0; attempt < 5; attempt += 1 {
         if win32_open_clipboard(0 as anyptr) != 0 {
             opened = true
             break
         }
         if attempt + 1 < 5 { win32_sleep(5) }
-        attempt += 1
     }
     if !opened {
         libc.free(wide)
@@ -1284,11 +1280,9 @@ pub fn platform_native_set_clipboard_text(string text):bool {
 }
 
 fn win32_clipboard_open_retry():bool {
-    var attempt = 0
-    for attempt < 5 {
+    for var attempt = 0; attempt < 5; attempt += 1 {
         if win32_open_clipboard(0 as anyptr) != 0 { return true }
         if attempt + 1 < 5 { win32_sleep(5) }
-        attempt += 1
     }
     return false
 }
@@ -1824,10 +1818,8 @@ pub fn platform_native_monitors(platform_native_handle_t h):vec<platform_native_
     var ec = win32_closure_t{addr: enumerate}
     var enum_fn = (&ec as anyptr) as win32_fn_enum_t
     enum_fn(0 as anyptr, 0 as anyptr, libc.to_cfn(win32_monitor_found as anyptr), 0)
-    var i = 0
-    for i < g_win32_monitor_count {
+    for var i = 0; i < g_win32_monitor_count; i += 1 {
         out.push(win32_monitor(g_win32_monitors[i] as anyptr))
-        i += 1
     }
     return out
 }

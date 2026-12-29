@@ -235,27 +235,21 @@ fn font_lookup_t.read_subtable(*self, anyptr data, int position):font_subtable_t
 }
 
 fn font_lookup_t.clear(*self):void {
-    var position = 0
-    for position < self.subtables.len() {
+    for var position = 0; position < self.subtables.len(); position += 1 {
         var sub = &self.subtables[position]
         if sub.indices.len() > 0 { sub.indices.deinit() }
         if sub.membership.len() > 0 { sub.membership.deinit() }
-        position += 1
     }
     if self.subtables.len() > 0 { self.subtables.deinit() }
     *self = font_lookup_t{offset: self.offset}
 }
 
 pub fn font_layout_t.deinit(*self):void {
-    var index = 0
-    for index < self.gsub.len() {
+    for var index = 0; index < self.gsub.len(); index += 1 {
         self.gsub[index].clear()
-        index += 1
     }
-    index = 0
-    for index < self.gpos.len() {
+    for var index = 0; index < self.gpos.len(); index += 1 {
         self.gpos[index].clear()
-        index += 1
     }
     if self.gsub.len() > 0 { self.gsub.deinit() }
     if self.gpos.len() > 0 { self.gpos.deinit() }

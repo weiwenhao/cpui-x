@@ -42,23 +42,17 @@ fn si_failed(int kind, string message):si_acquired_t {
 // name: FNV-1a over the id, a NUL and the scope: fixed by definition.
 pub fn single_instance_name(string id, string scope):string {
     u64 hash = 0xcbf29ce484222325
-    var i = 0
-    for i < id.len() {
+    for var i = 0; i < id.len(); i += 1 {
         hash = (hash ^ (id[i] as u64)) * (0x100000001b3 as u64)
-        i += 1
     }
     hash = (hash ^ (0 as u64)) * (0x100000001b3 as u64)
-    i = 0
-    for i < scope.len() {
+    for var i = 0; i < scope.len(); i += 1 {
         hash = (hash ^ (scope[i] as u64)) * (0x100000001b3 as u64)
-        i += 1
     }
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     var prefix = 'cpui-'
-    i = 0
-    for i < prefix.len() {
+    for var i = 0; i < prefix.len(); i += 1 {
         out.push(prefix[i])
-        i += 1
     }
     var shift = 60
     for shift >= 0 {
@@ -78,10 +72,8 @@ fn si_push_u32(ptr<vec<u8>> out, int value):void {
 
 fn si_push(ptr<vec<u8>> body, string bytes):void {
     si_push_u32(body, bytes.len())
-    var i = 0
-    for i < bytes.len() {
+    for var i = 0; i < bytes.len(); i += 1 {
         body.push(bytes[i])
-        i += 1
     }
 }
 
@@ -91,10 +83,8 @@ pub fn single_instance_encode(bool has_token, string token, string cwd, vec<stri
     var body = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     if has_token { si_push(&body, token) } else { si_push(&body, '') }
     si_push(&body, cwd)
-    var i = 0
-    for i < args.len() {
+    for var i = 0; i < args.len(); i += 1 {
         si_push(&body, args[i])
-        i += 1
     }
     var message = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     if body.len() > SI_MAX_BODY { return (false, message) }
@@ -104,10 +94,8 @@ pub fn single_instance_encode(bool has_token, string token, string cwd, vec<stri
     message.push(73 as u8)
     message.push(2 as u8)
     si_push_u32(&message, body.len())
-    i = 0
-    for i < body.len() {
+    for var i = 0; i < body.len(); i += 1 {
         message.push(body[i])
-        i += 1
     }
     return (true, message)
 }
@@ -152,11 +140,9 @@ fn si_utf8(anyptr p, int at, int len):bool {
             return false
         }
         if i + n >= end && n > 0 { return false }
-        var k = 1
-        for k <= n {
+        for var k = 1; k <= n; k += 1 {
             var c = *((p as int + i + k) as anyptr as ptr<u8>) as int
             if (c & 192) != 128 { return false }
-            k += 1
         }
         if n == 2 {
             var c1 = *((p as int + i + 1) as anyptr as ptr<u8>) as int
@@ -233,8 +219,7 @@ pub fn single_instance_acquire_with(string id, vec<string> args):si_acquired_t {
 pub fn single_instance_acquire_with_token(string id, vec<string> args, bool has_token, string token):si_acquired_t {
     var encoded = false
     var message = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var attempt = 0
-    for attempt < SI_ATTEMPTS {
+    for var attempt = 0; attempt < SI_ATTEMPTS; attempt += 1 {
         var claim = si_claim(id)
         if claim.kind == SI_HELD || claim.kind == SI_FAILED { return claim }
         if !encoded {
@@ -246,7 +231,6 @@ pub fn single_instance_acquire_with_token(string id, vec<string> args, bool has_
         var (sent, error) = si_forward(id, message)
         if error.kind >= 0 { return si_acquired_t{kind: SI_FAILED, error: error} }
         if sent { return si_acquired_t{kind: SI_FORWARDED} }
-        attempt += 1
     }
     return si_failed(DESKTOP_ERROR_UNREACHABLE, '')
 }

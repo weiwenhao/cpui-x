@@ -97,18 +97,14 @@ pub fn text_is_complex(string text):bool {
 }
 
 fn text_line_has_ascii_digit(string text):bool {
-    var i = 0
-    for i < text.len() {
+    for var i = 0; i < text.len(); i += 1 {
         if text[i] >= 48 && text[i] <= 57 { return true }
-        i += 1
     }
     return false
 }
 fn text_line_has_tab(string text):bool {
-    var i = 0
-    for i < text.len() {
+    for var i = 0; i < text.len(); i += 1 {
         if text[i] == 9 { return true }
-        i += 1
     }
     return false
 }
@@ -214,28 +210,22 @@ pub fn shaped_line_edge(string text, line_cluster_t c, int index):f32 {
     return c.x + c.w * f
 }
 pub fn shaped_line_t.caret_x(self, string text, int index):f32 {
-    var i = 0
-    for i < self.clusters.len() {
+    for var i = 0; i < self.clusters.len(); i += 1 {
         var c = self.clusters[i]
         if (c.start as int) < index && index <= (c.end as int) { return shaped_line_edge(text, c, index) }
-        i += 1
     }
-    i = 0
-    for i < self.clusters.len() {
+    for var i = 0; i < self.clusters.len(); i += 1 {
         var c2 = self.clusters[i]
         if (c2.start as int) == index { return shaped_line_edge(text, c2, index) }
-        i += 1
     }
     if text_direction_is_rtl(self.dir) { return self.width }
     return 0.0 as f32
 }
 pub fn shaped_line_t.index_at(self, string text, f32 x):int {
     var found = -1
-    var i = 0
-    for i < self.clusters.len() {
+    for var i = 0; i < self.clusters.len(); i += 1 {
         var c = self.clusters[i]
         if x < c.x + c.w { found = i; break }
-        i += 1
     }
     if found < 0 {
         if self.clusters.len() > 0 { found = self.clusters.len() - 1 } else { return 0 }
@@ -263,8 +253,7 @@ pub fn shaped_line_t.spans(self, string text, int start, int end):vec<text_span_
     var has_open = false
     var ox0 = 0.0 as f32
     var ox1 = 0.0 as f32
-    var i = 0
-    for i < self.clusters.len() {
+    for var i = 0; i < self.clusters.len(); i += 1 {
         var c = self.clusters[i]
         var lo = start
         if (c.start as int) > lo { lo = c.start as int }
@@ -281,7 +270,6 @@ pub fn shaped_line_t.spans(self, string text, int start, int end):vec<text_span_
                 ox0 = a; ox1 = b; has_open = true
             }
         }
-        i += 1
     }
     if has_open { out.push(text_span_t{x0: ox0, x1: ox1}) }
     return out
@@ -314,16 +302,13 @@ fn text_line_connected(int a, int b):bool {
 }
 pub fn shaped_line_t.apply_spacing(*self, string text, f32 spacing, f32 digit):void {
     var ascii = true
-    var i0 = 0
-    for i0 < text.len() {
+    for var i0 = 0; i0 < text.len(); i0 += 1 {
         if text[i0] >= 128 { ascii = false; break }
-        i0 += 1
     }
     var prev_idx = -1
     var prev_c = 0
     var shift = 0.0 as f32
-    var i = 0
-    for i < self.clusters.len() {
+    for var i = 0; i < self.clusters.len(); i += 1 {
         var c = self.clusters[i]
         var start = c.start as int
         var cp = text_utf8_at(text, start)
@@ -358,12 +343,10 @@ pub fn shaped_line_t.apply_spacing(*self, string text, f32 spacing, f32 digit):v
         c.x += shift
         c.pen += shift
         self.clusters[i] = c
-        var g = c.glyph as int
-        for g < end {
+        for var g = c.glyph as int; g < end; g += 1 {
             var gl = self.glyphs[g]
             gl.x += shift
             self.glyphs[g] = gl
-            g += 1
         }
         if tab {
             var width = text_tab_stop(c.x, digit) - c.x
@@ -371,7 +354,6 @@ pub fn shaped_line_t.apply_spacing(*self, string text, f32 spacing, f32 digit):v
             c.w = width
             self.clusters[i] = c
         }
-        i += 1
     }
     self.width += shift
 }
@@ -389,11 +371,9 @@ pub fn shaped_line_t.measure_range(self, int start, int end):f32 {
 
 fn text_scalar_count(string text, int start, int end):int {
     var n = 0
-    var i = start
-    for i < end {
+    for var i = start; i < end; i += 1 {
         var b = text[i]
         if (b & 192) != 128 { n += 1 }
-        i += 1
     }
     return n
 }
@@ -402,14 +382,12 @@ fn text_scalar_starts(string text, int start, int end):vec<int> {
     var n = text_scalar_count(text, start, end)
     var out = vec<int>.alloc(&ac.heap, 0, n)
     var k = 0
-    var i = start
-    for i < end {
+    for var i = start; i < end; i += 1 {
         var b = text[i]
         if (b & 192) != 128 {
             if k < n { out[k] = i }
             k += 1
         }
-        i += 1
     }
     return out
 }
@@ -425,8 +403,7 @@ pub fn shaped_line_t.char_advances(self, string text):vec<f32> {
     var starts = text_scalar_starts(text, 0, text.len())
     var c = self.cut(0, text.len())
     var index = 0
-    var i = c.cluster_start
-    for i < c.cluster_end {
+    for var i = c.cluster_start; i < c.cluster_end; i += 1 {
         var cluster = self.clusters[i]
         for index < n && starts[index] < (cluster.start as int) {
             index += 1
@@ -434,7 +411,6 @@ pub fn shaped_line_t.char_advances(self, string text):vec<f32> {
         var next = self.width
         if i + 1 < self.clusters.len() { next = self.clusters[i + 1].pen }
         if index < n { entries[index] = entries[index] + (next - cluster.pen) }
-        i += 1
     }
     return entries
 }

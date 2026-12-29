@@ -325,12 +325,10 @@ pub fn platform_native_apply_event(ptr<input_frame_t> input, platform_native_eve
 pub fn platform_native_pump_into_input(ptr<input_frame_t> input, ptr<platform_wheel_view_t> view):int {
     platform_native_pump()
     var changed = 0
-    var i = 0
-    for i < 256 {
+    for var i = 0; i < 256; i += 1 {
         var e = platform_native_poll_event()
         if e.kind == PLATFORM_NATIVE_EVENT_NONE { break }
         if platform_native_apply_event(input, e, view) { changed += 1 }
-        i += 1
     }
     return changed
 }

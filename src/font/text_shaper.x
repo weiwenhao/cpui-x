@@ -41,10 +41,8 @@ pub fn font_features_equal(vec<font_feature_t> a, vec<font_feature_t> b):bool {
     var nb = 0
     if (b as anyptr) != null { nb = b.len() }
     if na != nb { return false }
-    var i = 0
-    for i < na {
+    for var i = 0; i < na; i += 1 {
         if a[i].tag != b[i].tag || a[i].value != b[i].value { return false }
-        i += 1
     }
     return true
 }

@@ -263,11 +263,9 @@ fn ui_canvas_style(ptr<ui_core_t> ui, sizing_t width, sizing_t height, f32 radiu
 // KeySet::of(keys): the `count` keys at `keys`.
 fn ui_canvas_keyset(ptr<int> keys, int count):u64 {
     var bits = 0 as u64
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var key = (keys as anyptr as int + i * @sizeof(int)) as anyptr as ptr<int>
         bits = bits | input_keyset_of(*key)
-        i += 1
     }
     return bits
 }

@@ -76,10 +76,8 @@ pub fn platform_drop_state_t.left(*self):void {
 // taken; the dropped text wins over text already waiting (Rust: text.or(take)).
 pub fn platform_drop_state_t.dropped(*self, vec<string> files, bool has_text, string text, f32 x, f32 y):void {
     self.drops.has_hover = false
-    var i = 0
-    for i < files.len() {
+    for var i = 0; i < files.len(); i += 1 {
         self.drops.files.push(files[i])
-        i += 1
     }
     if has_text {
         self.drops.has_text = true

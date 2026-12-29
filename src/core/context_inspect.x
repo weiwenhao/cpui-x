@@ -71,10 +71,8 @@ pub fn context_core_t.frame_times(*self):vec<frame_timing_t> {
 }
 
 fn inspect_push_str(ptr<vec<u8>> out, string s) {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         out.push(s[i])
-        i += 1
     }
 }
 
@@ -128,8 +126,7 @@ fn inspect_string(vec<u8> bytes):string {
 pub fn context_core_t.frame_trace(*self):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     inspect_push_str(&out, '{"frames":[')
-    var i = 0
-    for i < self.inspection.timings.len() {
+    for var i = 0; i < self.inspection.timings.len(); i += 1 {
         var t = self.inspection.timings[i]
         if i > 0 { out.push(44 as u8) }
         inspect_push_str(&out, '{"input":')
@@ -141,7 +138,6 @@ pub fn context_core_t.frame_trace(*self):string {
         inspect_push_str(&out, ',"total":')
         inspect_push_ms(&out, t.total)
         out.push(125 as u8)
-        i += 1
     }
     inspect_push_str(&out, ']}')
     var s = inspect_string(out)

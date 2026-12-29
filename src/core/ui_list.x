@@ -262,12 +262,10 @@ pub fn ui_core_keyed_list_t.show(self, fn(ptr<ui_core_t>, int):void row_fn):ui_c
     var live = !ui.disabled
     var id = plan.id
     var widgets = ui.build_rows_begin(&plan, self.style_value, self.setup, live)
-    var index = plan.first
-    for index < plan.last {
+    for var index = plan.first; index < plan.last; index += 1 {
         ui.build_row_begin(&plan, index)
         row_fn(ui, index)
         ui.build_row_end()
-        index += 1
     }
     ui.build_rows_end(&plan, self.setup)
     var response = ui.respond(id, !ui.disabled)
@@ -332,13 +330,11 @@ pub fn ui_core_t.plan_rows(*self, int count, int kind, f32 each, bool keyed, fn(
     var target = -1
     var n = self.ctx.row_requests.len()
     var ri = -1
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.ctx.row_requests[i].list == id {
             ri = i
             break
         }
-        i += 1
     }
     if ri >= 0 {
         var req = self.ctx.row_requests[ri]
@@ -452,12 +448,10 @@ pub fn ui_core_t.plan_rows(*self, int count, int kind, f32 each, bool keyed, fn(
     }
     if keyed {
         plan.scopes = self.ctx.row_scopes.len()
-        var index = plan.first
-        for index < plan.last {
+        for var index = plan.first; index < plan.last; index += 1 {
             var scope = list_row_scope(id, key, index)
             self.check_key(scope)
             self.ctx.row_scopes.push(scope)
-            index += 1
         }
     }
     return plan
@@ -535,23 +529,19 @@ pub fn ui_core_t.build_rows_end(*self, ptr<ui_list_planned_t> plan, scroll_setup
 // did.
 fn ui_core_t.resume_goal(*self, u64 id, bool smooth):bool {
     var asked = false
-    var i = 0
-    for i < self.ctx.row_requests.len() {
+    for var i = 0; i < self.ctx.row_requests.len(); i += 1 {
         if self.ctx.row_requests[i].list == id {
             asked = true
             break
         }
-        i += 1
     }
     var goals = &self.ctx.row_goals
     var at = -1
-    i = 0
-    for i < goals.len() {
+    for var i = 0; i < goals.len(); i += 1 {
         if (*goals)[i].request.list == id {
             at = i
             break
         }
-        i += 1
     }
     if at < 0 { return false }
     // The goal is set again while the glide goes on.
@@ -706,8 +696,7 @@ fn ui_core_t.culled_gap(*self, ptr<ui_core_culled_t> rows):void {
 fn ui_core_t.publish_culled(*self, vec<render.rect_t> clips):void {
     var n = self.ctx.culled.len()
     var has_transforms = self.tree.transforms.len() > 0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var c = self.ctx.culled[i]
         var local = self.tree.nodes[c.node as int].rect
         var full = local
@@ -721,7 +710,6 @@ fn ui_core_t.publish_culled(*self, vec<render.rect_t> clips):void {
         if visible.h > (0.0 as f32) && (from < c.top - (0.5 as f32) || to > c.bottom + (0.5 as f32)) {
             self.ctx.relayout = true
         }
-        i += 1
     }
 }
 
@@ -848,14 +836,12 @@ pub fn context_core_t.drop_scroll_requests(*self, u64 list):void {
 // row_requests.retain(r.list != list).
 pub fn context_core_t.drop_row_requests(*self, u64 list):void {
     var kept = 0
-    var i = 0
     var n = self.row_requests.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.row_requests[i].list != list {
             if kept != i { self.row_requests[kept] = self.row_requests[i] }
             kept += 1
         }
-        i += 1
     }
     frame_vec_truncate(&self.row_requests, kept)
 }
@@ -864,9 +850,8 @@ pub fn context_core_t.drop_row_requests(*self, u64 list):void {
 fn ui_core_t.request_row(*self, u64 list, int row, int aim, f32 within):void {
     var req = context_row_request_t{list: list, row: row, aim: aim, within: within}
     var n = self.ctx.row_requests.len()
-    var i = 0
     var found = false
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var old = &self.ctx.row_requests[i]
         if old.list == list {
             found = true
@@ -876,7 +861,6 @@ fn ui_core_t.request_row(*self, u64 list, int row, int aim, f32 within):void {
             }
             break
         }
-        i += 1
     }
     if !found { self.ctx.row_requests.push(req) }
     self.ctx.relayout = true

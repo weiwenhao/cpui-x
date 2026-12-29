@@ -44,10 +44,8 @@ pub fn drag_out_text(string text):drag_out_t { return drag_out_t{has_text: true,
 // DragOut::files: a drag of the files at `paths`.
 pub fn drag_out_files(vec<string> paths):drag_out_t {
     var d = drag_out_new()
-    var i = 0
-    for i < paths.len() {
+    for var i = 0; i < paths.len(); i += 1 {
         d.files.push(paths[i])
-        i += 1
     }
     return d
 }
@@ -169,15 +167,11 @@ fn drag_count_files(int count):string {
     var n = num.len()
     var total = n + tail.len()
     var full = vec<u8>.alloc(&ac.heap, 0, total)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         full[i] = num[i]
-        i += 1
     }
-    i = 0
-    for i < tail.len() {
+    for var i = 0; i < tail.len(); i += 1 {
         full[n + i] = tail[i]
-        i += 1
     }
     var res = string.alloc(&ac.heap, &full[0] as anyptr, total)
     full.deinit()
@@ -243,15 +237,11 @@ pub fn drag_out_image(string label, theme_t theme, font_set_t fonts, f32 scale, 
     if height > snapshot.height { height = snapshot.height }
     if width == 0 || height == 0 { return (false, drag_out_image_t{}) }
     var pixels = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
-    u32 y = 0
-    for y < height {
+    for u32 y = 0; y < height; y += 1 {
         var row = (y * snapshot.width) as int
-        var x = 0
-        for x < width as int {
+        for var x = 0; x < width as int; x += 1 {
             pixels.push(snapshot.pixels[row + x])
-            x += 1
         }
-        y += 1
     }
     return (true, drag_out_image_t{width: width, height: height, scale: scale, pixels: pixels})
 }

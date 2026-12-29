@@ -115,12 +115,10 @@ pub fn renderer_software_with_buffers(f32 width, f32 height, f32 scale, color_t 
         var emptyv = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
         var bvec = vec<vec<u32>>.alloc(&ac.heap, emptyv, buffers)
         r.pixels.deinit()
-        var i = 0
-        for i < buffers {
+        for var i = 0; i < buffers; i += 1 {
             var surface = surface_new(r.width as int, r.height as int)
             r.surfaces.push(surface)
             bvec[i] = vec<u32>.alloc(surface, 0 as u32, n)
-            i += 1
         }
         r.buffers = bvec
         r.pixels = bvec[0]
@@ -140,10 +138,8 @@ pub fn renderer_software_t.snapshot(*self):snapshot_t {
     if self.lends {
         var width = self.width as int
         pixels = vec<u32>.alloc(&ac.heap, 0 as u32, width * (self.height as int))
-        var y = 0
-        for y < self.height as int {
+        for var y = 0; y < self.height as int; y += 1 {
             libc.memcpy(&pixels[y * width] as anyptr, &self.pixels[y * self.stride()] as anyptr, (width * 4) as u64)
-            y += 1
         }
     }
     return snapshot_t{pixels: pixels, width: self.width as u32, height: self.height as u32}
@@ -221,10 +217,8 @@ fn renderer_software_t.take_surface(*self, int index, ptr<surface_t> surface, in
 
 // The end of lending: pixels of its own again, which hold nothing yet.
 fn renderer_software_t.own(*self):void {
-    var i = 0
-    for i < self.buffers.len() {
+    for var i = 0; i < self.buffers.len(); i += 1 {
         self.buffers[i].deinit()
-        i += 1
     }
     (&self.buffers as anyptr as ptr<vec_t>).length = 0
     (&self.surfaces as anyptr as ptr<vec_t>).length = 0
@@ -265,12 +259,10 @@ pub fn renderer_software_t.resize_surface(*self, i32 width, i32 height, f32 scal
     if self.lends {
         self.own()
     } else if self.buffers.len() > 1 {
-        var index = 0
-        for index < self.buffers.len() {
+        for var index = 0; index < self.buffers.len(); index += 1 {
             self.buffers[index].deinit()
             self.take_surface(index, surface_new(width as int, height as int), count)
             self.buffer_drawn[index] = 0 as u64
-            index += 1
         }
         self.pixels = self.buffers[self.buffer_last]
         self.surface = self.surfaces[self.buffer_last]
@@ -360,11 +352,9 @@ pub fn renderer_software_t.begin(*self):frame_t {
     if self.plan.partial {
         var region = self.plan.region
         var dirty_union = irect_new(0, 0, 0, 0)
-        var ri = 0
-        for ri < region.count {
+        for var ri = 0; ri < region.count; ri += 1 {
             var area = region.rect_at(ri)
             if ri == 0 { dirty_union = area } else { dirty_union = dirty_union.union_rect(area) }
-            ri += 1
         }
         if !dirty_union.is_empty() {
             partial = true
@@ -464,15 +454,13 @@ pub fn renderer_software_t.begin_planned(*self):int {
         region.simplify()
         var dirty_union = irect_new(0, 0, 0, 0)
         var count = 0
-        var ri = 0
-        for ri < region.count && count < REGION_ROOM {
+        for var ri = 0; ri < region.count && count < REGION_ROOM; ri += 1 {
             var area = region.rect_at(ri).intersect(all)
             if !area.is_empty() {
                 self.last_dirty_rects[count] = area
                 if count == 0 { dirty_union = area } else { dirty_union = dirty_union.union_rect(area) }
                 count += 1
             }
-            ri += 1
         }
         if count > 0 {
             self.last_partial = true
@@ -483,10 +471,8 @@ pub fn renderer_software_t.begin_planned(*self):int {
                 self.move_pixels(self.plan.plan_move)
             }
             var pixels = 0
-            ri = 0
-            for ri < count {
+            for var ri = 0; ri < count; ri += 1 {
                 pixels += self.last_dirty_rects[ri].pixels()
-                ri += 1
             }
             self.pass_threads = self.threads_for(pixels)
             return count
@@ -531,11 +517,9 @@ fn renderer_software_t.fill_wall(*self, irect_t area, u32 background, covered_op
     if area.x0 != 0 || area.y0 != 0 || area.x1 != self.width || area.y1 != self.height {
         canvas = canvas.limited(area)
         canvas.rect(area, background | 0xff000000, area, cover, fill)
-        var i = 0
-        for i < self.state.base.len() {
+        for var i = 0; i < self.state.base.len(); i += 1 {
             var b = self.state.base[i]
             canvas.rect(b.area, b.color, area, covered_none(), wall.tinted(color_hex(b.color & 0x00ffffff)))
-            i += 1
         }
         return
     }
@@ -543,11 +527,9 @@ fn renderer_software_t.fill_wall(*self, irect_t area, u32 background, covered_op
     var k = fill.k
     var rects = &self.state.wall_rects
     (rects as anyptr as ptr<vec_t>).length = 0
-    var bi = 0
-    for bi < self.state.base.len() {
+    for var bi = 0; bi < self.state.base.len(); bi += 1 {
         var b = self.state.base[bi]
         rects.push(rect_color_t{area: b.area, color: wall.tinted(color_hex(b.color & 0x00ffffff)).k})
-        bi += 1
     }
     if self.state.base.len() == 0 && cover.has {
         canvas.rect(all, k, all, cover, fill)
@@ -834,10 +816,8 @@ pub fn renderer_software_t.end(*self, bool ran) {
     self.drawn_before = self.surface.drawn
     self.surface.drawn = 0
     self.dirty_before = 0
-    var i = 0
-    for i < self.last_dirty_count {
+    for var i = 0; i < self.last_dirty_count; i += 1 {
         self.dirty_before += self.last_dirty_rects[i].pixels()
-        i += 1
     }
     self.state.finish_frame(self.plan, true, ran)
     self.serial += 1 as u64
@@ -856,10 +836,8 @@ pub fn renderer_software_t.present_copy(*self):snapshot_t {
     if self.lends { return self.snapshot() }
     var n = (self.width as int) * (self.height as int)
     var copy = vec<u32>.alloc(&ac.heap, 0 as u32, n)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         copy[i] = self.pixels[i]
-        i += 1
     }
     return snapshot_t{pixels: copy, width: self.width as u32, height: self.height as u32}
 }
@@ -870,14 +848,12 @@ pub fn renderer_software_t.snapshot_rgba(*self):vec<u8> {
     var shot = self.snapshot()
     var n = shot.pixels.len()
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, n * 4)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var p = shot.pixels[i]
         out[i * 4] = ((p >> 16) & 255) as u8
         out[i * 4 + 1] = ((p >> 8) & 255) as u8
         out[i * 4 + 2] = (p & 255) as u8
         out[i * 4 + 3] = ((p >> 24) & 255) as u8
-        i += 1
     }
     if self.lends { shot.pixels.deinit() }
     return out

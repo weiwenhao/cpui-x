@@ -81,8 +81,7 @@ fn wl_frame_open(ptr<wl_window_t> w):void {
         return
     }
     var f = ac.new(wl_frame_t{over: WL_BUTTON_NONE, pressed: WL_BUTTON_NONE, stale: true})
-    var part = 0
-    for part < WL_PARTS {
+    for var part = 0; part < WL_PARTS; part += 1 {
         f.surfaces[part] = wl_new_id()
         wl_call1(g_wl_compositor, 0, f.surfaces[part])
         f.subsurfaces[part] = wl_new_id()
@@ -112,7 +111,6 @@ fn wl_frame_open(ptr<wl_window_t> w):void {
             wl_call1(f.surfaces[part], 5, region)
             wl_call(region, 0)
         }
-        part += 1
     }
     w.own_frame = f
 }
@@ -120,17 +118,13 @@ fn wl_frame_open(ptr<wl_window_t> w):void {
 fn wl_frame_close(ptr<wl_window_t> w):void {
     var f = w.own_frame
     if f == null { return }
-    var part = 0
-    for part < WL_PARTS {
+    for var part = 0; part < WL_PARTS; part += 1 {
         wl_call(f.viewports[part], 0)
         wl_call(f.subsurfaces[part], 0)
         wl_call(f.surfaces[part], 0)
-        part += 1
     }
-    var k = 0
-    for k < WL_BUFFERS {
+    for var k = 0; k < WL_BUFFERS; k += 1 {
         wl_buffer_drop(&f.headers[k])
-        k += 1
     }
     ac.free(f)
     w.own_frame = null
@@ -195,10 +189,8 @@ fn wl_shadow_ready(bool active, int scale):ptr<wl_shadow_t> {
         wl_fail('no shared memory for the shadow of a window')
         return shadow
     }
-    var y = 0
-    for y < side {
-        var x = 0
-        for x < side {
+    for var y = 0; y < side; y += 1 {
+        for var x = 0; x < side; x += 1 {
             // From the middle pixel, the window, to the pixel's center.
             var dx = 0.0 as f32
             var dy = 0.0 as f32
@@ -208,9 +200,7 @@ fn wl_shadow_ready(bool active, int scale):ptr<wl_shadow_t> {
             if y > edge { dy = (y - edge) as f32 - 0.5 }
             var far = libc.sqrtf(dx * dx + dy * dy)
             *((base as int + (y * side + x) * 4) as anyptr as ptr<u32>) = wl_shadow_alpha(far / (scale as f32), active) << 24
-            x += 1
         }
-        y += 1
     }
     var pool = wl_pool(fd, size)
     part = 0
@@ -260,8 +250,7 @@ fn wl_frame_draw(ptr<wl_window_t> w):void {
     var edges = !w.maximized && !w.fullscreen
     ptr<wl_shadow_t> shadow = null
     if edges { shadow = wl_shadow_ready(w.active, (w.scale as int + 119) / 120) }
-    var part = 0
-    for part < 8 {
+    for var part = 0; part < 8; part += 1 {
         var column = wl_part_column(part)
         var row = wl_part_row(part)
         var x = -WL_SHADOW
@@ -275,7 +264,6 @@ fn wl_frame_draw(ptr<wl_window_t> w):void {
         var buffer = 0 as u32
         if edges { buffer = shadow.buffers[part] }
         wl_part_show(f, part, buffer, x, y, part_width, part_height)
-        part += 1
     }
     if w.fullscreen {
         wl_part_show(f, WL_PART_HEADER, 0, 0, 0, 0, 0)
@@ -325,8 +313,7 @@ fn wl_header_draw(ptr<wl_window_t> w, ptr<wl_buffer_t> to):void {
     frame.rounded_corners(all, render.corners_from(round, round, 0.0, 0.0), render.color_hex(colors[look]))
     frame.rect(render.rect_new(0.0, WL_HEADER as f32 - 1.0, width, 1.0), render.color_hex(colors[look + 4]))
     var ink = render.color_hex(colors[look + 3])
-    var which = 0
-    for which < 3 {
+    for var which = 0; which < 3; which += 1 {
         var x = wl_button_x(w, which) as f32
         var y = WL_BUTTON_MARGIN as f32
         var fill = colors[look + 1]
@@ -355,7 +342,6 @@ fn wl_header_draw(ptr<wl_window_t> w, ptr<wl_buffer_t> to):void {
             if w.maximized { count = 6 }
             frame.stroke(&lines[0], count, 1.0, ink, all)
         }
-        which += 1
     }
     // The title in the middle, or from the left where the buttons leave no room for that.
     if w.title.len() > 0 {
@@ -380,15 +366,11 @@ fn wl_header_shadow(ptr<wl_window_t> w, ptr<wl_buffer_t> to, f32 scale):void {
     var corner = libc.ceilf(WL_CORNER as f32 * scale) as int
     if corner * 2 > width || corner > to.height as int { return }
     var shade = wl_shadow_alpha(0.0, w.active)
-    var y = 0
-    for y < corner {
-        var x = 0
-        for x < corner {
+    for var y = 0; y < corner; y += 1 {
+        for var x = 0; x < corner; x += 1 {
             wl_under(to, y * width + x, shade)
             wl_under(to, y * width + width - 1 - x, shade)
-            x += 1
         }
-        y += 1
     }
 }
 
@@ -410,15 +392,13 @@ fn wl_frame_changed(ptr<wl_window_t> w):void {
 
 // The window whose frame has `surface`, and which part it is.
 fn wl_part_of(u32 surface):(int, int) {
-    var i = 0
-    for i < WL_WINDOWS {
+    for var i = 0; i < WL_WINDOWS; i += 1 {
         var f = g_wl_windows[i].own_frame
         var part = 0
         for f != null && part < WL_PARTS {
             if f.surfaces[part] == surface { return (i, part) }
             part += 1
         }
-        i += 1
     }
     return (-1, -1)
 }
@@ -426,11 +406,9 @@ fn wl_part_of(u32 surface):(int, int) {
 // The button at a place of the title bar.
 fn wl_button_at(ptr<wl_window_t> w, i32 x, i32 y):int {
     if y < WL_BUTTON_MARGIN as i32 || y >= (WL_BUTTON_MARGIN + WL_BUTTON) as i32 { return WL_BUTTON_NONE }
-    var which = 0
-    for which < 3 {
+    for var which = 0; which < 3; which += 1 {
         var from = wl_button_x(w, which) as i32
         if x >= from && x < from + WL_BUTTON as i32 { return which }
-        which += 1
     }
     return WL_BUTTON_NONE
 }

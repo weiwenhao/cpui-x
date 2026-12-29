@@ -43,8 +43,7 @@ pub fn ah_shaper_new(ptr<ah_context_t> ctx, bool best_effort):ah_shaper_t {
 fn ah_feature_variation_index(font_sfnt_t f, int fv, font_coords_t coords):int {
     if fv == 0 || font_sfnt_u16(f.data, f.len, fv) != 1 { return -1 }
     var count = ot_feature_variation_count(f, fv)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var rel = font_sfnt_u32(f.data, f.len, fv + 8 + i * 8)
         if rel == 0 { return i }
         if rel > 0 {
@@ -60,7 +59,6 @@ fn ah_feature_variation_index(font_sfnt_t f, int fv, font_coords_t coords):int {
             }
             if ok { return i }
         }
-        i += 1
     }
     return -1
 }
@@ -98,10 +96,8 @@ fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec
     var known = self.lookup_count()
     var n = ot_u16(f, feature + 2)
     if !self.spend(n) { return false }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         ah_add_lookup(lookups, ot_u16(f, feature + 4 + 2 * i), known)
-        i += 1
     }
     var fv = ot_feature_variations_table(f, 0)
     if fv == 0 { return true }
@@ -109,8 +105,7 @@ fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec
     if !all_locations { selected = ah_feature_variation_index(f, fv, self.ctx.coords) }
     var budget = AH_MAX_FEATURE_VARIATION_WORK
     var count = ot_feature_variation_count(f, fv)
-    var index = 0
-    for index < count && self.spend(1) {
+    for var index = 0; index < count && self.spend(1); index += 1 {
         if all_locations || selected == index {
             var rel = ot_u32(f, fv + 8 + index * 8 + 4)
             if rel > 0 {
@@ -126,15 +121,12 @@ fn ah_shaper_t.lookup_indices(*self, int feature_ix, bool all_locations, ptr<vec
                     if !all_locations {
                         frame_vec_truncate_ot(lookups, 0)
                     }
-                    var k = 0
-                    for k < m {
+                    for var k = 0; k < m; k += 1 {
                         ah_add_lookup(lookups, ot_u16(f, alt + 4 + 2 * k), known)
-                        k += 1
                     }
                 }
             }
         }
-        index += 1
     }
     return true
 }
@@ -156,29 +148,23 @@ fn ah_shaper_t.subtables(*self, int index, ptr<vec<int>> offsets):int {
     var count = ot_u16(f, lookup + 4)
     if kind == 7 {
         var ext_kind = 0
-        var i = 0
-        for i < count && ext_kind == 0 {
+        for var i = 0; i < count && ext_kind == 0; i += 1 {
             var sub = ot_rel16(f, lookup, lookup + 6 + 2 * i)
             if sub != 0 && ot_u16(f, sub) == 1 { ext_kind = ot_u16(f, sub + 2) }
-            i += 1
         }
         if ext_kind == 0 { return 0 }
-        i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             var sub = ot_rel16(f, lookup, lookup + 6 + 2 * i)
             if sub != 0 && ot_u16(f, sub) == 1 {
                 var rel = ot_u32(f, sub + 4)
                 if rel > 0 { (*offsets).push(sub + rel) }
             }
-            i += 1
         }
         return ext_kind
     }
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var sub = ot_rel16(f, lookup, lookup + 6 + 2 * i)
         if sub != 0 { (*offsets).push(sub) }
-        i += 1
     }
     return kind
 }
@@ -276,10 +262,8 @@ pub fn ah_shaper_t.cluster_shaper(*self, int style):ah_cluster_shaper_t {
     // ScriptList::select over ScriptTags::from_unicode, then DFLT, dflt and latn.
     var tags = ot_script_tags(ah_script_tag[ah_style_script[style] as int])
     var script_index = -1
-    var k = 0
-    for k < tags.n && script_index < 0 {
+    for var k = 0; k < tags.n && script_index < 0; k += 1 {
         script_index = ot_script_index_for_tag(f, list, tags.v[k])
-        k += 1
     }
     if script_index < 0 { script_index = ot_script_index_for_tag(f, list, 0x44464C54 as u32) }
     if script_index < 0 { script_index = ot_script_index_for_tag(f, list, 0x64666C74 as u32) }
@@ -291,11 +275,9 @@ pub fn ah_shaper_t.cluster_shaper(*self, int style):ah_cluster_shaper_t {
     // LangSys::feature_index_for_tag.
     var feature_ix = -1
     var n = ot_u16(f, lang_sys + 4)
-    var i = 0
-    for i < n && feature_ix < 0 {
+    for var i = 0; i < n && feature_ix < 0; i += 1 {
         var ix = ot_u16(f, lang_sys + 6 + 2 * i)
         if (ot_feature_tag(f, 0, ix) as int) == feature_tag { feature_ix = ix }
-        i += 1
     }
     if feature_ix < 0 { return cs }
     var lookups = &cs.lookups
@@ -311,10 +293,8 @@ pub fn ah_shaper_t.cluster_shaper(*self, int style):ah_cluster_shaper_t {
 pub fn ah_cluster_shaper_t.shape(*self, int at, int len, ptr<vec<int>> out) {
     frame_vec_truncate_ot(out, 0)
     var ctx = self.shaper.ctx
-    var i = 0
-    for i < len {
+    for var i = 0; i < len; i += 1 {
         (*out).push(ctx.map(ah_chars[at + i] as int))
-        i += 1
     }
     if !self.has_lookups {
         if !self.shaper.best_effort && (*out).len() > 1 {
@@ -323,14 +303,10 @@ pub fn ah_cluster_shaper_t.shape(*self, int at, int len, ptr<vec<int>> out) {
         return
     }
     var did_subst = false
-    var l = 0
-    for l < self.lookups.len() {
-        var glyph_ix = 0
-        for glyph_ix < (*out).len() {
+    for var l = 0; l < self.lookups.len(); l += 1 {
+        for var glyph_ix = 0; glyph_ix < (*out).len(); glyph_ix += 1 {
             if self.apply_lookup(self.lookups[l], out, glyph_ix, 0) { did_subst = true }
-            glyph_ix += 1
         }
-        l += 1
     }
     if !did_subst {
         frame_vec_truncate_ot(out, 0)
@@ -348,8 +324,7 @@ fn ah_cluster_shaper_t.apply_lookup(*self, int lookup_index, ptr<vec<int>> clust
     var done = false
     if kind == 1 {
         var glyph = (*cluster)[glyph_ix]
-        var s = 0
-        for s < offsets.len() && !done {
+        for var s = 0; s < offsets.len() && !done; s += 1 {
             var t = offsets[s]
             var format = ot_u16(f, t)
             var cov = ot_rel16(f, t, t + 2)
@@ -365,7 +340,6 @@ fn ah_cluster_shaper_t.apply_lookup(*self, int lookup_index, ptr<vec<int>> clust
                     done = true
                 }
             }
-            s += 1
         }
     }
     offsets.deinit()
@@ -423,20 +397,16 @@ fn ah_gsub_handler_t.check_blue_coverage(*self, int cov) {
     var script = ah_style_script[self.style] as int
     var first = ah_script_blue_first[script] as int
     var count = ah_script_blue_count[script] as int
-    var b = 0
-    for b < count {
+    for var b = 0; b < count; b += 1 {
         var at = ah_blue_off[first + b] as int
         var len = ah_blue_len[first + b] as int
-        var i = 0
-        for i < len {
+        for var i = 0; i < len; i += 1 {
             var gid = ctx.map(ah_chars[at + i] as int)
             if gid != 0 && ah_coverage_get(f, cov, gid) >= 0 {
                 self.need_blue_substs = false
                 return
             }
-            i += 1
         }
-        b += 1
     }
 }
 
@@ -444,10 +414,8 @@ fn ah_gsub_handler_t.check_blue_coverage(*self, int cov) {
 fn ah_gsub_handler_t.process_records(*self, int at, int count):bool {
     if !self.shaper.spend(count) { return false }
     var f = self.shaper.ctx.f
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         if !self.process_lookup(ot_u16(f, at + 4 * i + 2)) { return false }
-        i += 1
     }
     return true
 }
@@ -456,13 +424,11 @@ fn ah_gsub_handler_t.process_records(*self, int at, int count):bool {
 // its lookup records found by `rule_records`.
 fn ah_gsub_handler_t.process_rule_sets(*self, int base, int sets, int n, bool chained):bool {
     var f = self.shaper.ctx.f
-    var s = 0
-    for s < n {
+    for var s = 0; s < n; s += 1 {
         var set = ot_rel16(f, base, sets + 2 * s)
         if set != 0 {
             var rules = ot_u16(f, set)
-            var r = 0
-            for r < rules {
+            for var r = 0; r < rules; r += 1 {
                 var rule = ot_rel16(f, set, set + 2 + 2 * r)
                 if !self.shaper.spend(1) { return false }
                 if rule != 0 {
@@ -483,10 +449,8 @@ fn ah_gsub_handler_t.process_rule_sets(*self, int base, int sets, int n, bool ch
                         if !self.process_records(at, count) { return false }
                     }
                 }
-                r += 1
             }
         }
-        s += 1
     }
     return true
 }
@@ -497,8 +461,7 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
     var offsets = vec<int>.alloc(&ac.heap, 0, 0)
     var kind = shaper.subtables(lookup_index, &offsets)
     var ok = true
-    var s = 0
-    for s < offsets.len() && ok && shaper.spend(1) {
+    for var s = 0; s < offsets.len() && ok && shaper.spend(1); s += 1 {
         var t = offsets[s]
         var format = ot_u16(f, t)
         if kind == 1 {
@@ -508,77 +471,61 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
                     var delta = ot_i16(f, t + 4)
                     var glyphs = vec<int>.alloc(&ac.heap, 0, 0)
                     shaper.coverage_glyphs(cov, &glyphs)
-                    var g = 0
-                    for g < glyphs.len() {
+                    for var g = 0; g < glyphs.len(); g += 1 {
                         self.capture_glyph(ah_single_subst1(glyphs[g], delta))
-                        g += 1
                     }
                     glyphs.deinit()
                     if self.need_blue_substs && self.lookup_depth == 1 { self.check_blue_coverage(cov) }
                 }
             } else if format == 2 {
                 var n = ot_u16(f, t + 4)
-                var g = 0
-                for g < n && shaper.spend(1) {
+                for var g = 0; g < n && shaper.spend(1); g += 1 {
                     self.capture_glyph(ot_u16(f, t + 6 + 2 * g))
-                    g += 1
                 }
                 if self.need_blue_substs && self.lookup_depth == 1 { self.check_blue_coverage(cov) }
             }
         } else if kind == 2 {
             if format == 1 {
                 var n = ot_u16(f, t + 4)
-                var q = 0
-                for q < n {
+                for var q = 0; q < n; q += 1 {
                     var seq = ot_rel16(f, t, t + 6 + 2 * q)
                     if seq != 0 {
                         var m = ot_u16(f, seq)
                         if !shaper.spend(m) { break }
-                        var g = 0
-                        for g < m {
+                        for var g = 0; g < m; g += 1 {
                             self.capture_glyph(ot_u16(f, seq + 2 + 2 * g))
-                            g += 1
                         }
                     }
-                    q += 1
                 }
                 if self.need_blue_substs && self.lookup_depth == 1 { self.check_blue_coverage(ot_rel16(f, t, t + 2)) }
             }
         } else if kind == 3 {
             if format == 1 {
                 var n = ot_u16(f, t + 4)
-                var q = 0
-                for q < n {
+                for var q = 0; q < n; q += 1 {
                     var set = ot_rel16(f, t, t + 6 + 2 * q)
                     if set != 0 {
                         var m = ot_u16(f, set)
                         if !shaper.spend(m) { break }
-                        var g = 0
-                        for g < m {
+                        for var g = 0; g < m; g += 1 {
                             self.capture_glyph(ot_u16(f, set + 2 + 2 * g))
-                            g += 1
                         }
                     }
-                    q += 1
                 }
             }
         } else if kind == 4 {
             if format == 1 {
                 var n = ot_u16(f, t + 4)
-                var q = 0
-                for q < n {
+                for var q = 0; q < n; q += 1 {
                     var set = ot_rel16(f, t, t + 6 + 2 * q)
                     if set != 0 {
                         var m = ot_u16(f, set)
                         if !shaper.spend(m) { break }
-                        var g = 0
-                        for g < m {
+                        for var g = 0; g < m; g += 1 {
                             var lig = ot_rel16(f, set, set + 2 + 2 * g)
                             if lig != 0 { self.capture_glyph(ot_u16(f, lig)) }
-                            g += 1
                         }
                     }
-                    q += 1
                 }
             }
         } else if kind == 5 {
@@ -615,14 +562,11 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
                 var la = ot_u16(f, at)
                 at = at + 2 + 2 * la
                 var n = ot_u16(f, at)
-                var g = 0
-                for g < n && shaper.spend(1) {
+                for var g = 0; g < n && shaper.spend(1); g += 1 {
                     self.capture_glyph(ot_u16(f, at + 2 + 2 * g))
-                    g += 1
                 }
             }
         }
-        s += 1
     }
     offsets.deinit()
     return ok
@@ -632,18 +576,14 @@ fn ah_gsub_handler_t.process_lookup_inner(*self, int lookup_index):bool {
 // blue substitutions it did not find. (-1, -1) for none.
 fn ah_gsub_handler_t.finish(*self):(int, int) {
     var v = *self.visited
-    var i = 0
-    for i < v.len() {
+    for var i = 0; i < v.len(); i += 1 {
         v[i] = 0 as u8
-        i += 1
     }
     var styles = *self.glyph_styles
     if self.min_gid > self.max_gid || styles.len() == 0 { return (-1, -1) }
     if self.need_blue_substs {
-        var g = self.min_gid
-        for g <= self.max_gid && g < styles.len() {
+        for var g = self.min_gid; g <= self.max_gid && g < styles.len(); g += 1 {
             styles[g] = styles[g] & ~AH_GLYPH_FROM_GSUB_OUTPUT
-            g += 1
         }
         return (-1, -1)
     }
@@ -661,10 +601,8 @@ pub fn ah_shaper_t.compute_coverage(*self, int style, int kind, ptr<vec<int>> gl
     if script_list == 0 || feature_list == 0 || lookup_list == 0 { return false }
     [int; 3] script_tags = [0, 0, 0]
     var tags = ot_script_tags(ah_script_tag[ah_style_script[style] as int])
-    var k = 0
-    for k < tags.n && k < 3 {
+    for var k = 0; k < tags.n && k < 3; k += 1 {
         script_tags[k] = tags.v[k] as int
-        k += 1
     }
     var dflt = 0x44464C54
     if kind == AH_COVERAGE_DEFAULT {
@@ -682,8 +620,7 @@ pub fn ah_shaper_t.compute_coverage(*self, int style, int kind, ptr<vec<int>> gl
     var feature_tag = ah_style_feature[style] as int
     var handler = ah_gsub_handler_t{shaper: self, style: style, glyph_styles: glyph_styles, need_blue_substs: feature_tag != 0, min_gid: (*glyph_styles).len(), visited: visited}
     var lookups = vec<int>.alloc(&ac.heap, 0, 0)
-    var t = 0
-    for t < 3 {
+    for var t = 0; t < 3; t += 1 {
         var tag = script_tags[t]
         var script_index = -1
         if tag != 0 { script_index = ot_script_index_for_tag(f, script_list, tag as u32) }
@@ -691,8 +628,7 @@ pub fn ah_shaper_t.compute_coverage(*self, int style, int kind, ptr<vec<int>> gl
         if script_index >= 0 { script = ot_script_offset(f, 0, script_index) }
         if script != 0 {
             var langs = ot_u16(f, script + 2)
-            var l = 0
-            for l <= langs {
+            for var l = 0; l <= langs; l += 1 {
                 // The language systems, then the default one.
                 var lang_sys = 0
                 if l < langs {
@@ -702,39 +638,31 @@ pub fn ah_shaper_t.compute_coverage(*self, int style, int kind, ptr<vec<int>> gl
                 }
                 if lang_sys != 0 {
                     var n = ot_u16(f, lang_sys + 4)
-                    var i = 0
-                    for i < n && self.spend(1) {
+                    for var i = 0; i < n && self.spend(1); i += 1 {
                         var feature_ix = ot_u16(f, lang_sys + 6 + 2 * i)
                         if feature_ix < ot_u16(f, feature_list) {
                             var rec_tag = ot_feature_tag(f, 0, feature_ix) as int
                             if feature_tag == rec_tag || feature_tag == 0 {
                                 frame_vec_truncate_ot(&lookups, 0)
                                 if self.lookup_indices(feature_ix, true, &lookups) {
-                                    var j = 0
-                                    for j < lookups.len() {
+                                    for var j = 0; j < lookups.len(); j += 1 {
                                         handler.process_lookup(lookups[j])
-                                        j += 1
                                     }
                                 }
                             }
                         }
-                        i += 1
                     }
                 }
-                l += 1
             }
         }
-        t += 1
     }
     lookups.deinit()
     var range = handler.finish()
     if range[0] < 0 { return false }
     var result = false
     var styles = *glyph_styles
-    var g = range[0]
-    for g < range[1] {
+    for var g = range[0]; g < range[1]; g += 1 {
         if ah_glyph_style_assign_gsub_output(&styles[g], style) { result = true }
-        g += 1
     }
     return result
 }

@@ -42,20 +42,16 @@ pub fn text_simple_lines():int { return g_text_simple_lines }
 
 fn text_ascii_glyphs(ptr<font_system_t> system, u8 slot):ptr<text_ascii_glyphs_t> {
     var a = &g_text_simple
-    var i = 0
-    for i < TEXT_ASCII_SLOTS {
+    for var i = 0; i < TEXT_ASCII_SLOTS; i += 1 {
         var known = &a.slots[i]
         if known.revision == system.revision && known.slot == slot { return known }
-        i += 1
     }
     var t = &a.slots[a.turn]
     a.turn = (a.turn + 1) % TEXT_ASCII_SLOTS
     t.revision = system.revision
     t.slot = slot
-    var c = 0
-    for c < 128 {
+    for var c = 0; c < 128; c += 1 {
         t.ids[c] = font_sfnt_glyph(system.slots[slot as int].sfnt, c)
-        c += 1
     }
     return t
 }
@@ -151,10 +147,8 @@ fn text_simple_word(ptr<font_system_t> system, u64 font_id, u8 slot, i16 optical
     var optical_key = (optical as u16) as u32
     var hash = text_cache_mix(font_id, ((n as u64) << 48) | ((flags as u64) << 40) | ((slot as u64) << 32) | (optical_key as u64))
     hash = text_cache_mix(hash, script as u64)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         hash = text_cache_mix(hash, text_simple_at(chars, i).c as u64)
-        i += 1
     }
     var c = &g_text_word_cache
     if c.bytes > text_word_cache_bytes() * 4 { text_word_cache_rotate() }
@@ -172,11 +166,9 @@ fn text_simple_word(ptr<font_system_t> system, u64 font_id, u8 slot, i16 optical
     var digits = text_simple_digits_t{}
     var apart = count > 1 && !ligatures && !kerning && text_simple_apart(system, font_id, slot, optical, script, chars, count, marks, &digits)
     (&a.infos as anyptr as ptr<vec_t>).length = 0
-    i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var own = text_simple_at(chars, i)
         a.infos.push(shaper_glyph_info_t{id: own.glyph, codepoint: own.c, cluster: (own.at - chars.at) as u32})
-        i += 1
     }
     text_system_out_empty(&a.outs)
     if apart {
@@ -291,8 +283,7 @@ fn text_simple_chars(ptr<font_system_t> system, int kind, int custom_index, bool
 
 // Shared characters take the script of the nearest one before them in their font, else after them.
 fn text_simple_scripts(ptr<text_simple_char_t> chars, int n) {
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var c = text_simple_at(chars, i)
         if c.script == 0 {
             var tag = 0 as u32
@@ -311,7 +302,6 @@ fn text_simple_scripts(ptr<text_simple_char_t> chars, int n) {
             if tag == 0 { tag = OT_SCRIPT_COMMON as u32 }
             c.script = tag
         }
-        i += 1
     }
 }
 
@@ -340,18 +330,14 @@ fn text_simple_line_t.piece(*self, ptr<font_system_t> system, int step, int from
     if step != 0 {
         var own = system.weighted(slot, step)
         var covered = own >= 0
-        var i = from
-        for i < to && covered {
+        for var i = from; i < to && covered; i += 1 {
             covered = text_simple_glyph(system, own as u8, text_simple_at(chars, i).c) != 0
-            i += 1
         }
         if covered {
             // Shaped with the derived face: its own glyphs for the text.
-            i = from
-            for i < to {
+            for var i = from; i < to; i += 1 {
                 var c = text_simple_at(chars, i)
                 c.glyph = text_simple_glyph(system, own as u8, c.c)
-                i += 1
             }
             slot = own as u8
         } else if step > 0 {
@@ -403,10 +389,9 @@ fn text_simple_line_t.piece(*self, ptr<font_system_t> system, int step, int from
             space = *e.glyph(0)
         }
         var g = 0
-        var k = 0
         // The character a cluster starts with.
         var b = i
-        for k < e.clusters as int {
+        for var k = 0; k < e.clusters as int; k += 1 {
             var cl = e.cluster(k)
             var start = first.at + (cl.start as int)
             var finish = first.at + (cl.end as int)
@@ -417,18 +402,15 @@ fn text_simple_line_t.piece(*self, ptr<font_system_t> system, int step, int from
             var base = text_simple_at(chars, b).c
             var cur = pen
             var at = line.glyphs.len()
-            var m = 0
-            for m < cl.glyphs as int {
+            for var m = 0; m < cl.glyphs as int; m += 1 {
                 var w = e.glyph(g)
                 *text_simple_next(&line.glyphs, line_glyph_t{}) = line_glyph_t{slot: slot, widen: widen, oblique: oblique, id: w.id, x: cur + w.dx * scale, y: w.dy * scale, base: base}
                 cur += w.adv * scale
                 g += 1
-                m += 1
             }
             if widen > 0 && base != 32 { cur += wider }
             *text_simple_next(&line.clusters, line_cluster_t{}) = line_cluster_t{start: start as u32, end: finish as u32, x: pen, w: cur - pen, pen: pen, glyph: at as u32}
             pen = cur
-            k += 1
         }
         i = end
     }
@@ -468,8 +450,7 @@ fn text_simple_layout(ptr<font_system_t> system, int kind, int custom_index, int
     (&l.line.clusters as anyptr as ptr<vec_t>).length = 0
     if !letters {
         // Each character's own advance (text_system_plain).
-        var i = 0
-        for i < n {
+        for var i = 0; i < n; i += 1 {
             var c = text_simple_at(chars, i)
             var slot = c.slot
             var id = c.glyph
@@ -492,7 +473,6 @@ fn text_simple_layout(ptr<font_system_t> system, int kind, int custom_index, int
             *text_simple_next(&l.line.glyphs, line_glyph_t{}) = line_glyph_t{slot: slot, widen: widen, oblique: italic && system.slanted_slot(slot), id: id, x: l.pen, y: 0.0, base: c.c}
             *text_simple_next(&l.line.clusters, line_cluster_t{}) = line_cluster_t{start: c.at as u32, end: stop as u32, x: l.pen, w: cur - l.pen, pen: l.pen, glyph: i as u32}
             l.pen = cur
-            i += 1
         }
     } else {
         text_simple_scripts(chars, n)

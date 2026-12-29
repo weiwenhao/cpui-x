@@ -98,10 +98,8 @@ fn cff_abs(int a):int {
 // BCD_POWER_TENS[n].
 fn cff_pow10i(int n):int {
     var r = 1
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         r = r * 10
-        i += 1
     }
     return r
 }
@@ -124,22 +122,18 @@ fn cff_u16(anyptr data, int len, int off):int { return font_sfnt_u16(data, len, 
 
 fn cff_offset(anyptr data, int len, int at, int size):int {
     var v = 0
-    var i = 0
-    for i < size {
+    for var i = 0; i < size; i += 1 {
         var b = font_sfnt_u8(data, len, at + i)
         if b < 0 { return -1 }
         v = (v << 8) | b
-        i += 1
     }
     return v
 }
 
 fn cff_zero(vec<int> values, vec<bool> fixed) {
-    var i = 0
-    for i < CFF_MAX_STACK {
+    for var i = 0; i < CFF_MAX_STACK; i += 1 {
         values[i] = 0
         fixed[i] = false
-        i += 1
     }
 }
 
@@ -225,8 +219,7 @@ fn cff_bcd_parse(cff_bytes_t s, ptr<int> pos):cff_bcd_t {
     for !done {
         var b = cff_read(s, pos, 1)
         if b < 0 { return cff_bcd_t{} }
-        var k = 0
-        for k < 2 && !done {
+        for var k = 0; k < 2 && !done; k += 1 {
             var nibble = (b >> 4) & 15
             if k == 1 { nibble = b & 15 }
             if phase == 0 {
@@ -276,7 +269,6 @@ fn cff_bcd_parse(cff_bytes_t s, ptr<int> pos):cff_bcd_t {
                     done = true
                 }
             }
-            k += 1
         }
     }
     if have_overflow && number != 0 {
@@ -380,13 +372,11 @@ fn cff_fixed_dynamic(cff_bytes_t s, ptr<int> pos):cff_num_t {
         var num = n.v
         if num > 0x7FFF {
             var int_len = 10
-            var i = 5
-            for i < 10 {
+            for var i = 5; i < 10; i += 1 {
                 if num < cff_pow10i(i) {
                     int_len = i
                     break
                 }
-                i += 1
             }
             var scaling = int_len - 5
             if num - cff_pow10i(int_len - 5) > 0x7FFF { scaling = int_len - 4 }
@@ -445,8 +435,7 @@ fn cff_matrix_parse(cff_bytes_t s, ptr<int> pos):cff_matrix_t {
     [int; 6] scalings = [0, 0, 0, 0, 0, 0]
     var max_scaling = -2147483648
     var min_scaling = 2147483647
-    var i = 0
-    for i < 6 {
+    for var i = 0; i < 6; i += 1 {
         var n = cff_fixed_dynamic(s, pos)
         if !n.ok { return cff_matrix_t{} }
         if n.v != 0 {
@@ -455,11 +444,9 @@ fn cff_matrix_parse(cff_bytes_t s, ptr<int> pos):cff_matrix_t {
         }
         out.m[i] = n.v
         scalings[i] = n.s
-        i += 1
     }
     if max_scaling < -9 || max_scaling > 0 || max_scaling - min_scaling < 0 || max_scaling - min_scaling > 9 { return cff_matrix_t{} }
-    i = 0
-    for i < 6 {
+    for var i = 0; i < 6; i += 1 {
         var v = out.m[i]
         if v != 0 {
             var divisor = cff_pow10i(max_scaling - scalings[i])
@@ -477,7 +464,6 @@ fn cff_matrix_parse(cff_bytes_t s, ptr<int> pos):cff_matrix_t {
             }
             out.m[i] = v
         }
-        i += 1
     }
     if cff_degenerate(out.m) { return cff_matrix_t{} }
     out.scale = cff_pow10i(-max_scaling)
@@ -492,10 +478,8 @@ fn cff_matrix_normalize(cff_matrix_t s):cff_matrix_t {
     if s.m[3] == 0 { factor = cff_abs(s.m[1]) }
     if factor != 0x10000 {
         out.scale = cff_div(s.scale, factor)
-        var i = 0
-        for i < 6 {
+        for var i = 0; i < 6; i += 1 {
             out.m[i] = cff_div(out.m[i], factor)
-            i += 1
         }
     }
     out.m[4] = out.m[4] >> 16
@@ -651,12 +635,10 @@ fn cff_blend_t.update(*self):bool {
     if axes <= 0 || list + 4 + regions * axes * 6 > limit { regions = 0 }
     self.list = list
     self.regions = regions
-    var i = 0
-    for i < n && i < 16 {
+    for var i = 0; i < n && i < 16; i += 1 {
         var ix = cff_u16(data, len, indices + 2 * i)
         if ix >= regions { return false }
         self.scalars[i] = fv_region_scalar(self.f, list, ix, self.coords)
-        i += 1
     }
     self.indices = indices
     self.count = n
@@ -694,27 +676,21 @@ fn cff_apply_blend(vec<int> values, vec<bool> fixed, int top, cff_blend_t b):int
     var operands = target * (region_count + 1)
     if t < operands { return -1 }
     var start = t - operands
-    var k = start
-    for k < start + operands {
+    for var k = start; k < start + operands; k += 1 {
         if !fixed[k] {
             values[k] = cff_fixed(values[k])
             fixed[k] = true
         }
-        k += 1
     }
-    var r = 0
-    for r < region_count {
+    for var r = 0; r < region_count; r += 1 {
         var scalar = b.scalar(r)
         if scalar == CFF_NO_SCALAR { return -1 }
         if scalar != 0 {
-            var v = 0
-            for v < target {
+            for var v = 0; v < target; v += 1 {
                 var delta = values[start + target + region_count * v + r]
                 values[start + v] = cff_wrap(values[start + v] + cff_mul(delta, scalar))
-                v += 1
             }
         }
-        r += 1
     }
     return start + target
 }
@@ -807,14 +783,12 @@ fn cff_dict_t.parse_entry(*self, int op):int {
         // apply_delta_prefix_sum
         if self.top > 1 {
             var sum = 0
-            var k = 0
-            for k < self.top {
+            for var k = 0; k < self.top; k += 1 {
                 var v = self.values[k]
                 if !self.fixed[k] { v = cff_fixed(v) }
                 sum = cff_wrap(sum + v)
                 self.values[k] = sum
                 self.fixed[k] = true
-                k += 1
             }
         }
     }
@@ -1005,15 +979,13 @@ fn cff_v1_read(anyptr data, int len, int table, int limit):cff_v1_t {
     var at = table + 4 + pad
     if at > limit { at = limit }
     var tops = cff_index_t{}
-    var k = 0
-    for k < 3 {
+    for var k = 0; k < 3; k += 1 {
         var idx = cff_index_read(data, len, at, limit, false)
         if !idx.ok { return cff_v1_t{} }
         var size = cff_index_size(data, len, idx)
         if size < 0 || at + size > limit { return cff_v1_t{} }
         if k == 1 { tops = idx }
         at += size
-        k += 1
     }
     var gsubrs = cff_index_read(data, len, at, limit, false)
     if !gsubrs.ok { return cff_v1_t{} }
@@ -1326,21 +1298,18 @@ fn cff_charset_gid(anyptr data, int len, int kind, int at, int limit, int num_gl
             var take = num_glyphs - 1
             var n = (limit - (at + 1)) / 2
             if take > n { take = n }
-            var i = 0
-            for i < take {
+            for var i = 0; i < take; i += 1 {
                 if cff_u16(data, len, at + 1 + 2 * i) == sid {
                     gid = i + 1
                     break
                 }
-                i += 1
             }
         } else {
             var rsize = 3
             if format == 2 { rsize = 4 }
             var count = (limit - (at + 1)) / rsize
             var g = 1
-            var j = 0
-            for j < count {
+            for var j = 0; j < count; j += 1 {
                 var r = at + 1 + j * rsize
                 var first = cff_u16(data, len, r)
                 var n_left = cff_u8(data, len, r + 2)
@@ -1352,7 +1321,6 @@ fn cff_charset_gid(anyptr data, int len, int kind, int at, int limit, int num_gl
                 }
                 g = g + n_left + 1
                 if g > 0xFFFFFFFF { break }
-                j += 1
             }
         }
     }
@@ -1683,8 +1651,7 @@ fn cff_eval_t.emit_curves(*self, [int; 6] modes, int n) {
     var p1x = 0
     var p1y = 0
     self.ensure_open()
-    var k = 0
-    for k < n {
+    for var k = 0; k < n; k += 1 {
         var mode = modes[k]
         var at = self.stack_ix
         var used = 1
@@ -1734,7 +1701,6 @@ fn cff_eval_t.emit_curves(*self, [int; 6] modes, int n) {
             p1y = self.y
             count = 2
         }
-        k += 1
     }
 }
 
@@ -1832,8 +1798,7 @@ fn cff_eval_t.handle_seac(*self, bool is_explicit, int depth):bool {
         bx = 0
         by = 0
     }
-    var k = 0
-    for k < 2 {
+    for var k = 0; k < 2; k += 1 {
         var start = comps.accent_start
         var end = comps.accent_end
         var cx = dx
@@ -1852,7 +1817,6 @@ fn cff_eval_t.handle_seac(*self, bool is_explicit, int depth):bool {
         self.y = cy
         self.run(start, end, depth + 1)
         if self.failed { return false }
-        k += 1
     }
     self.seen_width = seen_width
     self.in_seac = false
@@ -1937,13 +1901,11 @@ fn cff_eval_t.operator(*self, int op, ptr<int> cursor, int end, int depth):bool 
     }
     if op == 6 || op == 7 {
         var is_x = op == 6
-        var j = 0
-        for j < self.top {
+        for var j = 0; j < self.top; j += 1 {
             var delta = self.get_fixed(j)
             if is_x { self.x = cff_wrap(self.x + delta) } else { self.y = cff_wrap(self.y + delta) }
             is_x = !is_x
             self.emit_line()
-            j += 1
         }
         self.reset_stack()
         return true
@@ -2193,8 +2155,7 @@ fn cff_eval_t.operator(*self, int op, ptr<int> cursor, int end, int depth):bool 
         var at = -1
         var lv = 0
         var lf = false
-        var r2 = 0
-        for r2 < cnt {
+        for var r2 = 0; r2 < cnt; r2 += 1 {
             if start_idx == at {
                 start_idx += 1
                 at = start_idx
@@ -2210,7 +2171,6 @@ fn cff_eval_t.operator(*self, int op, ptr<int> cursor, int end, int depth):bool 
             self.fixed[u] = lf
             lv = tv2
             lf = tf2
-            r2 += 1
         }
         return true
     }
@@ -2449,14 +2409,12 @@ pub fn font_cff_outline_px_at(font_sfnt_t f, u16 glyph, font_coords_t coords, f3
     var got = font_cff_commands_at(f, glyph, ppem, coords)
     if !got.ok { return outline_glyph_option_t{} }
     var cmds = got.commands
-    var i = 0
-    for i < cmds.len() {
+    for var i = 0; i < cmds.len(); i += 1 {
         var c = cmds[i]
         c.y0 = -c.y0
         c.y1 = -c.y1
         c.y2 = -c.y2
         cmds[i] = c
-        i += 1
     }
     var advance = font_var_advance(f, glyph, coords) / (f.units_per_em as f32)
     return outline_glyph_option_t{ok: true, value: outline_glyph_t{outline: cmds, advance: advance, pixels: true}}

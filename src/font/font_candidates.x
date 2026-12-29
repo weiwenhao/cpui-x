@@ -72,10 +72,8 @@ pub fn font_candidates_file_equal(font_file_t a, font_file_t b):bool {
 }
 
 pub fn font_candidates_file_in(vec<font_file_t> files, font_file_t file):bool {
-    var i = 0
-    for i < files.len() {
+    for var i = 0; i < files.len(); i += 1 {
         if font_candidates_file_equal(files[i], file) { return true }
-        i += 1
     }
     return false
 }
@@ -102,15 +100,11 @@ pub fn font_candidates_new():font_candidates_t {
 
 fn font_candidates_concat_files(vec<font_file_t> a, vec<font_file_t> b):vec<font_file_t> {
     var out = font_candidates_empty_files()
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         out.push(a[i])
-        i += 1
     }
-    i = 0
-    for i < b.len() {
+    for var i = 0; i < b.len(); i += 1 {
         out.push(b[i])
-        i += 1
     }
     return out
 }
@@ -133,10 +127,8 @@ fn font_candidates_t.prefer_by_language(*self):void {
 fn font_candidates_t.put_first(*self, font_choices_t first):void {
     var next = vec<font_choices_t>.alloc(&ac.heap, font_choices_t{}, 0)
     next.push(first)
-    var i = 0
-    for i < self.fallbacks.len() {
+    for var i = 0; i < self.fallbacks.len(); i += 1 {
         next.push(self.fallbacks[i])
-        i += 1
     }
     self.fallbacks = next
     self.emoji += 1
@@ -147,14 +139,12 @@ fn font_candidates_t.put_first(*self, font_choices_t first):void {
 
 fn font_candidates_norm_tag(string tag):string {
     var buf = vec<u8>.alloc(&ac.heap, 0, 0)
-    var i = 0
-    for i < tag.len() {
+    for var i = 0; i < tag.len(); i += 1 {
         var b = tag[i]
         if b == 46 || b == 64 { break }
         if b == 95 { b = 45 }
         if b >= 65 && b <= 90 { b = (b + 32) as u8 }
         buf.push(b)
-        i += 1
     }
     if buf.len() == 0 {
         buf.deinit()
@@ -167,22 +157,18 @@ fn font_candidates_norm_tag(string tag):string {
 
 fn font_candidates_has_subtag(string tag, string wanted):bool {
     var start = 0
-    var i = 0
-    for i <= tag.len() {
+    for var i = 0; i <= tag.len(); i += 1 {
         if i == tag.len() || tag[i] == 45 {
             var n = i - start
             if n == wanted.len() {
                 var same = true
-                var j = 0
-                for j < n {
+                for var j = 0; j < n; j += 1 {
                     if tag[start + j] != wanted[j] { same = false; break }
-                    j += 1
                 }
                 if same { return true }
             }
             start = i + 1
         }
-        i += 1
     }
     return false
 }
@@ -194,10 +180,8 @@ fn font_candidates_lang_eq(string tag, string lang):bool {
         n += 1
     }
     if n != lang.len() { return false }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if tag[i] != lang[i] { return false }
-        i += 1
     }
     return true
 }
@@ -234,11 +218,9 @@ pub fn font_candidates_han_preferred(vec<string> user_languages, bool has_app, s
         var h = font_candidates_han_of(app)
         if h >= 0 { return h }
     }
-    var i = 0
-    for i < user_languages.len() {
+    for var i = 0; i < user_languages.len(); i += 1 {
         var h = font_candidates_han_of(user_languages[i])
         if h >= 0 { return h }
-        i += 1
     }
     return FONT_HAN_SIMPLIFIED
 }
@@ -595,25 +577,17 @@ fn font_candidates_t.put_configured(*self, vec<font_file_t> mono, vec<font_file_
 // Fontconfig query results are expected to already sit in each choice's files.
 pub fn font_candidates_fallback_files(font_candidates_t found):vec<font_file_t> {
     var out = font_candidates_empty_files()
-    var i = 0
-    for i < found.ui.len() {
+    for var i = 0; i < found.ui.len(); i += 1 {
         if !font_candidates_file_in(out, found.ui[i]) { out.push(found.ui[i]) }
-        i += 1
     }
-    i = 0
-    for i < found.ui_rest.len() {
+    for var i = 0; i < found.ui_rest.len(); i += 1 {
         if !font_candidates_file_in(out, found.ui_rest[i]) { out.push(found.ui_rest[i]) }
-        i += 1
     }
-    i = 0
-    for i < found.fallbacks.len() {
+    for var i = 0; i < found.fallbacks.len(); i += 1 {
         var f = found.fallbacks[i].files
-        var j = 0
-        for j < f.len() {
+        for var j = 0; j < f.len(); j += 1 {
             if !font_candidates_file_in(out, f[j]) { out.push(f[j]) }
-            j += 1
         }
-        i += 1
     }
     return out
 }

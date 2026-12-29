@@ -174,10 +174,8 @@ fn vector_rem_euclid(f32 v, f32 rhs):f32 {
 // `scaled_dashes` holds dashes * scale.
 pub fn stroke_style_t.dash_plan(self, f32 scale, ptr<vpoint_t> points, int point_count, ptr<vec<f32>> scaled_dashes):bool {
     f32 period = 0.0
-    var d = 0
-    for d < self.dash_count {
+    for var d = 0; d < self.dash_count; d += 1 {
         period = period + vector_dash_at(self.dashes, d)
-        d += 1
     }
     f32 length = 0.0
     var i = 0
@@ -190,10 +188,8 @@ pub fn stroke_style_t.dash_plan(self, f32 scale, ptr<vpoint_t> points, int point
     if self.dash_count == 0 { return false }
     if length / period <= VECTOR_MAX_DASHES {
         vector_vec_empty(scaled_dashes as anyptr)
-        var k = 0
-        for k < self.dash_count {
+        for var k = 0; k < self.dash_count; k += 1 {
             scaled_dashes.push(vector_dash_at(self.dashes, k) * scale)
-            k += 1
         }
         return true
     }
@@ -320,8 +316,7 @@ fn vector_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy
     var sin0 = s0
     var cos0 = c0
     var p0 = start
-    var i = 0
-    for i < segments {
+    for var i = 0; i < segments; i += 1 {
         var last = i + 1 == segments
         var a1 = from_mod + ((i + 1) as f32) * step
         var sin1 = s0
@@ -344,7 +339,6 @@ fn vector_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy
         sin0 = sin1
         cos0 = cos1
         p0 = p3
-        i += 1
     }
     if full && close_full {
         verbs.push(PATH_VERB_CLOSE)
@@ -389,14 +383,12 @@ pub fn vector_push_rounded_rect(rect_t rect, corners_t radius, ptr<vec<u8>> verb
     [f32; 4] froms = [-quarter, quarter - quarter, quarter, quarter + quarter]
     [f32; 4] xs = [x1 - tr, x1, x0 + bl, x0]
     [f32; 4] ys = [y0, y1 - br, y1, y0 + tl]
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         verbs.push(PATH_VERB_LINE_TO)
         points.push(vpoint_new(xs[i], ys[i]))
         if rs[i] > 0.0 {
             vector_push_arc(verbs, points, cxs[i], cys[i], rs[i], froms[i], froms[i] + quarter, true, false)
         }
-        i += 1
     }
     verbs.push(PATH_VERB_CLOSE)
 }
@@ -490,15 +482,11 @@ pub fn path_list_t.clear(*self) {
 }
 
 fn path_list_t.copy_path(*self, path_t path) {
-    var i = 0
-    for i < path.verbs.len() {
+    for var i = 0; i < path.verbs.len(); i += 1 {
         self.verbs.push(path.verbs[i])
-        i += 1
     }
-    i = 0
-    for i < path.points.len() {
+    for var i = 0; i < path.points.len(); i += 1 {
         self.points.push(path.points[i])
-        i += 1
     }
 }
 
@@ -605,10 +593,8 @@ pub fn path_list_t.fill_rounded(*self, rect_t rect, corners_t radius, color_t co
 
 fn path_list_t.gradient(*self, gradient_shape_t shape, ptr<color_stop_t> stops, int stop_count, rect_t area):tone_t {
     var start = self.stops.len()
-    var i = 0
-    for i < stop_count {
+    for var i = 0; i < stop_count; i += 1 {
         self.stops.push(vector_stop_at(stops, i))
-        i += 1
     }
     return tone_t{
         kind: TONE_GRADIENT,
@@ -705,11 +691,9 @@ fn vector_near(vpoint_t a, vpoint_t b, f32 reach):bool {
 fn vector_subpath_is_dot(ptr<vpoint_t> points, int points_start, int points_count, ptr<u8> verbs, int verbs_start, int verbs_count, f32 reach):bool {
     if verbs_count <= 1 || points_count <= 0 { return false }
     var start = vector_point_at(points, points_start)
-    var i = 0
-    for i < points_count {
+    for var i = 0; i < points_count; i += 1 {
         var p = vector_point_at(points, points_start + i)
         if !vector_near(p, start, reach) { return false }
-        i += 1
     }
     return true
 }
@@ -729,10 +713,8 @@ pub fn vector_with_dots(ptr<vpoint_t> points_in, int point_count, ptr<u8> verbs_
             own_end += 1
         }
         var count = 0
-        var j = verb_start
-        for j < own_end {
+        for var j = verb_start; j < own_end; j += 1 {
             count = count + vector_subpath_point_count(vector_verb_at(verbs_in, j))
-            j += 1
         }
         var own_points = count
         var remaining1 = point_count - point_cursor

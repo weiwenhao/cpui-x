@@ -68,8 +68,7 @@ fn paint_sw_outline_direct(ptr<render.frame_t> f, ptr<render.rect_t> rect_p, ptr
     (*f).fill(render.rect_new(x1 - width, top_r, width, bottom_r - top_r), zero, color, true, clip, false)
     var quarter = 1.5707963267948966 as f32
     var out = width + (1.0 as f32)
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var r = 0.0 as f32
         var cx = 0.0 as f32
         var cy = 0.0 as f32
@@ -103,7 +102,6 @@ fn paint_sw_outline_direct(ptr<render.frame_t> f, ptr<render.rect_t> rect_p, ptr
             if i == 3 { cr.bottom_left = r }
             (*f).fill(rect, cr, color, true, square, false)
         }
-        i += 1
     }
 }
 
@@ -185,10 +183,8 @@ fn paint_sw_decorate_direct(ptr<render.frame_t> f, ptr<style_t> style, render.re
         if solid { sw = bw }
         var count = style.gradient.stop_count()
         [render.color_stop_t; 3] stops = [render.color_stop_t{}, render.color_stop_t{}, render.color_stop_t{}]
-        var j = 0
-        for j < count {
+        for var j = 0; j < count; j += 1 {
             if j < 3 { stops[j] = style.gradient.stop(j) }
-            j += 1
         }
         (*f).fill_gradient(r.inset(sw, sw), paint_corners_sub(radius, sw), style.gradient.shape, &stops[0], count, clip)
     }
@@ -453,8 +449,7 @@ fn paint_sw_text_direct(ptr<ui_core_t> ui, ptr<render.frame_t> f, ptr<node_t> no
         }
         // The first line's baseline on a physical pixel, each next one an advance below it.
         var baseline = paint_round_half_up((inner.y + into) * scale) / scale
-        var li = 0
-        for li < lcount {
+        for var li = 0; li < lcount; li += 1 {
             var idx = lstart + li
             var row = render.rect_new(clip.x, inner.y + (li as f32) * advance, clip.w, line).inset(-pad, -pad)
             if idx >= 0 && idx < (*ui).text_lines.len() && !(*f).clip(row).is_empty() {
@@ -469,7 +464,6 @@ fn paint_sw_text_direct(ptr<ui_core_t> ui, ptr<render.frame_t> f, ptr<node_t> no
                 paint_sw_text_line(f, el, src, use_system, &inner, clip_p, ls2, dir2, baseline, ends, &sel2, &row2)
             }
             baseline += advance
-            li += 1
         }
     }
 }
@@ -500,12 +494,10 @@ fn paint_sw_input_bands(ptr<render.frame_t> frame, ptr<render.text_pipeline_layo
     var spans = layout.line.spans(s, lo, hi)
     var n = spans.len()
     if n > 16 { n = 16 }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var band = render.rect_new(x0 + spans[i].x0, top, spans[i].x1 - spans[i].x0, h)
         if rule { band = paint_rule(band, frame.scale) }
         frame.rect_clipped(band, render.corners_all(0.0 as f32), color, area)
-        i += 1
     }
     spans.deinit()
 }
@@ -630,15 +622,13 @@ fn paint_sw_input_line(ptr<paint_sw_input_t> p, int li, f32 top) {
         left = wrap_align_offset(ALIGN_START, free, true)
     }
     var x0 = inner.x + left - c.scroll_x
-    var hi = c.highlights.start as int
-    for hi < c.highlights.end as int {
+    for var hi = c.highlights.start as int; hi < c.highlights.end as int; hi += 1 {
         var mark = st.highlights[hi]
         var lo = t.start + mark.start
         if lo < a { lo = a }
         var up = t.start + mark.end
         if up > b { up = b }
         if lo < up { paint_sw_input_bands(frame, &layout, s, (lo - a) as int, (up - a) as int, x0, top, line, false, mark.color, area) }
-        hi += 1
     }
     // A selection crossing the line end extends, to include the newline.
     var lo = sel_start
@@ -671,8 +661,7 @@ fn paint_sw_input_line(ptr<paint_sw_input_t> p, int li, f32 top) {
         paint_sw_rich_text(frame, p.font, x0, baseline, s, p.color, area, source as anyptr)
     }
     // A composition is underlined, the segment being converted more heavily.
-    var part = 0
-    for part < 2 {
+    for var part = 0; part < 2; part += 1 {
         var range = c.preedit
         var thickness = 1.0 as f32
         if part == 1 {
@@ -684,7 +673,6 @@ fn paint_sw_input_line(ptr<paint_sw_input_t> p, int li, f32 top) {
         var pup = t.start + range.end
         if pup > b { pup = b }
         if plo < pup { paint_sw_input_bands(frame, &layout, s, (plo - a) as int, (pup - a) as int, x0, baseline + (2.0 as f32), thickness, true, ui.theme.foreground, area) }
-        part += 1
     }
 }
 
@@ -724,11 +712,9 @@ fn paint_sw_columns(ptr<ui_core_t> ui, ptr<render.frame_t> f, int from, int end,
         if n == 0 { all = render.irect_t{x0: area.x0, y0: area.y0, x1: area.x0, y1: area.y1} }
         // Without a gap to the ones before.
         if area.x0 < all.x0 || area.x0 > all.x1 || (area.x1 - all.x0) as int > PAINT_COLUMNS_WIDEST { break }
-        var x = area.x0
-        for x < area.x1 {
+        for var x = area.x0; x < area.x1; x += 1 {
             var at = (x - all.x0) as int
             if at < row.len() { (*row)[at] = argb } else { row.push(argb) }
-            x += 1
         }
         if area.x1 > all.x1 { all.x1 = area.x1 }
         n += 1
@@ -889,11 +875,9 @@ fn paint_ui_software_direct(ptr<ui_core_t> ui, ptr<render.frame_t> f, ptr<paint_
         p.around = paint_window_of(f, room)
         p.inv_scale = 1.0 as f32 / (*ui).layout_scale
     }
-    var ly = 0
-    for ly <= p.max_layer {
+    for var ly = 0; ly <= p.max_layer; ly += 1 {
         p.scan.layer = ly as u32
         paint_sw_range(&p, 0, n)
-        ly += 1
     }
     if !published {
         layers.deinit()
@@ -1153,10 +1137,8 @@ fn paint_sw_rounded_clip(ptr<paint_sw_t> p, int i) {
             var w = paint_solid_width(*style, (*f).scale)
             var count = style.gradient.stop_count()
             [render.color_stop_t; 3] stops = [render.color_stop_t{}, render.color_stop_t{}, render.color_stop_t{}]
-            var j = 0
-            for j < count {
+            for var j = 0; j < count; j += 1 {
                 if j < 3 { stops[j] = style.gradient.stop(j) }
-                j += 1
             }
             (*f).fill_gradient(rect.inset(w, w), zero, style.gradient.shape, &stops[0], count, clip)
         }
@@ -1312,8 +1294,7 @@ fn paint_runner_frame(ptr<render.renderer_software_t> rr, ptr<app_runner_t> runn
         var part = (*rr).last_move.rect
         platform_native_present_damage(handle, part.x0, part.y0, part.x1 - part.x0, part.y1 - part.y0)
     }
-    var ri = 0
-    for ri < count {
+    for var ri = 0; ri < count; ri += 1 {
         var f = (*rr).frame_for_rect(ri)
         if PLATFORM_NATIVE_DAMAGE && to.ok {
             var part = (*rr).last_dirty_rects[ri]
@@ -1323,7 +1304,6 @@ fn paint_runner_frame(ptr<render.renderer_software_t> rr, ptr<app_runner_t> runn
         if (*runner).ui.ctx.inspection.inspect {
             paint_inspect(&(*runner).ui, &f, src)
         }
-        ri += 1
     }
     (*rr).end(true)
     if to.ok { return (platform_native_present_end(handle, to.index), damaged) }
@@ -1343,11 +1323,9 @@ pub fn paint_runner_to_software_system(ptr<render.renderer_software_t> rr, ptr<a
 pub fn paint_ui_to_software_source_incremental(ptr<render.renderer_software_t> rr, ptr<ui_core_t> ui, paint_text_source_t src, ptr<ui_scroll_frame_t> tracker, bool allow_scroll, bool allow_skip):render.snapshot_t {
     (*tracker).declare_incremental(rr, ui, allow_scroll, allow_skip)
     var count = (*rr).begin_planned()
-    var ri = 0
-    for ri < count {
+    for var ri = 0; ri < count; ri += 1 {
         var f = (*rr).frame_for_rect(ri)
         paint_ui_software_direct(ui, &f, &src, true, null, false)
-        ri += 1
     }
     (*rr).end(true)
     (*tracker).finish(ui)

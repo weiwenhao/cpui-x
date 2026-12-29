@@ -792,10 +792,8 @@ pub fn ui_submenu_t.children(self, fn(ptr<ui_core_t>):void body):bool {
 }
 
 fn ui_menu_has_key(vec<int> keys, int key):bool {
-    var i = 0
-    for i < keys.len() {
+    for var i = 0; i < keys.len(); i += 1 {
         if keys[i] == key { return true }
-        i += 1
     }
     return false
 }

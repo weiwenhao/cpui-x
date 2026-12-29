@@ -209,11 +209,9 @@ fn wl_compose_byte(ptr<wl_text_t> t):u8 {
     }
     if c < 48 || c > 55 { return c }
     var v = c as int - 48
-    var digits = 1
-    for digits < 3 && t.byte(t.at) >= 48 && t.byte(t.at) <= 55 {
+    for var digits = 1; digits < 3 && t.byte(t.at) >= 48 && t.byte(t.at) <= 55; digits += 1 {
         v = v * 8 + t.byte(t.at) as int - 48
         t.at += 1
-        digits += 1
     }
     return v as u8
 }

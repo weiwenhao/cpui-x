@@ -114,11 +114,9 @@ pub fn ui_popup_state_t.clear_build(*self):void {
 // ---------------------------------------------------------------------------
 
 fn ui_core_t.popup_find(*self, u64 id):int {
-    var i = 0
     var n = self.popup.popups.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.popup.popups[i].id == id { return i }
-        i += 1
     }
     return -1
 }
@@ -272,13 +270,11 @@ fn ui_core_t.track_overlay_anchor(*self, place_t place, bool has_widget, u64 wid
     var r = place.anchor
     if !(r.w > 0.0 && r.h > 0.0) { return }
     // Legacy rect-only placement has no id: match only exact previous full bounds.
-    var i = 0
-    for i < self.ctx.rects.len() {
+    for var i = 0; i < self.ctx.rects.len(); i += 1 {
         var e = &self.ctx.rects[i]
         if ui_popup_rect_eq(e.full, r) {
             self.popup.overlay_anchors.push(ui_overlay_anchor_t{id: e.id, rect: e.full, has_rect: true})
         }
-        i += 1
     }
 }
 
@@ -388,10 +384,8 @@ pub fn ui_core_t.panel_style(*self, f32 padding):style_t {
 }
 
 fn ui_popup_escape_pressed(ptr<input_frame_t> input):bool {
-    var i = 0
-    for i < input.keys.len() {
+    for var i = 0; i < input.keys.len(); i += 1 {
         if input.keys[i] == KEY_ESCAPE { return true }
-        i += 1
     }
     return false
 }
@@ -496,13 +490,11 @@ pub fn ui_core_t.inert_end(*self, ptr<ui_inert_t> s):bool {
     if s.open { return false }
     var inside = false
     if s.had_focus {
-        var i = s.widgets
-        for i < self.widgets.len() {
+        for var i = s.widgets; i < self.widgets.len(); i += 1 {
             if self.widgets[i].id == s.focus {
                 inside = true
                 break
             }
-            i += 1
         }
     }
     frame_vec_truncate(&self.widgets, s.widgets)
@@ -764,11 +756,9 @@ pub fn ui_core_t.tooltip_layer_end(*self, ptr<ui_tooltip_layer_t> layer):void {
 }
 
 fn ui_core_t.ui_popup_has_widget(*self, u64 id):bool {
-    var i = 0
     var n = self.widgets.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.widgets[i].id == id { return true }
-        i += 1
     }
     return false
 }

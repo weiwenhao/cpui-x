@@ -202,10 +202,8 @@ fn wl_cursor_read(ptr<wl_cursor_t> image, ptr<wl_text_t> file):void {
     var wanted = wl_path_t{}
     var size = 0
     if wanted.add_variable('XCURSOR_SIZE') {
-        var i = 0
-        for i < wanted.len && wanted.bytes[i] >= 48 && wanted.bytes[i] <= 57 {
+        for var i = 0; i < wanted.len && wanted.bytes[i] >= 48 && wanted.bytes[i] <= 57; i += 1 {
             size = size * 10 + wanted.bytes[i] as int - 48
-            i += 1
         }
     }
     if size == 0 { size = WL_CURSOR_SIZE }
@@ -214,8 +212,7 @@ fn wl_cursor_read(ptr<wl_cursor_t> image, ptr<wl_text_t> file):void {
     var count = file.word(12)
     var best = -1
     var best_off = 0
-    var i = 0
-    for i < count && entry + 12 <= file.len {
+    for var i = 0; i < count && entry + 12 <= file.len; i += 1 {
         // XCURSOR_IMAGE_TYPE
         if file.word(entry) == 0xFFFD0002 {
             var off = file.word(entry + 4) - size
@@ -226,7 +223,6 @@ fn wl_cursor_read(ptr<wl_cursor_t> image, ptr<wl_text_t> file):void {
             }
         }
         entry += 12
-        i += 1
     }
     if best < 0 || best + 36 > file.len { return }
     var width = file.word(best + 16)

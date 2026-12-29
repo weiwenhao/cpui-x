@@ -102,10 +102,8 @@ pub fn font_catalog_count(font_catalog_t catalog):int {
 }
 
 pub fn font_catalog_find_path(font_catalog_t catalog, string path):int {
-    var i = 0
-    for i < catalog.entries.len() {
+    for var i = 0; i < catalog.entries.len(); i += 1 {
         if catalog.entries[i].file.path == path { return i }
-        i += 1
     }
     return -1
 }
@@ -117,8 +115,7 @@ pub fn font_catalog_find_path(font_catalog_t catalog, string path):int {
 pub fn font_catalog_find_file(font_catalog_t catalog, font_file_t file):int {
     var fallback = -1
     var indexed = -1
-    var i = 0
-    for i < catalog.entries.len() {
+    for var i = 0; i < catalog.entries.len(); i += 1 {
         var e = &catalog.entries[i]
         if e.file.path == file.path {
             if fallback < 0 { fallback = i }
@@ -129,14 +126,11 @@ pub fn font_catalog_find_file(font_catalog_t catalog, font_file_t file):int {
             }
             if file.has_index && indexed < 0 && e.index == (file.index as int) { indexed = i }
         }
-        i += 1
     }
     if file.has_postscript {
-        i = 0
-        for i < catalog.entries.len() {
+        for var i = 0; i < catalog.entries.len(); i += 1 {
             var e = &catalog.entries[i]
             if e.file.path == file.path && font_catalog_named_instance(e.sfnt, file.postscript) >= 0 { return i }
-            i += 1
         }
     }
     if indexed >= 0 { return indexed }
@@ -148,8 +142,7 @@ pub fn font_catalog_find_file(font_catalog_t catalog, font_file_t file):int {
 pub fn font_catalog_named_instance(font_sfnt_t face, string postscript):int {
     if !face.ok { return -1 }
     var count = font_var_instance_count(face)
-    var n = 0
-    for n < count {
+    for var n = 0; n < count; n += 1 {
         var id = font_var_instance_postscript_id(face, n)
         if id >= 0 {
             var name = font_sfnt_name(face, id)
@@ -159,7 +152,6 @@ pub fn font_catalog_named_instance(font_sfnt_t face, string postscript):int {
                 if same { return n }
             }
         }
-        n += 1
     }
     return -1
 }
@@ -260,8 +252,7 @@ fn font_catalog_can_draw(font_catalog_t catalog, font_file_t file):bool {
 pub fn font_catalog_find_name(font_catalog_t catalog, string name):int {
     var wanted = font_str_trim(name)
     if wanted.len() == 0 { return -1 }
-    var i = 0
-    for i < catalog.entries.len() {
+    for var i = 0; i < catalog.entries.len(); i += 1 {
         var f = catalog.entries[i].sfnt
         if f.ok {
             var family = font_sfnt_family(f)
@@ -271,7 +262,6 @@ pub fn font_catalog_find_name(font_catalog_t catalog, string name):int {
             var full = font_sfnt_name(f, 4)
             if full.has && (full.value == wanted || font_normalize_equal(full.value, wanted)) { return i }
         }
-        i += 1
     }
     return -1
 }
@@ -279,20 +269,16 @@ pub fn font_catalog_find_name(font_catalog_t catalog, string name):int {
 // Finds a face whose catalog-owned bytes equal the given buffer (FontSpec::Bytes).
 pub fn font_catalog_find_bytes(font_catalog_t catalog, anyptr data, int len):int {
     if data == null || len <= 0 { return -1 }
-    var i = 0
-    for i < catalog.entries.len() {
+    for var i = 0; i < catalog.entries.len(); i += 1 {
         var e = catalog.entries[i]
         if e.bytes.len() == len {
             var same = true
-            var j = 0
-            for j < len {
+            for var j = 0; j < len; j += 1 {
                 var p = (data as int + j) as anyptr as ptr<u8>
                 if (*p as int) != (e.bytes[j] as int) { same = false; break }
-                j += 1
             }
             if same { return i }
         }
-        i += 1
     }
     return -1
 }
@@ -304,8 +290,7 @@ pub fn font_catalog_find_styled(font_catalog_t catalog, string family, bool bold
     if wanted.len() == 0 { return -1 }
     var best = -1
     var best_score = -1
-    var i = 0
-    for i < catalog.entries.len() {
+    for var i = 0; i < catalog.entries.len(); i += 1 {
         var f = catalog.entries[i].sfnt
         if f.ok && font_normalize_equal(font_sfnt_family(f), wanted) {
             var flags = font_sfnt_style_flags(f)
@@ -324,7 +309,6 @@ pub fn font_catalog_find_styled(font_catalog_t catalog, string family, bool bold
                 best = i
             }
         }
-        i += 1
     }
     return best
 }
@@ -351,13 +335,11 @@ pub fn font_catalog_resolve_spec(font_catalog_t catalog, font_spec_t spec, int p
     }
     if spec.kind == FONT_SPEC_GENERIC {
         var count = font_candidates_generic_count(platform, spec.generic)
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             var gname = font_candidates_generic_name(platform, spec.generic, i)
             if gname.len() == 0 { break }
             var at = font_catalog_find_name(catalog, gname)
             if at >= 0 { return catalog.entries[at].file }
-            i += 1
         }
     }
     if spec.kind == FONT_SPEC_BYTES {
@@ -371,11 +353,9 @@ pub fn font_catalog_resolve_list(font_catalog_t catalog, vec<font_spec_t> specs,
     var out = font_catalog_empty_files()
     var limit = specs.len()
     if limit > FONT_SYSTEM_LISTED_FONTS { limit = FONT_SYSTEM_LISTED_FONTS }
-    var i = 0
-    for i < limit {
+    for var i = 0; i < limit; i += 1 {
         var file = font_catalog_resolve_spec(catalog, specs[i], platform)
         if file.path.len() > 0 && !font_candidates_file_in(out, file) { out.push(file) }
-        i += 1
     }
     return out
 }
@@ -384,8 +364,7 @@ pub fn font_catalog_resolve_list(font_catalog_t catalog, vec<font_spec_t> specs,
 // that contains the fallback choice's probe character.
 pub fn font_catalog_t.slot_index(self, vec<font_file_t> files, bool has_probe, int probe):int {
     var first_ok = -1
-    var i = 0
-    for i < files.len() {
+    for var i = 0; i < files.len(); i += 1 {
         var at = font_catalog_find_file(self, files[i])
         if at >= 0 && font_catalog_drawable_at(self, at) {
             if first_ok < 0 { first_ok = at }
@@ -393,7 +372,6 @@ pub fn font_catalog_t.slot_index(self, vec<font_file_t> files, bool has_probe, i
             var gid = font_sfnt_glyph(self.entries[at].sfnt, probe)
             if gid != 0 { return at }
         }
-        i += 1
     }
     return first_ok
 }

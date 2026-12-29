@@ -218,14 +218,12 @@ pub fn rect_center(r.rect_t rect):(f32, f32) {
 
 // Prints the names of `elements`, one a line, after a failed lookup.
 fn print_names(vec<element_t> elements) {
-    var i = 0
-    for i < elements.len() {
+    for var i = 0; i < elements.len(); i += 1 {
         if elements[i].has_name() {
             println('  shown:', elements[i].name())
         } else {
             println('  shown: (unnamed)')
         }
-        i += 1
     }
 }
 
@@ -364,11 +362,9 @@ pub fn harness_t.pixel(*self, f32 x, f32 y):u32 {
 pub fn harness_t.all(*self, int role):vec<element_t> {
     var out = vec<element_t>.alloc(&ac.heap, element_t{}, 0)
     var tree = self.runner.ui.accessibility()
-    var i = 0
-    for i < tree.nodes.len() {
+    for var i = 0; i < tree.nodes.len(); i += 1 {
         var node = tree.nodes[i]
         if node.role == role { out.push(element_t{id: node.id, node: node}) }
-        i += 1
     }
     return out
 }
@@ -378,13 +374,11 @@ pub fn harness_t.find(*self, int role, string name):(bool, element_t) {
     var all = self.all(role)
     var found = element_t{}
     var count = 0
-    var i = 0
-    for i < all.len() {
+    for var i = 0; i < all.len(); i += 1 {
         if all[i].has_name() && all[i].name() == name {
             found = all[i]
             count += 1
         }
-        i += 1
     }
     if count > 1 { fail('more than one widget with the role is named', name) }
     return (count > 0, found)
@@ -420,15 +414,13 @@ pub fn harness_t.only(*self, int role):element_t {
 // Harness::focused: the widget with keyboard focus, if any.
 pub fn harness_t.focused(*self):(bool, element_t) {
     var tree = self.runner.ui.accessibility()
-    var i = 0
-    for i < tree.nodes.len() {
+    for var i = 0; i < tree.nodes.len(); i += 1 {
         var node = tree.nodes[i]
         if node.id == tree.focus {
             // Nothing focused is reported as the window.
             if node.role == core.ACCESS_ROLE_WINDOW { return (false, element_t{}) }
             return (true, element_t{id: node.id, node: node})
         }
-        i += 1
     }
     return (false, element_t{})
 }

@@ -198,10 +198,8 @@ fn edit_step_free(ptr<edit_step_t> step):void {
 }
 
 pub fn edit_history_t.deinit(*self):void {
-    var i = 0
-    for i < self.count {
+    for var i = 0; i < self.count; i += 1 {
         edit_step_free(self.at(i))
-        i += 1
     }
     self.steps.deinit()
     self.count = 0
@@ -210,10 +208,8 @@ pub fn edit_history_t.deinit(*self):void {
 
 // History::default(), keeping the step memory.
 fn edit_history_t.reset(*self):void {
-    var i = 0
-    for i < self.count {
+    for var i = 0; i < self.count; i += 1 {
         edit_step_free(self.at(i))
-        i += 1
     }
     self.head = 0
     self.count = 0
@@ -244,11 +240,9 @@ fn edit_history_t.push_back(*self, edit_step_t step):void {
         if self.head != 0 {
             var n = self.steps.len()
             var moved = vec<edit_step_t>.alloc(&ac.heap, edit_step_t{}, 0)
-            var i = 0
-            for i < n {
+            for var i = 0; i < n; i += 1 {
                 var kept = self.at(i)
                 moved.push(*kept)
-                i += 1
             }
             self.steps.deinit()
             self.steps = moved

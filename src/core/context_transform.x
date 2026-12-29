@@ -100,8 +100,7 @@ pub fn context_core_t.sync_layout_transforms(*self, ptr<layout_tree_t> tree):voi
     frame_vec_clear(&self.layout_child_transforms)
     var n = tree.transforms.len()
     if n == 0 { return }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         self.layout_transforms.push(tree.transforms[i])
         var ct = tree.child_transform_of(i)
         if ct[0] {
@@ -109,7 +108,6 @@ pub fn context_core_t.sync_layout_transforms(*self, ptr<layout_tree_t> tree):voi
         } else {
             self.layout_child_transforms.push(layout_transform_t{})
         }
-        i += 1
     }
 }
 

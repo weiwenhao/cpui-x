@@ -108,26 +108,22 @@ pub fn ui_core_t.take_key(*self, int key):bool {
     var pressed = ui_input_has_key(input.keys, key)
     // keys.retain(|&k| k != key)
     var kept = 0
-    var i = 0
-    for i < input.keys.len() {
+    for var i = 0; i < input.keys.len(); i += 1 {
         var k = input.keys[i]
         if k != key {
             input.keys[kept] = k
             kept += 1
         }
-        i += 1
     }
     frame_vec_truncate(&input.keys, kept)
     // shortcuts.retain(|s| s.key != KeyCode::Named(key))
     kept = 0
-    i = 0
-    for i < input.shortcuts.len() {
+    for var i = 0; i < input.shortcuts.len(); i += 1 {
         var s = input.shortcuts[i]
         if s.key.kind != 1 || s.key.named != key {
             input.shortcuts[kept] = s
             kept += 1
         }
-        i += 1
     }
     frame_vec_truncate(&input.shortcuts, kept)
     return pressed
@@ -137,22 +133,18 @@ pub fn ui_core_t.take_key(*self, int key):bool {
 // popup. Excludes Command + A and plain characters in a text input and Enter on a button.
 pub fn ui_core_t.shortcut_pressed(*self, shortcut_t shortcut, bool is_apple):bool {
     var shortcuts = self.ctx.input.shortcuts
-    var i = 0
-    for i < shortcuts.len() {
+    for var i = 0; i < shortcuts.len(); i += 1 {
         if app_runner_shortcut_eq(shortcuts[i], shortcut) {
             return !self.ctx.shortcut_claimed(shortcut, is_apple)
         }
-        i += 1
     }
     return false
 }
 
 // `keys` contains `key`.
 fn ui_input_has_key(vec<int> keys, int key):bool {
-    var i = 0
-    for i < keys.len() {
+    for var i = 0; i < keys.len(); i += 1 {
         if keys[i] == key { return true }
-        i += 1
     }
     return false
 }

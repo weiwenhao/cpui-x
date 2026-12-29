@@ -75,17 +75,13 @@ pub fn ui_core_t.widget_text(*self, string text):ui_core_text_t {
 // value among `off`, for is_off. Returns the run of Context::disabled_items it wrote.
 pub fn ui_core_t.note_off<V>(*self, vec<V> values, vec<V> off):(u32, u32) {
     var start = self.ctx.disabled_items.len() as u32
-    var i = 0
-    for i < values.len() {
-        var j = 0
-        for j < off.len() {
+    for var i = 0; i < values.len(); i += 1 {
+        for var j = 0; j < off.len(); j += 1 {
             if off[j] == values[i] {
                 self.ctx.disabled_items.push(i as u32)
                 break
             }
-            j += 1
         }
-        i += 1
     }
     return (start, self.ctx.disabled_items.len() as u32)
 }
@@ -98,10 +94,8 @@ pub fn ui_core_t.note_off_records(*self, anyptr records, int stride, int at, int
     var n = off.len()
     if n == 0 { return (start, start) }
     var values = &off[0] as anyptr
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         if ui_off_has_asm((records as int + i * stride + at) as anyptr, values, n) != 0 { self.ctx.disabled_items.push(i as u32) }
-        i += 1
     }
     return (start, self.ctx.disabled_items.len() as u32)
 }
@@ -145,10 +139,8 @@ pub fn ui_core_t.is_off(*self, u32 off_start, u32 off_end, int index):bool {
 
 // The first on option in [from, to), or -1.
 fn ui_core_t.arrow_first(*self, int from, int to, u32 off_start, u32 off_end):int {
-    var i = from
-    for i < to {
+    for var i = from; i < to; i += 1 {
         if !self.is_off(off_start, off_end, i) { return i }
-        i += 1
     }
     return -1
 }

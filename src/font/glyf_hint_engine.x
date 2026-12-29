@@ -1001,12 +1001,10 @@ fn tth_engine_t.do_others(*self, int op):bool {
     if op == 0x8E { return self.op_instctrl() }
     if op == 0x91 {
         if self.axis_count != 0 {
-            var i = 0
-            for i < self.axis_count {
+            for var i = 0; i < self.axis_count; i += 1 {
                 var c = 0
                 if i < self.coords.count { c = self.coords.v[i] as int }
                 if !self.push(c) { return false }
-                i += 1
             }
             return true
         }
@@ -1251,8 +1249,7 @@ fn tth_engine_t.op_push(*self, int op):bool {
     var count = self.ins_size
     if words { count = self.ins_size / 2 }
     if self.sp + count > self.stack.len() { return self.fail(TTH_ERR_STACK_OVERFLOW) }
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var v = 0
         if words {
             v = tth_i16((tth_byte(self.bc, self.ins_start + i * 2) << 8) | tth_byte(self.bc, self.ins_start + i * 2 + 1))
@@ -1260,7 +1257,6 @@ fn tth_engine_t.op_push(*self, int op):bool {
             v = tth_byte(self.bc, self.ins_start + i)
         }
         self.stack[self.sp + i] = v
-        i += 1
     }
     self.sp += count
     return true
@@ -1578,19 +1574,15 @@ fn tth_engine_t.op_flippt(*self):bool {
     var count = self.loop_counter
     self.loop_counter = 1
     if self.backward_compatibility && self.did_iup_x && self.did_iup_y {
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             self.pop()
-            i += 1
         }
         return true
     }
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var p = self.pop()
         if p < 0 || p >= self.glyph.flags.len() { return self.fail(TTH_ERR_INVALID_POINT) }
         self.glyph.flags[p] = ((self.glyph.flags[p] as int) ^ 1) as u8
-        i += 1
     }
     return true
 }
@@ -1601,12 +1593,10 @@ fn tth_engine_t.set_on_curve_for_range(*self, bool on):bool {
     if self.backward_compatibility && self.did_iup_x && self.did_iup_y { return true }
     var high = high_point + 1
     if low_point < 0 || high_point < 0 || low_point > high || high > self.glyph.flags.len() { return self.fail(TTH_ERR_INVALID_POINT_RANGE) }
-    var i = low_point
-    for i < high {
+    for var i = low_point; i < high; i += 1 {
         var f = self.glyph.flags[i] as int
         if on { f = f | 1 } else { f = f & ~1 }
         self.glyph.flags[i] = f as u8
-        i += 1
     }
     return true
 }
@@ -1616,11 +1606,9 @@ fn tth_engine_t.op_shp(*self, int opcode):bool {
     if !d.ok { return false }
     var count = self.loop_counter
     self.loop_counter = 1
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var p = self.pop()
         if !self.move_zp2_point(p, d.dx, d.dy, true) { return false }
-        i += 1
     }
     return true
 }
@@ -1643,12 +1631,10 @@ fn tth_engine_t.op_shc(*self, int opcode):bool {
         if contour_ix < 0 || contour_ix >= z2.contours.len() { return self.fail(TTH_ERR_INVALID_CONTOUR) }
         end = z2.contours[contour_ix] + 1
     }
-    var i = start
-    for i < end {
+    for var i = start; i < end; i += 1 {
         if d.zone != self.zp2 || d.point != i {
             if !self.move_zp2_point(i, d.dx, d.dy, true) { return false }
         }
-        i += 1
     }
     return true
 }
@@ -1665,12 +1651,10 @@ fn tth_engine_t.op_shz(*self, int opcode):bool {
     } else if z2.contours.len() > 0 {
         end = z2.contours[z2.contours.len() - 1] + 1
     }
-    var i = 0
-    for i < end {
+    for var i = 0; i < end; i += 1 {
         if d.zone != self.zp2 || i != d.point {
             if !self.move_zp2_point(i, d.dx, d.dy, false) { return false }
         }
-        i += 1
     }
     return true
 }
@@ -1886,15 +1870,13 @@ fn tth_engine_t.op_mirp(*self, int opcode):bool {
 fn tth_engine_t.op_alignrp(*self):bool {
     var count = self.loop_counter
     self.loop_counter = 1
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var p = self.pop()
         var z0 = self.zone(self.zp0)
         var z1 = self.zone(self.zp1)
         if !z1.has(p) || !z0.has(self.rp0) { return self.fail(TTH_ERR_INVALID_POINT) }
         var distance = self.project(z1.points[p], z0.points[self.rp0])
         if !self.move_point(self.zp1, p, cff_wrap(-distance)) { return false }
-        i += 1
     }
     return true
 }

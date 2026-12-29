@@ -256,8 +256,7 @@ fn ot_apply_t.match_input(*self, int n, int at, bool indices, int kind, int tabl
     var first_lig_comp = first.lig_comp()
     var total = 0
     var ligbase = 0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if !self.next(&it, self.seq(at, indices, i)) {
             *end_position = it.buf_idx + 1
             return false
@@ -288,7 +287,6 @@ fn ot_apply_t.match_input(*self, int n, int at, bool indices, int kind, int tabl
             return false
         }
         total += cur_info.lig_num_comps_in_ligation()
-        i += 1
     }
     *end_position = it.buf_idx + 1
     if total_component_count != null { *total_component_count = total + first.lig_num_comps() }
@@ -303,10 +301,8 @@ fn ot_apply_t.match_backtrack(*self, int n, int at, bool indices, int kind, int 
     }
     var it = self.skippy(true, kind, table, sub)
     self.reset_back(&it, self.buffer.backtrack_len())
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if !self.prev(&it, self.seq(at, indices, i)) { return false }
-        i += 1
     }
     *match_start = it.buf_idx
     return true
@@ -319,10 +315,8 @@ fn ot_apply_t.match_lookahead(*self, int n, int at, bool indices, int kind, int 
     }
     var it = self.skippy(true, kind, table, sub)
     self.reset(&it, start_index - 1)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if !self.next(&it, self.seq(at, indices, i)) { return false }
-        i += 1
     }
     *end_index = it.buf_idx + 1
     return true
@@ -337,10 +331,8 @@ fn ot_apply_t.move_positions(*self, int from, int to, int count):void {
             k -= 1
         }
     } else {
-        var k = 0
-        for k < count {
+        for var k = 0; k < count; k += 1 {
             self.set_mp(to + k, self.mp(from + k))
-            k += 1
         }
     }
 }
@@ -351,10 +343,8 @@ fn ot_apply_t.apply_lookup(*self, int input_len, int match_end, int records, int
     var count = input_len + 1
     var backtrack_len = buffer.backtrack_len()
     var delta0 = backtrack_len - buffer.idx
-    var j = 0
-    for j < count {
+    for var j = 0; j < count; j += 1 {
         self.set_mp(j, self.mp(j) + delta0)
-        j += 1
     }
     var end = backtrack_len + match_end - buffer.idx
     var r = 0
@@ -394,10 +384,8 @@ fn ot_apply_t.apply_lookup(*self, int input_len, int match_end, int records, int
         next = next + delta
         count = count + delta
         self.match_positions_len = count
-        j = idx + 1
-        for j < next {
+        for var j = idx + 1; j < next; j += 1 {
             self.set_mp(j, self.mp(j - 1) + 1)
-            j += 1
         }
         for next < count {
             self.set_mp(next, self.mp(next) + delta)
@@ -488,13 +476,11 @@ fn ot_apply_t.ligate_input(*self, int count, int match_end, int total_component_
     var first = &buffer.info[self.mp(0)]
     var is_base_ligature = first.is_base_glyph()
     var is_mark_ligature = first.is_mark()
-    var i = 1
-    for i < count {
+    for var i = 1; i < count; i += 1 {
         if !buffer.info[self.mp(i)].is_mark() {
             is_base_ligature = false
             is_mark_ligature = false
         }
-        i += 1
     }
     buffer.merge_clusters(buffer.idx, match_end)
     var is_ligature = !is_base_ligature && !is_mark_ligature
@@ -513,8 +499,7 @@ fn ot_apply_t.ligate_input(*self, int count, int match_end, int total_component_
         if cur.gc() == OT_GC_MN { cur.set_gc(OT_GC_LO) }
     }
     self.replace_glyph_with_ligature(lig_glyph, klass)
-    i = 1
-    for i < count {
+    for var i = 1; i < count; i += 1 {
         for buffer.idx < self.mp(i) && buffer.successful {
             if is_ligature {
                 var c = &buffer.info[buffer.idx]
@@ -532,7 +517,6 @@ fn ot_apply_t.ligate_input(*self, int count, int match_end, int total_component_
         last_num_comps = c2.lig_num_comps_in_ligation()
         comps_so_far += last_num_comps
         buffer.idx += 1
-        i += 1
     }
     if !is_mark_ligature && last_lig_id != 0 {
         var k = buffer.idx
@@ -639,11 +623,9 @@ fn ot_apply_t.gsub_multiple(*self, int target, int index):bool {
     var klass = 0
     if cur.is_ligature() { klass = OT_GPROPS_BASE }
     var lig_id = cur.lig_id()
-    var k = 0
-    for k < n {
+    for var k = 0; k < n; k += 1 {
         if lig_id == 0 { buffer.info[buffer.idx].set_lig_props_for_component(k) }
         self.output_glyph_for_component(self.r16(seq + 2 + 2 * k), klass)
-        k += 1
     }
     buffer.skip_glyph()
     return true

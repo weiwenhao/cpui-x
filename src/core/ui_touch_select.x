@@ -84,10 +84,8 @@ pub fn ui_core_t.touch_selection(*self):void {
 }
 
 fn ui_touch_in(ptr<vec<u64>> ids, u64 id):bool {
-    var i = 0
-    for i < ids.len() {
+    for var i = 0; i < ids.len(); i += 1 {
         if (*ids)[i] == id { return true }
-        i += 1
     }
     return false
 }
@@ -126,13 +124,11 @@ fn ui_core_t.touch_edit_menu(*self, touch_end_t front, touch_end_t back, bool ed
     var font = ui_size_font(UI_SIZE_SMALL, t)
     var pad = ui_size_padding(UI_SIZE_SMALL, t)
     var width = 0.0 as f32
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var mr = self.measure_text(font_ui(font), text_menu_text(&self.locale, commands[i]))
         var w = 0.0 as f32
         if mr.status == 1 { w = mr.width }
         width += w + (2.0 as f32) * pad
-        i += 1
     }
     width += (2.0 as f32) * (UI_TOUCH_MENU_PAD as f32)
     var height = ui_size_height(UI_SIZE_SMALL, t) + (2.0 as f32) * (UI_TOUCH_MENU_PAD as f32)
@@ -150,17 +146,13 @@ fn ui_core_t.touch_edit_menu(*self, touch_end_t front, touch_end_t back, bool ed
     var focus = self.ctx.focus.focus
     var chosen = -1
     self.float_layer_begin(ui_overlay_place(place_at(middle - width / (2.0 as f32), y)), style, true)
-    i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         if self.button(text_menu_text(&self.locale, commands[i])).ghost().small().clicked() { chosen = commands[i] }
-        i += 1
     }
     self.float_layer_end()
     var touch = &self.ctx.touch
-    i = widgets
-    for i < self.widgets.len() {
+    for var i = widgets; i < self.widgets.len(); i += 1 {
         touch.menu.push(self.widgets[i].id)
-        i += 1
     }
     if self.ctx.focus.focus_set && ui_touch_in(&touch.menu, self.ctx.focus.focus) {
         self.ctx.focus.focus_set = focus_set

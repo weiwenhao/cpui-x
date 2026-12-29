@@ -330,19 +330,15 @@ fn frame_pending_t.release(*self):void {
     self.flush()
     self.batch.release()
     self.other.release()
-    var i = 0
-    for i < self.lanes.len() {
+    for var i = 0; i < self.lanes.len(); i += 1 {
         self.lanes[i].free()
-        i += 1
     }
     self.lanes.deinit()
     self.lanes = vec<zeno_raster_t>.alloc(&ac.heap, zeno_raster_t{}, 0)
-    i = 0
-    for i < self.kept.len() {
+    for var i = 0; i < self.kept.len(); i += 1 {
         var kept = self.kept[i] as ptr<frame_kept_t>
         kept.pixels.deinit()
         libc.free(kept as anyptr)
-        i += 1
     }
     self.kept.deinit()
     self.kept = vec<anyptr>.alloc(&ac.heap, null as anyptr, 0)
@@ -430,10 +426,8 @@ fn frame_pending_t.push_shape(*self, ptr<canvas_t> canvas, irect_t area, ptr<f32
     // The threads do not know what lies under it.
     [f32; 4] rs = [0.0, 0.0, 0.0, 0.0]
     var limit = area.max_radius()
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         rs[i] = clamp_f32(canvas_f32_at(radii, i), 0.0, limit)
-        i += 1
     }
     var solid = color
     if corner_masks_fit(area, &rs[0] as anyptr as ptr<f32>) { solid = canvas.over_flat(seen, color) }
@@ -452,10 +446,8 @@ fn frame_pending_t.push_shape(*self, ptr<canvas_t> canvas, irect_t area, ptr<f32
     self.reach(seen)
     if (solid >> 24) == 0xff { self.batch.work += seen.pixels() } else { self.batch.work += seen.pixels() * FRAME_BLEND }
     var shape = frame_shape_t{covered: *covered, solid: solid}
-    i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         shape.radii[i] = canvas_f32_at(radii, i)
-        i += 1
     }
     self.batch.shapes.push(shape)
     self.batch.ops.push(glyph_op_t{data: (self.batch.shapes.len() - 1) as anyptr, area: area, clip: clip.intersect(canvas.region), color: color, format: GLYPH_FORMAT_SHAPE as i32})
@@ -537,10 +529,8 @@ fn frame_pending_t.push_keep(*self, ptr<canvas_t> canvas, ptr<frame_rounded_t> s
     kept.radii = saved.radii
     kept.tiles = saved.tiles
     var pixels = 0
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         pixels += saved.tiles[i].pixels()
-        i += 1
     }
     var room = &kept.pixels as anyptr as ptr<vec_t>
     for room.capacity < pixels as i64 {
@@ -582,10 +572,8 @@ fn frame_pending_t.push_shade(*self, ptr<canvas_t> canvas, irect_t area, ptr<f32
     if corner_masks_near_full() { self.flush() }
     corner_masks_for(radii, area.max_radius())
     var shape = frame_shape_t{shade: shade}
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         shape.radii[i] = canvas_f32_at(radii, i)
-        i += 1
     }
     self.batch.shapes.push(shape)
     self.push_over(canvas, seen, FRAME_SHADE, glyph_op_t{data: (self.batch.shapes.len() - 1) as anyptr, area: area, clip: clip.intersect(canvas.region), format: GLYPH_FORMAT_SHADE as i32})
@@ -614,10 +602,8 @@ fn frame_pending_t.push_falloff(*self, ptr<canvas_t> canvas, irect_t box, ptr<f3
     self.reach(seen)
     self.batch.work += seen.pixels() * FRAME_BLEND
     var shape = frame_shape_t{covered: *covered, box: box, blur: blur}
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         shape.radii[i] = canvas_f32_at(radii, i)
-        i += 1
     }
     self.batch.shapes.push(shape)
     self.batch.ops.push(glyph_op_t{data: (self.batch.shapes.len() - 1) as anyptr, area: area, clip: clip.intersect(canvas.region), color: color, format: GLYPH_FORMAT_FALLOFF as i32})
@@ -649,15 +635,11 @@ fn frame_pending_t.push_path(*self, ptr<canvas_t> canvas, ptr<path_t> path, int 
     if area.is_empty() || (color >> 24) == 0 { return }
     var paths = &self.batch.paths
     var outline = frame_outline_t{verbs: paths.verbs.len(), points: paths.points.len(), fill: fill, tx: tx, ty: ty}
-    var i = 0
-    for i < path.verbs.len() {
+    for var i = 0; i < path.verbs.len(); i += 1 {
         paths.verbs.push(path.verbs[i])
-        i += 1
     }
-    i = 0
-    for i < path.points.len() {
+    for var i = 0; i < path.points.len(); i += 1 {
         paths.points.push(path.points[i])
-        i += 1
     }
     outline.verbs_end = paths.verbs.len()
     outline.points_end = paths.points.len()

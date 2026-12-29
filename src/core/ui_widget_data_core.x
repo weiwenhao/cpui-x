@@ -200,10 +200,8 @@ pub fn ui_accordion_focus_move(int at, int count, int key):int {
 
 pub fn ui_accordion_focus_keys(vec<int> keys, int at, int count):int {
     var to = at
-    var i = 0
-    for i < keys.len() {
+    for var i = 0; i < keys.len(); i += 1 {
         to = ui_accordion_focus_move(to, count, keys[i])
-        i += 1
     }
     return to
 }

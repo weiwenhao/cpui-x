@@ -10,8 +10,7 @@ pub fn ah_align_edge_points(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int 
     var segments = axis.segments
     var points = outline.points
     var snap = group == AH_GROUP_DEFAULT || (axis.dim == AH_DIM_HORIZONTAL && (scale.flags & AH_SCALE_HORIZONTAL_SNAP) != 0) || (axis.dim == AH_DIM_VERTICAL && (scale.flags & AH_SCALE_VERTICAL_SNAP) != 0)
-    var s = 0
-    for s < segments.len() {
+    for var s = 0; s < segments.len(); s += 1 {
         var segment = segments[s]
         if segment.edge_ix >= 0 && segment.edge_ix < edges.len() {
             var edge = edges[segment.edge_ix]
@@ -32,7 +31,6 @@ pub fn ah_align_edge_points(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis, int 
                 point_ix = point.next_ix
             }
         }
-        s += 1
     }
     return true
 }
@@ -56,8 +54,7 @@ pub fn ah_align_strong_points(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis):bo
     var touch_flag = AH_TOUCHED_Y
     if dim == AH_DIM_HORIZONTAL { touch_flag = AH_TOUCHED_X }
     var points = outline.points
-    var point_ix = 0
-    for point_ix < points.len() {
+    for var point_ix = 0; point_ix < points.len(); point_ix += 1 {
         var point = &points[point_ix]
         var handled = (point.flags & (touch_flag | AH_WEAK_INTERPOLATION)) != 0
         var u = point.fx
@@ -84,10 +81,8 @@ pub fn ah_align_strong_points(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis):bo
             var min_ix = 0
             if n <= 8 {
                 var found = -1
-                var e = 0
-                for e < n && found < 0 {
+                for var e = 0; e < n && found < 0; e += 1 {
                     if edges[e].fpos >= u { found = e }
-                    e += 1
                 }
                 if found >= 0 {
                     if edges[found].fpos == u {
@@ -126,7 +121,6 @@ pub fn ah_align_strong_points(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis):bo
                 ah_store_point(point, dim, cff_wrap(before_pos + ah_fixed_mul(u - before_fpos, scale)))
             }
         }
-        point_ix += 1
     }
     return true
 }
@@ -152,16 +146,13 @@ pub fn ah_align_weak_points(ptr<ah_outline_t> outline, int dim):bool {
             i += 1
         }
     }
-    var c = 0
-    for c < outline.contour_first.len() {
+    for var c = 0; c < outline.contour_first.len(); c += 1 {
         var base = outline.contour_first[c]
         var clast = outline.contour_last[c]
         if base < 0 || clast >= points.len() || clast < base { return false }
         var first_touched_ix = -1
-        var k = base
-        for k <= clast && first_touched_ix < 0 {
+        for var k = base; k <= clast && first_touched_ix < 0; k += 1 {
             if (points[k].flags & touch_marker) != 0 { first_touched_ix = k - base }
-            k += 1
         }
         if first_touched_ix >= 0 {
             var last_ix = clast - base
@@ -191,7 +182,6 @@ pub fn ah_align_weak_points(ptr<ah_outline_t> outline, int dim):bool {
                 if first_touched_ix > 0 { ah_iup_interpolate(points, base, 0, first_touched_ix - 1, last_touched_ix, first_touched_ix) }
             }
         }
-        c += 1
     }
     i = 0
     for i < points.len() {

@@ -57,11 +57,9 @@ fn scaler_font_t.release(*self) {
 }
 
 pub fn glyph_scalers_t.clear(*self) {
-    var i = 0
-    for i < self.entries.len() {
+    for var i = 0; i < self.entries.len(); i += 1 {
         var e = &self.entries[i]
         e.release()
-        i += 1
     }
     self.entries.deinit()
     self.entries = vec<scaler_font_t>.alloc(&ac.heap, scaler_font_t{}, 0)
@@ -103,14 +101,12 @@ pub fn glyph_scalers_t.get(*self, font_sfnt_t f, font_coords_t coords, u8 slot, 
     var bits = *(&ppem as anyptr as ptr<u32>)
     var n = self.entries.len()
     var at = -1
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var e = self.entries[i]
         if e.slot == slot && e.optical == optical && e.ppem_bits == bits && e.hinted == hinted {
             at = i
             break
         }
-        i += 1
     }
     if at >= 0 {
         // Moved last.

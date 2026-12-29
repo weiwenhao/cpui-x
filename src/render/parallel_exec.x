@@ -60,12 +60,10 @@ fn parallel_fill_band(ptr<u32> px, int stride, i32 x0, i32 x1, i32 y0, i32 y1, u
         fill.fill_band(px, stride, y0, y1, color)
         return
     }
-    var y = y0
-    for y < y1 {
+    for var y = y0; y < y1; y += 1 {
         var off = (y as int) * stride + (x0 as int)
         var row = (px as anyptr as int + off * 4) as anyptr as ptr<u32>
         fill_u32(row as anyptr, (x1 - x0) as int, color)
-        y += 1
     }
 }
 
@@ -148,10 +146,8 @@ fn parallel_finish():void {
     if g_pp_active > 0 {
         // What the others still do is as short as what was done here.
         parallel_sync_unlock(g_pp_sync)
-        var tries = 0
-        for tries < 4 && g_pp_active > 0 {
+        for var tries = 0; tries < 4 && g_pp_active > 0; tries += 1 {
             parallel_spin(&g_pp_active as anyptr, g_pp_active, PARALLEL_SPINS)
-            tries += 1
         }
         parallel_sync_lock(g_pp_sync)
     }
@@ -230,13 +226,11 @@ pub fn parallel_pool_ensure():int {
     var sync_buf = vec<u8>.alloc(&ac.heap, 0 as u8, 256)
     g_pp_sync = &sync_buf[0] as anyptr
     parallel_sync_init(g_pp_sync)
-    var i = 0
-    for i < wanted {
+    for var i = 0; i < wanted; i += 1 {
         var h = parallel_thread_spawn(libc.to_cfn(parallel_pool_worker as anyptr), &g_pp_worker_ids[i] as anyptr)
         if h == 0 as u64 { break }
         g_pp_handles[i] = h
         g_pp_helpers += 1
-        i += 1
     }
     if g_pp_helpers <= 0 {
         g_pp_state = 2
@@ -293,10 +287,8 @@ fn parallel_fill_job(ptr<u32> px, int stride, irect_t area, u32 color, int threa
 
 // parallel_run on this thread alone.
 fn parallel_run_here(int count, ptr<parallel_job_t> job):void {
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         job.run(job.ctx, i)
-        i += 1
     }
 }
 
@@ -345,10 +337,8 @@ fn parallel_copy_rows(ptr<u32> px, int stride, int x0, int width, int from, int 
     if x0 == 0 && width == stride {
         canvas_move_bytes(parallel_px_at(px, to * stride), parallel_px_at(px, from * stride), count * stride * 4, stream)
     } else if to < from {
-        var r = 0
-        for r < count {
+        for var r = 0; r < count; r += 1 {
             canvas_move_bytes(parallel_px_at(px, (to + r) * stride + x0), parallel_px_at(px, (from + r) * stride + x0), width * 4, stream)
-            r += 1
         }
     } else {
         var r = count - 1
@@ -361,10 +351,8 @@ fn parallel_copy_rows(ptr<u32> px, int stride, int x0, int width, int from, int 
 
 // write_rows: the saved rows, each `width` pixels, from row `to` on at column x0.
 fn parallel_write_rows(ptr<u32> px, int stride, int x0, int width, int to, ptr<u32> rows, int count):void {
-    var r = 0
-    for r < count {
+    for var r = 0; r < count; r += 1 {
         libc.memcpy(parallel_px_at(px, (to + r) * stride + x0), parallel_px_at(rows, r * width), (width * 4) as u64)
-        r += 1
     }
 }
 
@@ -422,19 +410,15 @@ pub fn parallel_move_rows(ptr<u32> px, int px_len, int stride, int threads, int 
     }
     var seam = g_move_seam as ptr<u32>
     // Where bands b and b + 1 meet, save the rows one of them reads from the other.
-    var b = 0
     var at = 0
-    for b < tiles - 1 {
+    for var b = 0; b < tiles - 1; b += 1 {
         var meet = start + (b + 1) * band
         var first = meet - shift
         if dy < 0 { first = meet }
-        var y = first
-        for y < first + shift {
+        for var y = first; y < first + shift; y += 1 {
             libc.memcpy(parallel_px_at(seam, at), parallel_px_at(px, y * stride + x0), (width * 4) as u64)
             at += width
-            y += 1
         }
-        b += 1
     }
     var stream = width * count * 4 >= CANVAS_STREAM_BYTES
     var m = parallel_move_t{px: px, stride: stride, x0: x0, width: width, start: start, end: end, band: band, tiles: tiles, shift: shift, dy: dy, seam: seam, stream: stream}

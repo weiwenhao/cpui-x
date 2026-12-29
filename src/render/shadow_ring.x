@@ -84,10 +84,8 @@ pub fn shadow_rings_t.set_off(*self, bool off):void { self.off = off }
 
 pub fn shadow_rings_t.kept(*self):int {
     var n = 0
-    var i = 0
-    for i < SHADOW_RINGS {
+    for var i = 0; i < SHADOW_RINGS; i += 1 {
         if self.places[i].ends != null { n += 1 }
-        i += 1
     }
     return n
 }
@@ -188,10 +186,8 @@ fn shadow_ring_t.work_out(*self, ptr<shadow_rings_t> rings, bool fades):void {
     var area = irect_new(spread as i32, spread as i32, k.width as i32, k.height as i32)
     var limit = area.max_radius()
     [f32; 4] radii = [k.r0, k.r1, k.r2, k.r3]
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         radii[i] = max_f32(min_f32(radii[i], limit), 0.0)
-        i += 1
     }
     var center = ((area.y0 + area.y1) as f32) / 2.0
     var falloff = falloff_t{area: area, blur: k.blur, strength: (k.color >> 24) as f32}
@@ -235,17 +231,13 @@ fn shadow_ring_t.work_out(*self, ptr<shadow_rings_t> rings, bool fades):void {
     if k.strength != 0 { return }
     self.bytes = rows * (cols + 1) * 4
     var ends = libc.malloc((rows * cols * 4) as u64)
-    i = 0
-    for i < rows * cols {
+    for var i = 0; i < rows * cols; i += 1 {
         var a = *((strength as anyptr as int + i) as anyptr as ptr<u8>)
         *((ends as int + i * 4) as anyptr as ptr<u32>) = mix_pixel(k.under, k.color, a as u32)
-        i += 1
     }
-    i = 0
-    for i < rows {
+    for var i = 0; i < rows; i += 1 {
         var p = (between as anyptr as int + i * 4) as anyptr as ptr<u32>
         *p = mix_pixel(k.under, k.color, *p)
-        i += 1
     }
     libc.free(strength as anyptr)
     self.ends = ends
@@ -273,15 +265,13 @@ fn shadow_fade_of(ptr<falloff_t> falloff, ptr<f32> radii, f32 center, int w, int
     // How far the ends reach that are not as strong as the middle of the row. At least a vector, to copy whole ones.
     var left = 4
     var right = 4
-    var y = 0
-    for y < h {
+    for var y = 0; y < h; y += 1 {
         shadow_ring_row(falloff, radii, center, y)
         var peak = falloff.at(middle)
         var first = shadow_partition_lt(*falloff, 0, middle, peak) as int
         var last = shadow_partition_eq(*falloff, middle + 1, w as i32, peak) as int
         if first > left { left = first }
         if w - last > right { right = w - last }
-        y += 1
     }
     if left + right > w {
         left = w / 2
@@ -290,18 +280,14 @@ fn shadow_fade_of(ptr<falloff_t> falloff, ptr<f32> radii, f32 center, int w, int
     var cols = left + right
     var strength = libc.malloc((h * cols) as u64) as ptr<u8>
     var between = libc.malloc((h * 4) as u64) as ptr<u32>
-    y = 0
-    for y < h {
+    for var y = 0; y < h; y += 1 {
         shadow_ring_row(falloff, radii, center, y)
-        var x = 0
-        for x < cols {
+        for var x = 0; x < cols; x += 1 {
             var at = x
             if x >= left { at = w - cols + x }
             shadow_strength_set(strength, y * cols + x, falloff.at(at as i32))
-            x += 1
         }
         *((between as anyptr as int + y * 4) as anyptr as ptr<u32>) = falloff.at(middle)
-        y += 1
     }
     // The rows like the one in the middle, of which one is kept.
     var half = h / 2
@@ -349,20 +335,16 @@ fn shadow_slope_new(ptr<falloff_t> falloff, ptr<f32> radii, int w, int h, int de
     if middle < deep { cols = middle + 1 }
     var at = libc.malloc(((deep + 1) * cols * 4) as u64) as ptr<f32>
     var i = 0
-    var y = 0
-    for y <= deep {
+    for var y = 0; y <= deep; y += 1 {
         var row = y
         if y == deep { row = h / 2 }
         shadow_ring_row(falloff, radii, 0.0, row)
-        var x = 0
-        for x < cols {
+        for var x = 0; x < cols; x += 1 {
             var column = x
             if x == cols - 1 { column = middle }
             *((at as anyptr as int + i * 4) as anyptr as ptr<f32>) = falloff.slope(column as i32)
             i += 1
-            x += 1
         }
-        y += 1
     }
     return shadow_slope_t{at: at, radius: canvas_f32_at(radii, 0), blur: falloff.blur, deep: deep, cols: cols, width: w, height: h}
 }
@@ -372,8 +354,7 @@ fn shadow_slope_new(ptr<falloff_t> falloff, ptr<f32> radii, int w, int h, int de
 fn shadow_slope_t.fade(*self, f32 opacity, int w, ptr<shadow_fade_t> out):bool {
     var deep = self.deep
     var left = 4
-    var y = 0
-    for y <= deep {
+    for var y = 0; y <= deep; y += 1 {
         var peak = falloff_of(opacity, self.get(y, self.cols - 1))
         // The first column as strong as the middle.
         var from = 0
@@ -383,35 +364,28 @@ fn shadow_slope_t.fade(*self, f32 opacity, int w, ptr<shadow_fade_t> out):bool {
             if falloff_of(opacity, self.get(y, half)) < peak { from = half + 1 } else { to = half }
         }
         if from > left { left = from }
-        y += 1
     }
     if left * 2 > w || left > self.cols { return false }
     var cols = left * 2
     var most = deep * 2 + 1
     var strength = libc.malloc((most * cols) as u64) as ptr<u8>
     var between = libc.malloc((most * 4) as u64) as ptr<u32>
-    y = 0
-    for y <= deep {
-        var x = 0
-        for x < left {
+    for var y = 0; y <= deep; y += 1 {
+        for var x = 0; x < left; x += 1 {
             var a = falloff_of(opacity, self.get(y, x))
             shadow_strength_set(strength, y * cols + x, a)
             shadow_strength_set(strength, y * cols + cols - 1 - x, a)
-            x += 1
         }
         *((between as anyptr as int + y * 4) as anyptr as ptr<u32>) = falloff_of(opacity, self.get(y, self.cols - 1))
-        y += 1
     }
     var top = deep
     for top > 0 && shadow_rows_alike(strength, between, cols, top - 1, deep) {
         top -= 1
     }
     // The row at `top` is as the one in the middle; the others follow it from the inside out.
-    y = 1
-    for y <= top {
+    for var y = 1; y <= top; y += 1 {
         libc.memcpy((strength as anyptr as int + (top + y) * cols) as anyptr, (strength as anyptr as int + (top - y) * cols) as anyptr, cols as u64)
         *((between as anyptr as int + (top + y) * 4) as anyptr as ptr<u32>) = canvas_u32_at(between, top - y)
-        y += 1
     }
     *out = shadow_fade_t{strength: strength, between: between, top: top, bottom: top, left: left, right: left}
     return true
@@ -514,14 +488,10 @@ fn shadow_ring_copy(anyptr to, anyptr from, int count, int rows, int stride, int
         copy_rows(to, from, count * 4, rows, stride, step)
         return
     }
-    var y = 0
-    for y < rows {
-        var x = 0
-        for x < count {
+    for var y = 0; y < rows; y += 1 {
+        for var x = 0; x < count; x += 1 {
             *((to as int + y * stride + x * 4) as anyptr as ptr<u32>) = canvas_u32_at((from as int + y * step) as anyptr as ptr<u32>, x)
-            x += 1
         }
-        y += 1
     }
 }
 

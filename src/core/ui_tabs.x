@@ -94,13 +94,11 @@ fn ui_core_t.tabs_show(*self, ptr<ui_tabs_t> b):ui_core_response_t {
     var ring = fr[1]
     var current = -1
     var want = *b.value
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if b.tabs[i].value == want {
             current = i
             break
         }
-        i += 1
     }
     // The selected tab of a closable bar is gone: the one in its place takes over.
     if closes && current < 0 {
@@ -121,13 +119,11 @@ fn ui_core_t.tabs_show(*self, ptr<ui_tabs_t> b):ui_core_response_t {
     var closing = -1
     if focused && closes {
         var wk = self.ctx.input.widget_keys()
-        var k = 0
-        for k < wk.len() {
+        for var k = 0; k < wk.len(); k += 1 {
             if self.tabs_close_key(wk[k]) {
                 closing = current
                 break
             }
-            k += 1
         }
     }
     // The tabs lie over one mark, which slides to the selected tab.
@@ -179,8 +175,7 @@ fn ui_core_t.tabs_show(*self, ptr<ui_tabs_t> b):ui_core_response_t {
         }
     }
     self.open_plain(style_row().h_fill().with_gap(4.0).items_stretch())
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var text = self.push_text(b.tabs[i].label)
         var outer = self.disabled
         var locked = self.is_off(b.off_start, b.off_end, i)
@@ -194,7 +189,6 @@ fn ui_core_t.tabs_show(*self, ptr<ui_tabs_t> b):ui_core_response_t {
         if tab.clicked { chosen = i }
         if closable && (tr[1] || tab.middle_clicked) { closing = i }
         self.disabled = outer
-        i += 1
     }
     self.tree.close()
     self.tree.close()

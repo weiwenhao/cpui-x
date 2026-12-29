@@ -23,16 +23,12 @@ fn frame_path_device(ptr<path_t> dev, ptr<vpoint_t> points, int point_count, ptr
     dev.clear()
     var dx = ox * s
     var dy = oy * s
-    var i = 0
-    for i < verb_count {
+    for var i = 0; i < verb_count; i += 1 {
         dev.verbs.push(vector_verb_at(verbs, i))
-        i += 1
     }
-    i = 0
-    for i < point_count {
+    for var i = 0; i < point_count; i += 1 {
         var p = vector_point_at(points, i)
         dev.points.push(vpoint_new(p.x * s + dx, p.y * s + dy))
-        i += 1
     }
 }
 

@@ -311,13 +311,11 @@ fn ui_core_t.time_input_show(*self, ptr<ui_time_input_t> b):ui_core_response_t {
     var before = *b.value
     var at = -1
     if !disabled && self.ctx.focus.focus_set {
-        var s = 0
-        for s < count {
+        for var s = 0; s < count; s += 1 {
             if self.ctx.focus.focus == id_add(id, segments[s] as u64) {
                 at = s
                 break
             }
-            s += 1
         }
     }
     var kept = self.local_mut_pair(id, 'entry', ui_time_entry_of(before))
@@ -421,10 +419,8 @@ fn ui_core_t.time_input_show(*self, ptr<ui_time_input_t> b):ui_core_response_t {
     // The segments lie over the field, which is hovered with them, as for its tooltip.
     var hot = self.ctx.hovered()
     if !disabled && hot[0] {
-        var h = 0
-        for h < count {
+        for var h = 0; h < count; h += 1 {
             if hot[1] == id_add(id, segments[h] as u64) { response.hovered = true }
-            h += 1
         }
     }
     var hover_to = 0.0 as f32

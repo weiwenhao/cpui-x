@@ -27,8 +27,7 @@ pub fn platform_monitors_from(vec<platform_native_monitor_t> handles, bool is_ma
     var screens = platform_screens_read(platform_monitors_raw(handles), is_macos)
     var monitors = vec<monitor_t>.alloc(&ac.heap, monitor_t{}, 0)
     var physical = vec<render.rect_t>.alloc(&ac.heap, render.rect_t{}, 0)
-    var i = 0
-    for i < screens.len() {
+    for var i = 0; i < screens.len(); i += 1 {
         var screen = screens[i]
         var bounds = screen.physical
         // Where the system does not tell, the work area is the whole screen.
@@ -44,7 +43,6 @@ pub fn platform_monitors_from(vec<platform_native_monitor_t> handles, bool is_ma
             primary: screen.primary,
         })
         physical.push(bounds)
-        i += 1
     }
     return (monitors, physical)
 }

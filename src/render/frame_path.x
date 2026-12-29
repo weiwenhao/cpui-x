@@ -23,11 +23,9 @@ import allocator as ac
 f32 FRAME_PATH_MAX_COORDINATE = 8000000.0
 
 fn frame_path_bounds_near(ptr<f32> b):bool {
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var v = *( (b as anyptr as int + i * 4) as anyptr as ptr<f32> )
         if !(v >= -FRAME_PATH_MAX_COORDINATE && v <= FRAME_PATH_MAX_COORDINATE) { return false }
-        i += 1
     }
     return true
 }
@@ -38,14 +36,12 @@ fn frame_path_points_bounds(path_t path, ptr<f32> out):bool {
     var miny = minx
     var maxx = -minx
     var maxy = -minx
-    var i = 0
-    for i < path.points.len() {
+    for var i = 0; i < path.points.len(); i += 1 {
         var p = path.points[i]
         if p.x < minx { minx = p.x }
         if p.x > maxx { maxx = p.x }
         if p.y < miny { miny = p.y }
         if p.y > maxy { maxy = p.y }
-        i += 1
     }
     *out = minx
     var p1 = (out as anyptr as int + 4) as anyptr as ptr<f32>
@@ -78,8 +74,7 @@ pub fn frame_stroke_shapes_mask(ptr<vector_scratch_t> vs, ptr<stroke_t> shapes, 
     var stride = area.width()
     if stride <= 0 || area.height() <= 0 { return }
     var first = true
-    var si = 0
-    for si < count {
+    for var si = 0; si < count; si += 1 {
         var shape_ptr = (shapes as anyptr as int + si * @sizeof(stroke_t)) as anyptr as ptr<stroke_t>
         renderer_stroke_write(*shape_ptr, scale, &vs.verbs, &vs.points)
         var own = irect_t{}
@@ -107,22 +102,17 @@ pub fn frame_stroke_shapes_mask(ptr<vector_scratch_t> vs, ptr<stroke_t> shapes, 
                 var piece = vs.piece
                 libc.memset(&piece[0] as anyptr, 0, len as u64)
                 zeno_fill_path_mask_with(&vs.raster, vs.outline, 1.0 as f32, tx, ty, w, h, ZENO_FILL_NON_ZERO, &piece[0], false)
-                var row = 0
-                for row < h {
+                for var row = 0; row < h; row += 1 {
                     var to = mask as anyptr as int + corner + row * stride
                     var from = row * w
-                    var col = 0
-                    for col < w {
+                    for var col = 0; col < w; col += 1 {
                         var mp = (to + col) as anyptr as ptr<u8>
                         var covered = piece[from + col]
                         if covered > *mp { *mp = covered }
-                        col += 1
                     }
-                    row += 1
                 }
             }
         }
-        si += 1
     }
 }
 

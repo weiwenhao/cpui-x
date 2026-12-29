@@ -256,8 +256,7 @@ fn fb_commands_top(font_sfnt_outline_units_t got):f32 {
     var top = 0.0 as f32
     var seen = false
     if got.ok {
-        var i = 0
-        for i < got.commands.len() {
+        for var i = 0; i < got.commands.len(); i += 1 {
             var c = got.commands[i]
             var n = 0
             if c.kind == OUTLINE_CMD_MOVE || c.kind == OUTLINE_CMD_LINE { n = 1 }
@@ -269,7 +268,6 @@ fn fb_commands_top(font_sfnt_outline_units_t got):f32 {
             }
             if n > 1 && c.y1 > top { top = c.y1 }
             if n > 2 && c.y2 > top { top = c.y2 }
-            i += 1
         }
     }
     got.commands.deinit()
@@ -288,11 +286,9 @@ fn fb_varied_top(font_sfnt_t f, int gid, font_coords_t coords):f32 {
     var top = 0.0 as f32
     var seen = false
     if ok {
-        var i = 0
-        for i < o.ys.len() {
+        for var i = 0; i < o.ys.len(); i += 1 {
             if !seen || o.ys[i] > top { top = o.ys[i] }
             seen = true
-            i += 1
         }
     }
     o.xs.deinit()
@@ -351,11 +347,9 @@ fn fb_load_simple(font_sfnt_t f, font_coords_t coords, bool varies, int gid, int
     var dx = vec<f32>.alloc(&ac.heap, 0.0 as f32, n + 4)
     var dy = vec<f32>.alloc(&ac.heap, 0.0 as f32, n + 4)
     if varies { fb_glyph_deltas(f, gid, coords, n + 4, &p, dx, dy) }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         out.xs.push(p.xs[i] + dx[i])
         out.ys.push(p.ys[i] + dy[i])
-        i += 1
     }
     p.release()
     dx.deinit()
@@ -387,8 +381,7 @@ fn fb_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int gid, 
     var point_base = out.xs.len()
     var ok = true
     pos = base + 10
-    var i = 0
-    for i < count && ok {
+    for var i = 0; i < count && ok; i += 1 {
         var flags = fv_u16(f, pos)
         var child = fv_u16(f, pos + 2)
         pos += 4
@@ -442,13 +435,11 @@ fn fb_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int gid, 
         }
         var end = out.xs.len()
         if have_xform {
-            var k = start
-            for k < end {
+            for var k = start; k < end; k += 1 {
                 var x = out.xs[k]
                 var y = out.ys[k]
                 out.xs[k] = fb_mul(x, xx) + fb_mul(y, xy)
                 out.ys[k] = fb_mul(x, yx) + fb_mul(y, yy)
-                k += 1
             }
         }
         var ox = 0.0 as f32
@@ -476,14 +467,11 @@ fn fb_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int gid, 
             oy = out.ys[bp] - out.ys[cp]
         }
         if ox != 0.0 || oy != 0.0 {
-            var k = start
-            for k < end {
+            for var k = start; k < end; k += 1 {
                 out.xs[k] = out.xs[k] + ox
                 out.ys[k] = out.ys[k] + oy
-                k += 1
             }
         }
-        i += 1
     }
     dx.deinit()
     dy.deinit()

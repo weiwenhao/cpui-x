@@ -33,15 +33,11 @@ pub fn notify_permission_decode(int value):int {
 
 pub fn notify_concat(string a, string b):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         out.push(a[i])
-        i += 1
     }
-    i = 0
-    for i < b.len() {
+    for var i = 0; i < b.len(); i += 1 {
         out.push(b[i])
-        i += 1
     }
     if out.len() == 0 {
         out.deinit()
@@ -132,10 +128,8 @@ pub fn notify_shared_t.click(*self, string key):void {
 
 pub fn notify_shared_t.take_clicks(*self):vec<string> {
     var out = vec<string>.alloc(&ac.heap, '', 0)
-    var i = 0
-    for i < self.clicks.len() {
+    for var i = 0; i < self.clicks.len(); i += 1 {
         out.push(self.clicks[i])
-        i += 1
     }
     self.clicks = vec<string>.alloc(&ac.heap, '', 0)
     return out

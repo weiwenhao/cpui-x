@@ -214,10 +214,8 @@ fn ui_combobox_chip_id(u64 id, int n):u64 {
 // Whether `hot` is the field, its chosen options' box, its input or a chosen option's button.
 fn ui_combobox_on_field(u64 hot, u64 id, u64 chosen_box, u64 input, int chips):bool {
     if hot == id || hot == chosen_box || hot == input { return true }
-    var n = 0
-    for n < chips {
+    for var n = 0; n < chips; n += 1 {
         if hot == ui_combobox_chip_id(id, n) { return true }
-        n += 1
     }
     return false
 }
@@ -326,13 +324,11 @@ fn ui_core_t.combobox_show(*self, ptr<ui_combobox_t> c):ui_core_response_t {
             } else if key == KEY_DOWN {
                 var rows_now = count
                 if create { rows_now += 1 }
-                var n = state.active + 1
-                for n < rows_now {
+                for var n = state.active + 1; n < rows_now; n += 1 {
                     if self.combobox_on(state, options.len(), filtered, off_start, off_end, n) {
                         state.active = n
                         break
                     }
-                    n += 1
                 }
             } else if key == KEY_UP {
                 var n = state.active - 1
@@ -374,14 +370,12 @@ fn ui_core_t.combobox_show(*self, ptr<ui_combobox_t> c):ui_core_response_t {
         if pending { take = keys }
         var widget_keys = self.ctx.input.widget_keys_mut()
         var kept = 0
-        var j = 0
-        for j < widget_keys.len() {
+        for var j = 0; j < widget_keys.len(); j += 1 {
             var wk = (*widget_keys)[j]
             if !keyset_contains(take, wk) {
                 (*widget_keys)[kept] = wk
                 kept += 1
             }
-            j += 1
         }
         frame_vec_truncate(widget_keys, kept)
         self.ctx.claim_keys(take)
@@ -471,15 +465,13 @@ fn ui_core_t.combobox_show(*self, ptr<ui_combobox_t> c):ui_core_response_t {
         var wrap_node = self.open_plain(wrap)
         if !self.disabled { self.widget_add(chosen_box, wrap_node) }
         var values = *c.many
-        var n = 0
-        for n < values.len() {
+        for var n = 0; n < values.len(); n += 1 {
             var i = select_position(options, values[n])
             if i >= 0 {
                 var label = self.push_text(options[i].label)
                 var locked = self.is_off(off_start, off_end, i) && !self.disabled
                 if self.combobox_chip(ui_combobox_chip_id(id, n), label, chip, font, locked) { removed = n }
             }
-            n += 1
         }
         // Text being typed has room of its own; an empty field at rest takes no line.
         var resting = !focused && state.query.len() == 0 && values.len() > 0
@@ -636,19 +628,15 @@ fn ui_core_t.combobox_last_removable(*self, vec<int> values, vec<select_option_t
 
 // The first option whose value is chosen, -1 for none.
 fn ui_combobox_first_chosen(vec<select_option_t> options, vec<int> values):int {
-    var i = 0
-    for i < options.len() {
+    for var i = 0; i < options.len(); i += 1 {
         if ui_combobox_index_of(values, options[i].value) >= 0 { return i }
-        i += 1
     }
     return -1
 }
 
 fn ui_combobox_index_of(vec<int> values, int value):int {
-    var i = 0
-    for i < values.len() {
+    for var i = 0; i < values.len(); i += 1 {
         if values[i] == value { return i }
-        i += 1
     }
     return -1
 }
@@ -771,12 +759,10 @@ fn ui_combobox_decode(anyptr text, int at, int n):(int, int) {
         return (65533, 1)
     }
     if at + len > n { return (65533, 1) }
-    var k = 1
-    for k < len {
+    for var k = 1; k < len; k += 1 {
         var b = *((text as int + at + k) as anyptr as ptr<u8>) as int
         if (b & 192) != 128 { return (65533, 1) }
         cp = (cp << 6) | (b & 63)
-        k += 1
     }
     return (cp, len)
 }

@@ -78,10 +78,8 @@ fn tr_image(core.bitmap_t icon):ak.ns_image_t {
     var i = 0
     for i < n && i + 3 < icon.rgba.len() {
         var alpha = icon.rgba[i + 3] as int
-        var c = 0
-        for c < 3 {
+        for var c = 0; c < 3; c += 1 {
             *((data + i + c) as anyptr as ptr<u8>) = (((icon.rgba[i + c] as int) * alpha + 127) / 255) as u8
-            c += 1
         }
         *((data + i + 3) as anyptr as ptr<u8>) = icon.rgba[i + 3]
         i += 4
@@ -143,8 +141,7 @@ fn tray_backend_wake_with(core.waker_t waker):void {
 
 fn tray_backend_take():vec<tray_event_t> {
     var out = vec<tray_event_t>.alloc(&ac.heap, tray_event_t{}, 0)
-    var i = 0
-    for i < g_tr_events_n {
+    for var i = 0; i < g_tr_events_n; i += 1 {
         var event = g_tr_events[i]
         if event == null {
             out.push(tray_event_clicked())
@@ -152,7 +149,6 @@ fn tray_backend_take():vec<tray_event_t> {
             out.push(tray_event_menu(event.to_string(&ac.heap)))
             objc.release(event as anyptr)
         }
-        i += 1
     }
     g_tr_events_n = 0
     return out

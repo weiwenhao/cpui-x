@@ -237,10 +237,8 @@ fn ot_feature_index(font_sfnt_t face, int t, u32 tag):int {
     var list = ot_feature_list(face, t)
     if list == 0 { return -1 }
     var count = ot_u16(face, list)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         if (ot_u32(face, list + 2 + i * 6) as u32) == tag { return i }
-        i += 1
     }
     return -1
 }
@@ -303,13 +301,11 @@ fn ot_condition_eval(font_sfnt_t face, int at, font_coords_t coords, int depth, 
     }
     if format == 3 || format == 4 {
         var count = ot_u16(face, at + 2)
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             var rel = ot_u32(face, at + 4 + i * 4)
             var result = ot_condition_eval(face, at + rel, coords, depth - 1, ops)
             if format == 3 && !result { return false }
             if format == 4 && result { return true }
-            i += 1
         }
         return format == 3
     }
@@ -326,8 +322,7 @@ fn ot_select_feature_variation(font_sfnt_t face, int t):int {
     if fv == 0 || ot_u16(face, fv) != 1 { return -1 }
     var coords = ot_coords_of(face)
     var count = ot_feature_variation_count(face, fv)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var rel = ot_u32(face, fv + 8 + i * 8)
         if rel == 0 { return i }
         if rel > 0 {
@@ -343,7 +338,6 @@ fn ot_select_feature_variation(font_sfnt_t face, int t):int {
             }
             if ok { return i }
         }
-        i += 1
     }
     return -1
 }
@@ -452,8 +446,7 @@ fn ot_map_builder_new(font_sfnt_t face, u32 script):ot_map_builder_t {
     }
     var tags = ot_script_tags(script)
     var count = tags.n
-    var t = 0
-    for t < 2 {
+    for var t = 0; t < 2; t += 1 {
         b.script_index[t] = -1
         b.lang_index[t] = -1
         b.feature_variations[t] = -1
@@ -462,14 +455,12 @@ fn ot_map_builder_new(font_sfnt_t face, u32 script):ot_map_builder_t {
             var index = -1
             var chosen = 0 as u32
             var found = false
-            var k = 0
-            for k < count && index < 0 {
+            for var k = 0; k < count && index < 0; k += 1 {
                 index = ot_script_index_for_tag(face, list, tags.v[k])
                 if index >= 0 {
                     chosen = tags.v[k]
                     found = true
                 }
-                k += 1
             }
             if index < 0 {
                 index = ot_script_index_for_tag(face, list, OT_TAG_DFLT as u32)
@@ -494,27 +485,22 @@ fn ot_map_builder_new(font_sfnt_t face, u32 script):ot_map_builder_t {
             }
         }
         b.feature_variations[t] = ot_select_feature_variation(face, t)
-        t += 1
     }
     return b
 }
 
 fn ot_map_builder_t.has_feature(*self, u32 tag):bool {
-    var t = 0
-    for t < 2 {
+    for var t = 0; t < 2; t += 1 {
         if self.script_index[t] >= 0 {
             var sys = ot_langsys(self.face, t, self.script_index[t], self.lang_index[t])
             if sys != 0 {
                 var count = ot_u16(self.face, sys + 4)
-                var i = 0
-                for i < count {
+                for var i = 0; i < count; i += 1 {
                     var index = ot_u16(self.face, sys + 6 + i * 2)
                     if ot_feature_tag(self.face, t, index) == tag { return true }
-                    i += 1
                 }
             }
         }
-        t += 1
     }
     return false
 }
@@ -555,8 +541,7 @@ fn ot_map_builder_t.dedup_feature_infos(*self):void {
     var n = self.infos.len()
     if n == 0 { return }
     if !self.is_simple {
-        var i = 1
-        for i < n {
+        for var i = 1; i < n; i += 1 {
             var item = self.infos[i]
             var j = i
             for j > 0 && ot_feature_info_less(item, self.infos[j - 1]) {
@@ -564,12 +549,10 @@ fn ot_map_builder_t.dedup_feature_infos(*self):void {
                 j -= 1
             }
             self.infos[j] = item
-            i += 1
         }
     }
     var j = 0
-    var i = 1
-    for i < n {
+    for var i = 1; i < n; i += 1 {
         var fi = self.infos[i]
         if fi.tag != self.infos[j].tag {
             j += 1
@@ -588,7 +571,6 @@ fn ot_map_builder_t.dedup_feature_infos(*self):void {
             if fi.stage[0] < fj.stage[0] { fj.stage[0] = fi.stage[0] }
             if fi.stage[1] < fj.stage[1] { fj.stage[1] = fi.stage[1] }
         }
-        i += 1
     }
     frame_vec_truncate_ot(&self.infos, j + 1)
 }
@@ -605,11 +587,9 @@ fn ot_map_builder_t.language_feature_index(*self, int t, u32 tag):int {
     var sys = ot_langsys(self.face, t, self.script_index[t], self.lang_index[t])
     if sys == 0 { return -1 }
     var count = ot_u16(self.face, sys + 4)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var index = ot_u16(self.face, sys + 6 + i * 2)
         if ot_feature_tag(self.face, t, index) == tag { return index }
-        i += 1
     }
     return -1
 }
@@ -633,8 +613,7 @@ fn ot_map_builder_t.compile(*self):ot_map_t {
     }
     [int; 2] required_index = [-1, -1]
     [u32; 2] required_tag = [0, 0]
-    var t = 0
-    for t < 2 {
+    for var t = 0; t < 2; t += 1 {
         mp.found_script[t] = self.found_script[t]
         mp.chosen_script[t] = self.chosen_script[t]
         mp.feature_variations[t] = self.feature_variations[t]
@@ -651,7 +630,6 @@ fn ot_map_builder_t.compile(*self):ot_map_t {
                 }
             }
         }
-        t += 1
     }
     // collect_feature_maps
     [int; 2] required_stage = [0, 0]
@@ -670,8 +648,7 @@ fn ot_map_builder_t.compile(*self):ot_map_t {
         if info.max_value == 0 || next_bit + bits_needed > OT_GLOBAL_BIT_SHIFT { continue }
         var found = false
         [int; 2] feature_index = [-1, -1]
-        t = 0
-        for t < 2 {
+        for var t = 0; t < 2; t += 1 {
             if ot_table_base(self.face, t) != 0 {
                 if required_index[t] >= 0 && required_tag[t] == info.tag { required_stage[t] = info.stage[t] }
                 var idx = self.language_feature_index(t, info.tag)
@@ -680,11 +657,9 @@ fn ot_map_builder_t.compile(*self):ot_map_t {
                     found = true
                 }
             }
-            t += 1
         }
         if !found && (info.flags & OT_F_GLOBAL_SEARCH) != 0 {
-            t = 0
-            for t < 2 {
+            for var t = 0; t < 2; t += 1 {
                 if ot_table_base(self.face, t) != 0 {
                     var idx = ot_feature_index(self.face, t, info.tag)
                     if idx >= 0 {
@@ -692,7 +667,6 @@ fn ot_map_builder_t.compile(*self):ot_map_t {
                         found = true
                     }
                 }
-                t += 1
             }
         }
         if !found && (info.flags & OT_F_HAS_FALLBACK) == 0 { continue }
@@ -727,8 +701,7 @@ fn ot_map_builder_t.compile(*self):ot_map_t {
     }
     if self.is_simple {
         var n = mp.features.len()
-        var a = 1
-        for a < n {
+        for var a = 1; a < n; a += 1 {
             var item = mp.features[a]
             var b = a
             for b > 0 && item.tag < mp.features[b - 1].tag {
@@ -736,7 +709,6 @@ fn ot_map_builder_t.compile(*self):ot_map_t {
                 b -= 1
             }
             mp.features[b] = item
-            a += 1
         }
     }
     mp.global_mask = global_mask
@@ -805,18 +777,15 @@ fn ot_map_builder_t.collect_lookup_stages(*self, ptr<ot_map_t> mp, int t, int re
     var merged = vec<ot_merged_lookup_t>.alloc(&ac.heap, ot_merged_lookup_t{position: -1, auto_zwnj: true, auto_zwj: true}, lookup_count)
     var stage_start = 0
     var stage_index = 0
-    var stage = 0
-    for stage < self.current_stage[t] {
+    for var stage = 0; stage < self.current_stage[t]; stage += 1 {
         if required_index >= 0 && required_stage == stage {
             self.add_lookups(lookups, merged, stage_start, t, required_index, 0x80000000 as u32, true, true, false, false)
         }
-        var f = 0
-        for f < mp.features.len() {
+        for var f = 0; f < mp.features.len(); f += 1 {
             var feature = mp.features[f]
             if feature.index[t] >= 0 && feature.stage[t] == stage {
                 self.add_lookups(lookups, merged, stage_start, t, feature.index[t], feature.mask, feature.auto_zwnj, feature.auto_zwj, feature.random, feature.per_syllable)
             }
-            f += 1
         }
         // finish_stage
         var end = (*lookups).len()
@@ -845,7 +814,6 @@ fn ot_map_builder_t.collect_lookup_stages(*self, ptr<ot_map_t> mp, int t, int re
             (*stages).push(ot_stage_map_t{last_lookup: end, pause: stage_infos[stage_index].pause})
             stage_index += 1
         }
-        stage += 1
     }
     merged.deinit()
 }

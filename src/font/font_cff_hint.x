@@ -54,8 +54,7 @@ pub type cff_blues_t = struct {
 fn cff_blues_from(vec<int> values, vec<bool> fixed, int top):cff_blues_t {
     var b = cff_blues_t{}
     var stash = 0
-    var i = 0
-    for i < top && i < 14 {
+    for var i = 0; i < top && i < 14; i += 1 {
         var value = values[i]
         if !fixed[i] { value = cff_fixed(value) }
         if (i & 1) == 0 {
@@ -65,7 +64,6 @@ fn cff_blues_from(vec<int> values, vec<bool> fixed, int top):cff_blues_t {
             b.v[i] = value
             b.len += 1
         }
-        i += 1
     }
     return b
 }
@@ -137,8 +135,7 @@ fn cff_hint_state_t.build_zones(*self, cff_hint_params_t params) {
     [int; 12] zds = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     var max_zone_height = 0
     var n = 0
-    var i = 0
-    for i < params.blues.len && i < CFH_MAX_BLUES {
+    for var i = 0; i < params.blues.len && i < CFH_MAX_BLUES; i += 1 {
         var bottom = params.blues.v[2 * i]
         var top = params.blues.v[2 * i + 1]
         var height = cff_wrap(top - bottom)
@@ -157,10 +154,8 @@ fn cff_hint_state_t.build_zones(*self, cff_hint_params_t params) {
             }
             n += 1
         }
-        i += 1
     }
-    i = 0
-    for i < params.other_blues.len && i < CFH_MAX_OTHER_BLUES {
+    for var i = 0; i < params.other_blues.len && i < CFH_MAX_OTHER_BLUES; i += 1 {
         var bottom = params.other_blues.v[2 * i]
         var top = params.other_blues.v[2 * i + 1]
         var height = cff_wrap(top - bottom)
@@ -172,16 +167,13 @@ fn cff_hint_state_t.build_zones(*self, cff_hint_params_t params) {
             zflat[n] = top
             n += 1
         }
-        i += 1
     }
     var units_per_pixel = cff_div(65536, self.scale)
-    var z = 0
-    for z < n {
+    for var z = 0; z < n; z += 1 {
         var flat = zflat[z]
         var min_diff = CFH_FIXED_MAX
         if zb[z] {
-            var k = 0
-            for k < params.family_other_blues.len {
+            for var k = 0; k < params.family_other_blues.len; k += 1 {
                 var family_flat = params.family_other_blues.v[2 * k + 1]
                 var diff = cfh_abs(cff_wrap(flat - family_flat))
                 if diff < min_diff && diff < units_per_pixel {
@@ -189,7 +181,6 @@ fn cff_hint_state_t.build_zones(*self, cff_hint_params_t params) {
                     min_diff = diff
                     if diff == 0 { break }
                 }
-                k += 1
             }
             if params.family_blues.len > 0 {
                 var family_flat = params.family_blues.v[1]
@@ -197,8 +188,7 @@ fn cff_hint_state_t.build_zones(*self, cff_hint_params_t params) {
                 if diff < min_diff && diff < units_per_pixel { zflat[z] = family_flat }
             }
         } else {
-            var k = 1
-            for k < params.family_blues.len {
+            for var k = 1; k < params.family_blues.len; k += 1 {
                 var family_flat = cff_wrap(params.family_blues.v[2 * k] + cfh_twice(self.darken_y))
                 var diff = cfh_abs(cff_wrap(flat - family_flat))
                 if diff < min_diff && diff < units_per_pixel {
@@ -206,10 +196,8 @@ fn cff_hint_state_t.build_zones(*self, cff_hint_params_t params) {
                     min_diff = diff
                     if diff == 0 { break }
                 }
-                k += 1
             }
         }
-        z += 1
     }
     if max_zone_height > 0 && self.blue_scale > cff_div(65536, max_zone_height) { self.blue_scale = cff_div(65536, max_zone_height) }
     if self.scale < self.blue_scale {
@@ -218,12 +206,10 @@ fn cff_hint_state_t.build_zones(*self, cff_hint_params_t params) {
         self.boost = cfh_min(self.boost, 0x7FFF)
     }
     if self.darken_y != 0 { self.boost = 0 }
-    z = 0
-    for z < n {
+    for var z = 0; z < n; z += 1 {
         var boost = self.boost
         if zb[z] { boost = cff_wrap(-boost) }
         zds[z] = cfh_round(cff_wrap(cff_mul(zflat[z], self.scale) + boost))
-        z += 1
     }
     self.z_bottom = zb
     self.z_cs_bottom = zlo
@@ -254,8 +240,7 @@ fn cff_hint_state_t.capture(*self, ptr<cfh_hint_t> bottom, ptr<cfh_hint_t> top):
     var fuzz = self.blue_fuzz
     var captured = false
     var adjustment = 0
-    var z = 0
-    for z < self.zone_count {
+    for var z = 0; z < self.zone_count; z += 1 {
         var lo = self.z_cs_bottom[z]
         var hi = self.z_cs_top[z]
         var ds_flat = self.z_ds_flat[z]
@@ -283,7 +268,6 @@ fn cff_hint_state_t.capture(*self, ptr<cfh_hint_t> bottom, ptr<cfh_hint_t> top):
             captured = true
             break
         }
-        z += 1
     }
     if captured {
         if bottom.is_valid() {
@@ -439,9 +423,8 @@ fn cfh_map_t.adjust(*self) {
     [int; 96] saved_j = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     [int; 96] saved_v = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     var saved_count = 0
-    var i = 0
     var limit = self.len
-    for i < limit {
+    for var i = 0; i < limit; i += 1 {
         var is_pair = self.edges[i].is_pair()
         var j = i
         if is_pair { j = i + 1 }
@@ -500,7 +483,6 @@ fn cfh_map_t.adjust(*self) {
             }
             i += 1
         }
-        i += 1
     }
     var k = saved_count - 1
     for k >= 0 {
@@ -538,10 +520,8 @@ fn cfh_mask_t.clear(*self, int bit) {
 
 fn cfh_mask_eq(cfh_mask_t a, cfh_mask_t b):bool {
     if a.is_valid != b.is_valid { return false }
-    var i = 0
-    for i < CFH_MASK_SIZE {
+    for var i = 0; i < CFH_MASK_SIZE; i += 1 {
         if a.m[i] != b.m[i] { return false }
-        i += 1
     }
     return true
 }
@@ -550,10 +530,8 @@ fn cfh_mask_eq(cfh_mask_t a, cfh_mask_t b):bool {
 fn cfh_mask_from(anyptr data, int len, int at, int n):cfh_mask_t {
     if n > CFH_MASK_SIZE { return cfh_mask_all() }
     var mask = cfh_mask_t{is_valid: true}
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         mask.m[i] = cff_u8(data, len, at + i)
-        i += 1
     }
     return mask
 }
@@ -578,8 +556,7 @@ fn cfh_map_t.build(*self, ptr<cff_hint_state_t> state, cfh_mask_t mask_in, ptr<c
         self.insert(cfh_hint_t{}, top, initial)
     }
     var tmp = mask
-    var i = 0
-    for i < stem_count {
+    for var i = 0; i < stem_count; i += 1 {
         if tmp.get(i) {
             var bottom = cfh_hint_setup(stems[i], i, origin, scale, darken_y, true)
             var top = cfh_hint_setup(stems[i], i, origin, scale, darken_y, false)
@@ -588,7 +565,6 @@ fn cfh_map_t.build(*self, ptr<cff_hint_state_t> state, cfh_mask_t mask_in, ptr<c
                 tmp.clear(i)
             }
         }
-        i += 1
     }
     if is_initial {
         if self.len == 0 || self.edges[0].cs > 0 || self.edges[self.len - 1].cs < 0 {
@@ -596,20 +572,17 @@ fn cfh_map_t.build(*self, ptr<cff_hint_state_t> state, cfh_mask_t mask_in, ptr<c
             self.insert(edge, cfh_hint_t{}, null)
         }
     } else {
-        i = 0
-        for i < stem_count {
+        for var i = 0; i < stem_count; i += 1 {
             if tmp.get(i) {
                 var bottom2 = cfh_hint_setup(stems[i], i, origin, scale, darken_y, true)
                 var top2 = cfh_hint_setup(stems[i], i, origin, scale, darken_y, false)
                 self.insert(bottom2, top2, initial)
             }
-            i += 1
         }
     }
     self.adjust()
     if !is_initial {
-        var k = 0
-        for k < self.len {
+        for var k = 0; k < self.len; k += 1 {
             var edge = self.edges[k]
             if !edge.is_synthetic() {
                 var stem = stems[edge.index]
@@ -617,7 +590,6 @@ fn cfh_map_t.build(*self, ptr<cff_hint_state_t> state, cfh_mask_t mask_in, ptr<c
                 stem.is_used = true
                 stems[edge.index] = stem
             }
-            k += 1
         }
     }
     self.is_valid = true
@@ -912,10 +884,8 @@ pub fn cff_ps_hinter_t.reconfigure(*self, font_sfnt_t f, font_coords_t coords, f
         var count = 1
         if c.kind != 0 && c.fdarray.count > 1 { count = c.fdarray.count }
         if count > CFF_CACHED_SUBFONTS { count = CFF_CACHED_SUBFONTS }
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             self.subfonts.push(cff_hinted_subfont(f, c, i, coords, ppem, values, fixed))
-            i += 1
         }
     }
     values.deinit()
@@ -938,14 +908,12 @@ pub fn cff_ps_hinter_t.outline_px(*self, font_sfnt_t f, u16 glyph):outline_glyph
         return outline_glyph_option_t{}
     }
     var cmds = e.out
-    var i = 0
-    for i < cmds.len() {
+    for var i = 0; i < cmds.len(); i += 1 {
         var cmd = cmds[i]
         cmd.y0 = -cmd.y0
         cmd.y1 = -cmd.y1
         cmd.y2 = -cmd.y2
         cmds[i] = cmd
-        i += 1
     }
     var advance = font_var_advance(f, glyph, self.coords) / (f.units_per_em as f32)
     return outline_glyph_option_t{ok: true, value: outline_glyph_t{outline: cmds, advance: advance, pixels: true}}

@@ -21,12 +21,10 @@ fn i18n_lang_digit(u8 c):bool { return c >= 48 && c <= 57 }
 fn i18n_lang_alnum(u8 c):bool { return i18n_lang_alpha(c) || i18n_lang_digit(c) }
 fn i18n_lang_lower(string s):string {
     var b = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         var c = s[i]
         if c >= 65 && c <= 90 { c = (c + 32) as u8 }
         b.push(c)
-        i += 1
     }
     var out = string.alloc(&ac.heap, &b[0] as anyptr, b.len())
     b.deinit()
@@ -34,14 +32,12 @@ fn i18n_lang_lower(string s):string {
 }
 fn i18n_lang_title(string s):string {
     var b = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         var c = s[i]
         if i == 0 {
             if c >= 97 && c <= 122 { c = (c - 32) as u8 }
         } else if c >= 65 && c <= 90 { c = (c + 32) as u8 }
         b.push(c)
-        i += 1
     }
     var out = string.alloc(&ac.heap, &b[0] as anyptr, b.len())
     b.deinit()
@@ -50,12 +46,10 @@ fn i18n_lang_title(string s):string {
 
 fn i18n_lang_upper(string s):string {
     var b = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         var c = s[i]
         if c >= 97 && c <= 122 { c = (c - 32) as u8 }
         b.push(c)
-        i += 1
     }
     var out = string.alloc(&ac.heap, &b[0] as anyptr, b.len())
     b.deinit()
@@ -65,37 +59,29 @@ fn i18n_lang_upper(string s):string {
 fn i18n_lang_valid_language(string s):bool {
     var n = s.len()
     if n < 2 || n > 8 || n == 4 { return false }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if !i18n_lang_alpha(s[i]) { return false }
-        i += 1
     }
     return true
 }
 fn i18n_lang_valid_script(string s):bool {
     if s.len() != 4 { return false }
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         if !i18n_lang_alpha(s[i]) { return false }
-        i += 1
     }
     return true
 }
 fn i18n_lang_valid_region(string s):bool {
     var n = s.len()
     if n == 2 {
-        var i = 0
-        for i < 2 {
+        for var i = 0; i < 2; i += 1 {
             if !i18n_lang_alpha(s[i]) { return false }
-            i += 1
         }
         return true
     }
     if n == 3 {
-        var j = 0
-        for j < 3 {
+        for var j = 0; j < 3; j += 1 {
             if !i18n_lang_digit(s[j]) { return false }
-            j += 1
         }
         return true
     }
@@ -104,10 +90,8 @@ fn i18n_lang_valid_region(string s):bool {
 fn i18n_lang_valid_variant(string s):bool {
     var n = s.len()
     if n < 4 || n > 8 { return false }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if !i18n_lang_alnum(s[i]) { return false }
-        i += 1
     }
     return true
 }
@@ -119,39 +103,32 @@ fn i18n_lang_split(string tag):vec<string> {
         return out
     }
     var start = 0
-    var i = 0
-    for i <= tag.len() {
+    for var i = 0; i <= tag.len(); i += 1 {
         if i == tag.len() || tag[i] == 45 || tag[i] == 95 {
             out.push(string.alloc(&ac.heap, (tag.ref() as int + start) as anyptr, i - start))
             start = i + 1
         }
-        i += 1
     }
     return out
 }
 
 fn i18n_lang_variants_contains(vec<string> vs, string v):bool {
-    var i = 0
-    for i < vs.len() {
+    for var i = 0; i < vs.len(); i += 1 {
         if vs[i] == v { return true }
-        i += 1
     }
     return false
 }
 
 fn i18n_lang_variants_equal(vec<string> a, vec<string> b):bool {
     if a.len() != b.len() { return false }
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         if a[i] != b[i] { return false }
-        i += 1
     }
     return true
 }
 
 fn i18n_lang_sort_variants(ptr<vec<string>> vs):void {
-    var i = 1
-    for i < (*vs).len() {
+    for var i = 1; i < (*vs).len(); i += 1 {
         var v = (*vs)[i]
         var j = i - 1
         for j >= 0 && (*vs)[j] > v {
@@ -159,7 +136,6 @@ fn i18n_lang_sort_variants(ptr<vec<string>> vs):void {
             j -= 1
         }
         (*vs)[j + 1] = v
-        i += 1
     }
 }
 
@@ -220,10 +196,8 @@ pub fn i18n_lang_parse(string tag):(bool, langid_t) {
     i18n_lang_sort_variants(&out.variants)
     if out.variants.len() > 1 {
         var ded = vec<string>.alloc(&ac.heap, '', 0)
-        var k = 0
-        for k < out.variants.len() {
+        for var k = 0; k < out.variants.len(); k += 1 {
             if !i18n_lang_variants_contains(ded, out.variants[k]) { ded.push(out.variants[k]) }
-            k += 1
         }
         out.variants.deinit()
         out.variants = ded
@@ -234,19 +208,15 @@ pub fn i18n_lang_parse(string tag):(bool, langid_t) {
 fn i18n_lang_split_count(string tag):int {
     if tag.len() == 0 { return 1 }
     var count = 1
-    var i = 0
-    for i < tag.len() {
+    for var i = 0; i < tag.len(); i += 1 {
         if tag[i] == 45 || tag[i] == 95 { count += 1 }
-        i += 1
     }
     return count
 }
 
 fn i18n_lang_append(ptr<vec<u8>> b, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         (*b).push(s[i])
-        i += 1
     }
 }
 
@@ -255,11 +225,9 @@ pub fn i18n_lang_to_string(langid_t li):string {
     if li.language.len() == 0 { i18n_lang_append(&b, 'und') } else { i18n_lang_append(&b, li.language) }
     if li.script.len() > 0 { b.push(45 as u8); i18n_lang_append(&b, li.script) }
     if li.region.len() > 0 { b.push(45 as u8); i18n_lang_append(&b, li.region) }
-    var i = 0
-    for i < li.variants.len() {
+    for var i = 0; i < li.variants.len(); i += 1 {
         b.push(45 as u8)
         i18n_lang_append(&b, li.variants[i])
-        i += 1
     }
     var out = string.alloc(&ac.heap, &b[0] as anyptr, b.len())
     b.deinit()
@@ -307,10 +275,8 @@ pub fn i18n_lang_maximize(ptr<langid_t> li):bool {
 }
 
 fn i18n_lang_find(vec<langid_t> avail, langid_t req, bool a_range, bool b_range):int {
-    var i = 0
-    for i < avail.len() {
+    for var i = 0; i < avail.len(); i += 1 {
         if i18n_lang_matches(avail[i], req, a_range, b_range) { return i }
-        i += 1
     }
     return -1
 }
@@ -318,8 +284,7 @@ fn i18n_lang_find(vec<langid_t> avail, langid_t req, bool a_range, bool b_range)
 // Exact fluent_langneg::negotiate_languages(requested, available, None, Lookup)
 // returning the index into `available`, or -1 when nothing matches.
 pub fn i18n_lang_negotiate_lookup(vec<langid_t> available, vec<langid_t> requested):int {
-    var ri = 0
-    for ri < requested.len() {
+    for var ri = 0; ri < requested.len(); ri += 1 {
         var req = requested[ri]
         var m = i18n_lang_find(available, req, false, false)
         if m >= 0 { return m }
@@ -340,7 +305,6 @@ pub fn i18n_lang_negotiate_lookup(vec<langid_t> available, vec<langid_t> request
         req.region = ''
         m = i18n_lang_find(available, req, true, true)
         if m >= 0 { return m }
-        ri += 1
     }
     return -1
 }

@@ -59,10 +59,8 @@ pub fn touch_selection_new():touch_selection_t {
 // Whether `id` is a handle or menu widget.
 pub fn touch_selection_t.contains(*self, u64 id):bool {
     if (self.has_handle[0] && self.handles[0] == id) || (self.has_handle[1] && self.handles[1] == id) { return true }
-    var i = 0
-    for i < self.menu.len() {
+    for var i = 0; i < self.menu.len(); i += 1 {
         if self.menu[i] == id { return true }
-        i += 1
     }
     return false
 }
@@ -87,16 +85,12 @@ pub fn touch_selection_t.write(*self, theme_t theme, bool editable, touch_end_t 
 
 // The text a long press may select in: a selectable text or an input of the last pass.
 fn context_core_t.touch_on_text(*self, u64 id):bool {
-    var i = 0
-    for i < self.selectables.len() {
+    for var i = 0; i < self.selectables.len(); i += 1 {
         if self.selectables[i].id == id { return true }
-        i += 1
     }
     var editables = &self.text_inputs.editables
-    i = 0
-    for i < editables.len() {
+    for var i = 0; i < editables.len(); i += 1 {
         if (*editables)[i] == id { return true }
-        i += 1
     }
     return false
 }

@@ -67,11 +67,9 @@ pub type locale_t = struct {
 pub fn locale_t.eq(self, locale_t o):bool {
     var mine = &self as anyptr as int
     var other = &o as anyptr as int
-    var i = 0
-    for i < LOCALE_TEXTS {
+    for var i = 0; i < LOCALE_TEXTS; i += 1 {
         var at = i * @sizeof(string)
         if *((mine + at) as anyptr as ptr<string>) != *((other + at) as anyptr as ptr<string>) { return false }
-        i += 1
     }
     return self.week_starts_on_sunday == o.week_starts_on_sunday && self.twelve_hour_clock == o.twelve_hour_clock && self.day_period_first == o.day_period_first
 }
@@ -94,8 +92,7 @@ fn locale_fill(int which, ptr<locale_t> out):void {
     var header = &text as anyptr as ptr<vec_t>
     var at = header.data as int
     var to = out as anyptr as int
-    var i = 0
-    for i < LOCALE_TEXTS {
+    for var i = 0; i < LOCALE_TEXTS; i += 1 {
         var end = at
         for *(end as anyptr as ptr<u8>) != 0 {
             end += 1
@@ -105,7 +102,6 @@ fn locale_fill(int which, ptr<locale_t> out):void {
         header.capacity = end - at
         *((to + i * @sizeof(string)) as anyptr as ptr<string>) = text
         at = end + 1
-        i += 1
     }
     out.week_starts_on_sunday = which != LOCALE_ZH_CN
     out.twelve_hour_clock = which != LOCALE_ZH_CN && which != LOCALE_JA
@@ -128,16 +124,12 @@ fn locale_ascii_lower(string s, int a, int b):string {
     // Nax strings are immutable: lowercase into a temporary byte vec, then allocate.
     if s.len() == 0 { return '' }
     var buf = vec<u8>.alloc(&ac.heap, 0, s.len())
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         buf[i] = s[i]
-        i += 1
     }
-    i = a
-    for i < b {
+    for var i = a; i < b; i += 1 {
         var c = buf[i] as int
         if c >= 65 && c <= 90 { buf[i] = (c + 32) as u8 }
-        i += 1
     }
     var out = string.alloc(&ac.heap, &buf[0] as anyptr, s.len())
     buf.deinit()
@@ -145,10 +137,8 @@ fn locale_ascii_lower(string s, int a, int b):string {
 }
 fn locale_eq_span(string s, int a, int b, string low):bool {
     if b - a != low.len() { return false }
-    var i = 0
-    for i < low.len() {
+    for var i = 0; i < low.len(); i += 1 {
         if s[a + i] != low[i] { return false }
-        i += 1
     }
     return true
 }
@@ -167,19 +157,15 @@ pub fn locale_for_language(string tag):locale_option_t {
 
 fn locale_which(string tag):int {
     var end = tag.len()
-    var i = 0
-    for i < tag.len() {
+    for var i = 0; i < tag.len(); i += 1 {
         var c = tag[i]
         if c == 46 || c == 64 { end = i; break }
-        i += 1
     }
     // Normalize ASCII letters to lowercase in the tag part.
     var taglow = locale_ascii_lower(tag, 0, end)
     var lang_end = end
-    i = 0
-    for i < end {
+    for var i = 0; i < end; i += 1 {
         if taglow[i] == 45 || taglow[i] == 95 { lang_end = i; break }
-        i += 1
     }
     var which = LOCALE_NONE
     if locale_eq_span(taglow, 0, lang_end, 'en') { which = LOCALE_EN }
@@ -212,11 +198,9 @@ fn locale_which(string tag):int {
 // Locale::system simplified to an explicit preferred-language list: first
 // recognized wins, otherwise English.
 pub fn locale_for_preferred(vec<string> tags):locale_t {
-    var i = 0
-    for i < tags.len() {
+    for var i = 0; i < tags.len(); i += 1 {
         var r = locale_for_language(tags[i])
         if r.some { return r.locale }
-        i += 1
     }
     return locale_en()
 }

@@ -165,8 +165,7 @@ pub fn ah_sort_and_quantize_widths(ptr<vec<int>> widths_ptr, int threshold) {
     var len = table.len()
     if len <= 1 { return }
     // sort_unstable: insertion sort (the widths number at most MAX_WIDTHS).
-    var i = 1
-    for i < len {
+    for var i = 1; i < len; i += 1 {
         var x = table[i]
         var j = i
         for j > 0 && table[j - 1] > x {
@@ -174,21 +173,17 @@ pub fn ah_sort_and_quantize_widths(ptr<vec<int>> widths_ptr, int threshold) {
             j -= 1
         }
         table[j] = x
-        i += 1
     }
     var cur_ix = 0
     var cur_val = table[cur_ix]
     var last_ix = len - 1
-    var ix = 1
-    for ix < len {
+    for var ix = 1; ix < len; ix += 1 {
         if (table[ix] - cur_val) > threshold || ix == last_ix {
             var sum = 0
             if (table[ix] - cur_val <= threshold) && ix == last_ix { ix += 1 }
-            var k = cur_ix
-            for k < ix {
+            for var k = cur_ix; k < ix; k += 1 {
                 sum += table[k]
                 table[k] = 0
-                k += 1
             }
             table[cur_ix] = sum / ix
             if ix < last_ix {
@@ -196,16 +191,13 @@ pub fn ah_sort_and_quantize_widths(ptr<vec<int>> widths_ptr, int threshold) {
                 cur_val = table[cur_ix]
             }
         }
-        ix += 1
     }
     cur_ix = 1
-    ix = 1
-    for ix < len {
+    for var ix = 1; ix < len; ix += 1 {
         if table[ix] != 0 {
             table[cur_ix] = table[ix]
             cur_ix += 1
         }
-        ix += 1
     }
     frame_vec_truncate_ot(widths_ptr, cur_ix)
 }

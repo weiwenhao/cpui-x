@@ -592,11 +592,9 @@ pub fn theme_t.on_tooltip(self):theme_t {
     return out
 }
 pub fn theme_readable(render.color_t text, render.color_t background, render.color_t foreground):render.color_t {
-    var step = 0
-    for step <= 10 {
+    for var step = 0; step <= 10; step += 1 {
         var c = text.mix(foreground, (step as f32) / 10.0)
         if theme_contrast(c, background) >= 4.5 { return c }
-        step += 1
     }
     return foreground
 }

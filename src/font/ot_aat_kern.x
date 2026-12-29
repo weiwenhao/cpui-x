@@ -147,11 +147,9 @@ fn ot_aat_machine_kern(ptr<ot_buffer_t> buffer, int idx, int v, bool cross, u32 
 
 // Chains all glyphs cursively before the first cross-stream subtable.
 fn ot_aat_chain_all(ptr<ot_buffer_t> buffer):void {
-    var k = 0
-    for k < buffer.len {
+    for var k = 0; k < buffer.len; k += 1 {
         buffer.pos[k].attach_type = OT_ATTACH_CURSIVE as u8
         if ot_dir_is_backward(buffer.direction) { buffer.pos[k].attach_chain = 1 } else { buffer.pos[k].attach_chain = -1 }
-        k += 1
     }
 }
 
@@ -221,8 +219,7 @@ fn ot_aat_stl_t.new_state(self, font_sfnt_t face, int entry):int {
 
 // kern.rs collect_initial_glyphs, for the glyphs of the buffer.
 fn ot_aat_stl_t.intersects(self, font_sfnt_t face, ptr<ot_buffer_t> buffer):bool {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var g = buffer.info[i].glyph as int
         var class = -1
         if g == OT_AAT_DELETED {
@@ -237,7 +234,6 @@ fn ot_aat_stl_t.intersects(self, font_sfnt_t face, ptr<ot_buffer_t> buffer):bool
                 if self.new_state(face, entry) != 0 || (flags & 0x8000) != 0 || (flags & 0x3FFF) != 0 { return true }
             }
         }
-        i += 1
     }
     return false
 }
@@ -306,8 +302,7 @@ fn ot_shape_ctx_t.kern_pairs_intersect(*self, ptr<ot_kern_sub_t> k):bool {
     var face = self.font.face
     var buffer = self.buffer
     var data = k.sub + k.header
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var g = buffer.info[i].glyph as int
         if k.format == 0 {
             var n = ot_u16(face, data)
@@ -333,7 +328,6 @@ fn ot_shape_ctx_t.kern_pairs_intersect(*self, ptr<ot_kern_sub_t> k):bool {
             if glyph_count > 0 { last = glyph_count - 1 }
             if g <= last { return true }
         }
-        i += 1
     }
     return false
 }
@@ -523,8 +517,7 @@ fn ot_kerx_sub_t.listed_class(self, font_sfnt_t face, int glyph):int {
 // KerxSubtableCache first_set: whether the buffer has a glyph the subtable
 // can start on.
 fn ot_kerx_sub_t.intersects_first(self, font_sfnt_t face, ptr<ot_buffer_t> buffer):bool {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var g = buffer.info[i].glyph as int
         if self.format == 0 {
             var lo = 0
@@ -539,7 +532,6 @@ fn ot_kerx_sub_t.intersects_first(self, font_sfnt_t face, ptr<ot_buffer_t> buffe
         } else {
             if self.starts(face, self.listed_class(face, g)) { return true }
         }
-        i += 1
     }
     return false
 }
@@ -561,8 +553,7 @@ fn ot_kerx_sub_t.intersects_second(self, font_sfnt_t face, ptr<ot_buffer_t> buff
     for top > 0 && gated {
         top -= 1
         var state = queue[top]
-        var c = 0
-        for c < n {
+        for var c = 0; c < n; c += 1 {
             var entry = m.entry(face, state, c)
             if entry < 0 {
                 gated = false
@@ -578,32 +569,27 @@ fn ot_kerx_sub_t.intersects_second(self, font_sfnt_t face, ptr<ot_buffer_t> buff
                 acting[c] = true
             }
             var seen = false
-            var v = 0
-            for v < visited.len() {
+            for var v = 0; v < visited.len(); v += 1 {
                 if visited[v] == next {
                     seen = true
                     break
                 }
-                v += 1
             }
             if !seen {
                 visited.push(next)
                 if top < queue.len() { queue[top] = next } else { queue.push(next) }
                 top += 1
             }
-            c += 1
         }
     }
     var found = !gated
     if gated {
-        var i = 0
-        for i < buffer.len {
+        for var i = 0; i < buffer.len; i += 1 {
             var class = self.listed_class(face, buffer.info[i].glyph as int)
             if class >= 0 && class < n && acting[class] {
                 found = true
                 break
             }
-            i += 1
         }
     }
     acting.deinit()
@@ -701,8 +687,7 @@ fn ot_aat_cross_offset(ptr<ot_buffer_t> buffer, int index, bool reversed):int {
     var cur = buffer.pos[index]
     var offset = cur.x_offset as int
     if horizontal { offset = cur.y_offset as int }
-    var step = 1
-    for step < len {
+    for var step = 1; step < len; step += 1 {
         if ((cur.attach_type as int) & OT_ATTACH_CURSIVE) == 0 || cur.attach_chain == 0 { break }
         var chain = cur.attach_chain as int
         if reversed { chain = -chain }
@@ -711,7 +696,6 @@ fn ot_aat_cross_offset(ptr<ot_buffer_t> buffer, int index, bool reversed):int {
         index = parent
         cur = buffer.pos[index]
         if horizontal { offset = ot_sat32(offset + (cur.y_offset as int)) } else { offset = ot_sat32(offset + (cur.x_offset as int)) }
-        step += 1
     }
     return offset
 }

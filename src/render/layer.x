@@ -57,8 +57,7 @@ fn layer_samples(ptr<vec<int>> first, ptr<vec<int>> second, ptr<vec<u32>> weight
     layer_vec_int_clear(second)
     layer_vec_u32_clear(weight)
     var top = (n - 1) as f32
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var s = c + ((i as f32) + 0.5 - c) / scale - 0.5
         if s < 0.0 { s = 0.0 }
         if s > top { s = top }
@@ -68,7 +67,6 @@ fn layer_samples(ptr<vec<int>> first, ptr<vec<int>> second, ptr<vec<u32>> weight
         (*first).push(i0)
         (*second).push(i1)
         (*weight).push(((s - (i0 as f32)) * 256.0) as u32)
-        i += 1
     }
 }
 
@@ -108,12 +106,10 @@ pub fn canvas_t.paste(*self, irect_t area, ptr<u32> px, int px_len) {
     var cw = clipped.width() as int
     var dx = (clipped.x0 - area.x0) as int
     if dx < 0 { dx = 0 }
-    var y = clipped.y0
-    for y < clipped.y1 {
+    for var y = clipped.y0; y < clipped.y1; y += 1 {
         var dst = (y as int - self.top) * self.stride + clipped.x0 as int
         var src = ((y - area.y0) as int) * w + dx
         libc.memmove(canvas_px_ptr(self.px, dst) as anyptr, canvas_px_ptr(px, src) as anyptr, (cw * 4) as u64)
-        y += 1
     }
 }
 
@@ -131,8 +127,7 @@ pub fn canvas_t.paste_tinted(*self, irect_t area, ptr<u32> px, int px_len, u32 t
     var cw = clipped.width() as int
     var dx = (clipped.x0 - area.x0) as int
     if dx < 0 { dx = 0 }
-    var y = clipped.y0
-    for y < clipped.y1 {
+    for var y = clipped.y0; y < clipped.y1; y += 1 {
         var dst = canvas_px_ptr(self.px, (y as int - self.top) * self.stride + clipped.x0 as int)
         var src = canvas_px_ptr(px, ((y - area.y0) as int) * w + dx)
         if self.alpha {
@@ -140,7 +135,6 @@ pub fn canvas_t.paste_tinted(*self, irect_t area, ptr<u32> px, int px_len, u32 t
         } else {
             wide_lerp_to_color(dst, cw, src, tint, a)
         }
-        y += 1
     }
 }
 
@@ -260,11 +254,9 @@ pub fn canvas_t.blend_layer(*self, irect_t area, ptr<u32> layer, int layer_len, 
             var middle = canvas_px_ptr(row, m0)
             if scaled {
                 // Gather both neighbors first, so the blending loop reads contiguous memory.
-                var k = 0
-                for k < m1 - m0 {
+                for var k = 0; k < m1 - m0; k += 1 {
                     buffers.before[k] = *canvas_px_ptr(source, buffers.x0s[m0 + k])
                     buffers.after[k] = *canvas_px_ptr(source, buffers.x1s[m0 + k])
-                    k += 1
                 }
                 if alpha {
                     wide_lerp_pairs_onto_alpha(middle, m1 - m0, &buffers.before[0], &buffers.after[0], &buffers.xw[m0], full)
@@ -312,8 +304,7 @@ pub fn canvas_t.checker(*self, irect_t area, u64 cell_in, u32 first, u32 second,
     if v.is_empty() { return }
     var cell = cell_in
     if cell < 1 as u64 { cell = 1 as u64 }
-    var y = v.y0
-    for y < v.y1 {
+    for var y = v.y0; y < v.y1; y += 1 {
         var parity = ((y - area.y0) as u64) / cell
         var row = self.span(y, v.x0, v.x1)
         var x = v.x0
@@ -329,6 +320,5 @@ pub fn canvas_t.checker(*self, irect_t area, u64 cell_in, u32 first, u32 second,
             canvas_fill_u32(canvas_px_ptr(row, (x - v.x0) as int), (end - x) as int, color)
             x = end
         }
-        y += 1
     }
 }

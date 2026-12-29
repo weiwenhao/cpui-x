@@ -2206,12 +2206,10 @@ pub fn icon_keyword_count(int id):int {
     return n
 }
 fn icon_lower(ptr<vec<u8>> out, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         var c = s[i]
         if c >= 65 && c <= 90 { c = c + 32 }
         out.push(c)
-        i += 1
     }
 }
 
@@ -2226,15 +2224,13 @@ pub fn icon_matches(int id, string query):bool {
     var hit = icon_contains(name, q)
     var kws = vec<string>.alloc(&ac.heap, '', 0)
     icon_keywords_into(id, &kws)
-    var i = 0
-    for i < kws.len() {
+    for var i = 0; i < kws.len(); i += 1 {
         if !hit {
             var kw = vec<u8>.alloc(&ac.heap, 0, 0)
             icon_lower(&kw, kws[i])
             hit = icon_contains(kw, q)
             kw.deinit()
         }
-        i += 1
     }
     kws.deinit()
     name.deinit()
@@ -2247,11 +2243,9 @@ fn icon_contains(vec<u8> hay, vec<u8> needle):bool {
     if needle.len() > hay.len() { return false }
     var i = 0
     for i + needle.len() <= hay.len() {
-        var j = 0
         var same = true
-        for j < needle.len() {
+        for var j = 0; j < needle.len(); j += 1 {
             if hay[i + j] != needle[j] { same = false; break }
-            j += 1
         }
         if same { return true }
         i += 1

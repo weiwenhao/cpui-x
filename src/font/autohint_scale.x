@@ -13,8 +13,7 @@ pub fn ah_compute_unscaled_style_metrics(ptr<ah_shaper_t> shaper, int style):ah_
     var has_digit = false
     var digit_advance = 0.0 as f32
     var same = true
-    var d = 48
-    for d <= 57 {
+    for var d = 48; d <= 57; d += 1 {
         var gid = ctx.map(d)
         if gid != 0 {
             var adv = ctx.advance_width(gid)
@@ -27,7 +26,6 @@ pub fn ah_compute_unscaled_style_metrics(ptr<ah_shaper_t> shaper, int style):ah_
                 digit_advance = adv[1]
             }
         }
-        d += 1
     }
     m.digits_have_same_width = same
     return m
@@ -59,11 +57,9 @@ fn ah_scale_default_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_
         axis.scale = scale.y_scale
         axis.delta = scale.y_delta
     }
-    var bi = 0
     var found = -1
-    for bi < blues.len() && found < 0 {
+    for var bi = 0; bi < blues.len() && found < 0; bi += 1 {
         if (blues[bi].zones & AH_BLUE_ADJUSTMENT) != 0 { found = bi }
-        bi += 1
     }
     if found >= 0 {
         var unscaled_blue = blues[found]
@@ -72,11 +68,9 @@ fn ah_scale_default_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_
         if scaled != fitted && dim == AH_DIM_VERTICAL {
             var new_scale = ah_fixed_mul_div(axis.scale, fitted, scaled)
             var max_height = scale.units_per_em
-            var k = 0
-            for k < blues.len() {
+            for var k = 0; k < blues.len(); k += 1 {
                 if blues[k].ascender > max_height { max_height = blues[k].ascender }
                 if -blues[k].descender > max_height { max_height = -blues[k].descender }
-                k += 1
             }
             var dist = ah_abs(ah_fixed_mul(max_height, new_scale - axis.scale))
             dist = dist & ~127
@@ -87,16 +81,13 @@ fn ah_scale_default_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_
         }
     }
     axis.width_metrics = unscaled.width_metrics
-    var w = 0
-    for w < unscaled.widths.len() {
+    for var w = 0; w < unscaled.widths.len(); w += 1 {
         var s = ah_fixed_mul(axis.scale, unscaled.widths[w])
         axis.widths.push(ah_scaled_width_t{scaled: s, fitted: s})
-        w += 1
     }
     axis.width_metrics.is_extra_light = ah_fixed_mul(axis.width_metrics.standard_width, axis.scale) < (32 + 8)
     if dim == AH_DIM_VERTICAL {
-        bi = 0
-        for bi < blues.len() {
+        for var bi = 0; bi < blues.len(); bi += 1 {
             var unscaled_blue = blues[bi]
             var scaled_position = cff_wrap(ah_fixed_mul(axis.scale, unscaled_blue.position) + axis.delta)
             var scaled_overshoot = cff_wrap(ah_fixed_mul(axis.scale, unscaled_blue.overshoot) + axis.delta)
@@ -121,15 +112,12 @@ fn ah_scale_default_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_
                 blue.is_active = true
             }
             axis.blues.push(blue)
-            bi += 1
         }
         var sblues = axis.blues
-        var blue_ix = 0
-        for blue_ix < sblues.len() {
+        for var blue_ix = 0; blue_ix < sblues.len(); blue_ix += 1 {
             var blue = sblues[blue_ix]
             if (blue.zones & AH_BLUE_SUB_TOP) != 0 && blue.is_active {
-                var k = 0
-                for k < sblues.len() {
+                for var k = 0; k < sblues.len(); k += 1 {
                     var blue2 = sblues[k]
                     if (blue2.zones & AH_BLUE_SUB_TOP) == 0 && blue2.is_active {
                         if blue2.position.fitted <= blue.overshoot.fitted && blue2.overshoot.fitted >= blue.position.fitted {
@@ -137,10 +125,8 @@ fn ah_scale_default_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_
                             break
                         }
                     }
-                    k += 1
                 }
             }
-            blue_ix += 1
         }
     }
 }
@@ -156,8 +142,7 @@ fn ah_scale_cjk_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_t> s
         axis.delta = scale_ptr.y_delta
     }
     var scale = axis.scale
-    var bi = 0
-    for bi < blues.len() {
+    for var bi = 0; bi < blues.len(); bi += 1 {
         var unscaled_blue = blues[bi]
         var position = cff_wrap(ah_fixed_mul(unscaled_blue.position, scale) + axis.delta)
         var overshoot = cff_wrap(ah_fixed_mul(unscaled_blue.overshoot, scale) + axis.delta)
@@ -181,12 +166,9 @@ fn ah_scale_cjk_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_t> s
             blue.is_active = true
         }
         axis.blues.push(blue)
-        bi += 1
     }
-    var w = 0
-    for w < unscaled.widths.len() {
+    for var w = 0; w < unscaled.widths.len(); w += 1 {
         axis.widths.push(ah_scaled_width_t{})
-        w += 1
     }
     axis.width_metrics = unscaled.width_metrics
 }

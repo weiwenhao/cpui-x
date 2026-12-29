@@ -477,20 +477,16 @@ fn ui_core_published_t.deinit(*self):void {
 fn id_nodes_same<T>(vec<T> a, vec<T> b):bool {
     var n = a.len()
     if b.len() != n { return false }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if a[i].id != b[i].id || a[i].node != b[i].node { return false }
-        i += 1
     }
     return true
 }
 
 fn ui_core_published_t.is_for(*self, ptr<ui_core_t> ui):bool {
     if !self.settled || self.passive.len() != ui.passive.len() { return false }
-    var i = 0
-    for i < self.passive.len() {
+    for var i = 0; i < self.passive.len(); i += 1 {
         if self.passive[i] != ui.passive[i] { return false }
-        i += 1
     }
     return id_nodes_same(self.widgets, ui.widgets) && id_nodes_same(self.focusables, ui.focusables) && id_nodes_same(self.selectables, ui.ctx.selectables) && id_nodes_same(self.tooltip_labels, ui.ctx.tooltip_labels)
 }
@@ -931,10 +927,8 @@ fn ui_core_t.sync_context_state(*self):void {
     it.clicks = self.ctx.clicks
     self.interaction = it
     frame_vec_clear(&self.focus_held)
-    var i = 0
-    for i < self.ctx.focus_held.len() {
+    for var i = 0; i < self.ctx.focus_held.len(); i += 1 {
         self.focus_held.push(self.ctx.focus_held[i])
-        i += 1
     }
 }
 
@@ -993,31 +987,25 @@ pub fn ui_core_t.begin_build(*self, f32 width, f32 height):u32 {
 fn ui_core_t.prune_locals(*self):void {
     var n = self.locals.len()
     var kept = 0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.locals[i].seen == self.frame {
             if kept != i { self.locals[kept] = self.locals[i] }
             kept += 1
         } else {
             self.locals[i].free_box()
         }
-        i += 1
     }
     if kept == n { return }
     frame_vec_truncate(&self.locals, kept)
     self.local_index.clear()
-    i = 0
-    for i < kept {
+    for var i = 0; i < kept; i += 1 {
         self.local_index.insert(self.locals[i].id, i)
-        i += 1
     }
 }
 
 fn ui_core_t.free_local_boxes(*self, int n):void {
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         self.locals[i].free_box()
-        i += 1
     }
 }
 
@@ -1048,11 +1036,9 @@ fn ui_core_t.scroll_parent(*self, u32 node, bool horizontal, vec<u32> layers):(b
     var layer = layers[node as int]
     var at = self.tree.nodes[node].parent
     for at != layout_none() && layers[at as int] == layer {
-        var j = 0
-        for j < areas {
+        for var j = 0; j < areas; j += 1 {
             var other = &self.scroll_areas[j]
             if other.node == at && other.horizontal == horizontal { return (true, other.id) }
-            j += 1
         }
         at = self.tree.nodes[at].parent
     }
@@ -1066,8 +1052,7 @@ fn ui_core_t.apply_scroll_offsets(*self, f32 scale):void {
     if sc <= 0.0 { sc = 1.0 }
     // Ui::effective_scale where each area was built, under Container::scale.
     var has_transforms = self.tree.child_transforms.len() > 0
-    var i = 0
-    for i < self.scroll_areas.len() {
+    for var i = 0; i < self.scroll_areas.len(); i += 1 {
         var a = self.scroll_areas[i]
         var st = self.ctx.scroll_state_of(a.id)
         var asc = sc
@@ -1078,17 +1063,14 @@ fn ui_core_t.apply_scroll_offsets(*self, f32 scale):void {
         } else {
             self.tree.nodes[a.node].scroll_y = px
         }
-        i += 1
     }
     // A header follows its rows across.
-    i = 0
-    for i < self.followers.len() {
+    for var i = 0; i < self.followers.len(); i += 1 {
         var f = self.followers[i]
         var across = self.ctx.scroll_state_of(context_across(f.id))
         var fsc = sc
         if has_transforms { fsc = sc * self.subtree_scale_at(f.node) }
         self.tree.nodes[f.node].scroll_x = context_scroll_px(across.metrics().offset, fsc)
-        i += 1
     }
 }
 
@@ -1193,8 +1175,7 @@ fn ui_core_t.compute_layers(*self, ptr<vec<u32>> layers):void {
     frame_vec_clear(&self.ctx.layer_parents)
     self.ctx.layer_parents.push(0 as u16)
     var top = 0 as u32
-    var i = 0
-    for i < self.tree.floats.len() {
+    for var i = 0; i < self.tree.floats.len(); i += 1 {
         var f = self.tree.floats[i] as int
         top += 1
         var parent = self.tree.nodes[f].parent
@@ -1205,7 +1186,6 @@ fn ui_core_t.compute_layers(*self, ptr<vec<u32>> layers):void {
         if end > n || end < f { end = n }
         // The vector fill of render/asm.x: a float's subtree is one run of nodes.
         render.fill_u32(&(*layers)[f] as anyptr, end - f, top)
-        i += 1
     }
 }
 
@@ -1335,8 +1315,7 @@ pub fn ui_core_t.publish_layout(*self):void {
     }
     // Context::measure_rows, before the scroll areas are settled.
     self.measure_rows()
-    var i = 0
-    for i < self.scroll_areas.len() {
+    for var i = 0; i < self.scroll_areas.len(); i += 1 {
         var a = self.scroll_areas[i]
         var snode = &self.tree.nodes[a.node]
         var pad = snode.style.padding
@@ -1363,8 +1342,7 @@ pub fn ui_core_t.publish_layout(*self):void {
         var svisible = clips[a.node as int].intersect(swindow)
         var sclip = svisible.intersect(self.tree.nodes[0].rect)
         // A header and the area under it are one place to the wheel and touch.
-        var fi = 0
-        for fi < self.followers.len() {
+        for var fi = 0; fi < self.followers.len(); fi += 1 {
             var f = self.followers[fi]
             if f.id == a.id || context_across(f.id) == a.id {
                 var head = clips[f.node as int].intersect(self.tree.window_rect(f.node as int))
@@ -1375,7 +1353,6 @@ pub fn ui_core_t.publish_layout(*self):void {
                 }
                 break
             }
-            fi += 1
         }
         // The pixel offset this layout drew it at; one that moves asks for another pass.
         var drawn = snode.scroll_y
@@ -1386,7 +1363,6 @@ pub fn ui_core_t.publish_layout(*self):void {
             self.ctx.set_widget_rect(a.id, sclip, swindow)
         }
         self.ctx.add_scroll_hit(a.id, svisible, layers[a.node as int] as u16, a.horizontal)
-        i += 1
     }
     if has_transforms { self.ctx.scroll_transform = layout_transform_identity() }
     self.settle_snaps()
@@ -1504,10 +1480,8 @@ fn ui_core_t.counts_now(*self):ptr<[u32; 27]> {
 pub fn ui_core_t.within(*self, u64 id, int widgets_from, ui_core_opt_id_t target):bool {
     if !target.has { return false }
     if target.id == id { return true }
-    var i = widgets_from
-    for i < self.widgets.len() {
+    for var i = widgets_from; i < self.widgets.len(); i += 1 {
         if self.widgets[i].id == target.id { return true }
-        i += 1
     }
     return false
 }
@@ -1691,16 +1665,14 @@ pub fn ui_core_t.local_f32_set(*self, u64 key, f32 value):bool {
 
 // edits.remove(&id): moves the kept text of `id` into `out`; false if there is none.
 pub fn ui_core_t.edit_take(*self, u64 id, ptr<string> out):bool {
-    var i = 0
     var n = self.edits.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.edits[i].id == id {
             *out = self.edits[i].text
             if i != n - 1 { self.edits[i] = self.edits[n - 1] }
             frame_vec_truncate(&self.edits, n - 1)
             return true
         }
-        i += 1
     }
     return false
 }
@@ -1717,24 +1689,20 @@ fn ui_core_edit_free(ptr<ui_core_edit_t> e):void {
 // edits.retain(|_, (_, seen)| seen == frame), freeing what goes.
 fn ui_core_t.prune_edits(*self):void {
     var kept = 0
-    var i = 0
-    for i < self.edits.len() {
+    for var i = 0; i < self.edits.len(); i += 1 {
         if self.edits[i].seen == self.frame {
             if kept != i { self.edits[kept] = self.edits[i] }
             kept += 1
         } else {
             ui_core_edit_free(&self.edits[i])
         }
-        i += 1
     }
     frame_vec_truncate(&self.edits, kept)
 }
 
 fn ui_core_t.free_edits(*self):void {
-    var i = 0
-    for i < self.edits.len() {
+    for var i = 0; i < self.edits.len(); i += 1 {
         ui_core_edit_free(&self.edits[i])
-        i += 1
     }
     self.edits.deinit()
 }
@@ -1897,10 +1865,8 @@ pub fn ui_core_t.focus_hold(*self, u64 id):void {
 }
 
 pub fn ui_core_t.is_focus_held(*self, u64 id):bool {
-    var i = 0
-    for i < self.focus_held.len() {
+    for var i = 0; i < self.focus_held.len(); i += 1 {
         if self.focus_held[i] == id { return true }
-        i += 1
     }
     return false
 }
@@ -1975,12 +1941,10 @@ pub fn ui_core_t.take_from_parts(*self, ptr<ui_core_response_t> response, int wi
     var whole = ui_core_with_str(id, 'composite')
     var focus = ui_core_opt_id_t{has: self.ctx.focus.focus_set, id: self.ctx.focus.focus}
     var on_stop = false
-    var i = tab_stops
-    for i < self.focusables.len() {
+    for var i = tab_stops; i < self.focusables.len(); i += 1 {
         var stop = self.focusables[i].id
         if focus.has && focus.id == stop { on_stop = true }
         self.ctx.add_part(id, stop)
-        i += 1
     }
     // The edit menu of a part is declared apart from it, at the end of the frame.
     var in_menu = self.popup.has_text_menu && self.within(id, widgets, ui_core_opt_id_t{has: true, id: self.popup.text_menu.target}) && self.is_focus_held(whole)
@@ -2039,11 +2003,9 @@ fn ui_core_t.anim_find(*self, u64 id, int slot):int {
         return at
     }
     // Two pairs with one key: look through them all.
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var a = &self.anims[i]
         if a.id == id && a.slot == slot { return i }
-        i += 1
     }
     return -1
 }
@@ -2059,13 +2021,11 @@ fn ui_core_t.anims_moved(*self):void {
 fn ui_core_t.anim_remove(*self, u64 id, int slot):void {
     var n = self.anims.len()
     var kept = 0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if !(self.anims[i].id == id && self.anims[i].slot == slot) {
             if kept != i { self.anims[kept] = self.anims[i] }
             kept += 1
         }
-        i += 1
     }
     if kept == n { return }
     frame_vec_truncate(&self.anims, kept)
@@ -2139,13 +2099,11 @@ pub fn ui_core_t.fade_effect(*self, u64 id, int slot, bool on, f32 factor, int e
 
 fn ui_core_t.prune_anims(*self):void {
     var kept = 0
-    var i = 0
-    for i < self.anims.len() {
+    for var i = 0; i < self.anims.len(); i += 1 {
         if self.anims[i].seen == self.frame {
             if kept != i { self.anims[kept] = self.anims[i] }
             kept += 1
         }
-        i += 1
     }
     if kept == self.anims.len() { return }
     frame_vec_truncate(&self.anims, kept)
@@ -2174,16 +2132,14 @@ fn ui_core_t.take_focus(*self, u64 id, u64 keys):(bool, f32) {
 // Ui::activated: Space or Enter on a focused widget.
 pub fn ui_core_t.activated(*self, bool focused):bool {
     if !focused { return false }
-    var i = 0
     var keys = self.ctx.input.widget_keys()
-    for i < keys.len() {
+    for var i = 0; i < keys.len(); i += 1 {
         var k = keys[i]
         if k == KEY_SPACE || k == KEY_ENTER {
             self.ctx.has_keyboard_activation = self.ctx.focus.focus_set
             self.ctx.keyboard_activation = self.ctx.focus.focus
             return true
         }
-        i += 1
     }
     return false
 }
@@ -2688,11 +2644,9 @@ fn ui_core_t.wrap_texts(*self):void {
         } else if eidx >= 0 && lidx >= 0 {
             var le = &self.labels.entries[eidx].lines[lidx]
             cut = le.cut
-            var li = 0
-            for li < le.ranges.len() {
+            for var li = 0; li < le.ranges.len(); li += 1 {
                 var r = le.ranges[li]
                 self.text_lines.push(ui_core_range_t{start: range.start + (r.start as u32), end: range.start + (r.end as u32)})
-                li += 1
             }
         } else {
             var s2h = vec_t{}
@@ -2711,11 +2665,9 @@ fn ui_core_t.wrap_texts(*self):void {
                 broken = text_wrap_break_lines(s2, width + (0.5 as f32), m2)
                 cut = false
             }
-            var bi = 0
-            for bi < broken.len() {
+            for var bi = 0; bi < broken.len(); bi += 1 {
                 var r2 = broken[bi]
                 self.text_lines.push(ui_core_range_t{start: range.start + (r2.start as u32), end: range.start + (r2.end as u32)})
-                bi += 1
             }
             if eidx >= 0 {
                 self.labels.store_lines(eidx, width, el.has_line_clamp, el.line_clamp, broken, cut)
@@ -3296,13 +3248,11 @@ fn ui_core_t.container_close(*self, ptr<ui_core_response_t> answer):void {
         var focused_inside = false
         if self.ctx.focus.focus_set {
             var focus_id = self.ctx.focus.focus
-            var fi = s.focusables_start
-            for fi < self.focusables.len() {
+            for var fi = s.focusables_start; fi < self.focusables.len(); fi += 1 {
                 if self.focusables[fi].id == focus_id {
                     focused_inside = true
                     break
                 }
-                fi += 1
             }
         }
         var hover_target = 0.0 as f32
@@ -3335,10 +3285,8 @@ fn ui_core_t.take_look(*self, u32 node, u32 look, f32 t):void {
 fn ui_core_t.container_drag_window(*self, ptr<ui_core_scope_t> s, ui_core_response_t response):void {
     var ctx = &self.ctx
     // The widgets inside, after the container's own.
-    var i = s.widgets_start + 1
-    for i < self.widgets.len() {
+    for var i = s.widgets_start + 1; i < self.widgets.len(); i += 1 {
         ctx.title_bar_widgets.push(self.widgets[i].id)
-        i += 1
     }
     if ctx.has_active && ctx.active == s.id && ctx.dragged() {
         ctx.drag_window = true

@@ -42,22 +42,18 @@ pub fn notify_utf16_len(string s):int {
 
 pub fn notify_fnv1a(string s):u64 {
     var hash = ((0xcbf29ce4 as u64) << 32) | (0x84222325 as u64)
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         hash = (hash ^ (s[i] as u64)) * (((1 as u64) << 40) | (0x1b3 as u64))
-        i += 1
     }
     return hash
 }
 
 fn notify_hex16(u64 value):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < 16 {
+    for var i = 0; i < 16; i += 1 {
         var shift = ((15 - i) * 4) as u64
         var digit = ((value >> shift) & 15 as u64) as int
         if digit < 10 { out.push((48 + digit) as u8) } else { out.push((87 + digit) as u8) }
-        i += 1
     }
     var text = string.alloc(&ac.heap, &out[0] as anyptr, out.len())
     out.deinit()
@@ -96,10 +92,8 @@ pub fn notify_toast_app_id(string stem):string {
 }
 
 fn notify_push_text(ptr<vec<u8>> out, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         out.push(s[i])
-        i += 1
     }
 }
 
@@ -110,10 +104,8 @@ fn notify_xml_escape(ptr<vec<u8>> out, string text, bool attribute):void {
         var next = 0
         var cp = notify_utf8_next(text, i, &next)
         if cp == 38 { notify_push_text(out, '&amp;') } else if cp == 60 { notify_push_text(out, '&lt;') } else if cp == 62 { notify_push_text(out, '&gt;') } else if cp == 34 { notify_push_text(out, '&quot;') } else if cp == 39 { notify_push_text(out, '&apos;') } else if cp == 9 && attribute { notify_push_text(out, '&#9;') } else if cp == 10 && attribute { notify_push_text(out, '&#10;') } else if cp == 13 && attribute { notify_push_text(out, '&#13;') } else if cp == 9 || cp == 10 || cp == 13 { out.push(cp as u8) } else if cp < 32 || cp == 65534 || cp == 65535 { } else {
-            var k = start
-            for k < next {
+            for var k = start; k < next; k += 1 {
                 out.push(text[k])
-                k += 1
             }
         }
         i = next

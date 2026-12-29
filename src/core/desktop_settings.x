@@ -31,10 +31,8 @@ fn desktop_bytes_t.byte(*self, int b):void {
 }
 
 fn desktop_bytes_t.text(*self, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         self.byte(s[i] as int)
-        i += 1
     }
 }
 
@@ -44,10 +42,8 @@ fn desktop_bytes_t.align(*self, int start, int to):void {
 }
 
 fn desktop_bytes_t.word(*self, int v):void {
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         self.byte((v >> (i * 8)) & 255)
-        i += 1
     }
 }
 

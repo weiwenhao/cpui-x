@@ -206,12 +206,10 @@ fn app_runner_native_t.mouse_wheel(*self, platform_native_event_t ev):void {
 pub fn app_runner_native_t.pump_events(*self):int {
     platform_native_pump()
     var changed = 0
-    var i = 0
-    for i < 256 {
+    for var i = 0; i < 256; i += 1 {
         var ev = platform_native_poll_event()
         if ev.kind == PLATFORM_NATIVE_EVENT_NONE { break }
         if self.apply_event(ev) { changed += 1 }
-        i += 1
     }
     return changed
 }
@@ -406,10 +404,8 @@ pub fn app_runner_native_t.read_drops(*self):void {
         input.has_pointer = false
     }
     if drops.files.len() > 0 || drops.has_text {
-        var i = 0
-        for i < drops.files.len() {
+        for var i = 0; i < drops.files.len(); i += 1 {
             input.dropped.push(drops.files[i])
-            i += 1
         }
         input.has_dropped_text = drops.has_text
         input.dropped_text = drops.text
@@ -425,11 +421,9 @@ pub fn app_runner_native_t.close_native_window(*self):void {
         self.handle = platform_native_handle_none()
         // DestroyWindow can queue WM_DESTROY; drop events from the closed
         // window so a later window created in this process does not consume it.
-        var i = 0
-        for i < 256 {
+        for var i = 0; i < 256; i += 1 {
             var ev = platform_native_poll_event()
             if ev.kind == PLATFORM_NATIVE_EVENT_NONE { break }
-            i += 1
         }
     }
 }

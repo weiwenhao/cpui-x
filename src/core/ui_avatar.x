@@ -204,12 +204,10 @@ fn avatar_circle(ptr<bitmap_t> source, u32 side, ptr<bitmap_t> out):bool {
 fn avatar_round_alpha(anyptr rgba, int side) {
     var radius = (side as f32) / (2.0 as f32)
     var p = rgba as ptr<u8>
-    var y = 0
-    for y < side {
+    for var y = 0; y < side; y += 1 {
         var dy = (y as f32) + (0.5 as f32) - radius
         var dy2 = dy * dy
-        var x = 0
-        for x < side {
+        for var x = 0; x < side; x += 1 {
             var dx = (x as f32) + (0.5 as f32) - radius
             var inside = radius - libc.sqrtf(dx * dx + dy2) + (0.5 as f32)
             if inside < (1.0 as f32) {
@@ -217,9 +215,7 @@ fn avatar_round_alpha(anyptr rgba, int side) {
                 var alpha = ((rgba as int) + (y * side + x) * 4 + 3) as anyptr as ptr<u8>
                 *alpha = (((*alpha) as f32) * inside) as u8
             }
-            x += 1
         }
-        y += 1
     }
 }
 
@@ -314,11 +310,9 @@ fn avatar_decode(anyptr data, int at, int end):(int, int) {
         c = b & 0x0f
     }
     if at + n > end { return (0xfffd, 1) }
-    var i = 1
-    for i < n {
+    for var i = 1; i < n; i += 1 {
         var q = ((data as int) + at + i) as anyptr as ptr<u8>
         c = (c << 6) | ((*q) as int & 0x3f)
-        i += 1
     }
     return (c, n)
 }

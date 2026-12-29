@@ -142,10 +142,8 @@ fn ui_number_text_t.push_digits(*self, u64 v, int width):void {
 }
 
 fn ui_number_text_t.push_ascii(*self, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         self.push(s[i])
-        i += 1
     }
 }
 
@@ -240,20 +238,16 @@ pub fn ui_number_write(ptr<ui_number_text_t> out, bool is_integer, f64 value, in
     }
     if d > places {
         if places == 0 { out.push(46 as u8) }
-        var k = places
-        for k < d {
+        for var k = places; k < d; k += 1 {
             out.push(48 as u8)
-            k += 1
         }
     }
 }
 
 fn ui_number_pow10(int n):f64 {
     var v = 1.0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         v = v * 10.0
-        i += 1
     }
     return v
 }
@@ -502,8 +496,7 @@ fn ui_core_t.number_input_show(*self, ptr<ui_number_input_t> n):ui_core_response
         // widget_keys_mut().retain: Up and Down step, and are taken from the field.
         var keys = self.ctx.input.widget_keys_mut()
         var left = 0
-        var k = 0
-        for k < keys.len() {
+        for var k = 0; k < keys.len(); k += 1 {
             var key = (*keys)[k]
             if key == KEY_UP || key == KEY_DOWN {
                 value = value.offset(step, key == KEY_UP).clamp_to(lo, hi)
@@ -512,7 +505,6 @@ fn ui_core_t.number_input_show(*self, ptr<ui_number_input_t> n):ui_core_response
                 (*keys)[left] = key
                 left += 1
             }
-            k += 1
         }
         frame_vec_truncate(keys, left)
     }

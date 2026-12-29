@@ -143,8 +143,7 @@ fn ot_thai_pua_shape(int u, int action, ptr<ot_font_t> font):int {
     if action == OT_THAI_SD { rows = 8 }
     if action == OT_THAI_SL { rows = 12 }
     if action == OT_THAI_SDL { rows = 5 }
-    var r = 0
-    for r < rows {
+    for var r = 0; r < rows; r += 1 {
         if ot_thai_pua_row(action, 3 * r) == u {
             var win = ot_thai_pua_row(action, 3 * r + 1)
             if font.nominal(win) >= 0 { return win }
@@ -152,7 +151,6 @@ fn ot_thai_pua_shape(int u, int action, ptr<ot_font_t> font):int {
             if font.nominal(mac) >= 0 { return mac }
             break
         }
-        r += 1
     }
     return u
 }
@@ -277,10 +275,8 @@ fn ot_hangul_is_zero_width(ptr<ot_font_t> font, int c):bool {
 }
 
 fn ot_hangul_preprocess_text(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t> buffer):void {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         buffer.info[i].aux = 0
-        i += 1
     }
     buffer.clear_output()
     var start = 0
@@ -382,10 +378,8 @@ fn ot_hangul_preprocess_text(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_bu
                         s_len += 1
                     }
                     end = start + s_len
-                    var k = start
-                    for k < end && k - start < 3 {
+                    for var k = start; k < end && k - start < 3; k += 1 {
                         buffer.out(k).aux = (k - start + 1) as u8
-                        k += 1
                     }
                     buffer.merge_out_clusters(start, end)
                     continue
@@ -406,13 +400,11 @@ fn ot_hangul_preprocess_text(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_bu
 
 fn ot_hangul_setup_masks(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):void {
     var calt = plan.masks[4]
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
         var f = info.aux as int
         if f <= 3 { info.mask = info.mask | plan.masks[f] }
         var u = info.glyph as int
         if ot_hangul_is_l(u) || ot_hangul_is_v(u) || ot_hangul_is_t(u) { info.mask = info.mask & ~calt }
-        i += 1
     }
 }

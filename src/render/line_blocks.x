@@ -199,10 +199,8 @@ pub fn line_blocks_most(int width, int height):int { return ((width + 7) & -8) *
 #target amd64, riscv64
 pub fn line_blocks_cut(int mask, int cols, int width, int height, anyptr kept):int {
     var pitch = (width + 7) & -8
-    var y = 0
-    for y < height {
+    for var y = 0; y < height; y += 1 {
         libc.memcpy((kept as int + y * pitch) as anyptr, (mask + y * cols) as anyptr, pitch as u64)
-        y += 1
     }
     return pitch * height
 }

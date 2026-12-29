@@ -30,10 +30,8 @@ fn pg_u32be(anyptr p, int len, int at):int {
 fn pg_byte(anyptr p, int at):int { return *((p as int + at) as anyptr as ptr<u8>) as int }
 
 fn pg_kind(anyptr p, int at, string kind):bool {
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         if pg_byte(p, at + i) != kind[i] as int { return false }
-        i += 1
     }
     return true
 }
@@ -105,38 +103,31 @@ type pg_huff_t = struct {
 fn pg_huff_build(ptr<pg_huff_t> h, ptr<u8> lengths, int num_syms, bool allow_incomplete):bool {
     libc.memset(h as anyptr, 0, @sizeof(pg_huff_t) as u64)
     if num_syms <= 0 || num_syms > 320 { return false }
-    var i = 0
-    for i < num_syms {
+    for var i = 0; i < num_syms; i += 1 {
         var l = pg_byte(lengths as anyptr, i)
         if l > 15 { return false }
         if l > 0 { h.count[l] += 1 }
-        i += 1
     }
     var left = 1
     var used = 0
-    var b = 1
-    for b <= 15 {
+    for var b = 1; b <= 15; b += 1 {
         left = (left << 1) - h.count[b]
         if left < 0 { return false }
         used += h.count[b]
-        b += 1
     }
     // Complete code required unless single-symbol / empty tree.
     if left > 0 && !allow_incomplete && used > 1 { return false }
     var code = 0
     var sym_off = 0
     [int; 16] next_off = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-    b = 1
-    for b <= 15 {
+    for var b = 1; b <= 15; b += 1 {
         h.first_code[b] = code
         h.first_sym[b] = sym_off
         next_off[b] = sym_off
         code = (code + h.count[b]) << 1
         sym_off += h.count[b]
-        b += 1
     }
-    i = 0
-    for i < num_syms {
+    for var i = 0; i < num_syms; i += 1 {
         var l = pg_byte(lengths as anyptr, i)
         if l > 0 {
             var at = next_off[l]
@@ -146,10 +137,8 @@ fn pg_huff_build(ptr<pg_huff_t> h, ptr<u8> lengths, int num_syms, bool allow_inc
                 // The first bit of a code is the lowest of those read.
                 var bits = h.first_code[l] + at - h.first_sym[l]
                 var turned = 0
-                var k = 0
-                for k < l {
+                for var k = 0; k < l; k += 1 {
                     turned = (turned << 1) | ((bits >> k) & 1)
-                    k += 1
                 }
                 for turned < 512 {
                     h.fast[turned] = ((i << 4) | l) as u16
@@ -157,7 +146,6 @@ fn pg_huff_build(ptr<pg_huff_t> h, ptr<u8> lengths, int num_syms, bool allow_inc
                 }
             }
         }
-        i += 1
     }
     return true
 }
@@ -174,8 +162,7 @@ fn pg_huff_decode(ptr<pg_bits_t> br, ptr<pg_huff_t> h):int {
         return known >> 4
     }
     var code = 0
-    var b = 1
-    for b <= 15 && b <= br.bits {
+    for var b = 1; b <= 15 && b <= br.bits; b += 1 {
         code = (code << 1) | (((br.buf >> ((b - 1) as u64)) & (1 as u64)) as int)
         var diff = code - h.first_code[b]
         if diff >= 0 && diff < h.count[b] {
@@ -183,7 +170,6 @@ fn pg_huff_decode(ptr<pg_bits_t> br, ptr<pg_huff_t> h):int {
             br.bits -= b
             return h.syms[h.first_sym[b] + diff] as int
         }
-        b += 1
     }
     return -1
 }
@@ -268,12 +254,10 @@ fn pg_inflate_dynamic(ptr<pg_bits_t> br, ptr<pg_out_t> out):bool {
     if hlit > 286 || hdist > 30 { return false }
     [int; 19] order = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]
     [u8; 320] all_lens = [0]
-    var i = 0
-    for i < hclen {
+    for var i = 0; i < hclen; i += 1 {
         var v = pg_bits_read(br, 3)
         if !v[0] { return false }
         all_lens[order[i]] = v[1] as u8
-        i += 1
     }
     // The tree of the lengths is done with before those of the symbols and distances are made.
     var lit_tree = pg_huff_t{}
@@ -425,11 +409,9 @@ fn pg_to_8(int depth, int value):u8 {
 // Header::pixel's keyed: tRNS gives one transparent color for gray and RGB images, in their bit depth.
 fn pg_keyed(anyptr alpha, int alpha_len, ptr<int> values, int count):bool {
     if alpha_len != count * 2 { return false }
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var key = (pg_byte(alpha, i * 2) << 8) | pg_byte(alpha, i * 2 + 1)
         if key != *((values as anyptr as int + i * @sizeof(int)) as anyptr as ptr<int>) { return false }
-        i += 1
     }
     return true
 }
@@ -473,15 +455,11 @@ fn pg_pixel(ptr<pg_header_t> h, ptr<u8> line, int stride, int column, anyptr pal
         px[2] = g2
         px[3] = pg_to_8(depth, v[1])
     } else {
-        var c = 0
-        for c < 4 {
+        for var c = 0; c < 4; c += 1 {
             if !pg_sample(line, stride, depth, first + c, &v[c]) { return false }
-            c += 1
         }
-        c = 0
-        for c < 4 {
+        for var c = 0; c < 4; c += 1 {
             px[c] = pg_to_8(depth, v[c])
-            c += 1
         }
     }
     libc.memcpy(out as anyptr, &px[0] as anyptr, 4)

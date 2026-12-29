@@ -11,14 +11,12 @@ pub fn present_damage(bool has_painted, region_t painted, i32 width, i32 height,
     if !has_painted { return 0 }
     var all = irect_new(0, 0, width, height)
     var count = 0
-    var i = 0
-    for i < painted.count {
+    for var i = 0; i < painted.count; i += 1 {
         var rect = painted.rects[i].intersect(all)
         if !rect.is_empty() {
             (*out)[count] = rect
             count += 1
         }
-        i += 1
     }
     return count
 }

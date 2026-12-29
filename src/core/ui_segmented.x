@@ -147,11 +147,9 @@ pub fn ui_segmented_t.end(self, ptr<ui_segmented_ui_t> group):bool {
     ui.tree.close()
     ui.tree.close()
     // The segments are its parts, so that a field names the whole.
-    var i = group.items
-    for i < ui.ctx.access.len() {
+    for var i = group.items; i < ui.ctx.access.len(); i += 1 {
         var a = &ui.ctx.access[i]
         if !a.has_owner { a.set_owner(group.id) }
-        i += 1
     }
     var access = (*ui).describe(group.id, group.node, ACCESS_ROLE_RADIO_GROUP)
     if self.has_label { access.label = self.label }

@@ -20,8 +20,7 @@ pub fn ah_compute_widths(ptr<ah_shaper_t> shaper, int style, ptr<ah_unscaled_axi
     // glyph other than 0 and is in the font.
     var filled = 0
     var start = at
-    var i = at
-    for i <= end && filled == 0 {
+    for var i = at; i <= end && filled == 0; i += 1 {
         if i == end || ah_chars[i] == 32 {
             cluster_shaper.shape(start, i - start, &shaped)
             if shaped.len() == 1 && shaped[0] != 0 {
@@ -34,19 +33,16 @@ pub fn ah_compute_widths(ptr<ah_shaper_t> shaper, int style, ptr<ah_unscaled_axi
             }
             start = i + 1
         }
-        i += 1
     }
     if filled == 1 && outline.points.len() > 0 {
-        var dim = 0
-        for dim < 2 {
+        for var dim = 0; dim < 2; dim += 1 {
             var widths = &h.widths
             if dim == 1 { widths = &v.widths }
             axis.reset(dim, outline.orientation)
             ah_compute_segments(&outline, &axis, AH_GROUP_DEFAULT)
             ah_link_segments(&outline, &axis, 0, AH_GROUP_DEFAULT, false, 0)
             var segments = axis.segments
-            var segment_ix = 0
-            for segment_ix < segments.len() {
+            for var segment_ix = 0; segment_ix < segments.len(); segment_ix += 1 {
                 var segment = segments[segment_ix]
                 var link_ix = segment.link_ix
                 if link_ix >= 0 {
@@ -60,15 +56,12 @@ pub fn ah_compute_widths(ptr<ah_shaper_t> shaper, int style, ptr<ah_unscaled_axi
                         }
                     }
                 }
-                segment_ix += 1
             }
             if (*widths).len() == 0 { (*widths).push(0) }
             ah_sort_and_quantize_widths(widths, units_per_em / 100)
-            dim += 1
         }
     }
-    var d = 0
-    for d < 2 {
+    for var d = 0; d < 2; d += 1 {
         var axis_metrics = h
         if d == 1 { axis_metrics = v }
         var stdw = ah_derived_constant(units_per_em, 50)
@@ -76,7 +69,6 @@ pub fn ah_compute_widths(ptr<ah_shaper_t> shaper, int style, ptr<ah_unscaled_axi
         axis_metrics.width_metrics.edge_distance_threshold = stdw / 5
         axis_metrics.width_metrics.standard_width = stdw
         axis_metrics.width_metrics.is_extra_light = false
-        d += 1
     }
     shaped.deinit()
     cluster_shaper.release()

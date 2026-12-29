@@ -212,14 +212,12 @@ fn ui_text_input_layout_t.caret_x(*self, string line, int dir, int at, int affin
         var layout = self.ui.ui_text_input_shape(self.face(), line, dir)
         if layout.status == 1 {
             var clusters = layout.line.clusters
-            var i = 0
-            for i < clusters.len() {
+            for var i = 0; i < clusters.len(); i += 1 {
                 var c = clusters[i]
                 if (c.start as int) == at {
                     if c.rtl { return c.x + c.w }
                     return c.x
                 }
-                i += 1
             }
         }
     }
@@ -298,11 +296,9 @@ fn ui_text_input_layout_t.visual_neighbor(*self, string line, int dir, f32 from,
     var all = ui_text_input_stops(line, right, word)
     // stops.retain(|&i| !skip(i))
     var stops = vec<int>.alloc(&ac.heap, 0, 0)
-    var si = 0
-    for si < all.len() {
+    for var si = 0; si < all.len(); si += 1 {
         var s = all[si]
         if !((shared && s == line.len()) || (has_from && s == own)) { stops.push(s) }
-        si += 1
     }
     all.deinit()
     var has_best = false
@@ -361,10 +357,8 @@ fn ui_text_input_layout_t.visual_neighbor(*self, string line, int dir, f32 from,
 
 // Whether a line break, not a soft wrap, separates row `r` from the next.
 fn ui_text_input_broken(string text, ptr<text_wrap_rows_t> lines, int r):bool {
-    var i = lines.at(r).end
-    for i < lines.at(r + 1).start {
+    for var i = lines.at(r).end; i < lines.at(r + 1).start; i += 1 {
         if text[i] == 10 || text[i] == 13 { return true }
-        i += 1
     }
     return false
 }
@@ -522,10 +516,8 @@ fn ui_text_input_layout_t.offset(*self, string text, ptr<text_wrap_rows_t> lines
 pub fn ui_text_input_flatten(string text, bool multiline):(string, bool) {
     if multiline || ui_text_input_has_break(text.ref(), text.len()) == 0 { return (text, false) }
     var out = string.alloc(&ac.heap, text.ref(), text.len())
-    var i = 0
-    for i < out.len() {
+    for var i = 0; i < out.len(); i += 1 {
         if out[i] == 10 || out[i] == 13 { ui_text_input_put(out, i, 32 as u8) }
-        i += 1
     }
     return (out, true)
 }
@@ -602,12 +594,10 @@ fn ui_text_input_editor_t.compose(*self, ptr<string> shown, string preedit, bool
         }
     }
     // Highlights after the composition move with the text they mark.
-    var k = marked_start
-    for k < marked_end {
+    for var k = marked_start; k < marked_end; k += 1 {
         var h = &(*highlights)[k]
         h.start = ui_text_input_moved(h.start, start, end, preedit.len())
         h.end = ui_text_input_moved(h.end, start, end, preedit.len())
-        k += 1
     }
     self.value = shown
     self.same_head = 0
@@ -745,10 +735,8 @@ fn ui_text_input_editor_t.set(*self, ptr<ui_core_t> ui, string given):bool {
     var th = &text as anyptr as ptr<vec_t>
     th.length = w
     if !self.multiline {
-        var i = 0
-        for i < text.len() {
+        for var i = 0; i < text.len(); i += 1 {
             if text[i] == 10 { ui_text_input_put(text, i, 32 as u8) }
-            i += 1
         }
     }
     if self.has_max_length {

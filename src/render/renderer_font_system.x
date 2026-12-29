@@ -56,11 +56,9 @@ pub fn font_system_t.clusters(*self, font_t font, string text, int dir):vec<text
     var out = vec<text_cluster_t>.alloc(&ac.heap, text_cluster_t{}, 0)
     var layout = self.line_of(font, text, dir)
     if layout.status != 1 { return out }
-    var i = 0
-    for i < layout.line.clusters.len() {
+    for var i = 0; i < layout.line.clusters.len(); i += 1 {
         var c = layout.line.clusters[i]
         out.push(text_cluster_t{start: c.start as int, end: c.end as int, x: c.x, width: c.w, rtl: c.rtl})
-        i += 1
     }
     return out
 }

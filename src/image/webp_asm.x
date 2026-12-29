@@ -290,31 +290,23 @@ fn wp_add_residue(anyptr p, int stride, anyptr r) {
 
 #target amd64, riscv64
 fn wp_add_residue_16x16(anyptr ws, int stride, anyptr res) {
-    var y = 0
-    for y < 4 {
-        var x = 0
-        for x < 4 {
+    for var y = 0; y < 4; y += 1 {
+        for var x = 0; x < 4; x += 1 {
             var i = x + y * 4
             wp_add_residue_scalar((ws as int + (1 + y * 4) * stride + 1 + x * 4) as anyptr, stride, (res as int + i * 64) as anyptr)
-            x += 1
         }
-        y += 1
     }
 }
 
 #target amd64, riscv64
 fn wp_add_residue_uv(anyptr u, anyptr v, int stride, anyptr ru, anyptr rv) {
-    var y = 0
-    for y < 2 {
-        var x = 0
-        for x < 2 {
+    for var y = 0; y < 2; y += 1 {
+        for var x = 0; x < 2; x += 1 {
             var i = x + y * 2
             var at = y * 4 * stride + x * 4
             wp_add_residue_scalar((u as int + at) as anyptr, stride, (ru as int + i * 64) as anyptr)
             wp_add_residue_scalar((v as int + at) as anyptr, stride, (rv as int + i * 64) as anyptr)
-            x += 1
         }
-        y += 1
     }
 }
 

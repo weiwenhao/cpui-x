@@ -130,10 +130,8 @@ int g_mac_q_count = 0
 bool g_mac_waiting = false
 
 fn mac_register_window(u64 id):bool {
-    var i = 0
-    for i < g_mac_live_count {
+    for var i = 0; i < g_mac_live_count; i += 1 {
         if g_mac_live_windows[i] == id { return true }
-        i += 1
     }
     if g_mac_live_count >= 32 { return false }
     g_mac_live_windows[g_mac_live_count] = id
@@ -144,30 +142,24 @@ fn mac_register_window(u64 id):bool {
 }
 
 fn mac_unregister_window(u64 id):bool {
-    var i = 0
-    for i < g_mac_live_count {
+    for var i = 0; i < g_mac_live_count; i += 1 {
         if g_mac_live_windows[i] == id {
-            var j = i
-            for j < g_mac_live_count - 1 {
+            for var j = i; j < g_mac_live_count - 1; j += 1 {
                 g_mac_live_windows[j] = g_mac_live_windows[j + 1]
                 g_mac_live_key[j] = g_mac_live_key[j + 1]
                 g_mac_live_scale[j] = g_mac_live_scale[j + 1]
-                j += 1
             }
             g_mac_live_count -= 1
             return true
         }
-        i += 1
     }
     return false
 }
 
 fn mac_window_registered(u64 id):bool {
     if id == 0 { return false }
-    var i = 0
-    for i < g_mac_live_count {
+    for var i = 0; i < g_mac_live_count; i += 1 {
         if g_mac_live_windows[i] == id { return true }
-        i += 1
     }
     return false
 }
@@ -186,11 +178,9 @@ fn mac_shared_app():ak.ns_application_t {
 
 fn mac_window_for_number(int number):ak.ns_window_t {
     if number == 0 { return null }
-    var i = 0
-    for i < g_mac_live_count {
+    for var i = 0; i < g_mac_live_count; i += 1 {
         var w = g_mac_live_windows[i] as ak.ns_window_t
         if w.window_number() == number { return w }
-        i += 1
     }
     return null
 }
@@ -324,11 +314,9 @@ fn mac_key_down(ak.ns_event_t ev):void {
     }
     var chars = ev.characters()
     var len = chars.length()
-    uint i = 0
-    for i < len {
+    for uint i = 0; i < len; i += 1 {
         var cu = chars.character_at_index(i) as i32
         if cu < 32 || cu == 127 || (cu >= 0x80 && cu < 0xA0) || (cu >= 0xF700 && cu <= 0xF8FF) { return }
-        i += 1
     }
     mac_push_text_units(chars)
 }
@@ -358,13 +346,11 @@ int g_mac_ime_preedit_start = 0
 int g_mac_ime_preedit_end = 0
 
 fn mac_has_control(string s):bool {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         var b = s[i] as int
         if b < 32 || b == 127 { return true }
         // U+0080-U+009F in UTF-8: C2 80 .. C2 9F
         if b == 0xC2 && i + 1 < s.len() && (s[i + 1] as int) < 0xA0 { return true }
-        i += 1
     }
     return false
 }
@@ -372,10 +358,8 @@ fn mac_has_control(string s):bool {
 // Queues the UTF-16 code units of an NSString as CHAR events.
 fn mac_push_text_units(ns.ns_string_t s):void {
     var len = s.length()
-    uint i = 0
-    for i < len {
+    for uint i = 0; i < len; i += 1 {
         mac_push_event(PLATFORM_NATIVE_EVENT_CHAR, s.character_at_index(i) as i32, 0, 0 as u64, 0 as i64)
-        i += 1
     }
 }
 
@@ -389,8 +373,7 @@ fn mac_ime_plain(anyptr text):ns.ns_string_t {
 fn mac_utf8_offset(ns.ns_string_t s, uint units):int {
     var len = s.length()
     var bytes = 0
-    uint i = 0
-    for i < units && i < len {
+    for uint i = 0; i < units && i < len; i += 1 {
         var cu = s.character_at_index(i) as int
         if cu < 0x80 {
             bytes += 1
@@ -403,7 +386,6 @@ fn mac_utf8_offset(ns.ns_string_t s, uint units):int {
         } else {
             bytes += 3
         }
-        i += 1
     }
     return bytes
 }
@@ -936,10 +918,8 @@ fn mac_set_number(ns.ns_mutable_dictionary_t to, cf.cf_string_t key, i32 value):
 }
 
 fn mac_presenter_find(u64 win):int {
-    var p = 0
-    for p < g_mac_pr_n {
+    for var p = 0; p < g_mac_pr_n; p += 1 {
         if g_mac_pr_win[p] == win { return p }
-        p += 1
     }
     return -1
 }
@@ -998,11 +978,9 @@ fn mac_surface_set_purgeable(int at, bool purgeable):bool {
 }
 
 fn mac_presenter_clear_surfaces(int p):void {
-    var k = 0
-    for k < g_mac_pr_count[p] {
+    for var k = 0; k < g_mac_pr_count[p]; k += 1 {
         objc.release(g_mac_sf_ref[p * MAC_MAX_SURFACES + k] as anyptr)
         g_mac_sf_ref[p * MAC_MAX_SURFACES + k] = null
-        k += 1
     }
     g_mac_pr_count[p] = 0
     g_mac_pr_next[p] = 0
@@ -1036,20 +1014,16 @@ fn mac_presenter_is_free(int p, int k):bool {
 }
 
 fn mac_presenter_all_in_use(int p):bool {
-    var k = 0
-    for k < g_mac_pr_count[p] {
+    for var k = 0; k < g_mac_pr_count[p]; k += 1 {
         if mac_presenter_is_free(p, k) { return false }
-        k += 1
     }
     return true
 }
 
 // wait_for_free: up to SURFACE_WAIT (4 ms) in steps of 100 µs.
 fn mac_presenter_wait_for_free(int p):void {
-    var tries = 0
-    for tries < 40 && mac_presenter_all_in_use(p) {
+    for var tries = 0; tries < 40 && mac_presenter_all_in_use(p); tries += 1 {
         mac_usleep(100 as u32)
-        tries += 1
     }
 }
 
@@ -1083,14 +1057,12 @@ fn mac_presenter_acquire(int p):int {
     if spare >= 0 && spare < count && mac_presenter_is_free(p, spare) {
         index = spare
     } else {
-        var k = 0
-        for k < count {
+        for var k = 0; k < count; k += 1 {
             var at = (g_mac_pr_next[p] + k) % count
             if mac_presenter_is_free(p, at) {
                 index = at
                 break
             }
-            k += 1
         }
     }
     if index < 0 { return -1 }
@@ -1174,10 +1146,8 @@ fn mac_presenter_set_occluded(int p, bool occluded):bool {
     if occluded {
         g_mac_pr_unseen[p] = true
         g_mac_pr_has_idle[p] = false
-        var k = 0
-        for k < g_mac_pr_count[p] {
+        for var k = 0; k < g_mac_pr_count[p]; k += 1 {
             mac_surface_set_purgeable(p * MAC_MAX_SURFACES + k, true)
-            k += 1
         }
         return false
     }
@@ -1193,10 +1163,8 @@ fn mac_presenter_pending(int p, int k):bool {
 // Presenter::purgeable_at: when to mark idle surfaces purgeable; (false, _) once all are.
 fn mac_presenter_purgeable_at(int p):(bool, f64) {
     var pending = false
-    var k = 0
-    for k < g_mac_pr_count[p] {
+    for var k = 0; k < g_mac_pr_count[p]; k += 1 {
         if mac_presenter_pending(p, k) { pending = true }
-        k += 1
     }
     if !pending { return (false, 0.0) }
     if !g_mac_pr_has_idle[p] { return (true, mac_now_s()) }
@@ -1209,8 +1177,7 @@ fn mac_presenter_make_idle_purgeable(int p):void {
     var now = mac_now_s()
     if g_mac_pr_has_idle[p] && now - g_mac_pr_idle[p] < MAC_PURGEABLE_IDLE { return }
     g_mac_pr_has_idle[p] = false
-    var k = 0
-    for k < g_mac_pr_count[p] {
+    for var k = 0; k < g_mac_pr_count[p]; k += 1 {
         if mac_presenter_pending(p, k) {
             var at = p * MAC_MAX_SURFACES + k
             if g_mac_sf_ref[at].is_in_use() {
@@ -1220,7 +1187,6 @@ fn mac_presenter_make_idle_purgeable(int p):void {
                 mac_surface_set_purgeable(at, true)
             }
         }
-        k += 1
     }
 }
 
@@ -1253,14 +1219,12 @@ fn mac_presenter_forget(u64 win):void {
         g_mac_pr_idle[p] = g_mac_pr_idle[last]
         g_mac_pr_reclaimed[p] = g_mac_pr_reclaimed[last]
         g_mac_pr_unseen[p] = g_mac_pr_unseen[last]
-        var k = 0
-        for k < MAC_MAX_SURFACES {
+        for var k = 0; k < MAC_MAX_SURFACES; k += 1 {
             g_mac_sf_ref[p * MAC_MAX_SURFACES + k] = g_mac_sf_ref[last * MAC_MAX_SURFACES + k]
             g_mac_sf_stride[p * MAC_MAX_SURFACES + k] = g_mac_sf_stride[last * MAC_MAX_SURFACES + k]
             g_mac_sf_drawn[p * MAC_MAX_SURFACES + k] = g_mac_sf_drawn[last * MAC_MAX_SURFACES + k]
             g_mac_sf_kept[p * MAC_MAX_SURFACES + k] = g_mac_sf_kept[last * MAC_MAX_SURFACES + k]
             g_mac_sf_purgeable[p * MAC_MAX_SURFACES + k] = g_mac_sf_purgeable[last * MAC_MAX_SURFACES + k]
-            k += 1
         }
     }
     g_mac_pr_n -= 1
@@ -1306,10 +1270,8 @@ pub fn platform_native_surface_present_bgra(platform_native_handle_t h, anyptr b
     var to = mac_presenter_open(p)
     if !to.ok { return false }
     g_mac_sf_kept[p * MAC_MAX_SURFACES + to.index] = false
-    var y = 0
-    for y < height as int {
+    for var y = 0; y < height as int; y += 1 {
         libc.memmove((to.base as int + y * to.stride * 4) as anyptr, (bgra as int + y * (width as int) * 4) as anyptr, ((width as int) * 4) as u64)
-        y += 1
     }
     mac_presenter_show(p, to.index)
     return true
@@ -1618,10 +1580,8 @@ ak.ns_cursor_t g_mac_move_cursor = null
 ak.ns_cursor_t g_mac_cell_cursor = null
 
 fn mac_cursor_slot(u64 window, bool create):int {
-    var i = 0
-    for i < g_mac_cursor_count {
+    for var i = 0; i < g_mac_cursor_count; i += 1 {
         if g_mac_cursor_window[i] == window { return i }
-        i += 1
     }
     if !create || g_mac_cursor_count >= 32 { return -1 }
     var slot = g_mac_cursor_count
@@ -1633,20 +1593,16 @@ fn mac_cursor_slot(u64 window, bool create):int {
 }
 
 fn mac_forget_cursor(u64 window):void {
-    var i = 0
-    for i < g_mac_cursor_count {
+    for var i = 0; i < g_mac_cursor_count; i += 1 {
         if g_mac_cursor_window[i] == window {
-            var j = i
-            for j < g_mac_cursor_count - 1 {
+            for var j = i; j < g_mac_cursor_count - 1; j += 1 {
                 g_mac_cursor_window[j] = g_mac_cursor_window[j + 1]
                 g_mac_cursor_object[j] = g_mac_cursor_object[j + 1]
                 g_mac_cursor_icon[j] = g_mac_cursor_icon[j + 1]
-                j += 1
             }
             g_mac_cursor_count -= 1
             return
         }
-        i += 1
     }
 }
 
@@ -1997,8 +1953,7 @@ pub fn platform_native_window_scale(platform_native_handle_t h):f32 { return mac
 // windowDidResignKey).
 
 fn mac_check_window():void {
-    var i = 0
-    for i < g_mac_live_count {
+    for var i = 0; i < g_mac_live_count; i += 1 {
         var id = g_mac_live_windows[i]
         g_mac_event_window = id
         var h = platform_native_handle_t{kind: PLATFORM_HANDLE_APPKIT_WINDOW, id: id}
@@ -2020,7 +1975,6 @@ fn mac_check_window():void {
                 mac_push_event(PLATFORM_NATIVE_EVENT_DPI_CHANGED, (scale * 96.0 as f32) as i32, 0, 0, 0)
             }
         }
-        i += 1
     }
     g_mac_event_window = 0
 }
@@ -2071,11 +2025,9 @@ fn mac_screen_number(ak.ns_screen_t screen):u32 {
 // winit's MonitorHandle::ns_screen: the NSScreen of a display.
 fn mac_screen_of(u32 display):ak.ns_screen_t {
     var screens = ak.ns_screen_t.screens()
-    uint i = 0
-    for i < screens.count() {
+    for uint i = 0; i < screens.count(); i += 1 {
         var screen = screens.object_at_index(i) as ak.ns_screen_t
         if mac_screen_number(screen) == display { return screen }
-        i += 1
     }
     return null
 }
@@ -2112,10 +2064,8 @@ pub fn platform_native_monitors(platform_native_handle_t h):vec<platform_native_
     [u32; 32] displays = []
     u32 count = 0
     if cg.cg_get_active_display_list(32, &displays[0], &count) != 0 { return out }
-    var i = 0
-    for i < (count as int) {
+    for var i = 0; i < (count as int); i += 1 {
         out.push(mac_monitor(displays[i]))
-        i += 1
     }
     return out
 }
@@ -2184,10 +2134,8 @@ fn mac_url_path(anyptr url):string { return (url as ns.ns_url_t).path().to_strin
 // The paths of a list of URLs.
 fn mac_url_paths(ns.ns_array_t urls):vec<string> {
     var paths = mac_empty_paths()
-    uint i = 0
-    for i < urls.count() {
+    for uint i = 0; i < urls.count(); i += 1 {
         paths.push(mac_url_path(urls.object_at_index(i)))
-        i += 1
     }
     return paths
 }
@@ -2339,10 +2287,8 @@ fn mac_drop_state(int slot):ptr<platform_drop_state_t> {
 }
 
 fn mac_drop_slot(u64 view):int {
-    var i = 0
-    for i < g_mac_drop_count {
+    for var i = 0; i < g_mac_drop_count; i += 1 {
         if g_mac_drop_views[i] == view { return i }
-        i += 1
     }
     return -1
 }
@@ -2435,14 +2381,12 @@ fn mac_drop_text(ak.ns_pasteboard_t board):(bool, string) {
 fn mac_drop_crlf(string s):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     var changed = false
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         if s[i] == 13 && i + 1 < s.len() && s[i + 1] == 10 {
             changed = true
         } else {
             out.push(s[i])
         }
-        i += 1
     }
     if !changed || out.len() == 0 { return s }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
@@ -2667,10 +2611,8 @@ fn mac_quit_reason():u32 {
 fn mac_session_ends(u32 reason):bool {
     // logo rlgo rrst rest rsdn shut quia
     [u32; 7] ends = [0x6c6f676f, 0x726c676f, 0x72727374, 0x72657374, 0x7273646e, 0x73687574, 0x71756961]
-    var i = 0
-    for i < 7 {
+    for var i = 0; i < 7; i += 1 {
         if ends[i] == reason { return true }
-        i += 1
     }
     return false
 }

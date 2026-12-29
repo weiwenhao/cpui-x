@@ -239,27 +239,23 @@ pub fn ui_reorderable_t.show<T>(self, ptr<vec<T>> items, fn(ptr<T>):u64 key, fn(
             continue
         }
         *slot = ui_reorder_laid_t{item: item}
-        var k = 0
         var kept_n = order.items.len()
-        for k < kept_n {
+        for var k = 0; k < kept_n; k += 1 {
             if order.items[k].item == item {
                 *slot = order.items[k]
                 break
             }
-            k += 1
         }
     }
     // The carried item is found by its id, as the application may add or remove items while it is
     // carried; carrying ends if it is removed.
     if order.has_lift {
         var found = -1
-        var j = 0
-        for j < count {
+        for var j = 0; j < count; j += 1 {
             if order.laid[j].item == order.lift.item {
                 found = j
                 break
             }
-            j += 1
         }
         if found >= 0 {
             order.lift.from = found
@@ -531,14 +527,12 @@ pub fn ui_reorderable_t.show<T>(self, ptr<vec<T>> items, fn(ptr<T>):u64 key, fn(
         var first = fnode as int + 1
         var end = ui.tree.nodes[fnode as int].end as int
         var surface = -1
-        var k = first
-        for k < end {
+        for var k = first; k < end; k += 1 {
             var ks = &ui.tree.nodes[k].style
             if ks.has_background || ks.has_border {
                 surface = k
                 break
             }
-            k += 1
         }
         if surface < 0 && first < end { surface = first }
         var radius = render.corners_t{}

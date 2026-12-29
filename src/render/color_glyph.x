@@ -102,8 +102,7 @@ fn color_bitmap_rasterize_sbix(font_sfnt_t sfnt, u16 glyph, f32 size_px):color_g
     if gid < 0 || gid >= sfnt.num_glyphs { return none }
     var best_si = -1
     var best_ppem = 0
-    var si = 0
-    for si < nstrikes {
+    for var si = 0; si < nstrikes; si += 1 {
         var srel = cg_u32(sfnt.data, sfnt.len, sbix_off + 8 + 4 * si)
         if srel < 0 || srel + 4 > sbix_len { return none }
         var soff = sbix_off + srel
@@ -126,7 +125,6 @@ fn color_bitmap_rasterize_sbix(font_sfnt_t sfnt, u16 glyph, f32 size_px):color_g
                 }
             }
         }
-        si += 1
     }
     if best_si < 0 { return none }
     var srel2 = cg_u32(sfnt.data, sfnt.len, sbix_off + 8 + 4 * best_si)

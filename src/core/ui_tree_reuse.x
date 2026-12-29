@@ -253,11 +253,9 @@ fn ui_core_t.turn_tree(*self):void {
 fn ui_core_t.scrolled_since(*self):bool {
     var before = &self.before
     if before.pins.len() > 0 || before.looks_moved > 0 { return true }
-    var i = 0
-    for i < before.scrolling_len() {
+    for var i = 0; i < before.scrolling_len(); i += 1 {
         var node = &self.tree.nodes[before.scrolling_node(i)]
         if node.scroll_x != self.painted_offsets[i * 2] || node.scroll_y != self.painted_offsets[i * 2 + 1] { return true }
-        i += 1
     }
     return false
 }
@@ -265,10 +263,8 @@ fn ui_core_t.scrolled_since(*self):bool {
 // With tree_reused: whether a table's header scrolled across, along with its rows.
 fn ui_core_t.followers_scrolled(*self):bool {
     var before = &self.before
-    var i = before.scroll_areas.len()
-    for i < before.scrolling_len() {
+    for var i = before.scroll_areas.len(); i < before.scrolling_len(); i += 1 {
         if self.tree.nodes[before.scrolling_node(i)].scroll_x != self.painted_offsets[i * 2] { return true }
-        i += 1
     }
     return false
 }
@@ -339,18 +335,14 @@ fn ui_core_t.restore_places(*self):void {
     var before = &self.before
     self.swap_looks()
     self.swap_selections()
-    var i = 0
-    for i < before.pins.len() {
+    for var i = 0; i < before.pins.len(); i += 1 {
         var p = &before.pins[i]
         self.tree.nodes[p.node as int].pin = p.pin
-        i += 1
     }
-    i = 0
-    for i < before.scrolling_len() {
+    for var i = 0; i < before.scrolling_len(); i += 1 {
         var node = &self.tree.nodes[before.scrolling_node(i)]
         node.scroll_x = self.painted_offsets[i * 2]
         node.scroll_y = self.painted_offsets[i * 2 + 1]
-        i += 1
     }
     self.tree.place(self.layout_scale)
 }
@@ -360,11 +352,9 @@ fn ui_core_t.place_again(*self):void {
     var before = &self.before
     self.swap_looks()
     self.swap_selections()
-    var i = 0
-    for i < before.pins.len() {
+    for var i = 0; i < before.pins.len(); i += 1 {
         var node = before.pins[i].node as int
         self.tree.nodes[node].pin = before.nodes[node].pin
-        i += 1
     }
     self.apply_scroll_offsets(self.layout_scale)
     self.tree.place(self.layout_scale)
@@ -438,23 +428,17 @@ fn ui_core_t.same_written(*self, f32 scale):bool {
     var weights = self.tree.grid_weights.len()
     if weights != before.grid_weights.len() { return false }
     if weights > 0 && !bytes_same(&self.tree.grid_weights[0] as anyptr, &before.grid_weights[0] as anyptr, 0, weights * @sizeof(f32)) { return false }
-    var i = 0
-    for i < self.followers.len() {
+    for var i = 0; i < self.followers.len(); i += 1 {
         if self.followers[i].id != before.followers[i].id || self.followers[i].node != before.followers[i].node { return false }
-        i += 1
     }
-    i = 0
-    for i < self.scroll_areas.len() {
+    for var i = 0; i < self.scroll_areas.len(); i += 1 {
         var now = &self.scroll_areas[i]
         var then = &before.scroll_areas[i]
         if now.id != then.id || now.node != then.node || now.horizontal != then.horizontal { return false }
-        i += 1
     }
     if !self.strings_stay && length > 0 && libc.memcmp(self.strings.ref(), before.strings.ref(), length as u64) != 0 { return false }
-    i = self.tree.checked
-    for i < self.tree.written.len() {
+    for var i = self.tree.checked; i < self.tree.written.len(); i += 1 {
         if !self.same_row(self.tree.written[i] as int) { return false }
-        i += 1
     }
     return true
 }
@@ -528,19 +512,15 @@ fn ui_core_t.reuse_layout(*self, f32 scale):bool {
     if self.tree_reused || self.tree_painted || !self.same_inputs(scale) { return false }
     var before = &self.before
     // The pins of this build, before its nodes make room for the laid out ones.
-    var i = 0
-    for i < before.pins.len() {
+    for var i = 0; i < before.pins.len(); i += 1 {
         var node = before.pins[i].node as int
         before.nodes[node].pin = self.tree.nodes[node].pin
-        i += 1
     }
     frame_vec_clear(&self.painted_offsets)
-    i = 0
-    for i < before.scrolling_len() {
+    for var i = 0; i < before.scrolling_len(); i += 1 {
         var node = &before.nodes[before.scrolling_node(i)]
         self.painted_offsets.push(node.scroll_x)
         self.painted_offsets.push(node.scroll_y)
-        i += 1
     }
     self.swap_laid_out()
     self.swap_looks()

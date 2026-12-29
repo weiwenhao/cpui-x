@@ -19,16 +19,12 @@ fn png_buf_t.push_u32be(*self, u32 x):void {
 
 fn png_crc32(anyptr p, int len):u32 {
     var c = 0xffffffff as u32
-    var i = 0
-    for i < len {
+    for var i = 0; i < len; i += 1 {
         var b = *( (p as int + i) as anyptr as ptr<u8> )
         c = c ^ (b as u32)
-        var j = 0
-        for j < 8 {
+        for var j = 0; j < 8; j += 1 {
             if (c & 1) != 0 { c = (c >> 1) ^ 0xedb88320 } else { c = c >> 1 }
-            j += 1
         }
-        i += 1
     }
     return c ^ 0xffffffff
 }
@@ -36,16 +32,12 @@ fn png_crc32(anyptr p, int len):u32 {
 fn png_buf_t.chunk(*self, string kind, anyptr data, int data_len):void {
     self.push_u32be(data_len as u32)
     var start = self.data.len()
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         self.data.push(kind[i] as u8)
-        i += 1
     }
-    i = 0
-    for i < data_len {
+    for var i = 0; i < data_len; i += 1 {
         var b = *( (data as int + i) as anyptr as ptr<u8> )
         self.data.push(b)
-        i += 1
     }
     var crc = png_crc32(&self.data[start] as anyptr, 4 + data_len)
     self.push_u32be(crc)
@@ -86,21 +78,15 @@ pub fn png_encode(u32 width, u32 height, anyptr rgba, int rgba_len):vec<u8> {
     var color_type = 6
     if opaque { channels = 3; color_type = 2 }
     var raw = vec<u8>.alloc(&ac.heap, 0, 0)
-    var y = 0
-    for y < height as int {
+    for var y = 0; y < height as int; y += 1 {
         raw.push(0)
-        var x = 0
-        for x < width as int {
+        for var x = 0; x < width as int; x += 1 {
             var off = (y * (width as int) + x) * 4
-            var c = 0
-            for c < channels {
+            for var c = 0; c < channels; c += 1 {
                 var b = *( (rgba as int + off + c) as anyptr as ptr<u8> )
                 raw.push(b)
-                c += 1
             }
-            x += 1
         }
-        y += 1
     }
     var z = png_buf_new()
     z.data.push(120); z.data.push(1)
@@ -117,10 +103,8 @@ pub fn png_encode(u32 width, u32 height, anyptr rgba, int rgba_len):vec<u8> {
         var nl = n ^ 65535
         z.data.push((nl & 255) as u8)
         z.data.push(((nl >> 8) & 255) as u8)
-        var q = 0
-        for q < n {
+        for var q = 0; q < n; q += 1 {
             z.data.push(raw[off2 + q])
-            q += 1
         }
         off2 += n
     }
@@ -128,10 +112,8 @@ pub fn png_encode(u32 width, u32 height, anyptr rgba, int rgba_len):vec<u8> {
     z.push_u32be(ad)
     var b = png_buf_new()
     [u8; 8] sig = [137,80,78,71,13,10,26,10]
-    var i = 0
-    for i < 8 {
+    for var i = 0; i < 8; i += 1 {
         b.data.push(sig[i] as u8)
-        i += 1
     }
     [u8; 13] ihdr = [0,0,0,0,0,0,0,0,8,6,0,0,0]
     ihdr[0] = ((width >> 24) & 255) as u8

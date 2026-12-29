@@ -187,10 +187,8 @@ pub type app_runner_control_t = struct {
 }
 
 fn app_window_in(vec<window_t> list, window_t window):bool {
-    var i = 0
-    for i < list.len() {
+    for var i = 0; i < list.len(); i += 1 {
         if list[i].same(window) { return true }
-        i += 1
     }
     return false
 }
@@ -358,12 +356,10 @@ pub fn app_runner_claim_shortcut(ptr<ui_core_t> ui, shortcut_t shortcut, bool is
     // Remove the matching shortcut from this pass's input so later widgets
     // cannot trigger it again, and claim its editing key when it has one.
     var kept = vec<shortcut_t>.alloc(&ac.heap, shortcut_t{}, 0)
-    var i = 0
-    for i < (*ui).ctx.input.shortcuts.len() {
+    for var i = 0; i < (*ui).ctx.input.shortcuts.len(); i += 1 {
         if !app_runner_shortcut_eq((*ui).ctx.input.shortcuts[i], shortcut) {
             kept.push((*ui).ctx.input.shortcuts[i])
         }
-        i += 1
     }
     (*ui).ctx.input.shortcuts.deinit()
     (*ui).ctx.input.shortcuts = kept
@@ -378,14 +374,12 @@ pub fn app_runner_claim_shortcut(ptr<ui_core_t> ui, shortcut_t shortcut, bool is
 pub fn app_runner_action_pressed(ptr<ui_core_t> ui, action_keymap_t keymap, string action, bool is_apple):bool {
     var keys = keymap.keys(action, is_apple)
     var found = false
-    var i = 0
-    for i < keys.len() {
+    for var i = 0; i < keys.len(); i += 1 {
         if app_runner_shortcut_pressed(ui, keys[i], is_apple) {
             app_runner_claim_shortcut(ui, keys[i], is_apple)
             found = true
             break
         }
-        i += 1
     }
     keys.deinit()
     return found
@@ -591,8 +585,7 @@ pub fn app_runner_t.push_modifiers(*self, bool shift, bool command):void {
 // can declare wheel targets here. layout_scroll states and wheel hit rects
 // are republished every pass.
 pub fn app_runner_t.add_scroll_area(*self, u64 id, render.rect_t rect, f32 viewport, f32 extent, bool horizontal):void {
-    var i = 0
-    for i < self.scroll_areas.len() {
+    for var i = 0; i < self.scroll_areas.len(); i += 1 {
         if self.scroll_areas[i].id == id {
             self.scroll_areas[i].rect = rect
             self.scroll_areas[i].viewport = viewport
@@ -600,15 +593,13 @@ pub fn app_runner_t.add_scroll_area(*self, u64 id, render.rect_t rect, f32 viewp
             self.scroll_areas[i].horizontal = horizontal
             return
         }
-        i += 1
     }
     self.scroll_areas.push(app_runner_scroll_area_t{id: id, rect: rect, viewport: viewport, extent: extent, horizontal: horizontal})
 }
 
 fn app_runner_t.process_events(*self, f64 now):void {
     self.prof_events += self.events.len() as u64
-    var i = 0
-    for i < self.events.len() {
+    for var i = 0; i < self.events.len(); i += 1 {
         var ev = self.events[i]
         if ev.kind == APP_RUNNER_EVENT_POINTER_MOVE {
             self.ui.ctx.input.has_pointer = true
@@ -640,13 +631,11 @@ fn app_runner_t.process_events(*self, f64 now):void {
         }
         if ev.kind == APP_RUNNER_EVENT_KEY_DOWN {
             var already = false
-            var j = 0
-            for j < self.keys_down.len() {
+            for var j = 0; j < self.keys_down.len(); j += 1 {
                 if self.keys_down[j] == ev.key {
                     already = true
                     break
                 }
-                j += 1
             }
             if !already {
                 self.keys_down.push(ev.key)
@@ -656,34 +645,28 @@ fn app_runner_t.process_events(*self, f64 now):void {
                 // Explicit repeat event from the platform: deliver now and
                 // restart the simulated repeat timer.
                 self.ui.ctx.input.push_key(ev.key)
-                var hi = 0
-                for hi < self.key_holds.len() {
+                for var hi = 0; hi < self.key_holds.len(); hi += 1 {
                     if self.key_holds[hi].key == ev.key {
                         self.key_holds[hi].next_repeat = now + self.key_repeat_interval
                     }
-                    hi += 1
                 }
             }
         }
         if ev.kind == APP_RUNNER_EVENT_KEY_UP {
             var write = 0
-            var k = 0
-            for k < self.keys_down.len() {
+            for var k = 0; k < self.keys_down.len(); k += 1 {
                 if self.keys_down[k] != ev.key {
                     self.keys_down[write] = self.keys_down[k]
                     write += 1
                 }
-                k += 1
             }
             app_runner_set_ints_len(&self.keys_down, write)
             write = 0
-            k = 0
-            for k < self.key_holds.len() {
+            for var k = 0; k < self.key_holds.len(); k += 1 {
                 if self.key_holds[k].key != ev.key {
                     self.key_holds[write] = self.key_holds[k]
                     write += 1
                 }
-                k += 1
             }
             app_runner_set_holds_len(&self.key_holds, write)
         }
@@ -699,7 +682,6 @@ fn app_runner_t.process_events(*self, f64 now):void {
             self.ui.ctx.input.shift = ev.shift
             self.ui.ctx.input.command = ev.command
         }
-        i += 1
     }
     app_runner_clear_events(&self.events)
 }
@@ -707,8 +689,7 @@ fn app_runner_t.process_events(*self, f64 now):void {
 // Emits held keys again once the repeat delay has elapsed, every repeat
 // interval. Repeated keys go into this frame's Input.keys, like key events.
 fn app_runner_t.emit_key_repeats(*self, f64 now):void {
-    var i = 0
-    for i < self.key_holds.len() {
+    for var i = 0; i < self.key_holds.len(); i += 1 {
         var h = self.key_holds[i]
         if h.next_repeat <= now {
             self.ui.ctx.input.push_key(h.key)
@@ -717,7 +698,6 @@ fn app_runner_t.emit_key_repeats(*self, f64 now):void {
             if next <= now { next = now + self.key_repeat_interval }
             self.key_holds[i].next_repeat = next
         }
-        i += 1
     }
 }
 
@@ -779,22 +759,18 @@ pub fn app_window_entry(window_t window, bool has_parent, window_t parent, bool 
 
 pub fn app_runner_visible(vec<app_window_entry_t> windows):vec<bool> {
     var visible = vec<bool>.alloc(&ac.heap, false, 0)
-    var i = 0
-    for i < windows.len() {
+    for var i = 0; i < windows.len(); i += 1 {
         var parent_visible = true
         if windows[i].has_parent {
-            var at = 0
-            for at < windows.len() {
+            for var at = 0; at < windows.len(); at += 1 {
                 if windows[at].window.same(windows[i].parent) {
                     // A parent not yet placed (after this window) counts as visible.
                     if at < visible.len() { parent_visible = visible[at] }
                     break
                 }
-                at += 1
             }
         }
         visible.push(!windows[i].hidden && parent_visible)
-        i += 1
     }
     return visible
 }
@@ -804,17 +780,13 @@ pub fn app_runner_visible(vec<app_window_entry_t> windows):vec<bool> {
 pub fn app_runner_closing(vec<app_window_entry_t> windows, window_t window):vec<window_t> {
     var closing = vec<window_t>.alloc(&ac.heap, window_t{}, 0)
     closing.push(window)
-    var next = 0
-    for next < closing.len() {
+    for var next = 0; next < closing.len(); next += 1 {
         var parent = closing[next]
-        var i = 0
-        for i < windows.len() {
+        for var i = 0; i < windows.len(); i += 1 {
             if windows[i].has_parent && windows[i].parent.same(parent) {
                 closing.push(windows[i].window)
             }
-            i += 1
         }
-        next += 1
     }
     var reversed = vec<window_t>.alloc(&ac.heap, window_t{}, 0)
     var j = closing.len() - 1
@@ -857,8 +829,7 @@ fn app_runner_t.apply_control(*self, app_requests_t r):void {
     var request_close = app_window_in(r.request_close, main)
     var hide = false
     var show = false
-    var i = 0
-    for i < r.show.len() {
+    for var i = 0; i < r.show.len(); i += 1 {
         if r.show[i].same(main) {
             if r.show_visible[i] {
                 show = true
@@ -868,7 +839,6 @@ fn app_runner_t.apply_control(*self, app_requests_t r):void {
                 show = false
             }
         }
-        i += 1
     }
     var focus = app_window_in(r.focus, main)
     var minimize = app_window_in(r.minimize, main)
@@ -988,11 +958,9 @@ pub fn app_runner_t.run_pass(*self):void {
     if self.last_build_ok {
         // Scroll states are created/updated before publish's retain pass, then
         // their wheel hit rects are added after Ui publishes its layout.
-        var si = 0
-        for si < self.scroll_areas.len() {
+        for var si = 0; si < self.scroll_areas.len(); si += 1 {
             var sa = self.scroll_areas[si]
             self.ui.ctx.layout_scroll(sa.id, sa.viewport, sa.extent, sa.rect, sa.rect, sa.horizontal)
-            si += 1
         }
         self.last_build_ok = self.ui.layout_and_publish(self.scale)
         if self.last_build_ok {
@@ -1001,11 +969,9 @@ pub fn app_runner_t.run_pass(*self):void {
             self.ui.ctx.apply_reveal()
             self.ui.ui_text_input_after_layout()
         }
-        si = 0
-        for si < self.scroll_areas.len() {
+        for var si = 0; si < self.scroll_areas.len(); si += 1 {
             var sa2 = self.scroll_areas[si]
             self.ui.ctx.add_scroll_hit(sa2.id, sa2.rect, 0, sa2.horizontal)
-            si += 1
         }
     }
     if self.profiling {
@@ -1028,19 +994,15 @@ fn app_runner_t.sync_layout_meta(*self):void {
         self.ui.ctx.laid_out_clips = &self.ui.layout_clips
     }
     var s_len = self.ui.scroll_areas.len()
-    var si = 0
-    for si < s_len {
+    for var si = 0; si < s_len; si += 1 {
         var a = &self.ui.scroll_areas[si]
         self.ui.ctx.set_scroll_node(a.node, a.horizontal, a.id)
-        si += 1
     }
     // A table header follows its rows across: to reveal what is in it, its rows' across area
     // scrolls (focus.rs: the followers of a node).
-    si = 0
-    for si < self.ui.followers.len() {
+    for var si = 0; si < self.ui.followers.len(); si += 1 {
         var f = &self.ui.followers[si]
         self.ui.ctx.set_scroll_node(f.node, true, context_across(f.id))
-        si += 1
     }
     var w_len = self.ui.widgets.len()
     if w_len > 0 {
@@ -1048,11 +1010,9 @@ fn app_runner_t.sync_layout_meta(*self):void {
             var w_dst = frame_vec_overwrite(&self.ui.ctx.layout_widgets, w_len)
             libc.memmove(w_dst, &self.ui.widgets[0] as anyptr, (w_len * @sizeof(focusable_t)) as u64)
         } else {
-            var wi = 0
-            for wi < w_len {
+            for var wi = 0; wi < w_len; wi += 1 {
                 var w = &self.ui.widgets[wi]
                 self.ui.ctx.add_widget_node(w.id, w.node)
-                wi += 1
             }
         }
     }

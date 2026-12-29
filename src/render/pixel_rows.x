@@ -165,8 +165,7 @@ fn blend_row4(anyptr out, anyptr dst, anyptr src, anyptr coverage, int count, in
 
 // Blends `count` colors of `src` over `dst` into `out`, which may be `dst`. `coverage` may be null.
 fn blend_row(ptr<u32> out, ptr<u32> dst, anyptr src, anyptr coverage, int count, int flags) {
-    var i = blend_row4(out as anyptr, dst as anyptr, src, coverage, count, flags)
-    for i < count {
+    for var i = blend_row4(out as anyptr, dst as anyptr, src, coverage, count, flags); i < count; i += 1 {
         var c = *canvas_px_ptr(src as ptr<u32>, i)
         var w = 255 as u32
         if (flags & BLEND_BY_ALPHA) != 0 {
@@ -177,7 +176,6 @@ fn blend_row(ptr<u32> out, ptr<u32> dst, anyptr src, anyptr coverage, int count,
         var r = mix_premul(*canvas_px_ptr(dst, i), c, w)
         if (flags & BLEND_OPAQUE) != 0 { r = r | 0xff000000 }
         *canvas_px_ptr(out, i) = r
-        i += 1
     }
 }
 
@@ -686,41 +684,35 @@ done:
 // The same without vectors.
 #target riscv64
 fn scale_premultiply(anyptr out, anyptr src, int count):int {
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var p = canvas_f32_run(out, i)
         var a = canvas_byte_at(src, i * 4 + 3) as f32
         p.r = (canvas_byte_at(src, i * 4) as f32) * a
         p.g = (canvas_byte_at(src, i * 4 + 1) as f32) * a
         p.b = (canvas_byte_at(src, i * 4 + 2) as f32) * a
         p.a = a
-        i += 1
     }
     return 0
 }
 
 #target riscv64
 fn scale_columns(anyptr out, anyptr pixels, anyptr spans, int count):int {
-    var i = 0
     var at = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var first = *canvas_px_ptr(spans as ptr<u32>, at) as int
         var n = *canvas_px_ptr(spans as ptr<u32>, at + 1) as int + 1
         at += 2
         var sum = scale_premul_t{}
-        var k = 0
-        for k < n {
+        for var k = 0; k < n; k += 1 {
             var p = canvas_f32_run(pixels, first + k)
             var w = canvas_f32_at(spans as ptr<f32>, at + k)
             sum.r += p.r * w
             sum.g += p.g * w
             sum.b += p.b * w
             sum.a += p.a * w
-            k += 1
         }
         at += n
         *canvas_f32_run(out, i) = sum
-        i += 1
     }
     return 0
 }
@@ -728,8 +720,7 @@ fn scale_columns(anyptr out, anyptr pixels, anyptr spans, int count):int {
 #target riscv64
 fn scale_add(anyptr sum, anyptr row, u32 weight, int count, int more):int {
     var w = *(&weight as anyptr as ptr<f32>)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var s = canvas_f32_run(sum, i)
         var p = canvas_f32_run(row, i)
         if more == 0 { *s = scale_premul_t{} }
@@ -737,22 +728,19 @@ fn scale_add(anyptr sum, anyptr row, u32 weight, int count, int more):int {
         s.g += p.g * w
         s.b += p.b * w
         s.a += p.a * w
-        i += 1
     }
     return 0
 }
 
 #target riscv64
 fn scale_store(anyptr out, anyptr sum, int count):int {
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var s = canvas_f32_run(sum, i)
         var px = 0 as u32
         if s.a > 0.0 {
             px = (libc.roundf(s.r / s.a) as u32) | ((libc.roundf(s.g / s.a) as u32) << 8) | ((libc.roundf(s.b / s.a) as u32) << 16) | ((libc.roundf(s.a) as u32) << 24)
         }
         *canvas_px_ptr(out as ptr<u32>, i) = px
-        i += 1
     }
     return 0
 }

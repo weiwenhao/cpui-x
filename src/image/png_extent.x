@@ -13,10 +13,8 @@ fn png_u32be(anyptr p, int at):int {
 }
 
 fn png_kind_is(anyptr p, int at, string kind):bool {
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         if *( (p as int + at + i) as anyptr as ptr<u8> ) != kind[i] { return false }
-        i += 1
     }
     return true
 }
@@ -24,10 +22,8 @@ fn png_kind_is(anyptr p, int at, string kind):bool {
 pub fn png_extent(anyptr data, int len):(bool, u32, u32, int) {
     [u8; 8] sig = [137,80,78,71,13,10,26,10]
     if len < 8 { return (false, 0, 0, 0) }
-    var i = 0
-    for i < 8 {
+    for var i = 0; i < 8; i += 1 {
         if *( (data as int + i) as anyptr as ptr<u8> ) != sig[i] as u8 { return (false, 0, 0, 0) }
-        i += 1
     }
     var at = 8
     if at + 25 > len { return (false, 0, 0, 0) }

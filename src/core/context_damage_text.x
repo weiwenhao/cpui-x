@@ -75,15 +75,11 @@ fn context_damage_glyphs_differ(ptr<render.shaped_line_t> a, ptr<render.shaped_l
     // The glyph after it decides how much of its blank a punctuation mark gives up.
     if i > 0 && render.squeeze_candidate(a.glyphs[i - 1].base) { i -= 1 }
     var from = none
-    var j = i
-    for j < na {
+    for var j = i; j < na; j += 1 {
         if a.glyphs[j].x < from { from = a.glyphs[j].x }
-        j += 1
     }
-    j = i
-    for j < nb {
+    for var j = i; j < nb; j += 1 {
         if b.glyphs[j].x < from { from = b.glyphs[j].x }
-        j += 1
     }
     var to = none
     // A figure in the middle changes nothing after it where all are equally wide.

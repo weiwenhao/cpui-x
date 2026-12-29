@@ -110,11 +110,9 @@ fn scale_axis_fill(ptr<scale_axis_t> axis) {
         if last > source { last = source }
         spans.push(first)
         spans.push(last - first - 1)
-        u32 pixel = first
-        for pixel < last {
+        for u32 pixel = first; pixel < last; pixel += 1 {
             var covered = scale_f64_min(right, (pixel + 1) as f64) - scale_f64_max(left, pixel as f64)
             spans.push(scale_bits((covered / step) as f32))
-            pixel += 1
         }
         at += 1
     }
@@ -138,11 +136,9 @@ fn scale_axis_of(int source, int target):int {
 fn scale_axes_room() {
     if g_scale.axes.len() + 2 <= SCALE_AXES_MAX { return }
     scale_finish()
-    var i = 0
-    for i < g_scale.axes.len() {
+    for var i = 0; i < g_scale.axes.len(); i += 1 {
         g_scale.axes[i].spans.deinit()
         g_scale.axes[i].at.deinit()
-        i += 1
     }
     (&g_scale.axes as anyptr as ptr<vec_t>).length = 0
 }
@@ -179,13 +175,11 @@ fn scale_rows(ptr<scale_job_t> job, int from, int to, anyptr pixels, anyptr row,
     var out_w = columns.target
     var spans = &columns.spans[0] as anyptr
     var held = -1
-    var target = from
-    for target < to {
+    for var target = from; target < to; target += 1 {
         var at = rows.at[target]
         var first = rows.spans[at] as int
         var more = rows.spans[at + 1] as int
-        var j = 0
-        for j <= more {
+        for var j = 0; j <= more; j += 1 {
             // The sums of a source row are kept: the next target row may start with it.
             if held != first + j {
                 held = first + j
@@ -193,10 +187,8 @@ fn scale_rows(ptr<scale_job_t> job, int from, int to, anyptr pixels, anyptr row,
                 scale_columns(row, pixels, spans, out_w)
             }
             scale_add(sum, row, rows.spans[at + 2 + j], out_w, j)
-            j += 1
         }
         scale_store((job.out as int + target * out_w * 4) as anyptr, sum, out_w)
-        target += 1
     }
 }
 
@@ -207,8 +199,7 @@ fn scale_part(anyptr ctx, int index) {
     var to = q.cost * (index + 1) / q.parts
     var room = (&q.room[0] as anyptr as int + index * q.room_part * 4) as anyptr
     var before = 0
-    var i = 0
-    for i < q.jobs.len() && before < to {
+    for var i = 0; i < q.jobs.len() && before < to; i += 1 {
         var job = &q.jobs[i]
         var width = q.axes[job.columns].source
         var out_w = q.axes[job.columns].target
@@ -222,7 +213,6 @@ fn scale_part(anyptr ctx, int index) {
             scale_rows(job, first, last, room, row, (row as int + out_w * 16) as anyptr)
         }
         before += job.cost * n
-        i += 1
     }
 }
 
@@ -231,12 +221,10 @@ pub fn scale_finish() {
     var q = &g_scale
     if !q.ready || q.jobs.len() == 0 { return }
     q.room_part = 0
-    var i = 0
-    for i < q.jobs.len() {
+    for var i = 0; i < q.jobs.len(); i += 1 {
         var columns = &q.axes[q.jobs[i].columns]
         var need = (columns.source + columns.target * 2) * 4
         if need > q.room_part { q.room_part = need }
-        i += 1
     }
     // Parts do not share a cache line.
     q.room_part = (q.room_part + 31) / 16 * 16

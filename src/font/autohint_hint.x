@@ -32,8 +32,7 @@ pub fn ah_hint_outline(ptr<ah_outline_t> outline, ptr<ah_style_metrics_t> metric
         scaled_metrics.release()
         return hinted
     }
-    var dim = 0
-    for dim < 2 {
+    for var dim = 0; dim < 2; dim += 1 {
         var skip = (dim == AH_DIM_HORIZONTAL && (scale.flags & AH_SCALE_NO_HORIZONTAL) != 0) || (dim == AH_DIM_VERTICAL && (scale.flags & AH_SCALE_NO_VERTICAL) != 0)
         if !skip {
             var scaled_axis = scaled_metrics.axis(dim)
@@ -61,7 +60,6 @@ pub fn ah_hint_outline(ptr<ah_outline_t> outline, ptr<ah_style_metrics_t> metric
                 hinted.edge_metrics = ah_edge_metrics_t{left_pos: left.pos, left_opos: left.opos, right_pos: right.pos, right_opos: right.opos}
             }
         }
-        dim += 1
     }
     axis.release()
     scaled_metrics.release()

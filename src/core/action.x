@@ -47,30 +47,24 @@ pub fn action_keymap_t.bind(*self, string key, string action, bool is_apple):voi
     self.insert(parsed.value, action)
 }
 pub fn action_keymap_t.action(self, shortcut_t shortcut):string {
-    var i = 0
-    for i < self.bindings.len() {
+    for var i = 0; i < self.bindings.len(); i += 1 {
         if action_shortcut_eq(self.bindings[i].shortcut, shortcut) { return self.bindings[i].action }
-        i += 1
     }
     return ''
 }
 // Keymap::action: the key of the action `shortcut` is bound to, or 0 for none.
 pub fn action_keymap_t.action_of(*self, shortcut_t shortcut):u64 {
-    var i = 0
-    for i < self.bindings.len() {
+    for var i = 0; i < self.bindings.len(); i += 1 {
         if action_shortcut_eq(self.bindings[i].shortcut, shortcut) { return self.bindings[i].key }
-        i += 1
     }
     return 0
 }
 
 // Keymap::first_key: the first key of `action` that this system has.
 pub fn action_keymap_t.first_key(*self, u64 action, bool is_apple):shortcut_option_t {
-    var i = 0
-    for i < self.bindings.len() {
+    for var i = 0; i < self.bindings.len(); i += 1 {
         var b = self.bindings[i]
         if b.key == action && b.shortcut.available(is_apple) { return shortcut_option_t{ok: true, value: b.shortcut} }
-        i += 1
     }
     return shortcut_option_t{}
 }
@@ -79,10 +73,8 @@ pub fn action_keymap_t.first_key(*self, u64 action, bool is_apple):shortcut_opti
 pub fn action_keymap_t.keys(self, string action, bool is_apple):vec<shortcut_t> {
     var out = vec<shortcut_t>.alloc(&ac.heap, shortcut_t{}, 0)
     var key = action_key(action)
-    var i = 0
-    for i < self.bindings.len() {
+    for var i = 0; i < self.bindings.len(); i += 1 {
         if self.bindings[i].key == key && self.bindings[i].shortcut.available(is_apple) { out.push(self.bindings[i].shortcut) }
-        i += 1
     }
     return out
 }
@@ -119,10 +111,8 @@ fn action_keymap_t.insert(*self, shortcut_t shortcut, string action):(bool, stri
 // A copy of the keymap with bindings of its own (Keymap::clone).
 pub fn action_keymap_t.clone(*self):action_keymap_t {
     var out = action_keymap_new()
-    var i = 0
-    for i < self.bindings.len() {
+    for var i = 0; i < self.bindings.len(); i += 1 {
         out.bindings.push(self.bindings[i])
-        i += 1
     }
     return out
 }
@@ -170,10 +160,8 @@ pub fn keymap_problem_t.to_string(self):string {
 }
 
 fn action_push_str(ptr<vec<u8>> out, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         out.push(s[i])
-        i += 1
     }
 }
 
@@ -228,8 +216,7 @@ fn action_slice(string text, int start, int end):string {
 fn action_split_keys(string text, int start, int end):vec<(int, int)> {
     var keys = vec<(int, int)>.alloc(&ac.heap, (0, 0), 0)
     var from = start
-    var i = start
-    for i < end {
+    for var i = start; i < end; i += 1 {
         if text[i] == 44 {
             var piece = action_trim_range(text, from, i)
             var a = piece[0]
@@ -243,7 +230,6 @@ fn action_split_keys(string text, int start, int end):vec<(int, int)> {
                 from = i + 1
             }
         }
-        i += 1
     }
     var rest = action_trim_range(text, from, end)
     if rest[0] < rest[1] { keys.push(rest) }
@@ -372,14 +358,12 @@ pub fn action_keymap_t.with_overrides(*self, vec<string> actions, string text, b
 // with_overrides reads.
 pub fn action_keymap_t.to_text(*self, vec<string> actions, bool is_apple):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var a = 0
-    for a < actions.len() {
+    for var a = 0; a < actions.len(); a += 1 {
         var key = action_key(actions[a])
         action_push_str(&out, actions[a])
         action_push_str(&out, ' =')
         var first = true
-        var i = 0
-        for i < self.bindings.len() {
+        for var i = 0; i < self.bindings.len(); i += 1 {
             if self.bindings[i].key == key {
                 if first {
                     out.push(32)
@@ -394,10 +378,8 @@ pub fn action_keymap_t.to_text(*self, vec<string> actions, bool is_apple):string
                 }
                 first = false
             }
-            i += 1
         }
         out.push(10)
-        a += 1
     }
     return action_bytes_string(&out)
 }
@@ -438,10 +420,8 @@ pub fn context_actions_t.pass(*self):bool {
     self.triggering = t
     frame_vec_clear(&self.triggering)
     frame_vec_clear(&self.off)
-    var i = 0
-    for i < self.declared.len() {
+    for var i = 0; i < self.declared.len(); i += 1 {
         if !self.declared[i].on { self.off.push(self.declared[i].action) }
-        i += 1
     }
     frame_vec_clear(&self.declared)
     return self.triggered.len() > 0
@@ -471,10 +451,8 @@ pub fn context_actions_t.deinit(*self):void {
 }
 
 fn action_listed(ptr<vec<u64>> list, u64 action):bool {
-    var i = 0
-    for i < list.len() {
+    for var i = 0; i < list.len(); i += 1 {
         if (*list)[i] == action { return true }
-        i += 1
     }
     return false
 }
@@ -513,13 +491,11 @@ pub fn ui_core_t.trigger(*self, u64 action):void {
 // ignores its key, from this pass on.
 pub fn ui_core_t.set_action_enabled(*self, u64 action, bool enabled):void {
     var declared = &self.ctx.actions.declared
-    var i = 0
-    for i < declared.len() {
+    for var i = 0; i < declared.len(); i += 1 {
         if (*declared)[i].action == action {
             (*declared)[i].on = enabled
             return
         }
-        i += 1
     }
     declared.push(action_set_t{action: action, on: enabled})
 }
@@ -549,10 +525,8 @@ pub fn ui_core_t.keymap(*self):ptr<action_keymap_t> {
 // Keymap's PartialEq: the same bindings in the same order.
 pub fn action_keymap_t.eq(*self, ptr<action_keymap_t> other):bool {
     if self.bindings.len() != other.bindings.len() { return false }
-    var i = 0
-    for i < self.bindings.len() {
+    for var i = 0; i < self.bindings.len(); i += 1 {
         if self.bindings[i].key != other.bindings[i].key || !action_shortcut_eq(self.bindings[i].shortcut, other.bindings[i].shortcut) { return false }
-        i += 1
     }
     return true
 }

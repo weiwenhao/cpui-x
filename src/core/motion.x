@@ -86,8 +86,7 @@ fn bezier(f32 c1, f32 c2, f32 s):f32 {
 
 fn bezier_param(f32 x1, f32 x2, f32 x):f32 {
     var s = x
-    var i = 0
-    for i < 8 {
+    for var i = 0; i < 8; i += 1 {
         f32 error = bezier(x1, x2, s) - x
         if motion_abs(error) < 0.000001 { return s }
         f32 r = 1.0 - s
@@ -95,18 +94,15 @@ fn bezier_param(f32 x1, f32 x2, f32 x):f32 {
         if motion_abs(slope) < 0.000001 { break }
         s = s - error / slope
         if s < 0.0 || s > 1.0 { break }
-        i += 1
     }
     f32 low = 0.0
     f32 high = 1.0
     s = x
-    i = 0
-    for i < 32 {
+    for var i = 0; i < 32; i += 1 {
         f32 found = bezier(x1, x2, s)
         if motion_abs(found - x) < 0.000001 { break }
         if found < x { low = s } else { high = s }
         s = (low + high) / 2.0
-        i += 1
     }
     return s
 }

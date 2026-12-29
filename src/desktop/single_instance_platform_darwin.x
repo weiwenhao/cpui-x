@@ -125,31 +125,23 @@ fn si_current_dir():string {
 
 fn si_join(string dir, string name):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < dir.len() {
+    for var i = 0; i < dir.len(); i += 1 {
         out.push(dir[i])
-        i += 1
     }
     if dir.len() > 0 && dir[dir.len() - 1] != (47 as u8) { out.push(47 as u8) }
-    i = 0
-    for i < name.len() {
+    for var i = 0; i < name.len(); i += 1 {
         out.push(name[i])
-        i += 1
     }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
 }
 
 fn si_cat(string a, string b):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         out.push(a[i])
-        i += 1
     }
-    i = 0
-    for i < b.len() {
+    for var i = 0; i < b.len(); i += 1 {
         out.push(b[i])
-        i += 1
     }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
 }
@@ -207,10 +199,8 @@ fn si_address(string path, ptr<[u8; 106]> addr):bool {
     if path.len() >= 104 { return false }
     (*addr)[0] = 106 as u8
     (*addr)[1] = 1 as u8
-    var i = 0
-    for i < path.len() {
+    for var i = 0; i < path.len(); i += 1 {
         (*addr)[2 + i] = path[i]
-        i += 1
     }
     (*addr)[2 + path.len()] = 0 as u8
     return true
@@ -294,10 +284,8 @@ fn si_serve(anyptr arg):anyptr {
 }
 
 fn si_free_slot():int {
-    var slot = 0
-    for slot < 8 {
+    for var slot = 0; slot < 8; slot += 1 {
         if g_si_endpoints[slot] == 0 { return slot }
-        slot += 1
     }
     return -1
 }
@@ -395,20 +383,16 @@ pub fn single_instance_t.activations(*self):vec<activation_t> {
     [u64; 32] lengths = []
     si_lock(&ep.lock as anyptr)
     var n = ep.count
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         bodies[i] = ep.bodies[i]
         lengths[i] = ep.lengths[i]
-        i += 1
     }
     ep.count = 0
     si_unlock(&ep.lock as anyptr)
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var (ok, activation) = single_instance_decode(bodies[i] as anyptr, lengths[i] as int)
         if ok { out.push(activation) }
         si_free(bodies[i] as anyptr)
-        i += 1
     }
     return out
 }
@@ -432,10 +416,8 @@ pub fn single_instance_t.drop(*self):void {
     si_unlink(si_cstr(self.socket))
     si_close(ep.listener)
     si_close(ep.lock_fd)
-    var i = 0
-    for i < ep.count {
+    for var i = 0; i < ep.count; i += 1 {
         si_free(ep.bodies[i] as anyptr)
-        i += 1
     }
     g_si_endpoints[self.slot] = 0
 }

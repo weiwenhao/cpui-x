@@ -142,19 +142,15 @@ fn region_t.simplify(*self) {
 }
 
 pub fn region_t.merge(*self, region_t other) {
-    var i = 0
-    for i < other.count {
+    for var i = 0; i < other.count; i += 1 {
         self.add(other.rects[i])
-        i += 1
     }
 }
 
 pub fn region_t.area(self):int {
     var total = 0
-    var i = 0
-    for i < self.count {
+    for var i = 0; i < self.count; i += 1 {
         total += region_area(self.rects[i])
-        i += 1
     }
     return total
 }

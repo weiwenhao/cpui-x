@@ -38,14 +38,12 @@ pub fn snapshot_records():bool {
 pub fn snapshot_rgba(r.snapshot_t image):vec<u8> {
     var n = image.pixels.len()
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, n * 4)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var p = image.pixels[i]
         out[i * 4] = ((p >> 16) & 0xff) as u8
         out[i * 4 + 1] = ((p >> 8) & 0xff) as u8
         out[i * 4 + 2] = (p & 0xff) as u8
         out[i * 4 + 3] = 255 as u8
-        i += 1
     }
     return out
 }
@@ -67,13 +65,11 @@ fn snapshot_with_extension(string path, string ext):string {
 // snapshot.rs write: creates the folders of `path`, then writes `png` there.
 fn snapshot_write(string path, vec<u8> png):(bool, string) {
     // create_dir_all of the parent.
-    var i = 1
-    for i < path.len() {
+    for var i = 1; i < path.len(); i += 1 {
         if path[i] == 47 as u8 {
             var dir = snapshot_prefix(path, i)
             snapshot_c_mkdir(dir.to_cstr(), 493 as i32)
         }
-        i += 1
     }
     var f = libc.fopen(path.to_cstr(), 'wb'.to_cstr())
     if (f as anyptr) == (0 as anyptr) { return (false, cat(path, ' cannot be written')) }
@@ -101,17 +97,14 @@ fn snapshot_mark(vec<u8> old, vec<u8> drawn):(vec<u8>, int, int) {
     var marked = vec<u8>.alloc(&ac.heap, 0 as u8, drawn.len())
     var count = 0
     var first = 0
-    var i = 0
     var n = drawn.len() / 4
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var o = i * 4
         var same = old[o] == drawn[o] && old[o + 1] == drawn[o + 1] && old[o + 2] == drawn[o + 2] && old[o + 3] == drawn[o + 3]
         if same {
-            var c = 0
-            for c < 3 {
+            for var c = 0; c < 3; c += 1 {
                 var v = drawn[o + c] as int
                 marked[o + c] = (v + (255 - v) / 4 * 3) as u8
-                c += 1
             }
             marked[o + 3] = 255 as u8
         } else {
@@ -122,7 +115,6 @@ fn snapshot_mark(vec<u8> old, vec<u8> drawn):(vec<u8>, int, int) {
             if count == 0 { first = i }
             count += 1
         }
-        i += 1
     }
     return (marked, count, first)
 }

@@ -278,17 +278,13 @@ pub fn layout_tree_t.place_transformed(*self, f32 scale) {
     var t_ptr = frame_vec_overwrite(&self.transforms, n_nodes)
     if n_nodes == 0 { return }
     libc.memset(drawn_ptr, 0, (n_nodes * @sizeof(layout_drawn_t)) as u64)
-    var k = 0
-    for k < n_nodes {
+    for var k = 0; k < n_nodes; k += 1 {
         self.transforms[k] = layout_transform_identity()
-        k += 1
     }
     self.drawn[0].x = self.nodes[0].rect.x
     self.drawn[0].y = self.nodes[0].rect.y
-    var i = 0
-    for i < n_nodes {
+    for var i = 0; i < n_nodes; i += 1 {
         self.place_node_in(i, scale)
-        i += 1
     }
 }
 

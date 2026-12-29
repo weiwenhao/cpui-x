@@ -45,21 +45,15 @@ pub type font_match_style_flags_t = struct {
 pub fn font_match_postscript_family_equal(string a, string b):bool {
     var alen = a.len()
     var blen = b.len()
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         if a[i] == 45 { alen = i; break }
-        i += 1
     }
-    i = 0
-    for i < b.len() {
+    for var i = 0; i < b.len(); i += 1 {
         if b[i] == 45 { blen = i; break }
-        i += 1
     }
     if alen != blen { return false }
-    i = 0
-    for i < alen {
+    for var i = 0; i < alen; i += 1 {
         if a[i] != b[i] { return false }
-        i += 1
     }
     return true
 }
@@ -114,15 +108,11 @@ pub fn font_str_concat(string a, string b):string {
     var total = a.len() + b.len()
     if total == 0 { return '' }
     var buf = vec<u8>.alloc(&ac.heap, 0, 0)
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         buf.push(a[i])
-        i += 1
     }
-    i = 0
-    for i < b.len() {
+    for var i = 0; i < b.len(); i += 1 {
         buf.push(b[i])
-        i += 1
     }
     var out = string.alloc(&ac.heap, &buf[0] as anyptr, total)
     buf.deinit()
@@ -155,12 +145,10 @@ pub fn font_str_trim(string s):string {
 pub fn font_str_lower_ascii(string s):string {
     if s.len() == 0 { return '' }
     var buf = vec<u8>.alloc(&ac.heap, 0, 0)
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         var b = s[i]
         if b >= 65 && b <= 90 { b = (b + 32) as u8 }
         buf.push(b)
-        i += 1
     }
     var out = string.alloc(&ac.heap, &buf[0] as anyptr, s.len())
     buf.deinit()
@@ -174,10 +162,8 @@ pub fn font_str_index_of(string s, string needle, int start):int {
     var i = start
     for i + needle.len() <= s.len() {
         var same = true
-        var j = 0
-        for j < needle.len() {
+        for var j = 0; j < needle.len(); j += 1 {
             if s[i + j] != needle[j] { same = false; break }
-            j += 1
         }
         if same { return i }
         i += 1
@@ -186,20 +172,16 @@ pub fn font_str_index_of(string s, string needle, int start):int {
 }
 
 pub fn font_str_contains_byte(string s, int b):bool {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         if (s[i] as int) == b { return true }
-        i += 1
     }
     return false
 }
 
 pub fn font_str_starts_with(string s, string prefix):bool {
     if prefix.len() > s.len() { return false }
-    var i = 0
-    for i < prefix.len() {
+    for var i = 0; i < prefix.len(); i += 1 {
         if s[i] != prefix[i] { return false }
-        i += 1
     }
     return true
 }
@@ -207,10 +189,8 @@ pub fn font_str_starts_with(string s, string prefix):bool {
 pub fn font_str_ends_with(string s, string suffix):bool {
     if suffix.len() > s.len() { return false }
     var start = s.len() - suffix.len()
-    var i = 0
-    for i < suffix.len() {
+    for var i = 0; i < suffix.len(); i += 1 {
         if s[start + i] != suffix[i] { return false }
-        i += 1
     }
     return true
 }

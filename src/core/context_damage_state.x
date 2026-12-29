@@ -330,12 +330,10 @@ fn context_damage_hash_input(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, ptr<u
     if !told && c.lines.end > c.lines.start {
         h.hash = ui_text_input_hash_lines(h.hash, &st.lines[c.lines.start as int] as anyptr, (c.lines.end - c.lines.start) as int, t.start as int)
     }
-    var hi = c.highlights.start as int
-    for hi < c.highlights.end as int {
+    for var hi = c.highlights.start as int; hi < c.highlights.end as int; hi += 1 {
         var mark = st.highlights[hi]
         h.write_u64((mark.start as u64) | ((mark.end as u64) << 32))
         context_damage_hash_color(h, mark.color)
-        hi += 1
     }
     h.hash = render.fx_hash_u32s(h.hash, &c.caret_x as anyptr, 6)
     h.write_u64(context_damage_bool_word(c.placeholder) | (context_damage_bool_word(c.focused) << 8))
@@ -355,11 +353,9 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
     if style.has_gradient {
         h.write_u64(style.gradient.shape.kind as u64)
         h.write_u32(context_damage_f32_bits(style.gradient.shape.angle))
-        var gi = 0
-        for gi < 3 {
+        for var gi = 0; gi < 3; gi += 1 {
             h.write_u32(style.gradient.colors[gi])
             h.write_u32(style.gradient.at[gi] as u32)
-            gi += 1
         }
         h.write_u64(context_damage_bool_word(style.gradient.has_via))
     }
@@ -457,8 +453,7 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
         context_damage_hash_color(h, it.color)
         h.write_u64(context_damage_bool_word(rich.has_ellipsis))
         if rich.has_ellipsis { h.write_u32(context_damage_f32_bits(rich.ellipsis)) }
-        var run_index = rich.runs.start as int
-        for run_index < rich.runs.end as int {
+        for var run_index = rich.runs.start as int; run_index < rich.runs.end as int; run_index += 1 {
             var run = &(*ui).runs[run_index]
             var look = &run.look
             h.write_u64(((run.text_start - it.text.start) as u64) | (((run.text_end - it.text.start) as u64) << 32))
@@ -471,10 +466,8 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
             h.write_u32(context_damage_f32_bits(look.underline))
             h.write_u32(context_damage_f32_bits(run.ring))
             h.write_u64(context_damage_bool_word(look.line_through))
-            run_index += 1
         }
-        var piece_index = rich.pieces.start as int
-        for piece_index < rich.pieces.end as int {
+        for var piece_index = rich.pieces.start as int; piece_index < rich.pieces.end as int; piece_index += 1 {
             var piece = &(*ui).pieces[piece_index]
             h.write_u64(((piece.text_start - it.text.start) as u64) | (((piece.text_end - it.text.start) as u64) << 32))
             h.write_u64((piece.row as u64) | (context_damage_bool_word(piece.rtl) << 32))
@@ -482,7 +475,6 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
             h.write_u32(context_damage_f32_bits(piece.w))
             h.write_u32(context_damage_f32_bits(piece.pad_left))
             h.write_u32(context_damage_f32_bits(piece.pad_right))
-            piece_index += 1
         }
     } else if it.kind == UI_CORE_CONTENT_DRAWING {
         h.write_u64(it.draw_hash)
@@ -554,11 +546,9 @@ fn context_damage_state_t.build_paints(*self, ptr<ui_core_t> ui):void {
     if ctx.strings_len > 0 { ctx.strings = (*ui).strings.ref() }
     if (*ui).tree.transforms.len() > 0 {
         // Under transforms every paint maps its ink to the window and hashes its transform.
-        var k = 0
-        for k < n {
+        for var k = 0; k < n; k += 1 {
             self.build_paint_slow(ui, k)
             if self.layer_cache[k] > self.top_layer { self.top_layer = self.layer_cache[k] }
-            k += 1
         }
         self.hash_scoped_inks(ui)
         return
@@ -566,15 +556,13 @@ fn context_damage_state_t.build_paints(*self, ptr<ui_core_t> ui):void {
     var fallbacks = damage_build_paints_asm(&ctx as anyptr)
     self.top_layer = ctx.top_layer
     if fallbacks > 0 {
-        var i = 0
-        for i < n {
+        for var i = 0; i < n; i += 1 {
             var parent = self.paints[i].parent
             if parent == (DAMAGE_FALLBACK_SENTINEL as u32) {
                 self.build_paint_slow(ui, i)
             } else if parent == (DAMAGE_SHADOW_SENTINEL as u32) {
                 self.seal_shadow(ui, i)
             }
-            i += 1
         }
     }
     self.hash_scoped_inks(ui)
@@ -585,8 +573,7 @@ fn context_damage_state_t.hash_scoped_inks(*self, ptr<ui_core_t> ui):void {
     var n = (*ui).tree.nodes.len()
     if (*ui).node_scopes.len() != n { return }
     var words = @sizeof(paint_ink_t) / 4
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var k = (*ui).node_scopes[i]
         if k > 0 {
             var ink = (*ui).theme_scopes[(k - 1) as int].ink
@@ -594,7 +581,6 @@ fn context_damage_state_t.hash_scoped_inks(*self, ptr<ui_core_t> ui):void {
             p.look = render.fx_hash_u32s(p.look, &ink as anyptr, words)
             p.hash = render.fx_hash_u32s(p.hash, &ink as anyptr, words)
         }
-        i += 1
     }
 }
 
@@ -608,8 +594,7 @@ fn context_damage_state_t.seal_shadow(*self, ptr<ui_core_t> ui, int ni):void {
 
 fn context_damage_state_t.scrolled_now(*self, ptr<ui_core_t> ui):void {
     context_damage_clear_scrolled(&self.scrolled)
-    var i = 0
-    for i < (*ui).scroll_areas.len() {
+    for var i = 0; i < (*ui).scroll_areas.len(); i += 1 {
         var a = (*ui).scroll_areas[i]
         var nd = &(*ui).tree.nodes[a.node as int]
         var duplicate = false
@@ -631,7 +616,6 @@ fn context_damage_state_t.scrolled_now(*self, ptr<ui_core_t> ui):void {
                 look: look,
             })
         }
-        i += 1
     }
 }
 
@@ -679,18 +663,15 @@ fn context_damage_state_t.moved_area(*self, ptr<ui_core_t> ui, ptr<render.render
     var found = false
     var now_idx = -1
     var before_idx = -1
-    var i = 0
-    for i < self.scrolled.len() {
+    for var i = 0; i < self.scrolled.len(); i += 1 {
         var now = self.scrolled[i]
         var bj = -1
-        var j = 0
-        for j < self.scrolled_before.len() {
+        for var j = 0; j < self.scrolled_before.len(); j += 1 {
             var b = self.scrolled_before[j]
             if b.id == now.id {
                 if b.offset_x != now.offset_x || b.offset_y != now.offset_y { bj = j }
                 break
             }
-            j += 1
         }
         if bj >= 0 {
             if found { return (false, none) }
@@ -698,7 +679,6 @@ fn context_damage_state_t.moved_area(*self, ptr<ui_core_t> ui, ptr<render.render
             now_idx = i
             before_idx = bj
         }
-        i += 1
     }
     if !found { return (false, none) }
     var now = self.scrolled[now_idx]
@@ -721,10 +701,8 @@ fn context_damage_state_t.moved_area(*self, ptr<ui_core_t> ui, ptr<render.render
         return (false, context_damage_moved_t{})
     }
     if (*ui).tree.transforms.len() > 0 {
-        var ti = start
-        for ti < end {
+        for var ti = start; ti < end; ti += 1 {
             if !(*ui).tree.transforms[ti].is_identity() || (*ui).tree.nodes[ti].child_transform != 0 { return (false, none) }
-            ti += 1
         }
     }
     // A custom area is not moved by whole pixels unless scale is exact.
@@ -732,44 +710,36 @@ fn context_damage_state_t.moved_area(*self, ptr<ui_core_t> ui, ptr<render.render
     if sc_check <= 0.0 as f32 { sc_check = 1.0 as f32 }
     var exact_sc = sc_check == (1.0 as f32) || sc_check == (2.0 as f32) || sc_check == (3.0 as f32) || sc_check == (4.0 as f32)
     if !exact_sc {
-        var ci = start + 1
-        for ci < end {
+        for var ci = start + 1; ci < end; ci += 1 {
             if ui.elements[ci].kind == UI_CORE_CONTENT_CUSTOM { return (false, none) }
-            ci += 1
         }
     }
     // Nothing drawn after the area may cover its clip.
-    i = end
-    for i < (*ui).tree.nodes.len() {
+    for var i = end; i < (*ui).tree.nodes.len(); i += 1 {
         var r = context_damage_reach(ui, self, i, context_damage_text_pad(ui, i)).intersect(clip)
         if context_damage_visible(r) { return (false, none) }
-        i += 1
     }
     // Behind the area (if it is not opaque itself) only boxes may cover it, of one color but for round corners.
     var opaque_bg = style.has_background && style.background.a >= 1.0 as f32
     if !opaque_bg {
-        i = 0
-        for i < start {
+        for var i = 0; i < start; i += 1 {
             var kreach = context_damage_reach(ui, self, i, context_damage_text_pad(ui, i)).intersect(clip)
             if context_damage_visible(kreach) {
                 if !none.lies_under(&(*ui).tree.nodes[i], ui.elements[i].kind, clip, rr.state.scale) { return (false, none) }
             }
-            i += 1
         }
     }
     // A move the surface makes without copying the area costs less than drawing anything again; where it copies,
     // only shadows are dear enough to pay for it.
     if !self.force_move && !rr.moves_free(clip, by_px_x) {
         var shadowed = 0.0 as f32
-        i = start + 1
-        for i < end {
+        for var i = start + 1; i < end; i += 1 {
             var sh = context_damage_shadow_ink(ui, i)
             if sh[0] {
                 var sclip = self.clip_cache[i]
                 var sr = sh[1].intersect(sclip).intersect(clip)
                 if context_damage_visible(sr) { shadowed += sr.w * sr.h }
             }
-            i += 1
         }
         var area = clip.w * clip.h
         if shadowed * context_damage_shadow_cost() < area { return (false, none) }
@@ -873,11 +843,10 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
     var now_end = m.now_end as int
     var before_start = m.before_start as int
     var before_end = m.before_end as int
-    var i = 0
     // Outside: pair from the start.
     var lim = now_start
     if before_start > lim { lim = before_start }
-    for i < lim {
+    for var i = 0; i < lim; i += 1 {
         var a_ok = i < now_start
         var b_ok = i < before_start
         if a_ok && b_ok {
@@ -887,15 +856,13 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
         } else if b_ok {
             area += context_damage_add(rr, self.painted[i].ink) + self.declare_carried(rr, i, &m)
         }
-        i += 1
     }
     // Outside: pair from the end.
     var tail_now = self.paints.len() - now_end
     var tail_before = self.painted.len() - before_end
     var tail_max = tail_now
     if tail_before > tail_max { tail_max = tail_before }
-    var k = 0
-    for k < tail_max {
+    for var k = 0; k < tail_max; k += 1 {
         var a_ok2 = k < tail_now
         var b_ok2 = k < tail_before
         if a_ok2 && b_ok2 {
@@ -908,7 +875,6 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
         } else if b_ok2 {
             area += context_damage_add(rr, self.painted[before_end + k].ink) + self.declare_carried(rr, before_end + k, &m)
         }
-        k += 1
     }
     var scale = (*ui).layout_scale
     if scale <= 0.0 as f32 { scale = 1.0 as f32 }
@@ -922,20 +888,16 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
     var shift = same
     [int; 3] probes = [0, 0, 0]
     var probe_count = 0
-    var quarter = 1
-    for quarter <= 3 {
+    for var quarter = 1; quarter <= 3; quarter += 1 {
         var from = inner_now_start + inner_now_len * quarter / 4
-        var pi = from
-        for pi < now_end {
+        for var pi = from; pi < now_end; pi += 1 {
             var p = &self.paints[pi]
             if context_damage_visible(p.ink) && !context_damage_pinned(p, m.now_start) {
                 probes[probe_count] = pi
                 probe_count += 1
                 break
             }
-            pi += 1
         }
-        quarter += 1
     }
     var shift_found = false
     var q = 0
@@ -949,19 +911,16 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
     }
     q = 0
     for !shift_found && q < probe_count {
-        var jj = inner_before_start
-        for jj < before_end {
+        for var jj = inner_before_start; jj < before_end; jj += 1 {
             if self.moved_along(ui, probes[q], jj, &m, scale) {
                 shift = jj - probes[q]
                 shift_found = true
                 break
             }
-            jj += 1
         }
         q += 1
     }
-    var ii = inner_now_start
-    for ii < now_end {
+    for var ii = inner_now_start; ii < now_end; ii += 1 {
         var j2 = ii + shift
         var paired = j2 >= inner_before_start && j2 < before_end
         if paired && self.moved_along(ui, ii, j2, &m, scale) {
@@ -973,17 +932,14 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
                 if context_damage_visible(mi) { rr.state.damage_next_frame(mi); area += mi.w * mi.h }
             }
         }
-        ii += 1
     }
-    var bj = inner_before_start
-    for bj < before_end {
+    for var bj = inner_before_start; bj < before_end; bj += 1 {
         var i3 = bj - shift
         var inside = i3 >= inner_now_start && i3 < now_end
         if !inside {
             var mi2 = context_damage_moved_ink(self.painted[bj], m.by_x, m.by_y, m.clip)
             if context_damage_visible(mi2) { rr.state.damage_next_frame(mi2); area += mi2.w * mi2.h }
         }
-        bj += 1
     }
     return area
 }
@@ -1072,12 +1028,10 @@ fn context_damage_state_t.over_inks(*self, ptr<context_damage_inks_t> inks, rend
     var y1 = rect.y + rect.h
     // Rows of a list come one below the other: most lie clear of all that was drawn before them.
     if rect.x >= inks.x1 || x1 <= inks.x0 || rect.y >= inks.y1 || y1 <= inks.y0 { return false }
-    var i = 0
     var count = self.non_base.len()
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var ink = &self.non_base[i]
         if rect.x < ink.x + ink.w && x1 > ink.x && rect.y < ink.y + ink.h && y1 > ink.y { return true }
-        i += 1
     }
     return false
 }
@@ -1145,10 +1099,8 @@ fn context_damage_state_t.scan_hints(*self, ptr<ui_core_t> ui, ptr<render.render
     self.hints_fixed = last_candidate < first_area
     if self.base.len() > CONTEXT_DAMAGE_BASE_LIMIT {
         context_damage_clear_base(&self.base)
-        var bi2 = 0
-        for bi2 < self.based.len() {
+        for var bi2 = 0; bi2 < self.based.len(); bi2 += 1 {
             self.based[bi2] = false
-            bi2 += 1
         }
         base_area = 0.0 as f32
     }
@@ -1172,10 +1124,8 @@ fn context_damage_state_t.scan_hints(*self, ptr<ui_core_t> ui, ptr<render.render
     }
     if cover_ok && cover_area > base_area {
         context_damage_clear_base(&self.base)
-        var ci = 0
-        for ci < self.based.len() {
+        for var ci = 0; ci < self.based.len(); ci += 1 {
             self.based[ci] = false
-            ci += 1
         }
         base_area = 0.0 as f32
         rr.state.cover_next_frame(cover_rect)
@@ -1269,10 +1219,8 @@ pub fn context_core_t.damage_state(*self):ptr<context_damage_state_t> {
 }
 
 pub fn context_core_t.damage_mark_opaque(*self, u32 node):void {
-    var i = 0
-    for i < self.damage.opaque.len() {
+    for var i = 0; i < self.damage.opaque.len(); i += 1 {
         if self.damage.opaque[i] == node { return }
-        i += 1
     }
     self.damage.opaque.push(node)
 }

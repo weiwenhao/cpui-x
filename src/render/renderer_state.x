@@ -194,10 +194,8 @@ pub fn renderer_new(color_t background, f32 scale, i32 width, i32 height, bool w
     r.has_damage = false
     r.damage = region_fine()
     r.has_moved_state = false
-    var i = 0
-    for i < RENDERER_HISTORY {
+    for var i = 0; i < RENDERER_HISTORY; i += 1 {
         r.history[i] = renderer_change_t{}
-        i += 1
     }
     // The first frame draws whole.
     r.stale = true
@@ -342,19 +340,15 @@ pub fn renderer_t.cover_next_frame(*self, rect_t rect) {
 // filled with the background. Ignored if any color is not opaque.
 pub fn renderer_t.base_next_frame(*self, ptr<frame_base_rect_t> rects, int count) {
     self.clear_base_vec()
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var p = (rects as anyptr as int + i * @sizeof(frame_base_rect_t)) as anyptr as ptr<frame_base_rect_t>
         if (*p).color.a < 1.0 { return }
-        i += 1
     }
     var scale = self.scale
-    i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var p = (rects as anyptr as int + i * @sizeof(frame_base_rect_t)) as anyptr as ptr<frame_base_rect_t>
         var item = *p
         self.base.push(renderer_base_t{area: item.rect.to_pixels(scale), color: item.color.argb()})
-        i += 1
     }
 }
 
@@ -413,11 +407,9 @@ pub fn renderer_t.scroll_next_frame(*self, rect_t area, f32 dx, f32 dy) {
     var part_right = irect_t{x0: inner.x1, y0: outer.y0, x1: outer.x1, y1: outer.y1}
     [irect_t; 2] behind = [irect_t{}, irect_t{}]
     renderer_left_behind(inner, byx, byy, &behind[0])
-    var k = 0
-    for k < 2 {
+    for var k = 0; k < 2; k += 1 {
         var strip = behind[k]
         if !strip.is_empty() { self.add_damage(strip) }
-        k += 1
     }
     if !part_top.is_empty() { self.add_damage(part_top) }
     if !part_bottom.is_empty() { self.add_damage(part_bottom) }
@@ -509,10 +501,8 @@ pub fn renderer_plan(region_t damage, bool has_moved, renderer_move_t moved, boo
     var missed = age - 1
     if missed > (history_count as u32) { return out }
     var missed_count = missed as int
-    var i = 0
-    for i < missed_count {
+    for var i = 0; i < missed_count; i += 1 {
         if !renderer_change_at(history, i).valid { return out }
-        i += 1
     }
     var region = damage
     // Moves of this frame then of the missed frames, in that order.
@@ -522,25 +512,21 @@ pub fn renderer_plan(region_t damage, bool has_moved, renderer_move_t moved, boo
         has_any_move = true
         first_rect = moved.rect
     }
-    i = 0
-    for i < missed_count {
+    for var i = 0; i < missed_count; i += 1 {
         var change = renderer_change_at(history, i)
         if change.has_moved && !has_any_move {
             has_any_move = true
             first_rect = change.moved.rect
         }
-        i += 1
     }
     var shared = false
     var shared_rect = irect_t{}
     if has_any_move && !wall {
         var same = true
         if has_moved && !renderer_irect_eq(moved.rect, first_rect) { same = false }
-        i = 0
-        for i < missed_count {
+        for var i = 0; i < missed_count; i += 1 {
             var change = renderer_change_at(history, i)
             if change.has_moved && !renderer_irect_eq(change.moved.rect, first_rect) { same = false }
-            i += 1
         }
         if same {
             shared = true
@@ -550,20 +536,16 @@ pub fn renderer_plan(region_t damage, bool has_moved, renderer_move_t moved, boo
     if has_any_move && !shared {
         // Different rectangles (or a wallpaper): redraw every moved rect.
         if has_moved { region.add(moved.rect) }
-        i = 0
-        for i < missed_count {
+        for var i = 0; i < missed_count; i += 1 {
             var change = renderer_change_at(history, i)
             if change.has_moved { region.add(change.moved.rect) }
-            i += 1
         }
     }
     if !has_any_move || !shared || shared_rect.is_empty() {
-        i = 0
-        for i < missed_count {
+        for var i = 0; i < missed_count; i += 1 {
             var change = renderer_change_at(history, i)
             var d = change.damage
             region.merge(d)
-            i += 1
         }
         out.valid = true
         out.region = region
@@ -577,23 +559,19 @@ pub fn renderer_plan(region_t damage, bool has_moved, renderer_move_t moved, boo
         byx = moved.dx
         byy = moved.dy
     }
-    i = 0
-    for i < missed_count {
+    for var i = 0; i < missed_count; i += 1 {
         var change = renderer_change_at(history, i)
         var dm = change.damage
-        var j = 0
-        for j < dm.count {
+        for var j = 0; j < dm.count; j += 1 {
             var area = dm.rect_at(j)
             var inside = area.intersect(shared_rect)
             if !renderer_irect_eq(inside, area) { region.add(area) }
             region.add(inside.translate(byx, byy).intersect(shared_rect))
-            j += 1
         }
         if change.has_moved {
             byx += change.moved.dx
             byy += change.moved.dy
         }
-        i += 1
     }
     if renderer_abs_i32(byx) >= shared_rect.width() || renderer_abs_i32(byy) >= shared_rect.height() {
         region.add(shared_rect)

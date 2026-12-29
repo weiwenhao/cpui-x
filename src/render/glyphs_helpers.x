@@ -52,13 +52,11 @@ pub fn glyph_grid_fits_at(anyptr gasp, int len, u32 ppem_in):bool {
     if version < 0 || count < 0 { return true }
     var bit = 1
     if version != 0 { bit = 4 }
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var max = glyph_gasp_u16(gasp, len, 4 + 4 * i)
         var behavior = glyph_gasp_u16(gasp, len, 6 + 4 * i)
         if max < 0 || behavior < 0 { break }
         if ppem_in <= (max as u32) { return (behavior & bit) != 0 }
-        i += 1
     }
     return true
 }

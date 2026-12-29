@@ -172,8 +172,7 @@ pub fn canvas_t.dissolve(*self, irect_t area, f32 from, f32 to, irect_t clip) {
     var v = self.visible(area, clip)
     if v.is_empty() { return }
     var h = area.height() as f32
-    var y = v.y0
-    for y < v.y1 {
+    for var y = v.y0; y < v.y1; y += 1 {
         var kept = from + (to - from) * (((y - area.y0) as f32 + 0.5) / h)
         if kept < 0.0 { kept = 0.0 }
         if kept > 1.0 { kept = 1.0 }
@@ -183,6 +182,5 @@ pub fn canvas_t.dissolve(*self, irect_t area, f32 from, f32 to, irect_t clip) {
         } else if m < 255 {
             fade_row(self.span(y, v.x0, v.x1) as anyptr, v.width(), m)
         }
-        y += 1
     }
 }

@@ -322,14 +322,12 @@ pub fn stroke_area(ptr<irect_t> out, ptr<stroke_t> shapes, int count, f32 width,
     if count <= 0 { return false }
     var half = width * scale / 2.0
     var area = stroke_at(shapes, 0).pixel_area(half, scale)
-    var i = 1
-    for i < count {
+    for var i = 1; i < count; i += 1 {
         var b = stroke_at(shapes, i).pixel_area(half, scale)
         area = irect_t{
             x0: min_i32(area.x0, b.x0), y0: min_i32(area.y0, b.y0),
             x1: max_i32(area.x1, b.x1), y1: max_i32(area.y1, b.y1),
         }
-        i += 1
     }
     *out = area
     return true
@@ -387,11 +385,9 @@ pub fn covered_new(irect_t area, ptr<f32> radii):covered_t {
     var limit = area.max_radius()
     var c = covered_t{}
     c.area = area
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var r = clamp_f32(canvas_f32_at(radii, i), 0.0, limit)
         c.r[i] = libc.ceilf(r) as i32
-        i += 1
     }
     return c
 }
@@ -496,11 +492,9 @@ pub fn corner_tiles(irect_t area, ptr<f32> radii_in, ptr<f32> out_radii, ptr<ire
     var limit = area.max_radius()
     [f32; 4] rs = [0.0, 0.0, 0.0, 0.0]
     var has_any = false
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var r = clamp_f32(canvas_f32_at(radii_in, i), 0.0, limit)
         if r > 0.5 { rs[i] = r; has_any = true } else { rs[i] = 0.0 }
-        i += 1
     }
     if !has_any { return false }
     var x0 = area.x0
@@ -512,11 +506,9 @@ pub fn corner_tiles(irect_t area, ptr<f32> radii_in, ptr<f32> out_radii, ptr<ire
     var mid_x = x0 + (x1 - x0 + 1) / 2
     var mid_y = y0 + (y1 - y0 + 1) / 2
     [i32; 4] n = [0, 0, 0, 0]
-    i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         n[i] = libc.ceilf(rs[i]) as i32
         canvas_f32_set(out_radii, i, rs[i])
-        i += 1
     }
     canvas_irect_set(out_tiles, 0, irect_t{x0: x0, y0: y0,
         x1: min_i32(x0 + n[0], mid_x), y1: min_i32(y0 + n[0], mid_y)})
@@ -821,13 +813,11 @@ pub fn canvas_t.move_rect(*self, irect_t rect, i32 dx, i32 dy) {
             y -= 1
         }
     } else {
-        var y = rows_y0
-        for y < rows_y1 {
+        for var y = rows_y0; y < rows_y1; y += 1 {
             var from = (y - (dy as int)) * stride + from_x
             var dst = y * stride + x0
             libc.memmove(canvas_px_ptr(self.px, dst) as anyptr,
                 canvas_px_ptr(self.px, from) as anyptr, (width * 4) as u64)
-            y += 1
         }
     }
 }
@@ -971,8 +961,7 @@ fn layered_fill_t.fill_band(*self, ptr<u32> pixels, int stride, i32 first, i32 b
         canvas_fill_u32(head, length, background)
         var limit = self.width
         if length < limit as int { limit = length as i32 }
-        var index = 0
-        for index < self.count {
+        for var index = 0; index < self.count; index += 1 {
             var layer = canvas_rect_color_at(self.rects, index)
             var area = layer.area
             if area.y0 > current && area.y0 < next { next = area.y0 }
@@ -984,7 +973,6 @@ fn layered_fill_t.fill_band(*self, ptr<u32> pixels, int stride, i32 first, i32 b
                     canvas_fill_u32(canvas_px_ptr(head, left as int), (right - left) as int, layer.color | self.force)
                 }
             }
-            index += 1
         }
         current += 1
         for current < next {
@@ -1002,10 +990,8 @@ pub fn canvas_t.clear(*self, irect_t area) {
     var all = irect_new(0, 0, self.width as i32, self.height as i32)
     var v = self.visible(area, all)
     if v.is_empty() { return }
-    var y = v.y0
-    for y < v.y1 {
+    for var y = v.y0; y < v.y1; y += 1 {
         canvas_fill_u32(self.span(y, v.x0, v.x1), v.width(), 0)
-        y += 1
     }
 }
 
@@ -1114,8 +1100,7 @@ fn canvas_t.rounded_edge(*self, i32 y, i32 start, i32 end, i32 split, ptr<rounde
     if start >= end { return }
     var span = self.span(y, start, end)
     var len = (end - start) as int
-    var i = 0
-    for i < len {
+    for var i = 0; i < len; i += 1 {
         var x = start + (i as i32)
         var side = left
         if x >= split { side = right }
@@ -1129,7 +1114,6 @@ fn canvas_t.rounded_edge(*self, i32 y, i32 start, i32 end, i32 split, ptr<rounde
                 *p = blend_pixel(*p, col, cov)
             }
         }
-        i += 1
     }
 }
 
@@ -1139,8 +1123,7 @@ fn canvas_t.corner_run(*self, i32 y, i32 x0, i32 x1, anyptr coverage, int at, in
     if x0 >= x1 { return }
     var p = self.span(y, x0, x1)
     var len = (x1 - x0) as int
-    var i = 0
-    for i < len {
+    for var i = 0; i < len; i += 1 {
         var c = canvas_byte_at(coverage, at) as u32
         var d = canvas_px_ptr(p, i)
         if self.alpha {
@@ -1149,7 +1132,6 @@ fn canvas_t.corner_run(*self, i32 y, i32 x0, i32 x1, anyptr coverage, int at, in
             *d = blend_pixel(*d, color, c)
         }
         at += step
-        i += 1
     }
 }
 
@@ -1157,11 +1139,9 @@ fn canvas_t.corner_run(*self, i32 y, i32 x0, i32 x1, anyptr coverage, int at, in
 // middle of an odd side has the pixels there sampled on both sides of it, which its mask, one corner alone, has not.
 fn corner_masks_fit(irect_t area, ptr<f32> radii):bool {
     var room = min_i32(area.x1 - area.x0, area.y1 - area.y0) / 2
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var radius = canvas_f32_at(radii, i)
         if radius > (CORNER_MASK_MAX as f32) || (libc.ceilf(radius) as i32) > room { return false }
-        i += 1
     }
     return true
 }
@@ -1338,10 +1318,8 @@ fn canvas_t.tell_rounded(*self, irect_t v, irect_t area, ptr<f32> radii, u32 col
     }
     [i32; 4] corners = [0, 0, 0, 0]
     var limit = area.max_radius()
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         corners[i] = libc.ceilf(clamp_f32(canvas_f32_at(radii, i), 0.0, limit)) as i32
-        i += 1
     }
     self.tell_opaque(v, area, &corners[0], covered, color)
 }
@@ -1352,11 +1330,9 @@ fn canvas_t.rounded_over(*self, irect_t area, ptr<f32> radii, u32 color, u32 sol
     var limit = area.max_radius()
     [f32; 4] rs = [0.0, 0.0, 0.0, 0.0]
     var round = false
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         rs[i] = clamp_f32(canvas_f32_at(radii, i), 0.0, limit)
         if rs[i] > 0.5 { round = true }
-        i += 1
     }
     if !round {
         self.rect(area, solid, clip, covered, tint_none())
@@ -1375,12 +1351,10 @@ pub fn canvas_t.rounded_rect(*self, irect_t area, ptr<f32> radii, u32 color, ire
     var limit = area.max_radius()
     [f32; 4] rs = [0.0, 0.0, 0.0, 0.0]
     var round = false
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         var r = clamp_f32(canvas_f32_at(radii, i), 0.0, limit)
         rs[i] = r
         if r > 0.5 { round = true }
-        i += 1
     }
     if !round {
         self.rect(area, color, clip, covered, tint)
@@ -1405,10 +1379,8 @@ pub fn canvas_t.rounded_rect(*self, irect_t area, ptr<f32> radii, u32 color, ire
     var opaque = (color >> 24) == 0xff
     var alpha = self.alpha
     f32 rmaxf = 0.0
-    i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         if rs[i] > rmaxf { rmaxf = rs[i] }
-        i += 1
     }
     var r_max = libc.ceilf(rmaxf) as i32
     var rs_ptr = &rs[0] as anyptr as ptr<f32>
@@ -1420,8 +1392,7 @@ pub fn canvas_t.rounded_rect(*self, irect_t area, ptr<f32> radii, u32 color, ire
     var right = rounded_side_t{}
     var left_ptr = &left
     var right_ptr = &right
-    var y = v.y0
-    for y < v.y1 {
+    for var y = v.y0; y < v.y1; y += 1 {
         i32 solid0 = area.x0 + r_max
         i32 solid1 = area.x1 - r_max
         if y >= area.y0 + r_max && y < area.y1 - r_max {
@@ -1463,7 +1434,6 @@ pub fn canvas_t.rounded_rect(*self, irect_t area, ptr<f32> radii, u32 color, ire
                 self.rounded_runs(y, mid1, b, split, color, flags, left_ptr, right_ptr)
             }
         }
-        y += 1
     }
 }
 
@@ -1496,10 +1466,8 @@ pub fn canvas_t.round_corners(*self, irect_t area, ptr<f32> radii, u32 color, ir
         ptr<corner_mask_t> mask = null
         if masked {
             mask = corner_mask_of(r)
-            var i = 0
-            for i < cols {
+            for var i = 0; i < cols; i += 1 {
                 colors[i] = color
-                i += 1
             }
         }
         var y = v.y0
@@ -1507,19 +1475,16 @@ pub fn canvas_t.round_corners(*self, irect_t area, ptr<f32> radii, u32 color, ir
             var row = self.span(y, v.x0, v.x1)
             if mask != null {
                 corner_mask_read(mask, area, ti, y, v.x0, cols, &outside[0] as anyptr)
-                var i = 0
-                for i < cols {
+                for var i = 0; i < cols; i += 1 {
                     outside[i] = 255 - outside[i]
                     if tint.used { colors[i] = tint.at(v.x0 + (i as i32), y) }
-                    i += 1
                 }
                 blend_row(row, row, &colors[0] as anyptr, &outside[0] as anyptr, cols, flags)
                 y += 1
                 continue
             }
             var side = rounded_side_of(area, r, y)
-            var i = 0
-            for i < cols {
+            for var i = 0; i < cols; i += 1 {
                 var x = v.x0 + (i as i32)
                 var cov = (255 as u32) - rounded_coverage_at(&side as anyptr, x)
                 if cov > 0 {
@@ -1532,7 +1497,6 @@ pub fn canvas_t.round_corners(*self, irect_t area, ptr<f32> radii, u32 color, ir
                         *p = blend_pixel(*p, col, cov)
                     }
                 }
-                i += 1
             }
             y += 1
         }
@@ -1573,8 +1537,7 @@ pub fn canvas_t.restore_rounded_corners(*self, irect_t area, ptr<f32> radii,
                 continue
             }
             var side = rounded_side_of(area, r, y)
-            var x = tile.x0
-            for x < tile.x1 {
+            for var x = tile.x0; x < tile.x1; x += 1 {
                 var backdrop = *canvas_px_ptr(saved, si)
                 si += 1
                 var cov = rounded_coverage_at(&side as anyptr, x)
@@ -1587,7 +1550,6 @@ pub fn canvas_t.restore_rounded_corners(*self, irect_t area, ptr<f32> radii,
                 } else {
                     *p = mix_pixel(backdrop, *p, cov)
                 }
-                x += 1
             }
             y += 1
         }
@@ -1735,10 +1697,8 @@ pub fn canvas_t.shadow(*self, irect_t area, ptr<f32> radii, f32 blur, u32 color,
     self.touch_around(v, &covered)
     var limit = area.max_radius()
     [f32; 4] rs = [0.0, 0.0, 0.0, 0.0]
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         rs[i] = max_f32(min_f32(canvas_f32_at(radii, i), limit), 0.0)
-        i += 1
     }
     var rs_ptr = &rs[0] as anyptr as ptr<f32>
     var strength = ((color >> 24) & 0xff) as f32
@@ -1770,8 +1730,7 @@ pub fn canvas_t.shadow(*self, irect_t area, ptr<f32> radii, f32 blur, u32 color,
     }
     if alpha { rows.keep_alpha = 1 }
     if blur > 0.0 { rows.limit = SHADOW_SPAN as i32 }
-    var y = v.y0
-    for y < v.y1 {
+    for var y = v.y0; y < v.y1; y += 1 {
         // The rows whose uncovered parts are empty draw nothing: skipped in one scan.
         if covered.has {
             y = shadow_covered_rows_asm(&covered.value as anyptr, v.x0, v.x1, y, v.y1) as i32
@@ -1793,7 +1752,6 @@ pub fn canvas_t.shadow(*self, irect_t area, ptr<f32> radii, f32 blur, u32 color,
         var u = uncovered(v, covered, y)
         self.shadow_row(y, u.first.a, u.first.b, middle, alpha, falloff, color)
         self.shadow_row(y, u.second.a, u.second.b, middle, alpha, falloff, color)
-        y += 1
     }
 }
 
@@ -1884,13 +1842,11 @@ pub fn canvas_t.rgba_scaled(*self, irect_t area, int width, int height, anyptr d
     var x = v.x0
     for x < v.x1 {
         var cols = min_i32(v.x1 - x, PICTURE_COLUMNS as i32) as int
-        var k = 0
-        for k < cols {
+        for var k = 0; k < cols; k += 1 {
             var from = (at >> 32) as int
             if from > width - 1 { from = width - 1 }
             columns.places[k] = (from * 4) as u32
             at += step
-            k += 1
         }
         columns.count = cols
         columns.gather(width)
@@ -1900,8 +1856,7 @@ pub fn canvas_t.rgba_scaled(*self, irect_t area, int width, int height, anyptr d
         var y = v.y0
         for y < v.y1 {
             var rows = min_i32(v.y1 - y, room as i32) as int
-            k = 0
-            for k < rows {
+            for var k = 0; k < rows; k += 1 {
                 columns.pick(&picked[k * cols] as anyptr, canvas_px_ptr(data as ptr<u32>, line * width) as anyptr)
                 line += down
                 over += rest
@@ -1909,7 +1864,6 @@ pub fn canvas_t.rgba_scaled(*self, irect_t area, int width, int height, anyptr d
                     over -= h
                     line += 1
                 }
-                k += 1
             }
             picture_rows(self.span(y, x, x + (cols as i32)) as anyptr, &picked[0] as anyptr, cols, rows, self.stride * 4, cols * 4, opacity, force)
             y += rows as i32
@@ -1928,15 +1882,13 @@ pub fn canvas_t.polygon(*self, ptr<f32> points, int count, i32 shift_x, i32 shif
     f32 y0 = 3.4028235e38
     f32 x1 = -3.4028235e38
     f32 y1 = -3.4028235e38
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var x = canvas_f32_at(points, i * 2)
         var y = canvas_f32_at(points, i * 2 + 1)
         x0 = min_f32(x0, x)
         y0 = min_f32(y0, y)
         x1 = max_f32(x1, x)
         y1 = max_f32(y1, y)
-        i += 1
     }
     var area = irect_t{
         x0: pixel(libc.floorf(x0)),
@@ -1947,30 +1899,23 @@ pub fn canvas_t.polygon(*self, ptr<f32> points, int count, i32 shift_x, i32 shif
     var v = self.visible(area.translate(shift_x, shift_y), clip)
     if v.is_empty() { return }
     var cols = v.width()
-    i = 0
-    for i < cols {
+    for var i = 0; i < cols; i += 1 {
         canvas_f32_set(cover, i, 0.0)
-        i += 1
     }
     // Crossings are found where the points are, before the shift.
     var vx0 = v.x0 - shift_x
     var vx1 = v.x1 - shift_x
     var alpha = self.alpha
-    var y = v.y0
-    for y < v.y1 {
-        i = 0
-        for i < cols {
+    for var y = v.y0; y < v.y1; y += 1 {
+        for var i = 0; i < cols; i += 1 {
             canvas_f32_set(cover, i, 0.0)
-            i += 1
         }
-        var k = 0
-        for k < 4 {
+        for var k = 0; k < 4; k += 1 {
             f32 sy = ((y - shift_y) as f32) + 0.125 + (k as f32) * 0.25
             // A convex polygon spans from the leftmost to the rightmost crossing.
             f32 l = 3.4028235e38
             f32 r = -3.4028235e38
-            var j = 0
-            for j < count {
+            for var j = 0; j < count; j += 1 {
                 var j2 = j + 1
                 if j2 == count { j2 = 0 }
                 var ax = canvas_f32_at(points, j * 2)
@@ -1984,25 +1929,20 @@ pub fn canvas_t.polygon(*self, ptr<f32> points, int count, i32 shift_x, i32 shif
                     l = min_f32(l, x)
                     r = max_f32(r, x)
                 }
-                j += 1
             }
             if l < r {
                 var from = max_i32((libc.floorf(l) as i32), vx0)
                 var to = min_i32((libc.ceilf(r) as i32), vx1)
-                var x = from
-                for x < to {
+                for var x = from; x < to; x += 1 {
                     f32 fx = x as f32
                     var part = clamp_f32(min_f32(r, fx + 1.0) - max_f32(l, fx), 0.0, 1.0)
                     var old = canvas_f32_at(cover, (x - vx0) as int)
                     canvas_f32_set(cover, (x - vx0) as int, old + part * 0.25)
-                    x += 1
                 }
             }
-            k += 1
         }
         var row = self.span(y, v.x0, v.x1)
-        i = 0
-        for i < cols {
+        for var i = 0; i < cols; i += 1 {
             var c = canvas_f32_at(cover, i)
             f32 rounded = min_f32(c, 1.0) * 255.0
             var cov = libc.roundf(rounded) as u32
@@ -2014,8 +1954,6 @@ pub fn canvas_t.polygon(*self, ptr<f32> points, int count, i32 shift_x, i32 shif
                     *p = blend_pixel(*p, color, cov)
                 }
             }
-            i += 1
         }
-        y += 1
     }
 }

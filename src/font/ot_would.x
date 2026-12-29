@@ -55,15 +55,13 @@ fn ot_would_rule(font_sfnt_t face, int limit, bool chained, int rule, bool zero_
     if input_count <= 0 || back_count < 0 || ahead_count < 0 { return false }
     if zero_context && (back_count != 0 || ahead_count != 0) { return false }
     if gs.n != input_count { return false }
-    var k = 1
-    for k < gs.n {
+    for var k = 1; k < gs.n; k += 1 {
         var value = font_sfnt_u16(face.data, limit, input_at + 2 * (k - 1))
         if input_cd < 0 {
             if value != gs.g[k] { return false }
         } else {
             if ot_would_class(face, limit, input_cd, gs.g[k]) != value { return false }
         }
-        k += 1
     }
     return true
 }
@@ -105,13 +103,11 @@ fn ot_would_subtable(font_sfnt_t face, ptr<font_lookup_t> lookup, ptr<font_subta
             var count = font_sfnt_u16(face.data, limit, lig + 2)
             if count != gs.n { continue }
             var ok = true
-            var c = 1
-            for c < count {
+            for var c = 1; c < count; c += 1 {
                 if font_sfnt_u16(face.data, limit, lig + 4 + 2 * (c - 1)) != gs.g[c] {
                     ok = false
                     break
                 }
-                c += 1
             }
             if ok { return true }
         }
@@ -162,11 +158,9 @@ fn ot_would_subtable(font_sfnt_t face, ptr<font_lookup_t> lookup, ptr<font_subta
         if input_count <= 0 || back_count < 0 || ahead_count < 0 { return false }
         if zero_context && (back_count != 0 || ahead_count != 0) { return false }
         if gs.n != input_count { return false }
-        var k = 1
-        for k < gs.n {
+        for var k = 1; k < gs.n; k += 1 {
             var rel = font_sfnt_u16(face.data, limit, input_at + 2 * k)
             if rel <= 0 || !ot_would_cover(face, limit, target + rel, gs.g[k]) { return false }
-            k += 1
         }
         return true
     }

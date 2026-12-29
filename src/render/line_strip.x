@@ -113,19 +113,15 @@ pub fn line_strips_t.set_off(*self, bool off):void { self.off = off }
 
 pub fn line_strips_t.kept(*self):int {
     var n = 0
-    var i = 0
-    for i < self.places.len() {
+    for var i = 0; i < self.places.len(); i += 1 {
         if self.places[i].px != null { n += 1 }
-        i += 1
     }
     return n
 }
 
 pub fn line_strips_t.clear(*self):void {
-    var i = 0
-    for i < self.places.len() {
+    for var i = 0; i < self.places.len(); i += 1 {
         self.places[i] = line_strip_t{}
-        i += 1
     }
     self.bytes = 0
     self.full = false
@@ -325,10 +321,8 @@ fn strip_copy(ptr<canvas_t> canvas, irect_t area, anyptr px, int cols, irect_t v
         copy_rows(canvas.span(v.y0, v.x0, v.x1) as anyptr, from as anyptr, bytes, rows, canvas.stride * 4, cols * 4)
         return
     }
-    var y = 0
-    for y < rows {
+    for var y = 0; y < rows; y += 1 {
         libc.memcpy(canvas.span(v.y0 + (y as i32), v.x0, v.x1) as anyptr, (from + y * cols * 4) as anyptr, bytes as u64)
-        y += 1
     }
 }
 

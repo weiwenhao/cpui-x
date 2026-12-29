@@ -67,11 +67,9 @@ pub fn font_is_modifiable(u32 owner, u32 mode, u32 user):bool {
 // The contents in use for `source` (in_use), or null.
 fn font_load_in_use(font_source_t source):ptr<font_data_t> {
     font_load_ready()
-    var i = 0
-    for i < font_load_state.loaded.len() {
+    for var i = 0; i < font_load_state.loaded.len(); i += 1 {
         var entry = font_load_state.loaded[i]
         if entry.source.same(source) && entry.data.refs > 0 { return entry.data }
-        i += 1
     }
     return null
 }
@@ -96,11 +94,9 @@ pub fn font_load(string path):ptr<font_data_t> {
     // Dead entries go on the next load.
     font_load_ready()
     var kept = vec<font_loaded_t>.alloc(&ac.heap, font_loaded_t{}, 0)
-    var i = 0
-    for i < font_load_state.loaded.len() {
+    for var i = 0; i < font_load_state.loaded.len(); i += 1 {
         var entry = font_load_state.loaded[i]
         if entry.data.refs > 0 { kept.push(entry) }
-        i += 1
     }
     kept.push(font_loaded_t{source: opened.source, data: data})
     font_load_state.loaded = kept
@@ -123,11 +119,9 @@ pub fn font_data_release(ptr<font_data_t> data) {
 // Gives back the memory of the mapped font file whose contents are at `bytes`, which was only looked at.
 fn font_load_forget(anyptr bytes) {
     font_load_ready()
-    var i = 0
-    for i < font_load_state.loaded.len() {
+    for var i = 0; i < font_load_state.loaded.len(); i += 1 {
         var data = font_load_state.loaded[i].data
         if data.refs > 0 && data.kind == FONT_DATA_MAPPED && data.bytes == bytes { font_read_forget(bytes, data.len) }
-        i += 1
     }
 }
 
@@ -135,11 +129,9 @@ fn font_load_forget(anyptr bytes) {
 pub fn font_loaded_live(string path):int {
     font_load_ready()
     var n = 0
-    var i = 0
-    for i < font_load_state.loaded.len() {
+    for var i = 0; i < font_load_state.loaded.len(); i += 1 {
         var entry = font_load_state.loaded[i]
         if entry.source.path == path && entry.data.refs > 0 { n += 1 }
-        i += 1
     }
     return n
 }
@@ -157,10 +149,8 @@ pub fn font_catalog_t.load_file(*self, string path):void {
     }
     var count = self.entries[first].face_count
     self.reserve(count - 1)
-    var face = 1
-    for face < count {
+    for var face = 1; face < count; face += 1 {
         self.add_mapped(path, data.bytes, data.len, face as u32)
-        face += 1
     }
     // Of a collection's ten faces one is used, or none.
     if count > 1 { font_load_forget(data.bytes) }

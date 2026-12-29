@@ -362,8 +362,7 @@ fn text_system_squeeze(ptr<font_system_t> system, ptr<text_pipeline_layout_t> la
     // all text (Latin/Arabic/Hebrew UI strings) has none, so return without
     // allocating the per-cluster width array.
     var has_candidate = false
-    var si = 0
-    for si < n {
+    for var si = 0; si < n; si += 1 {
         var sc = line.clusters[si]
         var sg0 = sc.glyph as int
         var sg1 = line.glyphs.len()
@@ -375,20 +374,16 @@ fn text_system_squeeze(ptr<font_system_t> system, ptr<text_pipeline_layout_t> la
                 break
             }
         }
-        si += 1
     }
     if !has_candidate { return }
     var orig = vec<f32>.alloc(&ac.heap, 0.0 as f32, n)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         orig[i] = line.clusters[i].w
-        i += 1
     }
     var delta = 0.0 as f32
     var prev_ok = false
     var prev_mark = glyph_mark_option_t{}
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var c = line.clusters[i]
         var g0 = c.glyph as int
         var g1 = line.glyphs.len()
@@ -427,12 +422,10 @@ fn text_system_squeeze(ptr<font_system_t> system, ptr<text_pipeline_layout_t> la
         c.w = cur_w
         line.clusters[i] = c
         var pen_shift = cur_pen - old_pen
-        var gi = g0
-        for gi < g1 {
+        for var gi = g0; gi < g1; gi += 1 {
             var glyph = line.glyphs[gi]
             glyph.x = glyph.x + pen_shift
             line.glyphs[gi] = glyph
-            gi += 1
         }
         prev_ok = false
         if g1 - g0 == 1 && !c.rtl {
@@ -440,7 +433,6 @@ fn text_system_squeeze(ptr<font_system_t> system, ptr<text_pipeline_layout_t> la
             prev_mark = glyph_mark_for(only.slot, only.id, orig[i], only.base)
             prev_ok = prev_mark.ok
         }
-        i += 1
     }
     orig.deinit()
     line.width = line.width + delta
@@ -793,49 +785,40 @@ fn text_system_shape_append_at(ptr<font_system_t> system, ptr<text_system_out_t>
     if loaded { sfnt = system.slots[sid].sfnt }
     var s = text_shape_scratch()
     s.empty()
-    var k = 0
-    for k < n {
+    for var k = 0; k < n; k += 1 {
         s.cps.push(infos[k].codepoint)
         s.clusters.push(infos[k].cluster)
         if k > 0 && infos[k].cluster == infos[k - 1].cluster { s.clusters[k] = s.clusters[k - 1] + (text_utf8_len(infos[k - 1].codepoint) as u32) }
-        k += 1
     }
     var settings = shaper_settings_t{slot: slot, optical: optical, script: script as int, rtl: rtl, ligatures: ligatures, tabular: g_text_tabular, kerning: kerning, features: g_text_features}
     if (*system).shape_text_into(settings, s.cps, s.clusters, &s.infos, &s.positions) {
         var pos_factor = scale / (64.0 as f32)
-        var oi = 0
-        for oi < s.infos.len() {
+        for var oi = 0; oi < s.infos.len(); oi += 1 {
             var pos = s.positions[oi]
             s.dx.push((pos.x_offset as f32) * pos_factor)
             s.dy.push((pos.y_offset as f32) * pos_factor)
             s.adv.push((pos.advance as f32) * pos_factor)
-            oi += 1
         }
     } else if loaded {
         var coords = system.coords_at(slot, optical)
-        var fi = 0
-        for fi < n {
+        for var fi = 0; fi < n; fi += 1 {
             var at = fi
             if rtl { at = n - 1 - fi }
             s.infos.push(infos[at])
             s.dx.push(0.0 as f32)
             s.dy.push(0.0 as f32)
             s.adv.push(font_var_advance(sfnt, infos[at].id, coords) * scale)
-            fi += 1
         }
     }
     // Clusters of adjacent glyphs; one ends where the next in the text starts:
     // to the left right to left, the last at `end`.
     var on = s.infos.len()
-    var gi = 0
-    for gi < on {
+    for var gi = 0; gi < on; gi += 1 {
         var last = s.starts.len() - 1
         if last < 0 || s.infos[s.starts[last]].cluster != s.infos[gi].cluster { s.starts.push(gi) }
-        gi += 1
     }
     var cn = s.starts.len()
-    var c = 0
-    for c < cn {
+    for var c = 0; c < cn; c += 1 {
         var cstart = s.infos[s.starts[c]].cluster as int
         var cend = end
         if rtl {
@@ -851,15 +834,12 @@ fn text_system_shape_append_at(ptr<font_system_t> system, ptr<text_system_out_t>
         out.c_gstart.push(out.g_id.len())
         var gend = on
         if c + 1 < cn { gend = s.starts[c + 1] }
-        var g = s.starts[c]
-        for g < gend {
+        for var g = s.starts[c]; g < gend; g += 1 {
             out.g_id.push(s.infos[g].id)
             out.g_dx.push(s.dx[g])
             out.g_dy.push(s.dy[g])
             out.g_adv.push(s.adv[g])
-            g += 1
         }
-        c += 1
     }
 }
 
@@ -1017,11 +997,9 @@ fn text_word_cache_hash(u64 font_id, u8 slot, u32 optical_key, u8 flags, u32 scr
     h = text_cache_mix(h, flags as u64)
     h = text_cache_mix(h, script as u64)
     h = text_cache_mix(h, end as u64)
-    var i = from
-    for i < to {
+    for var i = from; i < to; i += 1 {
         h = text_cache_mix(h, infos[i].codepoint as u64)
         h = text_cache_mix(h, ((infos[i].id as u64) << 32) | ((infos[i].cluster - base) as u64))
-        i += 1
     }
     return h
 }
@@ -1029,12 +1007,10 @@ fn text_word_cache_hash(u64 font_id, u8 slot, u32 optical_key, u8 flags, u32 scr
 fn text_word_entry_matches(ptr<text_word_entry_t> e, u64 font_id, u8 slot, u32 optical_key, u8 flags, u32 script, int end, vec<shaper_glyph_info_t> infos, int from, int to, u32 base):bool {
     if e.font_id != font_id || e.slot != slot || e.optical_key != optical_key || e.flags != flags || e.script != script || e.end as int != end { return false }
     if e.chars as int != to - from { return false }
-    var i = 0
-    for i < to - from {
+    for var i = 0; i < to - from; i += 1 {
         var a = e.char_at(i)
         var b = &infos[from + i]
         if a.codepoint as int != b.codepoint || a.id != b.id || a.cluster as u32 != b.cluster - base { return false }
-        i += 1
     }
     return true
 }
@@ -1068,8 +1044,7 @@ fn text_system_shape_word(ptr<font_system_t> system, ptr<text_system_out_t> out,
         if e != null {
             g_text_word_cache_hits += 1
             var gi = 0
-            var c = 0
-            for c < e.clusters as int {
+            for var c = 0; c < e.clusters as int; c += 1 {
                 var cl = e.cluster(c)
                 out.c_start.push(cl.start as int + (base as int))
                 out.c_end.push(cl.end as int + (base as int))
@@ -1077,17 +1052,14 @@ fn text_system_shape_word(ptr<font_system_t> system, ptr<text_system_out_t> out,
                 out.c_slot.push(slot)
                 out.c_widen.push(widen)
                 out.c_gstart.push(out.g_id.len())
-                var k = 0
-                for k < cl.glyphs as int {
+                for var k = 0; k < cl.glyphs as int; k += 1 {
                     var g = e.glyph(gi)
                     out.g_id.push(g.id)
                     out.g_dx.push(g.dx * scale)
                     out.g_dy.push(g.dy * scale)
                     out.g_adv.push(g.adv * scale)
                     gi += 1
-                    k += 1
                 }
-                c += 1
             }
             return
         }
@@ -1104,12 +1076,10 @@ fn text_system_shape_word(ptr<font_system_t> system, ptr<text_system_out_t> out,
     words.deinit()
     if cacheable && out.g_id.len() - g0 <= TEXT_WORD_MAX_GLYPHS { text_word_cache_store(out, hash, font_id, slot, optical_key, flags, script, rel_end, infos, from, to, base, c0, g0) }
     // Placed at the size.
-    var gk = g0
-    for gk < out.g_id.len() {
+    for var gk = g0; gk < out.g_id.len(); gk += 1 {
         out.g_dx[gk] = out.g_dx[gk] * scale
         out.g_dy[gk] = out.g_dy[gk] * scale
         out.g_adv[gk] = out.g_adv[gk] * scale
-        gk += 1
     }
 }
 
@@ -1119,23 +1089,17 @@ fn text_word_cache_store(ptr<text_system_out_t> out, u64 hash, u64 font_id, u8 s
     var gn = out.g_id.len()
     var head = text_word_entry_t{font_id: font_id, optical_key: optical_key, script: script, slot: slot, flags: flags, end: rel_end as u16, glyphs: (gn - g0) as u16, chars: (to - from) as u16, clusters: (cn - c0) as u16}
     var e = text_word_cache_room(hash, &head)
-    var i = from
-    for i < to {
+    for var i = from; i < to; i += 1 {
         var info = &infos[i]
         *e.char_at(i - from) = text_word_char_t{codepoint: info.codepoint as u32, id: info.id, cluster: (info.cluster - base) as u16}
-        i += 1
     }
-    var c2 = c0
-    for c2 < cn {
+    for var c2 = c0; c2 < cn; c2 += 1 {
         var ge = gn
         if c2 + 1 < cn { ge = out.c_gstart[c2 + 1] }
         *e.cluster(c2 - c0) = text_word_cluster_t{start: (out.c_start[c2] - (base as int)) as u16, end: (out.c_end[c2] - (base as int)) as u16, glyphs: (ge - out.c_gstart[c2]) as u16}
-        c2 += 1
     }
-    var g2 = g0
-    for g2 < gn {
+    for var g2 = g0; g2 < gn; g2 += 1 {
         *e.glyph(g2 - g0) = text_word_glyph_t{id: out.g_id[g2], dx: out.g_dx[g2], dy: out.g_dy[g2], adv: out.g_adv[g2]}
-        g2 += 1
     }
     return e
 }
@@ -1185,11 +1149,9 @@ fn text_sequences_reset():void {
 }
 
 fn text_sequences_find(ptr<vec<text_sequence_entry_t>> list, u64 hash, i16 optical, string unit):int {
-    var i = 0
-    for i < list.len() {
+    for var i = 0; i < list.len(); i += 1 {
         var e = &(*list)[i]
         if e.hash == hash && e.optical == optical && e.unit.len() == unit.len() && e.unit == unit { return i }
-        i += 1
     }
     return -1
 }
@@ -1281,8 +1243,7 @@ fn text_system_shape_unit(ptr<font_system_t> system, u8 slot, i16 optical, strin
     infos.deinit()
     if shaped.ok && shaped.infos.len() == shaped.positions.len() {
         var factor = (1.0 as f32) / ((sfnt.units_per_em as f32) * (64.0 as f32))
-        var k = 0
-        for k < shaped.infos.len() {
+        for var k = 0; k < shaped.infos.len(); k += 1 {
             var info = shaped.infos[k]
             var pos = shaped.positions[k]
             var advance = (pos.advance as f32) * factor
@@ -1290,7 +1251,6 @@ fn text_system_shape_unit(ptr<font_system_t> system, u8 slot, i16 optical, strin
             if !hidden && (info.id != 0 || advance > (0.0 as f32)) {
                 out.push(shaped_glyph_pos_t{id: info.id, dx: (pos.x_offset as f32) * factor, dy: (pos.y_offset as f32) * factor, advance: advance})
             }
-            k += 1
         }
     }
     shaped.infos.deinit()
@@ -1314,15 +1274,13 @@ fn text_system_place_sequence(ptr<font_system_t> system, ptr<text_system_out_t> 
     out.c_gstart.push(out.g_id.len())
     if !seq[0] { return }
     var sum = 0.0 as f32
-    var k = 0
-    for k < shaped.glyphs.len() {
+    for var k = 0; k < shaped.glyphs.len(); k += 1 {
         var g = shaped.glyphs[k]
         out.g_id.push(g.id)
         out.g_dx.push(g.dx * size)
         out.g_dy.push(g.dy * size)
         out.g_adv.push(g.advance * size)
         sum += g.advance * size
-        k += 1
     }
     var last = out.g_adv.len() - 1
     if last >= 0 { out.g_adv[last] = out.g_adv[last] + shaped.advance() * size - sum }
@@ -1370,8 +1328,7 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
     // a paragraph takes its share of the paragraph's runs (text_layout_runs).
     var runs = text_layout_runs(text, dir_override)
     var run_starts = text_layout_take(shared, &scratch.run_starts, 0)
-    var rk = 0
-    for rk < runs.starts.len() {
+    for var rk = 0; rk < runs.starts.len(); rk += 1 {
         var rpos = run_starts.len()
         run_starts.push(runs.starts[rk])
         for rpos > 0 && run_starts[rpos - 1] > runs.starts[rk] {
@@ -1379,7 +1336,6 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
             rpos -= 1
         }
         run_starts[rpos] = runs.starts[rk]
-        rk += 1
     }
     var in_c_run = text_layout_take(shared, &scratch.c_run, 0)
     var in_c_follow = text_layout_take(shared, &scratch.c_follow, false)
@@ -1405,10 +1361,8 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
             var slen = emoji_sequence_len(text, i)
             if slen > 1 {
                 var send = next
-                var sk = 1
-                for sk < slen && send < text.len() {
+                for var sk = 1; sk < slen && send < text.len(); sk += 1 {
                     send = text_utf8_at(text, send)[1]
-                    sk += 1
                 }
                 var sheader = vec_t{}
                 var sunit = text_view(&sheader, (text.ref() as int + i) as anyptr, send - i)
@@ -1516,8 +1470,7 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
     // in their bidi run, else DFLT (spaces/punctuation stay inside
     // surrounding script runs); format characters keep the piece before.
     var nc = in_c_start.len()
-    var ci = 0
-    for ci < nc {
+    for var ci = 0; ci < nc; ci += 1 {
         if in_c_follow[ci] {
             in_c_script[ci] = in_c_script[ci - 1]
         } else if in_c_script[ci] == (0 as u32) {
@@ -1543,7 +1496,6 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
             if tag == (0 as u32) { tag = OT_SCRIPT_COMMON as u32 }
             in_c_script[ci] = tag
         }
-        ci += 1
     }
     // Pass 2: glyphs per cluster. Text that needs no line (glyphs.rs
     // measure/draw without one: no letters, complex scripts or tabs) takes
@@ -1587,15 +1539,13 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
             outs.c_slot.push(cslot)
             outs.c_widen.push(cwiden)
             outs.c_gstart.push(outs.g_id.len())
-            var gp = g0p
-            for gp < g1p {
+            for var gp = g0p; gp < g1p; gp += 1 {
                 var id = input[gp].id
                 if gp == g0p { id = glyph }
                 outs.g_id.push(id)
                 outs.g_dx.push(0.0 as f32)
                 outs.g_dy.push(0.0 as f32)
                 outs.g_adv.push(text_system_char_advance(system, cslot, id, logical))
-                gp += 1
             }
             cp2 += 1
         }
@@ -1609,10 +1559,8 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
         var lo = text_lower_bound(in_c_start, nc, runs.starts[rv])
         var hi = text_lower_bound(in_c_start, nc, runs.ends[rv])
         var piece_at = text_layout_take(shared, &scratch.piece_at, 0)
-        var pk = lo
-        for pk < hi {
+        for var pk = lo; pk < hi; pk += 1 {
             if pk == lo || in_c_slot[pk] != in_c_slot[pk - 1] || in_c_script[pk] != in_c_script[pk - 1] || in_c_widen[pk] != in_c_widen[pk - 1] || in_c_script[pk] == (TEXT_SEQUENCE_SCRIPT as u32) { piece_at.push(pk) }
-            pk += 1
         }
         piece_at.push(hi)
         var pn = piece_at.len() - 1
@@ -1631,17 +1579,13 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
             }
             var piece_widen = in_c_widen[rs]
             var infos = text_layout_take(shared, &scratch.infos, shaper_glyph_info_t{})
-            var ck = rs
-            for ck < re {
+            for var ck = rs; ck < re; ck += 1 {
                 var g0 = in_c_gstart[ck]
                 var g1 = input.len()
                 if ck + 1 < nc { g1 = in_c_gstart[ck + 1] }
-                var gk = g0
-                for gk < g1 {
+                for var gk = g0; gk < g1; gk += 1 {
                     infos.push(input[gk])
-                    gk += 1
                 }
-                ck += 1
             }
             var widen = 0 as u8
             if piece_widen >= 0 {
@@ -1651,10 +1595,8 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
                 if own >= 0 && system.covers(slot, own as u8, text, in_c_start[rs], in_c_end[re - 1]) {
                     // Shaped with the derived face: its own glyphs for the text.
                     var heavier = system.slots[own].sfnt
-                    var k = 0
-                    for k < infos.len() {
+                    for var k = 0; k < infos.len(); k += 1 {
                         infos[k].id = font_sfnt_glyph(heavier, infos[k].codepoint)
-                        k += 1
                     }
                     slot = own as u8
                 } else if step > 0 {
@@ -1719,8 +1661,7 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
     if text_line_has_tab(text) { digit = text_system_digit(system, kind, custom_index, step, logical) }
     var pen = 0.0 as f32
     var any_rtl = false
-    var cj = 0
-    for cj < on {
+    for var cj = 0; cj < on; cj += 1 {
         var sbyte = out_c_start[cj]
         var cend = outs.c_end[cj]
         if cend <= sbyte { cend = sbyte + 1 }
@@ -1740,8 +1681,7 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
         // An emoji sequence's joiner or selector that the font has no glyph
         // for (RawCluster::marked) draws nothing.
         var marked = false
-        var zi = g0
-        for zi < g1 && !marked && !sequence {
+        for var zi = g0; zi < g1 && !marked && !sequence; zi += 1 {
             if out_g_id[zi] == (0 as u16) {
                 var mi = sbyte
                 for mi < cend {
@@ -1751,17 +1691,14 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
                 }
                 zi = g1
             }
-            zi += 1
         }
         var cur = pen
         var first_glyph = line.glyphs.len()
-        var gi = g0
-        for gi < g1 {
+        for var gi = g0; gi < g1; gi += 1 {
             if !(marked && out_g_id[gi] == (0 as u16)) {
                 line.glyphs.push(line_glyph_t{slot: out_c_slot[cj], widen: cwiden, oblique: italic && !sequence && system.slanted_slot(out_c_slot[cj]), id: out_g_id[gi], x: cur + out_g_dx[gi], y: out_g_dy[gi], base: basec})
                 cur += out_g_adv[gi]
             }
-            gi += 1
         }
         // Wider after every cluster but whitespace.
         if cwiden > 0 && !glyph_char_is_whitespace(basec) { cur += logical * glyph_widening(cwiden) }
@@ -1770,7 +1707,6 @@ fn text_system_layout_features(ptr<font_system_t> system, int kind, int custom_i
         if crtl { any_rtl = true }
         line.clusters.push(line_cluster_t{start: sbyte as u32, end: cend as u32, x: pen, w: cur - pen, rtl: crtl, pen: pen, glyph: first_glyph as u32})
         pen = cur
-        cj += 1
     }
     line.width = pen
     line.dir = runs.dir
@@ -1960,8 +1896,7 @@ pub fn text_system_rasterize(ptr<frame_t> frame, ptr<font_system_t> system, text
     var created = 0
     var optical_slot = -1
     var optical = 0 as i16
-    var i = 0
-    for i < layout.line.glyphs.len() {
+    for var i = 0; i < layout.line.glyphs.len(); i += 1 {
         var g = layout.line.glyphs[i]
         if g.base >= 32 && !glyph_char_is_whitespace(g.base) {
             // Full-width characters and emoji at whole pixels, as draw_glyph_at_size places them.
@@ -1977,7 +1912,6 @@ pub fn text_system_rasterize(ptr<frame_t> frame, ptr<font_system_t> system, text
                 created += 1
             }
         }
-        i += 1
     }
     return created
 }

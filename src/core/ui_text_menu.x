@@ -92,8 +92,7 @@ pub fn ui_core_t.text_menu(*self):void {
     var scope = self.context_menu(target).begin()
     var shown = scope.shown
     if shown {
-        var command = EDIT_COMMAND_CUT
-        for command <= EDIT_COMMAND_SELECT_ALL {
+        for var command = EDIT_COMMAND_CUT; command <= EDIT_COMMAND_SELECT_ALL; command += 1 {
             var skip = !menu.editable && (command == EDIT_COMMAND_CUT || command == EDIT_COMMAND_PASTE)
             if !skip {
                 if command == EDIT_COMMAND_SELECT_ALL { self.menu_separator() }
@@ -101,7 +100,6 @@ pub fn ui_core_t.text_menu(*self):void {
                 item = item.shortcut(shortcut_command(keycode_char(text_menu_key(command)), self.is_apple))
                 if item.disabled(!text_menu_command_on(&menu, command)).clicked() { chosen = command }
             }
-            command += 1
         }
     }
     self.context_menu_end(&scope)

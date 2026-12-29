@@ -57,8 +57,7 @@ pub fn text_wrap_punctuation_neighbour_backward(string text, int at, int mark):t
     var p = at
     var distance = 0
     var repeated = 0
-    var count = 0
-    for count < TEXT_WRAP_PUNCT_SCAN_LIMIT {
+    for var count = 0; count < TEXT_WRAP_PUNCT_SCAN_LIMIT; count += 1 {
         var info = text_edit_codepoint_before(text, p)
         if info.len <= 0 { break }
         p -= info.len
@@ -71,7 +70,6 @@ pub fn text_wrap_punctuation_neighbour_backward(string text, int at, int mark):t
             return text_wrap_neighbour_t{has_char: true, character: c, distance: distance, repeated: repeated}
         }
         if c == mark && repeated == distance - 1 { repeated += 1 }
-        count += 1
     }
     return text_wrap_neighbour_t{has_char: false, character: 0, distance: distance + 1, repeated: repeated}
 }
@@ -80,8 +78,7 @@ pub fn text_wrap_punctuation_neighbour_forward(string text, int at, int mark):te
     var p = at
     var distance = 0
     var repeated = 0
-    var count = 0
-    for count < TEXT_WRAP_PUNCT_SCAN_LIMIT {
+    for var count = 0; count < TEXT_WRAP_PUNCT_SCAN_LIMIT; count += 1 {
         var info = text_edit_decode_at(text, p)
         if info.len <= 0 { break }
         p += info.len
@@ -94,7 +91,6 @@ pub fn text_wrap_punctuation_neighbour_forward(string text, int at, int mark):te
             return text_wrap_neighbour_t{has_char: true, character: c, distance: distance, repeated: repeated}
         }
         if c == mark && repeated == distance - 1 { repeated += 1 }
-        count += 1
     }
     return text_wrap_neighbour_t{has_char: false, character: 0, distance: distance + 1, repeated: repeated}
 }

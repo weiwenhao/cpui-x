@@ -40,12 +40,10 @@ pub fn morx_buffer_new(vec<u16> glyphs, vec<u32> clusters):morx_buffer_t {
         n: n,
         ok: true,
     }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         b.glyphs[i] = glyphs[i]
         b.source[i] = i
         b.cluster[i] = clusters[i]
-        i += 1
     }
     // Buffer::reset_max_ops: MAX_OPS_FACTOR per glyph, within MAX_OPS_MIN..MAX_OPS_DEFAULT.
     var ops = n * 65536
@@ -174,10 +172,8 @@ fn morx_buffer_t.replace_glyph(*self, int glyph):void {
 
 fn morx_buffer_t.min_cluster(*self, int start, int end):u32 {
     var cluster = self.cluster[start]
-    var i = start + 1
-    for i < end {
+    for var i = start + 1; i < end; i += 1 {
         if self.cluster[i] < cluster { cluster = self.cluster[i] }
-        i += 1
     }
     return cluster
 }
@@ -199,10 +195,8 @@ fn morx_buffer_t.merge_clusters(*self, int first, int last):void {
             start -= 1
         }
     }
-    var i = start
-    for i < end {
+    for var i = start; i < end; i += 1 {
         self.cluster[i] = cluster
-        i += 1
     }
 }
 
@@ -225,16 +219,12 @@ fn morx_buffer_t.merge_out_clusters(*self, int first, int last):void {
     }
     var end_cluster = self.cluster[end - 1]
     if end == self.pos && end_cluster != cluster {
-        var i = self.pos
-        for i < self.n && self.cluster[i] == end_cluster {
+        for var i = self.pos; i < self.n && self.cluster[i] == end_cluster; i += 1 {
             self.cluster[i] = cluster
-            i += 1
         }
     }
-    var k = start
-    for k < end {
+    for var k = start; k < end; k += 1 {
         self.cluster[k] = cluster
-        k += 1
     }
 }
 
@@ -434,12 +424,10 @@ fn morx_rearrange(ptr<morx_buffer_t> b, int start, int end, int verb):void {
 // `list`, before the current glyph or after it.
 fn morx_insert_here(font_sfnt_t f, ptr<morx_buffer_t> b, int list, int end, int first, int count, bool before):bool {
     if b.pos < b.n && !before { b.copy_glyph() }
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var glyph = font_sfnt_u16(f.data, end, list + (first + i) * 2)
         if glyph < 0 { return false }
         b.output_glyph(glyph)
-        i += 1
     }
     if b.pos < b.n && !before { b.skip_glyph() }
     return true
@@ -612,11 +600,9 @@ fn morx_ligate(font_sfnt_t f, ptr<morx_buffer_t> b, vec<int> positions, int matc
 
 // apply_noncontextual: each glyph the lookup at `data` has a value for becomes it.
 fn morx_noncontextual(font_sfnt_t f, ptr<morx_buffer_t> b, int data, int end):void {
-    var i = 0
-    for i < b.n {
+    for var i = 0; i < b.n; i += 1 {
         var glyph = morx_lookup(f, data, end, b.glyphs[i] as int)
         if glyph >= 0 { b.set_glyph(i, glyph) }
-        i += 1
     }
 }
 
@@ -632,26 +618,22 @@ type morx_feature_t = struct {
 // on and off, as "tag,type,on,off".
 fn morx_mapping(u32 tag):(int, int, int) {
     [string; 78] table = ['afrc,11,1,0', 'c2pc,38,2,0', 'c2sc,38,1,0', 'calt,36,0,1', 'case,33,0,1', 'clig,1,18,19', 'cpsp,33,2,3', 'cswh,36,4,5', 'dlig,1,4,5', 'expt,20,10,16', 'frac,11,2,0', 'fwid,22,1,7', 'halt,22,6,7', 'hist,40,0,1', 'hkna,34,0,1', 'hlig,1,20,21', 'hngl,23,1,0', 'hojo,20,12,16', 'hwid,22,2,7', 'ital,32,2,3', 'jp04,20,11,16', 'jp78,20,2,16', 'jp83,20,3,16', 'jp90,20,4,16', 'liga,1,2,3', 'lnum,21,1,2', 'mgrk,15,10,11', 'nlck,20,13,16', 'onum,21,0,2', 'ordn,10,3,0', 'palt,22,5,7', 'pcap,37,2,0', 'pkna,22,0,7', 'pnum,6,1,4', 'pwid,22,0,7', 'qwid,22,4,7', 'rlig,1,0,1', 'ruby,28,2,3', 'sinf,10,4,0', 'smcp,37,1,0', 'smpl,20,1,16', 'ss01,35,2,3', 'ss02,35,4,5', 'ss03,35,6,7', 'ss04,35,8,9', 'ss05,35,10,11', 'ss06,35,12,13', 'ss07,35,14,15', 'ss08,35,16,17', 'ss09,35,18,19', 'ss10,35,20,21', 'ss11,35,22,23', 'ss12,35,24,25', 'ss13,35,26,27', 'ss14,35,28,29', 'ss15,35,30,31', 'ss16,35,32,33', 'ss17,35,34,35', 'ss18,35,36,37', 'ss19,35,38,39', 'ss20,35,40,41', 'subs,10,2,0', 'sups,10,1,0', 'swsh,36,2,3', 'titl,19,4,0', 'tnam,20,14,16', 'tnum,6,0,4', 'trad,20,0,16', 'twid,22,3,7', 'unic,3,14,15', 'valt,22,5,7', 'vert,4,0,1', 'vhal,22,6,7', 'vkna,34,2,3', 'vpal,22,5,7', 'vrt2,4,0,1', 'vrtr,4,2,3', 'zero,14,4,5']
-    var i = 0
-    for i < 78 {
+    for var i = 0; i < 78; i += 1 {
         var entry = table[i]
         var t = ((entry[0] as u32) << 24) | ((entry[1] as u32) << 16) | ((entry[2] as u32) << 8) | (entry[3] as u32)
         if t == tag {
             [int; 3] values = [0, 0, 0]
             var k = 0
-            var at = 5
-            for at < entry.len() {
+            for var at = 5; at < entry.len(); at += 1 {
                 var ch = entry[at] as int
                 if ch == 44 {
                     k += 1
                 } else {
                     values[k] = values[k] * 10 + (ch - 48)
                 }
-                at += 1
             }
             return (values[0], values[1], values[2])
         }
-        i += 1
     }
     return (-1, 0, 0)
 }
@@ -663,8 +645,7 @@ fn morx_feat_find(font_sfnt_t f, int kind):(int, bool) {
     var end = f.feat_off + f.feat_len
     if end > f.len { end = f.len }
     var count = font_sfnt_u16(f.data, end, f.feat_off + 4)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var at = f.feat_off + 12 + i * 12
         var k = font_sfnt_u16(f.data, end, at)
         if k < 0 { break }
@@ -673,7 +654,6 @@ fn morx_feat_find(font_sfnt_t f, int kind):(int, bool) {
             var flags = font_sfnt_u16(f.data, end, at + 8)
             return (settings, flags >= 0 && (flags & 0x8000) != 0)
         }
-        i += 1
     }
     return (-1, false)
 }
@@ -691,8 +671,7 @@ fn morx_requested(font_sfnt_t f, vec<u32> tags, vec<u32> values):vec<morx_featur
     var out = vec<morx_feature_t>.alloc(&ac.heap, morx_feature_t{}, 0)
     if f.feat_off <= 0 { return out }
     var aalt = font_sfnt_make_tag('aalt')
-    var i = 0
-    for i < tags.len() {
+    for var i = 0; i < tags.len(); i += 1 {
         var tag = tags[i]
         var value = values[i]
         if tag == aalt {
@@ -709,11 +688,9 @@ fn morx_requested(font_sfnt_t f, vec<u32> tags, vec<u32> values):vec<morx_featur
                 out.push(morx_feature_t{kind: mapping[0], setting: setting, exclusive: found[1], seq: out.len()})
             }
         }
-        i += 1
     }
     // Insertion sort, then the first of each type or non-exclusive setting pair.
-    var s = 1
-    for s < out.len() {
+    for var s = 1; s < out.len(); s += 1 {
         var item = out[s]
         var k = s
         for k > 0 && morx_feature_before(item, out[k - 1]) {
@@ -721,27 +698,22 @@ fn morx_requested(font_sfnt_t f, vec<u32> tags, vec<u32> values):vec<morx_featur
             k -= 1
         }
         out[k] = item
-        s += 1
     }
     if out.len() < 2 { return out }
     var kept = vec<morx_feature_t>.alloc(&ac.heap, morx_feature_t{}, 0)
     kept.push(out[0])
-    var j = 1
-    for j < out.len() {
+    for var j = 1; j < out.len(); j += 1 {
         var last = kept[kept.len() - 1]
         var non_exclusive = !out[j].exclusive && (out[j].setting & ~1) != (last.setting & ~1)
         if out[j].kind != last.kind || non_exclusive { kept.push(out[j]) }
-        j += 1
     }
     out.deinit()
     return kept
 }
 
 fn morx_has(vec<morx_feature_t> wanted, int kind, int setting):bool {
-    var i = 0
-    for i < wanted.len() {
+    for var i = 0; i < wanted.len(); i += 1 {
         if wanted[i].kind == kind && wanted[i].setting == setting { return true }
-        i += 1
     }
     return false
 }
@@ -750,8 +722,7 @@ fn morx_has(vec<morx_feature_t> wanted, int kind, int setting):bool {
 fn morx_chain_flags(font_sfnt_t f, int chain, int end, vec<morx_feature_t> wanted):int {
     var flags = font_sfnt_u32(f.data, end, chain)
     var count = font_sfnt_u32(f.data, end, chain + 8)
-    var k = 0
-    for k < count {
+    for var k = 0; k < count; k += 1 {
         var at = chain + 16 + k * 12
         if at + 12 > end { break }
         var kind = font_sfnt_u16(f.data, end, at)
@@ -765,7 +736,6 @@ fn morx_chain_flags(font_sfnt_t f, int chain, int end, vec<morx_feature_t> wante
             flags = flags & disable
             flags = flags | enable
         }
-        k += 1
     }
     return flags
 }
@@ -782,8 +752,7 @@ pub fn font_sfnt_morx_apply(font_sfnt_t f, ptr<morx_buffer_t> b, vec<u32> tags, 
     var chains = font_sfnt_u32(f.data, tend, base + 4)
     var wanted = morx_requested(f, tags, values)
     var at = base + 8
-    var c = 0
-    for c < chains && at + 16 <= tend && b.ok {
+    for var c = 0; c < chains && at + 16 <= tend && b.ok; c += 1 {
         var length = font_sfnt_u32(f.data, tend, at + 4)
         if length < 16 { break }
         var chain_end = at + length
@@ -794,8 +763,7 @@ pub fn font_sfnt_morx_apply(font_sfnt_t f, ptr<morx_buffer_t> b, vec<u32> tags, 
         // A chain starts in logical order.
         if b.reversed { b.reverse() }
         var sub = at + 16 + features * 12
-        var s = 0
-        for s < subtables && sub + 12 <= chain_end {
+        for var s = 0; s < subtables && sub + 12 <= chain_end; s += 1 {
             var slen = font_sfnt_u32(f.data, chain_end, sub)
             if slen < 12 { break }
             var send = sub + slen
@@ -819,10 +787,8 @@ pub fn font_sfnt_morx_apply(font_sfnt_t f, ptr<morx_buffer_t> b, vec<u32> tags, 
                 if !b.ok { break }
             }
             sub += slen
-            s += 1
         }
         at += length
-        c += 1
     }
     if b.reversed { b.reverse() }
     wanted.deinit()

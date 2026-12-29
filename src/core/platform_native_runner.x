@@ -17,14 +17,12 @@ pub fn platform_native_renderer_bgra(render.renderer_software_t rr):vec<u8> {
     var out = vec<u8>.alloc(&ac.heap, 0, 0)
     var n = (rr.width as int) * (rr.height as int)
     if n <= 0 { return out }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var p = rr.pixels[i]
         out.push((p & 255) as u8)
         out.push(((p >> 8) & 255) as u8)
         out.push(((p >> 16) & 255) as u8)
         out.push(((p >> 24) & 255) as u8)
-        i += 1
     }
     return out
 }

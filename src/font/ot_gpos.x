@@ -294,8 +294,7 @@ fn ot_apply_t.reverse_cursive_minor_offset(*self, int start, int new_parent):voi
     // (i, j, chain, type) links, at most MAX_NESTING_LEVEL + 1 of them.
     var n = 0
     var i = start
-    var step = 0
-    for step <= OT_MAX_NESTING_LEVEL {
+    for var step = 0; step <= OT_MAX_NESTING_LEVEL; step += 1 {
         if i < 0 || i >= len { return }
         var p = &buffer.pos[i]
         var chain = p.attach_chain as int
@@ -310,7 +309,6 @@ fn ot_apply_t.reverse_cursive_minor_offset(*self, int start, int new_parent):voi
         buffer.links[4 * n + 3] = kind
         n += 1
         i = j
-        step += 1
     }
     var k = n - 1
     for k >= 0 {
@@ -334,15 +332,13 @@ fn ot_apply_t.cross_offset(*self, int index):int {
     var cur = self.buffer.pos[index]
     var offset = cur.x_offset as int
     if horizontal { offset = cur.y_offset as int }
-    var step = 1
-    for step < len {
+    for var step = 1; step < len; step += 1 {
         if ((cur.attach_type as int) & OT_ATTACH_CURSIVE) == 0 || cur.attach_chain == 0 { break }
         var parent = index + (cur.attach_chain as int)
         if parent < 0 || parent >= len { break }
         index = parent
         cur = self.buffer.pos[index]
         if horizontal { offset = ot_sat32(offset + (cur.y_offset as int)) } else { offset = ot_sat32(offset + (cur.x_offset as int)) }
-        step += 1
     }
     return offset
 }
@@ -534,11 +530,9 @@ fn ot_apply_t.gpos_mark_mark(*self, int target, int index):bool {
 // --- position start / finish ------------------------------------------------------
 
 fn ot_position_start(ptr<ot_buffer_t> buffer):void {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         buffer.pos[i].attach_chain = 0
         buffer.pos[i].attach_type = 0
-        i += 1
     }
 }
 
@@ -607,19 +601,15 @@ fn ot_position_finish_offsets(ptr<ot_buffer_t> buffer):void {
     var y = 0
     buffer.sums[0] = 0 as i64
     buffer.sums[1] = 0 as i64
-    var k = 0
-    for k < len {
+    for var k = 0; k < len; k += 1 {
         x += buffer.pos[k].x_advance as int
         y += buffer.pos[k].y_advance as int
         buffer.sums[2 * k + 2] = x as i64
         buffer.sums[2 * k + 3] = y as i64
-        k += 1
     }
     if !ot_dir_is_backward(buffer.direction) {
-        var i = 0
-        for i < len {
+        for var i = 0; i < len; i += 1 {
             if buffer.pos[i].attach_chain != 0 { ot_propagate_attachment(buffer, i, OT_MAX_NESTING_LEVEL) }
-            i += 1
         }
     } else {
         var i = len - 1

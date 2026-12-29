@@ -12,10 +12,8 @@ import libc
 [u32; 108] ot_complex_scripts = [0x41646C6D, 0x41686F6D, 0x41726162, 0x42616C69, 0x4261746B, 0x42656E67, 0x42657266, 0x42686B73, 0x42726168, 0x42756769, 0x42756864, 0x43616B6D, 0x4368616D, 0x43687273, 0x43706D6E, 0x44657661, 0x4469616B, 0x446F6772, 0x4475706C, 0x45677970, 0x456C796D, 0x47617261, 0x4772616E, 0x47756A72, 0x476F6E67, 0x47757275, 0x47756B68, 0x526F6867, 0x48616E67, 0x48616E6F, 0x48656272, 0x4A617661, 0x4A757263, 0x4B746869, 0x4B6E6461, 0x4B617769, 0x4B616C69, 0x4B686172, 0x4B697473, 0x4B686D72, 0x4B686F6A, 0x53696E64, 0x4B726169, 0x4C616F6F, 0x4C657063, 0x4C696D62, 0x4D61686A, 0x4D616B61, 0x4D6C796D, 0x4D616E64, 0x4D616E69, 0x4D617263, 0x476F6E6D, 0x4D656466, 0x4D746569, 0x506C7264, 0x4D6F6469, 0x4D6F6E67, 0x4D756C74, 0x4D796D72, 0x4E61676D, 0x4E616E64, 0x4E657761, 0x4E6B6F6F, 0x486D6E70, 0x536F676F, 0x4F756772, 0x4F6E616F, 0x4F727961, 0x486D6E67, 0x50686167, 0x5063756E, 0x50686C70, 0x526A6E67, 0x53617572, 0x5365616C, 0x53687264, 0x53696464, 0x53696474, 0x53696E68, 0x536F6764, 0x536F796F, 0x53756E64, 0x53756E75, 0x53796C6F, 0x53797263, 0x54676C67, 0x54616762, 0x54616C65, 0x4C616E61, 0x54617674, 0x5461796F, 0x54616B72, 0x54616D6C, 0x546E7361, 0x54656C75, 0x54686169, 0x54696274, 0x54666E67, 0x54697268, 0x546F6472, 0x546F6C73, 0x546F746F, 0x54757467, 0x56697468, 0x5763686F, 0x59657A69, 0x5A616E62]
 
 pub fn ot_script_is_complex(u32 script):bool {
-    var i = 0
-    for i < 108 {
+    for var i = 0; i < 108; i += 1 {
         if ot_complex_scripts[i] == script { return true }
-        i += 1
     }
     return false
 }
@@ -106,12 +104,10 @@ fn ot_shaper_new():ot_shaper_t {
 }
 
 fn ot_shaper_t.drop_plans(*self):void {
-    var i = 0
-    for i < self.plans.len() {
+    for var i = 0; i < self.plans.len(); i += 1 {
         self.plans[i].plan.deinit()
         self.plans[i].settings.features.deinit()
         self.plans[i].kept.deinit()
-        i += 1
     }
     self.plans.deinit()
     self.plans = vec<ot_cached_plan_t>.alloc(&ac.heap, ot_cached_plan_t{}, 0)
@@ -129,10 +125,8 @@ fn ot_settings_features(shaper_settings_t settings):vec<ot_user_feature_t> {
     list.push(ot_user_feature_t{tag: font_sfnt_make_tag('kern'), value: kern})
     if settings.tabular { list.push(ot_user_feature_t{tag: font_sfnt_make_tag('tnum'), value: 1 as u32}) }
     if (settings.features as anyptr) != null {
-        var i = 0
-        for i < settings.features.len() {
+        for var i = 0; i < settings.features.len(); i += 1 {
             list.push(ot_user_feature_t{tag: settings.features[i].tag, value: settings.features[i].value})
-            i += 1
         }
     }
     return list
@@ -141,10 +135,8 @@ fn ot_settings_features(shaper_settings_t settings):vec<ot_user_feature_t> {
 fn ot_copy_features(vec<font_feature_t> features):vec<font_feature_t> {
     var copy = vec<font_feature_t>.alloc(&ac.heap, font_feature_t{}, 0)
     if (features as anyptr) == null { return copy }
-    var i = 0
-    for i < features.len() {
+    for var i = 0; i < features.len(); i += 1 {
         copy.push(features[i])
-        i += 1
     }
     return copy
 }
@@ -158,10 +150,8 @@ fn ot_settings_direction(shaper_settings_t settings):int {
 fn ot_shaper_t.load(*self, ptr<ot_cached_plan_t> entry, vec<int> cps, vec<u32> clusters):void {
     var buffer = &self.engine.buffer
     buffer.clear()
-    var i = 0
-    for i < cps.len() {
+    for var i = 0; i < cps.len(); i += 1 {
         buffer.push(cps[i], clusters[i] as int)
-        i += 1
     }
     buffer.direction = entry.plan.direction
     buffer.script = entry.plan.script
@@ -198,11 +188,9 @@ pub fn font_system_t.shape_text(*self, shaper_settings_t settings, vec<int> cps,
 
 // The plan kept for `settings` of a face, or null.
 fn ot_shaper_t.plan_of(*self, font_sfnt_t sfnt, shaper_settings_t settings):ptr<ot_cached_plan_t> {
-    var i = 0
-    for i < self.plans.len() {
+    for var i = 0; i < self.plans.len(); i += 1 {
         var p = &self.plans[i]
         if p.data == sfnt.data && p.face_offset == sfnt.face_offset && p.data_len == sfnt.len && shaper_settings_eq(p.settings, settings) { return p }
-        i += 1
     }
     return null
 }
@@ -260,8 +248,7 @@ pub fn font_system_t.shape_text_into(*self, shaper_settings_t settings, vec<int>
     ot_shape(&entry.plan, &font, &state.engine)
     var buffer = &state.engine.buffer
     var tracked = entry.tracked
-    var k = 0
-    for k < buffer.len {
+    for var k = 0; k < buffer.len; k += 1 {
         var info = &buffer.info[k]
         var pos = &buffer.pos[k]
         var advance = pos.x_advance as int
@@ -277,7 +264,6 @@ pub fn font_system_t.shape_text_into(*self, shaper_settings_t settings, vec<int>
         if lo < cps.len() { cp = cps[lo] }
         infos.push(shaper_glyph_info_t{id: info.glyph as u16, cluster: info.cluster, codepoint: cp})
         positions.push(shaper_glyph_position_t{advance: advance as i32, x_offset: pos.x_offset, y_offset: pos.y_offset})
-        k += 1
     }
     return true
 }
@@ -286,11 +272,9 @@ pub fn font_system_t.shape_text_into(*self, shaper_settings_t settings, vec<int>
 pub fn font_system_t.shape_infos(self, shaper_settings_t settings, vec<shaper_glyph_info_t> infos):font_system_shaping_t {
     var cps = vec<int>.alloc(&ac.heap, 0, infos.len())
     var clusters = vec<u32>.alloc(&ac.heap, 0 as u32, infos.len())
-    var i = 0
-    for i < infos.len() {
+    for var i = 0; i < infos.len(); i += 1 {
         cps[i] = infos[i].codepoint
         clusters[i] = infos[i].cluster
-        i += 1
     }
     var res = self.shape_text(settings, cps, clusters)
     cps.deinit()

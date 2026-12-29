@@ -101,10 +101,8 @@ fn context_core_set_scroll_len(ptr<vec<context_scroll_entry_t>> v, int n):void {
 }
 
 fn context_core_vec_has_u64(vec<u64> values, u64 id):bool {
-    var i = 0
-    for i < values.len() {
+    for var i = 0; i < values.len(); i += 1 {
         if values[i] == id { return true }
-        i += 1
     }
     return false
 }
@@ -630,10 +628,8 @@ fn context_core_t.rects_part(*self):void {
     if self.rects_now == self.rects.len() { return }
     frame_vec_truncate(&self.rects, self.rects_now)
     self.rect_index.clear()
-    var i = 0
-    for i < self.rects_now {
+    for var i = 0; i < self.rects_now; i += 1 {
         self.rect_index.insert(self.rects[i].id, i)
-        i += 1
     }
 }
 
@@ -672,10 +668,8 @@ pub fn context_core_t.opacity_of_node(*self, u32 node):f32 {
 }
 // The opacity of what reveals `id` on focus (reveal_on_focus), 0 if nothing does.
 fn context_core_t.revealed_opacity(*self, u64 id):f32 {
-    var i = 0
-    for i < self.reveal_on_focus.len() {
+    for var i = 0; i < self.reveal_on_focus.len(); i += 1 {
         if self.reveal_on_focus[i].id == id { return self.opacity_of_node(self.reveal_on_focus[i].node) }
-        i += 1
     }
     return 0.0 as f32
 }
@@ -807,13 +801,11 @@ pub fn context_core_t.push_layout_node(*self, u32 parent, bool has_float, bool h
     })
 }
 pub fn context_core_t.set_scroll_node(*self, u32 node, bool horizontal, u64 id):void {
-    var i = 0
-    for i < self.scroll_nodes.len() {
+    for var i = 0; i < self.scroll_nodes.len(); i += 1 {
         if self.scroll_nodes[i].node == node && self.scroll_nodes[i].horizontal == horizontal {
             self.scroll_nodes[i].id = id
             return
         }
-        i += 1
     }
     self.scroll_nodes.push(context_scroll_node_t{node: node, horizontal: horizontal, id: id})
 }
@@ -944,10 +936,8 @@ pub fn context_core_t.begin_pass(*self):void {
     if self.actions.pass() { self.focus.settle = true }
     // focus_held <- focus_holders, focus_holders cleared
     context_core_clear_u64(&self.focus_held)
-    var fi = 0
-    for fi < self.focus_holders.len() {
+    for var fi = 0; fi < self.focus_holders.len(); fi += 1 {
         self.focus_held.push(self.focus_holders[fi])
-        fi += 1
     }
     context_core_clear_u64(&self.focus_holders)
     // parts <- previous pass's parts before this one's parts are declared.
@@ -1021,17 +1011,13 @@ pub fn context_core_t.end_build(*self):void {
 // no longer reports focus need another pass.
 pub fn context_core_t.end_pass(*self):void {
     if self.focus.focus_set != self.pass_focus_has { self.focus.settle = true } else if self.focus.focus_set && self.focus.focus != self.pass_focus { self.focus.settle = true }
-    var i = 0
-    for i < self.focus_held.len() {
+    for var i = 0; i < self.focus_held.len(); i += 1 {
         var id = self.focus_held[i]
         var present = false
-        var j = 0
-        for j < self.focus_holders.len() {
+        for var j = 0; j < self.focus_holders.len(); j += 1 {
             if self.focus_holders[j] == id { present = true; break }
-            j += 1
         }
         if !present { self.focus.settle = true }
-        i += 1
     }
 }
 
@@ -1171,10 +1157,8 @@ pub fn context_core_t.pointer_grabbed(*self):bool {
     if !self.input.has_pointer { return false }
     var hit = self.pointer_hit(self.input.pointer_x, self.input.pointer_y)
     if !hit.has_widget { return false }
-    var i = 0
-    for i < self.grabbers.len() {
+    for var i = 0; i < self.grabbers.len(); i += 1 {
         if self.grabbers[i] == hit.widget { return true }
-        i += 1
     }
     return false
 }
@@ -1189,15 +1173,13 @@ fn context_core_t.hit_by(*self, hit_option_t top):context_hover_t {
     if !top.ok { return out }
     out.has_widget = true
     out.widget = top.id
-    var i = 0
-    for i < self.pressed_through.len() {
+    for var i = 0; i < self.pressed_through.len(); i += 1 {
         if self.pressed_through[i].id == top.id {
             out.widget = self.pressed_through[i].owner
             out.has_decoration = true
             out.decoration = top.id
             break
         }
-        i += 1
     }
     return out
 }
@@ -1222,8 +1204,7 @@ fn context_core_t.tooltip_at_pointer(*self, u64 hit_id, bool has_hit, u16 hit_la
     var best_layer = 0 as u16
     var best_node = 0 as u32
     var best_id = 0 as u64
-    var i = 0
-    for i < self.tooltip_labels.len() {
+    for var i = 0; i < self.tooltip_labels.len(); i += 1 {
         var tl = self.tooltip_labels[i]
         var vr = self.visible_rect_of(tl.id)
         if !vr[0] {
@@ -1239,20 +1220,17 @@ fn context_core_t.tooltip_at_pointer(*self, u64 hit_id, bool has_hit, u16 hit_la
                 best_id = tl.id
             }
         }
-        i += 1
     }
     if !best { return (false, 0) }
     if has_hit {
         var hit_node = 0 as u32
         var hit_found = false
-        var j = 0
-        for j < self.layout_widgets.len() {
+        for var j = 0; j < self.layout_widgets.len(); j += 1 {
             if self.layout_widgets[j].id == hit_id {
                 hit_node = self.layout_widgets[j].node
                 hit_found = true
                 break
             }
-            j += 1
         }
         if hit_found {
             if best_layer < hit_layer { return (false, 0) }
@@ -1398,20 +1376,15 @@ fn context_core_t.compute_press_through_decorations(*self):void {
     if tree != null { n = tree.nodes.len() }
     libc.memset(frame_vec_overwrite(&self.node_widgets, n), 0, (n * @sizeof(u64)) as u64)
     var owners = self.node_widgets
-    var i = 0
-    for i < self.layout_widgets.len() {
+    for var i = 0; i < self.layout_widgets.len(); i += 1 {
         var w = &self.layout_widgets[i]
         if (w.node as int) < n { owners[w.node as int] = w.id }
-        i += 1
     }
-    i = 0
-    for i < self.decorations.len() {
+    for var i = 0; i < self.decorations.len(); i += 1 {
         var dnode = self.decorations[i].node
         if (dnode as int) < n { owners[dnode as int] = 0 as u64 }
-        i += 1
     }
-    i = 0
-    for i < self.decorations.len() {
+    for var i = 0; i < self.decorations.len(); i += 1 {
         var dec = &self.decorations[i]
         if (dec.node as int) < n {
             var layer = self.layer_of_node(dec.node)
@@ -1426,7 +1399,6 @@ fn context_core_t.compute_press_through_decorations(*self):void {
                 }
             }
         }
-        i += 1
     }
 }
 
@@ -1537,12 +1509,10 @@ pub fn context_core_t.shortcut_claimed(*self, shortcut_t shortcut, bool is_apple
 pub fn context_core_t.has_focus(*self, u64 id):bool {
     var fs = self.focus
     if fs.has_focus(id) { return true }
-    var i = 0
-    for i < self.parts_before.len() {
+    for var i = 0; i < self.parts_before.len(); i += 1 {
         if self.parts_before[i].whole == id && fs.focus_set && fs.focus == self.parts_before[i].part {
             return true
         }
-        i += 1
     }
     return false
 }
@@ -1579,10 +1549,8 @@ pub fn context_core_t.request_widget_focus(*self, u64 id):void {
     }
     var fs = self.focus
     var nxt = vec<context_focus_request_t>.alloc(&ac.heap, context_focus_request_t{}, 0)
-    var i = 0
-    for i < fs.focus_requests.len() {
+    for var i = 0; i < fs.focus_requests.len(); i += 1 {
         if fs.focus_requests[i].id != id { nxt.push(fs.focus_requests[i]) }
-        i += 1
     }
     nxt.push(context_focus_request_t{id: id, keyboard: keyboard})
     fs.focus_requests.deinit()
@@ -1607,15 +1575,11 @@ pub fn context_core_t.clear_focus(*self):void {
     // An item of an open menu keeps the focus: its arrows are claimed from the app either way.
     var in_menu = false
     if fs.focus_set {
-        var i = 0
-        for i < fs.menu_items.len() {
+        for var i = 0; i < fs.menu_items.len(); i += 1 {
             if fs.menu_items[i].id == fs.focus { in_menu = true; break }
-            i += 1
         }
-        i = 0
-        for i < self.menu_items_before.len() {
+        for var i = 0; i < self.menu_items_before.len(); i += 1 {
             if self.menu_items_before[i].id == fs.focus { in_menu = true; break }
-            i += 1
         }
     }
     if !in_menu {
@@ -1670,22 +1634,18 @@ pub fn context_core_t.contain_modal_focus(*self):void {
     var floor = self.modal_floor()
     var id = self.focus.focus
     var inside = false
-    var i = 0
-    for i < self.focus.focusables.len() {
+    for var i = 0; i < self.focus.focusables.len(); i += 1 {
         if self.focus.focusables[i].id == id && self.layer_of_node(self.focus.focusables[i].node) >= floor {
             inside = true
             break
         }
-        i += 1
     }
     if !inside {
-        i = 0
-        for i < self.focus.menu_items.len() {
+        for var i = 0; i < self.focus.menu_items.len(); i += 1 {
             if self.focus.menu_items[i].id == id && self.layer_of_node(self.focus.menu_items[i].node) >= floor {
                 inside = true
                 break
             }
-            i += 1
         }
     }
     if !inside {
@@ -1726,12 +1686,10 @@ fn context_core_scroll_offset_to_reveal(scroll_state_t st, render.rect_t view, r
 }
 
 fn context_core_t.find_scroll_node_for(*self, u32 node, bool horizontal):(bool, u64) {
-    var i = 0
-    for i < self.scroll_nodes.len() {
+    for var i = 0; i < self.scroll_nodes.len(); i += 1 {
         if self.scroll_nodes[i].node == node && self.scroll_nodes[i].horizontal == horizontal {
             return (true, self.scroll_nodes[i].id)
         }
-        i += 1
     }
     return (false, 0)
 }
@@ -1762,8 +1720,7 @@ fn context_core_t.reveal_plan(*self, u32 node, render.rect_t rect_in, bool overr
         }
         if child.has_pin { continue }
         var area = self.layout_nodes[parent as int]
-        var axis = 0
-        for axis < 2 {
+        for var axis = 0; axis < 2; axis += 1 {
             var horizontal = axis == 1
             var node_id = self.find_scroll_node_for(parent, horizontal)
             if node_id[0] {
@@ -1792,7 +1749,6 @@ fn context_core_t.reveal_plan(*self, u32 node, render.rect_t rect_in, bool overr
                     }
                 }
             }
-            axis += 1
         }
     }
     return (false, false)
@@ -1804,20 +1760,17 @@ fn context_core_t.reveal_rect(*self, u32 node, render.rect_t rect, bool override
     context_core_clear_scroll_request(&self.reveal_changes)
     var plan = self.reveal_plan(node, rect, override_scroll, true)
     if plan[0] {
-        var i = 0
-        for i < self.reveal_changes.len() {
+        for var i = 0; i < self.reveal_changes.len(); i += 1 {
             var id = self.reveal_changes[i].id
             var offset = self.reveal_changes[i].offset
             if override_scroll {
                 var found = false
-                var k = 0
-                for k < self.focus_offsets.len() {
+                for var k = 0; k < self.focus_offsets.len(); k += 1 {
                     if self.focus_offsets[k].id == id {
                         self.focus_offsets[k].offset = offset
                         found = true
                         break
                     }
-                    k += 1
                 }
                 if !found { self.focus_offsets.push(context_scroll_request_t{id: id, offset: offset}) }
             }
@@ -1831,7 +1784,6 @@ fn context_core_t.reveal_rect(*self, u32 node, render.rect_t rect, bool override
                     self.relayout = true
                 }
             }
-            i += 1
         }
     }
     context_core_clear_scroll_request(&self.reveal_changes)
@@ -1842,14 +1794,12 @@ fn context_core_t.reveal_rect(*self, u32 node, render.rect_t rect, bool override
 fn context_core_t.focus_full(*self, u64 id, u32 node):(bool, render.rect_t) {
     self.take_layout()
     if node as int >= self.layout_nodes.len() { return (false, render.rect_t{}) }
-    var i = 0
-    for i < self.rich_focus_nodes.len() {
+    for var i = 0; i < self.rich_focus_nodes.len(); i += 1 {
         if self.rich_focus_nodes[i] == node {
             var full = self.full_rect_of(id)
             if !full[0] { return (false, render.rect_t{}) }
             return (true, self.focus_local_full(id, node, full[1]))
         }
-        i += 1
     }
     return (true, self.layout_nodes[node as int].rect)
 }
@@ -1859,24 +1809,20 @@ fn context_core_t.reveal_focused(*self, bool override_scroll):void {
     var id = self.focus.focus
     var found = false
     var node = 0 as u32
-    var i = 0
-    for i < self.focus.focusables.len() {
+    for var i = 0; i < self.focus.focusables.len(); i += 1 {
         if self.focus.focusables[i].id == id {
             found = true
             node = self.focus.focusables[i].node
             break
         }
-        i += 1
     }
     if !found {
-        i = 0
-        for i < self.focus.menu_items.len() {
+        for var i = 0; i < self.focus.menu_items.len(); i += 1 {
             if self.focus.menu_items[i].id == id {
                 found = true
                 node = self.focus.menu_items[i].node
                 break
             }
-            i += 1
         }
     }
     if !found {
@@ -1909,24 +1855,20 @@ pub fn context_core_t.apply_reveal(*self):void {
 fn context_core_t.reveal_widget(*self, u64 id):void {
     var found = false
     var node = 0 as u32
-    var i = 0
-    for i < self.layout_widgets.len() {
+    for var i = 0; i < self.layout_widgets.len(); i += 1 {
         if self.layout_widgets[i].id == id {
             found = true
             node = self.layout_widgets[i].node
             break
         }
-        i += 1
     }
     if !found {
-        i = 0
-        for i < self.focus.focusables.len() {
+        for var i = 0; i < self.focus.focusables.len(); i += 1 {
             if self.focus.focusables[i].id == id {
                 found = true
                 node = self.focus.focusables[i].node
                 break
             }
-            i += 1
         }
     }
     self.take_layout()
@@ -1977,8 +1919,7 @@ pub fn context_core_t.move_focus(*self, bool shift):(bool, u64) {
     if count == 0 { return (false, 0) }
     self.take_layout()
     var split = 0
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var stop_id = self.focus.focusables[i].id
         var stop_node = self.focus.focusables[i].node
         if self.focus.focus_set && self.focus.focus == stop_id && self.focus_stop_reachable(stop_id, stop_node) {
@@ -1986,12 +1927,10 @@ pub fn context_core_t.move_focus(*self, bool shift):(bool, u64) {
             if !shift { split += 1 }
             break
         }
-        i += 1
     }
     var found = false
     var next = 0 as u64
-    var n = 0
-    for n < count {
+    for var n = 0; n < count; n += 1 {
         var idx = 0
         if shift {
             idx = split - 1 - n
@@ -2006,7 +1945,6 @@ pub fn context_core_t.move_focus(*self, bool shift):(bool, u64) {
             next = cand.id
             break
         }
-        n += 1
     }
     if !found { return (false, 0) }
     self.focus.focus_set = true
@@ -2029,24 +1967,20 @@ pub fn context_core_t.move_in_menu(*self, int step):void {
     var floor = self.modal_floor()
     var has_top = false
     var top_layer = 0 as u16
-    var i = 0
-    for i < self.focus.menu_items.len() {
+    for var i = 0; i < self.focus.menu_items.len(); i += 1 {
         var layer = self.layer_of_node(self.focus.menu_items[i].node)
         if layer >= floor {
             if !has_top || layer > top_layer { has_top = true; top_layer = layer }
         }
-        i += 1
     }
     if !has_top { return }
     var count = 0
     var current = -1
-    i = 0
-    for i < self.focus.menu_items.len() {
+    for var i = 0; i < self.focus.menu_items.len(); i += 1 {
         if self.layer_of_node(self.focus.menu_items[i].node) == top_layer {
             if self.focus.focus_set && self.focus.menu_items[i].id == self.focus.focus { current = count }
             count += 1
         }
-        i += 1
     }
     if count == 0 { return }
     var next = 0
@@ -2057,8 +1991,7 @@ pub fn context_core_t.move_in_menu(*self, int step):void {
         if step > 0 { next = 0 } else { next = count - 1 }
     }
     var at = 0
-    i = 0
-    for i < self.focus.menu_items.len() {
+    for var i = 0; i < self.focus.menu_items.len(); i += 1 {
         if self.layer_of_node(self.focus.menu_items[i].node) == top_layer {
             if at == next {
                 self.focus.focus_set = true
@@ -2069,7 +2002,6 @@ pub fn context_core_t.move_in_menu(*self, int step):void {
             }
             at += 1
         }
-        i += 1
     }
 }
 
@@ -2103,10 +2035,8 @@ pub fn context_core_t.apply_focus_requests(*self):void {
             return
         }
         var nxt = vec<context_focus_request_t>.alloc(&ac.heap, context_focus_request_t{}, 0)
-        var i = 0
-        for i < fs.focus_requests.len() - 1 {
+        for var i = 0; i < fs.focus_requests.len() - 1; i += 1 {
             nxt.push(fs.focus_requests[i])
-            i += 1
         }
         fs.focus_requests.deinit()
         fs.focus_requests = nxt
@@ -2121,16 +2051,14 @@ pub fn context_core_t.run_focus_flow(*self):void {
     var assistive = self.apply_assistive_focus()
     self.apply_focus_requests()
     var entry = self.apply_entry_focus()
-    var i = 0
     var has_tab = false
     var step = 0
     var keys = self.input.widget_keys()
-    for i < keys.len() {
+    for var i = 0; i < keys.len(); i += 1 {
         var k = keys[i]
         if k == KEY_TAB { has_tab = true }
         if k == KEY_DOWN { step += 1 }
         if k == KEY_UP { step -= 1 }
-        i += 1
     }
     var tabbed = false
     if has_tab {
@@ -2171,14 +2099,12 @@ pub fn context_core_t.pointer_inside(*self, u64 panel):bool {
     if !top.ok { return false }
     var own = 0 as u16
     var found = false
-    var i = 0
-    for i < self.hits.len() {
+    for var i = 0; i < self.hits.len(); i += 1 {
         if self.hits[i].id == panel {
             own = self.hits[i].layer
             found = true
             break
         }
-        i += 1
     }
     if !found { return false }
     var layer = top.layer
@@ -2192,10 +2118,8 @@ pub fn context_core_t.pointer_inside(*self, u64 panel):bool {
 pub fn context_core_t.escape_closes(*self, u64 closer):bool {
     self.register_closer(closer)
     var escape = false
-    var i = 0
-    for i < self.input.keys.len() {
+    for var i = 0; i < self.input.keys.len(); i += 1 {
         if self.input.keys[i] == KEY_ESCAPE { escape = true; break }
-        i += 1
     }
     if !escape { return false }
     return !self.has_escape_target || self.escape_target == closer
@@ -2213,8 +2137,7 @@ fn context_core_t.update_escape_target(*self):void {
     var best_layer = 0 as u16
     var best_id = 0 as u64
     var none = layout_none()
-    var i = 0
-    for i < self.closers.len() {
+    for var i = 0; i < self.closers.len(); i += 1 {
         var id = self.closers[i]
         var node = none
         if i < self.closer_nodes.len() { node = self.closer_nodes[i] }
@@ -2224,10 +2147,8 @@ fn context_core_t.update_escape_target(*self):void {
             layer = self.layer_of_node(node)
             found = true
         } else {
-            var j = 0
-            for j < self.hits.len() {
+            for var j = 0; j < self.hits.len(); j += 1 {
                 if self.hits[j].id == id { layer = self.hits[j].layer; found = true; break }
-                j += 1
             }
         }
         if found {
@@ -2237,7 +2158,6 @@ fn context_core_t.update_escape_target(*self):void {
                 best_id = id
             }
         }
-        i += 1
     }
     self.has_escape_target = has_best
     self.escape_target = best_id
@@ -2251,13 +2171,11 @@ pub fn context_dialog_id(string key):u64 {
 }
 
 pub fn context_core_t.open_dialog(*self, u64 id, bool keyboard_origin):void {
-    var i = 0
-    for i < self.dialogs.len() {
+    for var i = 0; i < self.dialogs.len(); i += 1 {
         if self.dialogs[i].id == id {
             self.dialogs[i].state.seen = self.frames
             return
         }
-        i += 1
     }
     var state = context_dialog_state_t{
         seen: self.frames,
@@ -2273,10 +2191,8 @@ pub fn context_core_t.open_dialog_key(*self, string key, bool keyboard_origin):v
 }
 
 pub fn context_core_t.dialog_is_open(*self, u64 id):bool {
-    var i = 0
-    for i < self.dialogs.len() {
+    for var i = 0; i < self.dialogs.len(); i += 1 {
         if self.dialogs[i].id == id { return true }
-        i += 1
     }
     return false
 }
@@ -2294,15 +2210,13 @@ pub fn context_core_t.end_dialog(*self, u64 id):void {
     var has_entry = false
     var state = context_dialog_state_t{}
     var kept = vec<context_dialog_entry_t>.alloc(&ac.heap, context_dialog_entry_t{}, 0)
-    var i = 0
-    for i < self.dialogs.len() {
+    for var i = 0; i < self.dialogs.len(); i += 1 {
         if self.dialogs[i].id == id {
             has_entry = true
             state = self.dialogs[i].state
         } else {
             kept.push(self.dialogs[i])
         }
-        i += 1
     }
     if !has_entry {
         kept.deinit()
@@ -2315,8 +2229,7 @@ pub fn context_core_t.end_dialog(*self, u64 id):void {
         self.entry_focus = context_dialog_focus_t{}
     }
     // A close and reopen may happen without a layout in between.
-    i = 0
-    for i < self.scrolls.len() {
+    for var i = 0; i < self.scrolls.len(); i += 1 {
         if self.scrolls[i].state.has_viewport_reader && self.scrolls[i].state.viewport_reader == id {
             self.scrolls[i].state.has_viewport_reader = false
             self.scrolls[i].state.viewport_reader = 0
@@ -2325,7 +2238,6 @@ pub fn context_core_t.end_dialog(*self, u64 id):void {
             self.scrolls[i].state.has_viewport_query = false
             self.scrolls[i].state.viewport_query = 0
         }
-        i += 1
     }
     if !state.has_restore {
         return
@@ -2345,19 +2257,16 @@ pub fn context_core_t.end_dialog(*self, u64 id):void {
 // and picks the topmost Escape target from this pass's closers.
 pub fn context_core_t.retain_after_layout(*self):void {
     var write = 0
-    var i = 0
-    for i < self.dialogs.len() {
+    for var i = 0; i < self.dialogs.len(); i += 1 {
         var e = self.dialogs[i]
         if e.state.seen + 1 >= self.frames {
             self.dialogs[write] = e
             write += 1
         }
-        i += 1
     }
     context_core_set_dialog_len(&self.dialogs, write)
     write = 0
-    i = 0
-    for i < self.scrolls.len() {
+    for var i = 0; i < self.scrolls.len(); i += 1 {
         if self.scrolls[i].state.seen == self.frames {
             self.scrolls[write] = self.scrolls[i]
             write += 1
@@ -2367,7 +2276,6 @@ pub fn context_core_t.retain_after_layout(*self):void {
             // A reader may still have used the last layout of an area that is now gone.
             if gone.state.has_viewport_query && gone.state.viewport_for(gone.id, gone.state.viewport_query)[0] { self.relayout = true }
         }
-        i += 1
     }
     context_core_set_scroll_len(&self.scrolls, write)
     self.update_escape_target()
@@ -2375,10 +2283,8 @@ pub fn context_core_t.retain_after_layout(*self):void {
 
 pub fn context_core_t.dialog_open(*self, u64 id, u64 scrim, bool scrim_closes):bool {
     var idx = -1
-    var i = 0
-    for i < self.dialogs.len() {
+    for var i = 0; i < self.dialogs.len(); i += 1 {
         if self.dialogs[i].id == id { idx = i; break }
-        i += 1
     }
     if idx < 0 { return false }
     self.dialogs[idx].state.seen = self.frames
@@ -2410,13 +2316,11 @@ pub fn context_core_t.request_scroll_end(*self, u64 id):void {
     self.end_requests.push(id)
 }
 pub fn context_core_t.request_scroll_into_view(*self, u64 id, f32 offset):void {
-    var i = 0
-    for i < self.focus_offsets.len() {
+    for var i = 0; i < self.focus_offsets.len(); i += 1 {
         if self.focus_offsets[i].id == id {
             self.focus_offsets[i].offset = offset
             return
         }
-        i += 1
     }
     self.focus_offsets.push(context_scroll_request_t{id: id, offset: offset})
 }
@@ -2424,10 +2328,8 @@ pub fn context_core_t.mark_sticky(*self, u64 id):void {
     self.sticky.push(id)
 }
 pub fn context_core_t.find_scroll_index(*self, u64 id):int {
-    var i = 0
-    for i < self.scrolls.len() {
+    for var i = 0; i < self.scrolls.len(); i += 1 {
         if self.scrolls[i].id == id { return i }
-        i += 1
     }
     return -1
 }
@@ -2479,28 +2381,24 @@ pub fn context_core_t.catch_fling(*self):bool {
     var y = self.input.pointer_y
     var top = context_topmost_at(self.hits, x, y)
     var caught = false
-    var axis = 0
-    for axis < 2 {
+    for var axis = 0; axis < 2; axis += 1 {
         var flung = self.inertia[axis].flinging()
         if flung[0] {
             var hits = self.scroll_hits
             if axis == 1 { hits = self.scroll_hits_x }
             var on = false
-            var i = 0
-            for i < hits.len() {
+            for var i = 0; i < hits.len(); i += 1 {
                 var h = hits[i]
                 if h.id == flung[1] && h.rect.contains(x, y) && (!top.ok || h.layer >= top.layer) {
                     on = true
                     break
                 }
-                i += 1
             }
             if on {
                 var inertia = &self.inertia[axis]
                 if inertia.catch_fling() { caught = true }
             }
         }
-        axis += 1
     }
     return caught
 }
@@ -2511,8 +2409,7 @@ pub fn context_core_t.catch_fling(*self):bool {
 fn context_core_t.step_inertia(*self, f64 now):void {
     // Turning off scroll motion finishes a glide where it was going, and stops it.
     var motion = self.scroll_motion
-    var axis = 0
-    for axis < 2 {
+    for var axis = 0; axis < 2; axis += 1 {
         var inertia = &self.inertia[axis]
         if self.input.released { inertia.release(now) }
         if !motion {
@@ -2525,7 +2422,6 @@ fn context_core_t.step_inertia(*self, f64 now):void {
         if step[0] { self.inertia_move(axis, step[1], step[2], now) }
         if glide[0] { self.inertia_move(axis, glide[1], glide[2], now) }
         if inertia.active() { self.repaint = true }
-        axis += 1
     }
 }
 
@@ -2627,15 +2523,13 @@ fn context_core_t.scroll_owner(*self, int axis, hit_option_t top):(bool, u64) {
         hits = self.scroll_hits_x
     }
     if !has { return (false, 0) }
-    var i = 0
-    for i < hits.len() {
+    for var i = 0; i < hits.len(); i += 1 {
         var h = hits[i]
         if h.id == id {
             var reachable = h.rect.w > (0.0 as f32) && h.rect.h > (0.0 as f32) && (!top.ok || h.layer >= top.layer) && self.find_scroll_index(id) >= 0
             if reachable { return (true, id) }
             return (false, 0)
         }
-        i += 1
     }
     return (false, 0)
 }
@@ -2788,10 +2682,8 @@ fn context_core_t.scroll_by(*self, int axis, u64 id, f32 window_delta, bool touc
 }
 
 fn context_core_t.first_request_offset(*self, vec<context_scroll_request_t> requests, u64 id):(bool, f32) {
-    var i = 0
-    for i < requests.len() {
+    for var i = 0; i < requests.len(); i += 1 {
         if requests[i].id == id { return (true, requests[i].offset) }
-        i += 1
     }
     return (false, 0.0 as f32)
 }

@@ -61,12 +61,10 @@ pub fn canvas_t.copy_append(*self, irect_t area, ptr<vec<u32>> out) {
     for header.capacity < need {
         (*out).grow()
     }
-    var y = area.y0
-    for y < area.y1 {
+    for var y = area.y0; y < area.y1; y += 1 {
         var row = self.span(y, area.x0, area.x1)
         libc.memmove((header.data as int + header.length * 4) as anyptr, row as anyptr, (w * 4) as u64)
         header.length += w as i64
-        y += 1
     }
 }
 
@@ -85,13 +83,11 @@ pub fn frame_t.within_rounded_begin(*self, rect_t rect, corners_t radius, i32 sh
         saved.has_corners = true
         var none = irect_t{x0: 0, y0: 0, x1: 0, y1: 0}
         var bounds = none
-        var k = 0
-        for k < 4 {
+        for var k = 0; k < 4; k += 1 {
             var tile = self.canvas.seen(saved.tiles[k], clip)
             if tile.is_empty() { tile = none }
             saved.tiles[k] = tile
             bounds = bounds.union_rect(tile)
-            k += 1
         }
         saved.bounds = bounds
         if bounds.is_empty() { saved.has_corners = false }
@@ -106,13 +102,11 @@ pub fn frame_t.within_rounded_begin(*self, rect_t rect, corners_t radius, i32 sh
             sc.has_corners = true
         }
         saved.base = sc.corners.len()
-        var k = 0
-        for k < 4 {
+        for var k = 0; k < 4; k += 1 {
             if !saved.tiles[k].is_empty() {
                 if self.canvas.surface != null { self.canvas.surface.touch(saved.tiles[k]) }
                 self.canvas.copy_append(saved.tiles[k], &sc.corners)
             }
-            k += 1
         }
     }
     self.limit = clip

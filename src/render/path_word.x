@@ -102,14 +102,12 @@ next:
 
 #target riscv64
 fn path_word(anyptr sums, anyptr out, i32 cover, int times):i32 {
-    var i = 0
-    for i < times * 16 {
+    for var i = 0; i < times * 16; i += 1 {
         var sum = (sums as int + i * 8) as anyptr as ptr<path_sum_t>
         cover += sum.cover
         zeno_byte_set(out as ptr<u8>, i, zeno_coverage(ZENO_FILL_NON_ZERO, cover * (512 as i32) - sum.area))
         sum.cover = 0
         sum.area = 0
-        i += 1
     }
     return cover
 }

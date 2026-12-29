@@ -67,11 +67,9 @@ pub fn id_index_t.insert(*self, u64 id, int idx):void {
         self.mask = cap - 1
         var live = self.gen
         self.gen = 1
-        var i = 0
-        for i < old_len {
+        for var i = 0; i < old_len; i += 1 {
             var s = old[i]
             if s.gen == live { self.place(s.id, s.idx) }
-            i += 1
         }
         old.deinit()
     }

@@ -1831,14 +1831,12 @@ fn i18n_cldr_rule(string tag, f64 n, i64 i, i64 v, i64 f, i64 t):int {
 // Exact CLDR cardinal category for `lang` and the given operands.
 pub fn i18n_cldr_plural_category(string lang, f64 n, i64 i, i64 v, i64 f, i64 t):string {
     var buf = vec<u8>.alloc(&ac.heap, 0, 0)
-    var k = 0
-    for k < lang.len() {
+    for var k = 0; k < lang.len(); k += 1 {
         var c = lang[k]
         if c == 46 || c == 64 { break }
         if c >= 65 && c <= 90 { c = (c + 32) as u8 }
         if c == 95 { c = 45 }
         buf.push(c)
-        k += 1
     }
     var tag = ''
     if buf.len() > 0 { tag = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len()) }

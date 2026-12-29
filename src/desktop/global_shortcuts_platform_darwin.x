@@ -170,8 +170,7 @@ fn gs_layout_code(int c):int {
         var keyboard = kbd_fn() as u32
         var tc = gs_closure_t{addr: translate}
         var translate_fn = (&tc as anyptr) as gs_translate_fn_t
-        var code = 0
-        for code < 128 {
+        for var code = 0; code < 128; code += 1 {
             u32 dead = 0
             u64 length = 0
             [u16; 4] text = []
@@ -181,7 +180,6 @@ fn gs_layout_code(int c):int {
                 found = code
                 break
             }
-            code += 1
         }
     }
     var rc = gs_closure_t{addr: release}
@@ -221,10 +219,8 @@ fn gs_backend_unregister(u64 hot_key):void {
 
 fn gs_backend_take():vec<u32> {
     var out = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
-    var i = 0
-    for i < g_gs_pressed_n {
+    for var i = 0; i < g_gs_pressed_n; i += 1 {
         out.push(g_gs_pressed[i])
-        i += 1
     }
     g_gs_pressed_n = 0
     return out

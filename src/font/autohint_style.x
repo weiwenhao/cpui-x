@@ -103,10 +103,8 @@ pub fn ah_glyph_style_map_new(int glyph_count, ptr<ah_shaper_t> shaper):ah_glyph
     var visited = vec<u8>.alloc(&ac.heap, 0 as u8, (lookup_count + 7) / 8)
     var styles = &sm.styles
     // Styles with a feature first.
-    var s = 0
-    for s < AH_STYLE_COUNT {
+    for var s = 0; s < AH_STYLE_COUNT; s += 1 {
         if ah_style_feature[s] != 0 && shaper.compute_coverage(s, AH_COVERAGE_SCRIPT, styles, &visited) { sm.use_style(s) }
-        s += 1
     }
     // The charmap's ranges.
     var chars = vec<int>.alloc(&ac.heap, 0, 0)
@@ -114,8 +112,7 @@ pub fn ah_glyph_style_map_new(int glyph_count, ptr<ah_shaper_t> shaper):ah_glyph
     var ctx = shaper.ctx
     ctx.mappings(&chars, &glyphs)
     var v = sm.styles
-    var i = 0
-    for i < chars.len() {
+    for var i = 0; i < chars.len(); i += 1 {
         var gid = glyphs[i]
         if gid >= 0 && gid < v.len() {
             var r = ah_style_range_of(chars[i])
@@ -126,35 +123,28 @@ pub fn ah_glyph_style_map_new(int glyph_count, ptr<ah_shaper_t> shaper):ah_glyph
                 if ix >= 0 { sm.use_style(ix) }
             }
         }
-        i += 1
     }
     chars.deinit()
     glyphs.deinit()
     // Styles without a feature.
-    s = 0
-    for s < AH_STYLE_COUNT {
+    for var s = 0; s < AH_STYLE_COUNT; s += 1 {
         if ah_style_feature[s] == 0 && shaper.compute_coverage(s, AH_COVERAGE_SCRIPT, styles, &visited) { sm.use_style(s) }
-        s += 1
     }
     if shaper.compute_coverage(AH_STYLE_LATN, AH_COVERAGE_DEFAULT, styles, &visited) { sm.use_style(AH_STYLE_LATN) }
     visited.deinit()
     // What is left is CJK.
     v = sm.styles
     var need_hani = false
-    i = 0
-    for i < v.len() {
+    for var i = 0; i < v.len(); i += 1 {
         if ah_glyph_style_is_unassigned(v[i]) {
             v[i] = (v[i] & ~AH_GLYPH_STYLE_INDEX_MASK) | AH_STYLE_HANI
             need_hani = true
         }
-        i += 1
     }
     if need_hani { sm.use_style(AH_STYLE_HANI) }
-    var d = 48
-    for d <= 57 {
+    for var d = 48; d <= 57; d += 1 {
         var gid = ctx.map(d)
         if gid > 0 && gid < v.len() { v[gid] = v[gid] | AH_GLYPH_DIGIT }
-        d += 1
     }
     return sm
 }

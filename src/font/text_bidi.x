@@ -69,8 +69,7 @@ pub fn text_bidi_class(int c):int {
 // canonical equivalent for U+2329/U+232A), negated for an opening bracket;
 // 0 when `c` is no paired bracket.
 fn text_bidi_bracket(int c):int {
-    var i = 0
-    for i < TEXT_BIDI_BRACKET_PAIRS {
+    for var i = 0; i < TEXT_BIDI_BRACKET_PAIRS; i += 1 {
         var open = g_text_bidi_bracket_pairs[i * 3] as int
         var close = g_text_bidi_bracket_pairs[i * 3 + 1] as int
         if open == c || close == c {
@@ -79,7 +78,6 @@ fn text_bidi_bracket(int c):int {
             if open == c { return -skeleton }
             return skeleton
         }
-        i += 1
     }
     return 0
 }
@@ -176,10 +174,8 @@ pub fn text_bidi_info_new(string text, int default_level):text_bidi_info_t {
         var cp = text_utf8_at(text, i)
         var next = cp[1]
         var cls = text_bidi_class(cp[0])
-        var k = i
-        for k < next {
+        for var k = i; k < next; k += 1 {
             classes[k] = cls as u8
-            k += 1
         }
         if cls == BIDI_CLASS_B {
             // P1: the separator stays with the paragraph before it.
@@ -199,10 +195,8 @@ pub fn text_bidi_info_new(string text, int default_level):text_bidi_info_t {
                     // X5c: the first strong character before the matching PDI.
                     var resolved = BIDI_CLASS_RLI
                     if cls == BIDI_CLASS_L { resolved = BIDI_CLASS_LRI }
-                    var j = 0
-                    for j < 3 {
+                    for var j = 0; j < 3; j += 1 {
                         classes[start + j] = resolved as u8
-                        j += 1
                     }
                 }
             } else if para_level < 0 {
@@ -239,10 +233,8 @@ pub fn text_bidi_info_new(string text, int default_level):text_bidi_info_t {
         processing[i] = classes[i]
         i += 1
     }
-    var pi = 0
-    for pi < paras.len() {
+    for var pi = 0; pi < paras.len(); pi += 1 {
         text_bidi_resolve_para(text, paras[pi], classes, processing, levels)
-        pi += 1
     }
     processing.deinit()
     return text_bidi_info_t{classes: classes, levels: levels, paras: paras}
@@ -256,10 +248,8 @@ pub fn text_bidi_info_t.free(*self):void {
 
 // compute_bidi_info_for_para.
 fn text_bidi_resolve_para(string text, text_bidi_para_t para, vec<u8> classes, vec<u8> processing, vec<u8> levels):void {
-    var i = para.start
-    for i < para.end {
+    for var i = para.start; i < para.end; i += 1 {
         levels[i] = para.level as u8
-        i += 1
     }
     if para.level == 0 && para.pure_ltr { return }
     // Level runs as start/end pairs.
@@ -270,18 +260,15 @@ fn text_bidi_resolve_para(string text, text_bidi_para_t para, vec<u8> classes, v
     var next = vec<int>.alloc(&ac.heap, -1, nruns)
     var heads = vec<int>.alloc(&ac.heap, 0, 0)
     if !para.isolates {
-        var r = 0
-        for r < nruns {
+        for var r = 0; r < nruns; r += 1 {
             heads.push(r)
-            r += 1
         }
     } else {
         // Open sequences (head, tail), the bottom one empty.
         var open_head = vec<int>.alloc(&ac.heap, -1, 1)
         var open_tail = vec<int>.alloc(&ac.heap, -1, 1)
         var open_len = 1
-        var r = 0
-        for r < nruns {
+        for var r = 0; r < nruns; r += 1 {
             var rs = runs[r * 2]
             var re = runs[r * 2 + 1]
             var start_class = classes[rs] as int
@@ -319,7 +306,6 @@ fn text_bidi_resolve_para(string text, text_bidi_para_t para, vec<u8> classes, v
             } else {
                 heads.push(head)
             }
-            r += 1
         }
         var s = open_len - 1
         for s >= 0 {
@@ -332,24 +318,20 @@ fn text_bidi_resolve_para(string text, text_bidi_para_t para, vec<u8> classes, v
     // Each sequence's bytes in order, and every byte's place in its sequence.
     var flat = vec<int>.alloc(&ac.heap, 0, para.end - para.start)
     var place = vec<int>.alloc(&ac.heap, 0, text.len())
-    var hi = 0
-    for hi < heads.len() {
+    for var hi = 0; hi < heads.len(); hi += 1 {
         var m = 0
         var r = heads[hi]
         for r >= 0 {
-            var b = runs[r * 2]
-            for b < runs[r * 2 + 1] {
+            for var b = runs[r * 2]; b < runs[r * 2 + 1]; b += 1 {
                 flat[m] = b
                 place[b] = m
                 m += 1
-                b += 1
             }
             r = next[r]
         }
         var bounds = text_bidi_sequence_bounds(para, classes, levels, runs, next, heads[hi], flat, m)
         text_bidi_resolve_weak(text, flat, m, bounds[0], bounds[1], processing)
         text_bidi_resolve_neutral(text, flat, place, m, bounds[0], bounds[1], runs, next, heads[hi], levels, classes, processing)
-        hi += 1
     }
     flat.deinit()
     place.deinit()
@@ -357,8 +339,7 @@ fn text_bidi_resolve_para(string text, text_bidi_para_t para, vec<u8> classes, v
     next.deinit()
     runs.deinit()
     // I1-I2.
-    i = para.start
-    for i < para.end {
+    for var i = para.start; i < para.end; i += 1 {
         var level = levels[i] as int
         var cls = processing[i] as int
         if (level % 2) == 0 {
@@ -371,11 +352,9 @@ fn text_bidi_resolve_para(string text, text_bidi_para_t para, vec<u8> classes, v
             level += 1
         }
         levels[i] = level as u8
-        i += 1
     }
     // assign_levels_to_removed_chars.
-    i = para.start
-    for i < para.end {
+    for var i = para.start; i < para.end; i += 1 {
         if text_bidi_removed_by_x9(classes[i] as int) {
             if i > para.start {
                 levels[i] = levels[i - 1]
@@ -383,7 +362,6 @@ fn text_bidi_resolve_para(string text, text_bidi_para_t para, vec<u8> classes, v
                 levels[i] = para.level as u8
             }
         }
-        i += 1
     }
 }
 
@@ -487,11 +465,9 @@ fn text_bidi_explicit(string text, text_bidi_para_t para, vec<u8> classes, vec<u
                 }
             }
         }
-        var j = 1
-        for j < len {
+        for var j = 1; j < len; j += 1 {
             levels[i + j] = levels[i]
             processing[i + j] = processing[i]
-            j += 1
         }
         if i == para.start {
             run_level = levels[i] as int
@@ -619,10 +595,8 @@ fn text_bidi_resolve_weak(string text, vec<int> flat, int m, int sos, int eos, v
         var cls = processing[i] as int
         if cls == BIDI_CLASS_EN {
             // W5: terminators next to a European number.
-            var e = 0
-            for e < et_len {
+            for var e = 0; e < et_len; e += 1 {
                 processing[et[e]] = BIDI_CLASS_EN as u8
-                e += 1
             }
             et_len = 0
         } else if cls == BIDI_CLASS_ES || cls == BIDI_CLASS_CS {
@@ -668,11 +642,9 @@ fn text_bidi_resolve_weak(string text, vec<int> flat, int m, int sos, int eos, v
             if prev_w5 == BIDI_CLASS_EN {
                 processing[i] = BIDI_CLASS_EN as u8
             } else {
-                var b = 0
-                for b < bn_len {
+                for var b = 0; b < bn_len; b += 1 {
                     if et_len < et.len() { et[et_len] = bn[b] } else { et.push(bn[b]) }
                     et_len += 1
-                    b += 1
                 }
                 if et_len < et.len() { et[et_len] = i } else { et.push(i) }
                 et_len += 1
@@ -682,20 +654,16 @@ fn text_bidi_resolve_weak(string text, vec<int> flat, int m, int sos, int eos, v
         prev_w5 = processing[i] as int
         if prev_w5 != BIDI_CLASS_ET {
             // W6: terminators not next to a European number.
-            var e2 = 0
-            for e2 < et_len {
+            for var e2 = 0; e2 < et_len; e2 += 1 {
                 processing[et[e2]] = BIDI_CLASS_ON as u8
-                e2 += 1
             }
             et_len = 0
         }
         prev_w4 = before_w456
         p += 1
     }
-    var e3 = 0
-    for e3 < et_len {
+    for var e3 = 0; e3 < et_len; e3 += 1 {
         processing[et[e3]] = BIDI_CLASS_ON as u8
-        e3 += 1
     }
     et.deinit()
     bn.deinit()
@@ -768,8 +736,7 @@ fn text_bidi_resolve_neutral(string text, vec<int> flat, vec<int> place, int m, 
     stack_at.deinit()
     // Sorted by the opening bracket (stable, as sort_by_key).
     var pn = pair_open.len()
-    var x = 1
-    for x < pn {
+    for var x = 1; x < pn; x += 1 {
         var o = pair_open[x]
         var c = pair_close[x]
         var y = x - 1
@@ -780,7 +747,6 @@ fn text_bidi_resolve_neutral(string text, vec<int> flat, vec<int> place, int m, 
         }
         pair_open[y + 1] = o
         pair_close[y + 1] = c
-        x += 1
     }
     // N0.
     var pi = 0
@@ -825,15 +791,11 @@ fn text_bidi_resolve_neutral(string text, vec<int> flat, vec<int> place, int m, 
         }
         if chosen < 0 { continue }
         var close_len = text_bidi_char_len(text[close])
-        var k = 0
-        for k < open_len {
+        for var k = 0; k < open_len; k += 1 {
             processing[open + k] = chosen as u8
-            k += 1
         }
-        k = 0
-        for k < close_len {
+        for var k = 0; k < close_len; k += 1 {
             processing[close + k] = chosen as u8
-            k += 1
         }
         q = place[open] - 1
         for q >= 0 {
@@ -894,10 +856,8 @@ fn text_bidi_resolve_neutral(string text, vec<int> flat, vec<int> place, int m, 
             } else if strong_prev && strong_next {
                 new_class = BIDI_CLASS_R
             }
-            var q2 = first
-            for q2 < last {
+            for var q2 = first; q2 < last; q2 += 1 {
                 processing[flat[q2]] = new_class as u8
-                q2 += 1
             }
         }
         prev_class = processing[i] as int
@@ -937,19 +897,15 @@ fn text_bidi_line_levels(string text, text_bidi_info_t info, text_bidi_para_t pa
                 reset_from = i
                 has_from = true
             }
-            var k = 0
-            for k < len {
+            for var k = 0; k < len; k += 1 {
                 levels[i - start + k] = prev_level as u8
-                k += 1
             }
         } else {
             has_from = false
         }
         if has_from && reset_to >= 0 {
-            var z = reset_from
-            for z < reset_to {
+            for var z = reset_from; z < reset_to; z += 1 {
                 levels[z - start] = para.level as u8
-                z += 1
             }
             has_from = false
             reset_to = -1
@@ -958,10 +914,8 @@ fn text_bidi_line_levels(string text, text_bidi_info_t info, text_bidi_para_t pa
         i += len
     }
     if has_from {
-        var z2 = reset_from
-        for z2 < end {
+        for var z2 = reset_from; z2 < end; z2 += 1 {
             levels[z2 - start] = para.level as u8
-            z2 += 1
         }
     }
     return levels
@@ -999,8 +953,7 @@ fn text_bidi_visual_runs(string text, text_bidi_info_t info, text_bidi_para_t pa
     var level = levels[0] as int
     var min_level = level
     var max_level = level
-    var i = start + 1
-    for i < end {
+    for var i = start + 1; i < end; i += 1 {
         var l = levels[i - start] as int
         if l != level {
             run_start.push(at)
@@ -1011,7 +964,6 @@ fn text_bidi_visual_runs(string text, text_bidi_info_t info, text_bidi_para_t pa
             if level < min_level { min_level = level }
             if level > max_level { max_level = level }
         }
-        i += 1
     }
     run_start.push(at)
     run_end.push(end)
@@ -1050,12 +1002,10 @@ fn text_bidi_visual_runs(string text, text_bidi_info_t info, text_bidi_para_t pa
         }
         max_level -= 1
     }
-    var r = 0
-    for r < count {
+    for var r = 0; r < count; r += 1 {
         out.starts.push(run_start[r])
         out.ends.push(run_end[r])
         out.levels.push(run_level[r] as u8)
-        r += 1
     }
     run_start.deinit()
     run_end.deinit()
@@ -1134,10 +1084,8 @@ pub fn text_bidi_line_runs(string text, int dir_override):text_bidi_runs_t {
     } else if dir == TEXT_DIRECTION_RTL {
         out.dir = TEXT_DIRECTION_RTL
     }
-    var p = 0
-    for p < info.paras.len() {
+    for var p = 0; p < info.paras.len(); p += 1 {
         text_bidi_visual_runs(text, info, info.paras[p], &out)
-        p += 1
     }
     info.free()
     return out

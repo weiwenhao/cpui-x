@@ -31,8 +31,7 @@ pub fn wallpaper_new(u32 width, u32 height, anyptr rgba, int rgba_len, f32 opaci
     if opacity > 1.0 { opacity = 1.0 }
     var weight = (opacity * 256.0) as int
     var px = vec<u32>.alloc(&ac.heap, 0, w * h)
-    var i = 0
-    for i < w * h {
+    for var i = 0; i < w * h; i += 1 {
         var off = i * 4
         var r = *( (rgba as int + off) as anyptr as ptr<u8> ) as int
         var g = *( (rgba as int + off + 1) as anyptr as ptr<u8> ) as int
@@ -43,7 +42,6 @@ pub fn wallpaper_new(u32 width, u32 height, anyptr rgba, int rgba_len, f32 opaci
         var pg = (g * aweight) >> 8
         var pb = (b * aweight) >> 8
         px[i] = ((pr as u32) << 16) | ((pg as u32) << 8) | (pb as u32)
-        i += 1
     }
     return wallpaper_option_t{ok: true, value: wallpaper_t{px: px, width: w, height: h, opacity: opacity, fit: fit}}
 }
@@ -67,15 +65,13 @@ fn wallpaper_axis(int n, f64 size, f64 step, bool tile):(vec<u32>, i32, i32) {
     var out = vec<u32>.alloc(&ac.heap, 0, 0)
     var first = 0.0
     if !tile { first = (size - (n as f64) * step) / 2.0 }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var at = libc.floor(first + ((i as f64) + 0.5) * step)
         if tile { at = wallpaper_rem_euclid(at, size) }
         var maxv = size - 1.0
         if at < 0.0 { at = 0.0 }
         if at > maxv { at = maxv }
         out.push(at as u32)
-        i += 1
     }
     if tile { return (out, 0, n as i32) }
     var e0 = (first - first) / step - 0.5

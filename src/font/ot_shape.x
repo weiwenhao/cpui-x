@@ -41,14 +41,12 @@ fn ot_font_new(font_sfnt_t face, font_coords_t coords):ot_font_t {
     var cmap = face.cmap_table_off
     if cmap > 0 {
         var count = ot_u16(face, cmap + 2)
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             var rec = cmap + 4 + 8 * i
             if ot_u16(face, rec) == 0 && ot_u16(face, rec + 2) == 5 {
                 var off = ot_u32(face, rec + 4)
                 if off > 0 && ot_u16(face, cmap + off) == 14 { f.cmap14 = cmap + off }
             }
-            i += 1
         }
     }
     return f
@@ -292,8 +290,7 @@ fn ot_ensure_native_direction(ptr<ot_buffer_t> buffer):void {
         var found_number = false
         var found_letter = false
         var found_ri = false
-        var i = 0
-        for i < buffer.len {
+        for var i = 0; i < buffer.len; i += 1 {
             var info = &buffer.info[i]
             var gc = info.gc()
             var u = info.glyph as int
@@ -305,7 +302,6 @@ fn ot_ensure_native_direction(ptr<ot_buffer_t> buffer):void {
             } else if u >= 0x1F1E6 && u <= 0x1F1FF {
                 found_ri = true
             }
-            i += 1
         }
         if (found_number || found_ri) && !found_letter { hor = OT_DIR_LTR }
     }
@@ -337,10 +333,8 @@ fn ot_shape_ctx_t.substitute_default(*self):void {
     self.setup_masks()
     if self.plan.fallback_mark_positioning { ot_recategorize_marks(self.buffer) }
     var buffer = self.buffer
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         buffer.info[i].glyph = buffer.info[i].glyph_index
-        i += 1
     }
 }
 
@@ -348,8 +342,7 @@ fn ot_shape_ctx_t.rotate_chars(*self):void {
     if !ot_dir_is_backward(self.target_direction) { return }
     var buffer = self.buffer
     var rtlm_mask = self.plan.rtlm_mask
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
         var c = ot_mirror(info.glyph as int)
         if c != 0 && self.font.nominal(c) >= 0 {
@@ -357,7 +350,6 @@ fn ot_shape_ctx_t.rotate_chars(*self):void {
         } else {
             info.mask = info.mask | rtlm_mask
         }
-        i += 1
     }
 }
 
@@ -419,26 +411,22 @@ fn ot_shape_ctx_t.setup_masks_fraction(*self):void {
 
 fn ot_set_glyph_props(font_sfnt_t face, ptr<ot_buffer_t> buffer, bool digest):void {
     if digest { buffer.digest = font_digest_t{} }
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
         if digest { buffer.digest.include(info.glyph as int) }
         info.glyph_props = ot_glyph_props(face, info.glyph as int) as u16
         info.lig_props = 0
-        i += 1
     }
 }
 
 fn ot_synthesize_glyph_classes(ptr<ot_buffer_t> buffer):void {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
         if info.gc() != OT_GC_MN || info.is_default_ignorable() {
             info.glyph_props = OT_GPROPS_BASE as u16
         } else {
             info.glyph_props = OT_GPROPS_MARK as u16
         }
-        i += 1
     }
 }
 
@@ -465,31 +453,24 @@ fn ot_shape_ctx_t.morx(*self):void {
     var n = buffer.len
     var glyphs = vec<u16>.alloc(&ac.heap, 0 as u16, n)
     var clusters = vec<u32>.alloc(&ac.heap, 0 as u32, n)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         glyphs[i] = buffer.info[i].glyph as u16
         clusters[i] = buffer.info[i].cluster
-        i += 1
     }
     var mb = morx_buffer_new(glyphs, clusters)
     var tags = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
     var values = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
-    i = 0
-    for i < self.plan.features.len() {
+    for var i = 0; i < self.plan.features.len(); i += 1 {
         tags.push(self.plan.features[i].tag)
         values.push(self.plan.features[i].value)
-        i += 1
     }
     font_sfnt_morx_apply(self.font.face, &mb, tags, values, ot_dir_is_backward(buffer.direction))
     var saved = vec<ot_info_t>.alloc(&ac.heap, ot_info_t{}, n)
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         saved[i] = buffer.info[i]
-        i += 1
     }
     if buffer.ensure(mb.n) {
-        i = 0
-        for i < mb.n {
+        for var i = 0; i < mb.n; i += 1 {
             var info = saved[mb.source[i]]
             info.glyph = mb.glyphs[i] as u32
             info.cluster = mb.cluster[i]
@@ -499,7 +480,6 @@ fn ot_shape_ctx_t.morx(*self):void {
                 buffer.scratch_flags = buffer.scratch_flags | (OT_SCRATCH_AAT_HAS_DELETED as u32)
             }
             buffer.info[i] = info
-            i += 1
         }
         buffer.len = mb.n
     }
@@ -592,10 +572,8 @@ fn ot_pause(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t> buffer, i
 }
 
 fn ot_clear_syllables(ptr<ot_buffer_t> buffer):bool {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         buffer.info[i].syllable = 0
-        i += 1
     }
     return false
 }
@@ -612,17 +590,14 @@ fn ot_shape_ctx_t.position(*self):void {
 
 fn ot_shape_ctx_t.position_default(*self):void {
     var buffer = self.buffer
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         buffer.pos[i].x_advance = self.font.h_advance(buffer.info[i].glyph as int) as i32
-        i += 1
     }
     if (buffer.scratch_flags & (OT_SCRATCH_SPACE_FALLBACK as u32)) != 0 { ot_fallback_spaces(self.font, buffer) }
 }
 
 fn ot_zero_mark_widths_by_gdef(ptr<ot_buffer_t> buffer, bool adjust):void {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         if buffer.info[i].is_mark() {
             var pos = &buffer.pos[i]
             if adjust {
@@ -632,7 +607,6 @@ fn ot_zero_mark_widths_by_gdef(ptr<ot_buffer_t> buffer, bool adjust):void {
             pos.x_advance = 0
             pos.y_advance = 0
         }
-        i += 1
     }
 }
 
@@ -665,8 +639,7 @@ fn ot_i32_of_u32(int v):int {
 fn ot_trak_value(font_sfnt_t face, int base, int entry, int sizes, int n, f32 ptem):f32 {
     if n == 0 { return 0.0 }
     var values = base + ot_u16(face, entry + 6)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var size_pt = ot_fixed_f32(ot_i32_of_u32(ot_u32(face, sizes + 4 * i)))
         if size_pt >= ptem {
             if i == 0 { return ot_i16(face, values) as f32 }
@@ -680,7 +653,6 @@ fn ot_trak_value(font_sfnt_t face, int base, int entry, int sizes, int n, f32 pt
             var t = (ptem - s0) / (s1 - s0)
             return v0 + t * (v1 - v0)
         }
-        i += 1
     }
     return ot_i16(face, values + 2 * (n - 1)) as f32
 }
@@ -1104,13 +1076,11 @@ fn ot_norm_handle_variation_selector_cluster(ptr<ot_font_t> font, ptr<ot_buffer_
 }
 
 fn ot_norm_decompose_multi_char_cluster(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t> buffer, int end, bool short_circuit):void {
-    var i = buffer.idx
-    for i < end && buffer.successful {
+    for var i = buffer.idx; i < end && buffer.successful; i += 1 {
         if ot_is_variation_selector(buffer.info[i].glyph as int) {
             ot_norm_handle_variation_selector_cluster(font, buffer, end)
             return
         }
-        i += 1
     }
     for buffer.idx < end && buffer.successful {
         ot_norm_decompose_current(plan, font, buffer, short_circuit)
@@ -1136,13 +1106,11 @@ fn ot_normalize(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t> buffe
         if might_short_circuit {
             // nominal_glyphs: map until the first character the font lacks.
             var done = 0
-            var k = buffer.idx
-            for k < end {
+            for var k = buffer.idx; k < end; k += 1 {
                 var g = font.nominal(buffer.info[k].glyph as int)
                 if g < 0 { break }
                 buffer.info[k].glyph_index = g as u32
                 done += 1
-                k += 1
             }
             buffer.next_glyphs(done)
         }
@@ -1273,19 +1241,16 @@ fn ot_recategorize_combining_class(int u, int class_in):int {
 }
 
 fn ot_recategorize_marks(ptr<ot_buffer_t> buffer):void {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
         if info.gc() == OT_GC_MN {
             info.set_mcc(ot_recategorize_combining_class(info.glyph as int, info.mcc()))
         }
-        i += 1
     }
 }
 
 fn ot_fallback_zero_mark_advances(ptr<ot_buffer_t> buffer, int start, int end, bool adjust):void {
-    var i = start
-    for i < end {
+    for var i = start; i < end; i += 1 {
         if buffer.info[i].gc() == OT_GC_MN {
             var pos = &buffer.pos[i]
             if adjust {
@@ -1295,7 +1260,6 @@ fn ot_fallback_zero_mark_advances(ptr<ot_buffer_t> buffer, int start, int end, b
             pos.x_advance = 0
             pos.y_advance = 0
         }
-        i += 1
     }
 }
 
@@ -1372,8 +1336,7 @@ fn ot_fallback_position_around_base(ptr<ot_plan_t> plan, ptr<ot_font_t> font, pt
     var last_combining_class = 255
     var component_extents = base_extents
     var cluster_extents = base_extents
-    var i = base + 1
-    for i < end {
+    for var i = base + 1; i < end; i += 1 {
         var info = buffer.info[i]
         var pos = &buffer.pos[i]
         if info.mcc() != 0 {
@@ -1416,14 +1379,12 @@ fn ot_fallback_position_around_base(ptr<ot_plan_t> plan, ptr<ot_font_t> font, pt
             x_offset += pos.x_advance as int
             y_offset += pos.y_advance as int
         }
-        i += 1
     }
 }
 
 fn ot_fallback_position_cluster(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t> buffer, int start, int end, bool adjust):void {
     if end - start < 2 { return }
-    var i = start
-    for i < end {
+    for var i = start; i < end; i += 1 {
         if !buffer.info[i].is_unicode_mark() {
             var j = i + 1
             for j < end && (buffer.info[j].is_hidden() || buffer.info[j].is_default_ignorable() || buffer.info[j].is_unicode_mark()) {
@@ -1432,21 +1393,18 @@ fn ot_fallback_position_cluster(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot
             ot_fallback_position_around_base(plan, font, buffer, i, j, adjust)
             i = j - 1
         }
-        i += 1
     }
 }
 
 fn ot_fallback_position_marks(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t> buffer, bool adjust):void {
     var start = 0
     var len = buffer.len
-    var i = 1
-    for i < len {
+    for var i = 1; i < len; i += 1 {
         var info = &buffer.info[i]
         if !info.is_unicode_mark() && !info.is_hidden() && !info.is_default_ignorable() {
             ot_fallback_position_cluster(plan, font, buffer, start, i, adjust)
             start = i
         }
-        i += 1
     }
     ot_fallback_position_cluster(plan, font, buffer, start, len, adjust)
 }
@@ -1454,8 +1412,7 @@ fn ot_fallback_position_marks(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_b
 fn ot_fallback_spaces(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer):void {
     var horizontal = ot_dir_is_horizontal(buffer.direction)
     var upem = font.upem
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
         var pos = &buffer.pos[i]
         if info.is_unicode_space() && !info.ligated() {
@@ -1467,14 +1424,12 @@ fn ot_fallback_spaces(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer):void {
                 var length = upem * 4 / 18
                 if horizontal { pos.x_advance = (length * 64) as i32 } else { pos.y_advance = (-(length * 64)) as i32 }
             } else if t == OT_SPACE_FIGURE {
-                var u = 0x30
-                for u <= 0x39 {
+                for var u = 0x30; u <= 0x39; u += 1 {
                     var g = font.nominal(u)
                     if g >= 0 {
                         if horizontal { pos.x_advance = font.h_advance(g) as i32 }
                         break
                     }
-                    u += 1
                 }
             } else if t == OT_SPACE_PUNCTUATION {
                 var g = font.nominal(0x2E)
@@ -1484,6 +1439,5 @@ fn ot_fallback_spaces(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer):void {
                 if horizontal { pos.x_advance = pos.x_advance / 2 } else { pos.y_advance = pos.y_advance / 2 }
             }
         }
-        i += 1
     }
 }

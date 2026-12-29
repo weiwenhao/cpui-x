@@ -97,10 +97,8 @@ fn app_windows_t.view_new(*self, window_t key, options_t options):ptr<app_runner
 }
 
 fn app_windows_t.first_with_window(*self):ptr<app_runner_native_t> {
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         if self.views[i].has_window { return self.views[i] }
-        i += 1
     }
     return null
 }
@@ -108,20 +106,16 @@ fn app_windows_t.first_with_window(*self):ptr<app_runner_native_t> {
 // Runner::find: the view of the system window `id`.
 pub fn app_windows_t.find(*self, u64 id):int {
     if id == 0 { return -1 }
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         if self.views[i].has_window && self.views[i].handle.id == id { return i }
-        i += 1
     }
     return -1
 }
 
 // Runner::index: where `window` is in `views`, if open (-1 if not).
 pub fn app_windows_t.index(*self, window_t window):int {
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         if self.views[i].key.same(window) { return i }
-        i += 1
     }
     return -1
 }
@@ -129,10 +123,8 @@ pub fn app_windows_t.index(*self, window_t window):int {
 // Vec::remove: the view at `at` leaves `views`, the others keeping their order.
 fn app_windows_t.drop_view(*self, int at):void {
     var rest = vec<ptr<app_runner_native_t>>.alloc(&ac.heap, null, 0)
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         if i != at { rest.push(self.views[i]) }
-        i += 1
     }
     self.views = rest
 }
@@ -144,25 +136,19 @@ pub fn app_runner_native_t.ask_redraw(*self):void {
 }
 
 pub fn app_windows_t.redraw_all(*self):void {
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         self.views[i].ask_redraw()
-        i += 1
     }
 }
 
 // Runner::sync_windows: every view knows its key and the windows open.
 fn app_windows_t.sync_windows(*self):void {
     frame_vec_clear(&self.windows)
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         self.windows.push(self.views[i].key)
-        i += 1
     }
-    i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         self.views[i].runner.ui.ctx.set_windows(self.views[i].key, self.windows)
-        i += 1
     }
 }
 
@@ -170,12 +156,10 @@ fn app_windows_t.sync_windows(*self):void {
 pub fn app_windows_t.update(*self, bool reopened):void {
     frame_vec_clear(&self.hidden)
     var minimized = vec<window_t>.alloc(&ac.heap, window_t{}, 0)
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         var v = self.views[i]
         if !v.runner.window_visible { self.hidden.push(v.key) }
         if v.has_window && platform_native_window_is_minimized(v.handle) { minimized.push(v.key) }
-        i += 1
     }
     var control = app_runner_control_new(self.windows, self.hidden, minimized, reopened)
     var open = self.views.len()
@@ -200,30 +184,23 @@ pub fn app_windows_t.apply(*self, app_requests_t requests):bool {
         self.exiting = true
         return false
     }
-    var i = 0
-    for i < requests.open.len() {
+    for var i = 0; i < requests.open.len(); i += 1 {
         self.open(requests.open[i], requests.open_options[i])
-        i += 1
     }
     var closed = false
-    i = 0
-    for i < requests.close.len() {
+    for var i = 0; i < requests.close.len(); i += 1 {
         var at = self.index(requests.close[i])
         if at >= 0 {
             self.remove(at)
             closed = true
         }
-        i += 1
     }
-    i = 0
-    for i < requests.request_close.len() {
+    for var i = 0; i < requests.request_close.len(); i += 1 {
         var at = self.index(requests.request_close[i])
         if at >= 0 && self.close_if_agreed(at) { closed = true }
-        i += 1
     }
     if requests.show.len() > 0 {
-        i = 0
-        for i < requests.show.len() {
+        for var i = 0; i < requests.show.len(); i += 1 {
             var at = self.index(requests.show[i])
             if at >= 0 {
                 var view = self.views[at]
@@ -232,12 +209,10 @@ pub fn app_windows_t.apply(*self, app_requests_t requests):bool {
                 // holds on the desktop).
                 view.hidden = !show
             }
-            i += 1
         }
         self.sync_visible()
     }
-    i = 0
-    for i < requests.minimize.len() {
+    for var i = 0; i < requests.minimize.len(); i += 1 {
         // Minimizing a window not on screen would put it there on Windows.
         var at = self.index(requests.minimize[i])
         if at >= 0 {
@@ -246,12 +221,9 @@ pub fn app_windows_t.apply(*self, app_requests_t requests):bool {
                 platform_minimize(view.handle)
             }
         }
-        i += 1
     }
-    i = 0
-    for i < requests.focus.len() {
+    for var i = 0; i < requests.focus.len(); i += 1 {
         self.focus(requests.focus[i], true)
-        i += 1
     }
     return closed
 }
@@ -292,11 +264,9 @@ fn platform_focus_window(platform_native_handle_t h):void {
 // Each window and the window it is over, with whether the app hid it.
 fn app_windows_t.entries(*self):vec<app_window_entry_t> {
     var out = vec<app_window_entry_t>.alloc(&ac.heap, app_window_entry_t{}, 0)
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         var v = self.views[i]
         out.push(app_window_entry_t{window: v.key, has_parent: v.has_parent, parent: v.parent, hidden: v.hidden})
-        i += 1
     }
     return out
 }
@@ -463,13 +433,11 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
     view.touched = false
     if !ctx.actions.keymap.eq(&self.keymap) {
         self.keymap = ctx.actions.keymap.clone()
-        var k = 0
-        for k < self.views.len() {
+        for var k = 0; k < self.views.len(); k += 1 {
             if k != index {
                 var other = &self.views[k].runner.ui.ctx
                 other.actions.keymap = self.keymap.clone()
             }
-            k += 1
         }
         self.redraw_all()
     }
@@ -487,8 +455,7 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
         self.style_locale = locale
         self.style_text_scale = scale
         self.style_zoom = zoom
-        var k = 0
-        for k < self.views.len() {
+        for var k = 0; k < self.views.len(); k += 1 {
             var other = &self.views[k].runner.ui.ctx
             var prev_zoom = other.zoom()
             other.set_themes(light, dark)
@@ -502,24 +469,19 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
                 other.input.pointer_x = other.input.pointer_x * ratio
                 other.input.pointer_y = other.input.pointer_y * ratio
             }
-            k += 1
         }
         self.redraw_all()
     }
     // Input may have changed app state that other windows show.
     if touched {
-        var k = 0
-        for k < self.views.len() {
+        for var k = 0; k < self.views.len(); k += 1 {
             if k != index { self.views[k].ask_redraw() }
-            k += 1
         }
     }
     var requests = app_requests_new()
-    var w = 0
-    for w < out.open_windows.len() {
+    for var w = 0; w < out.open_windows.len(); w += 1 {
         requests.open.push(out.open_windows[w].window)
         requests.open_options.push(out.open_windows[w].options)
-        w += 1
     }
     if out.close_window { requests.close.push(key) }
     if out.request_close { requests.request_close.push(key) }
@@ -541,17 +503,13 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
     // The windows over it that waited for it show now.
     if shown {
         var waiting = vec<window_t>.alloc(&ac.heap, window_t{}, 0)
-        var k = 0
-        for k < self.views.len() {
+        for var k = 0; k < self.views.len(); k += 1 {
             var v = self.views[k]
             if v.runner.window_visible && !v.shown && v.has_parent && v.parent.same(key) { waiting.push(v.key) }
-            k += 1
         }
-        k = 0
-        for k < waiting.len() {
+        for var k = 0; k < waiting.len(); k += 1 {
             var wi = self.index(waiting[k])
             if wi >= 0 { self.draw_first(wi) }
-            k += 1
         }
     }
 }
@@ -579,13 +537,11 @@ pub fn app_windows_t.open(*self, window_t key, options_t options):void {
 // Runner::quit_requested: asks each window in turn, as closing it would, and exits if all agree.
 // One that refuses keeps the application, and the windows asked before it, open.
 pub fn app_windows_t.quit_requested(*self):void {
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         if !self.close_requested(self.views[i].key) {
             self.views[i].ask_redraw()
             return
         }
-        i += 1
     }
     self.exiting = true
 }
@@ -600,10 +556,8 @@ fn app_windows_t.close_requested(*self, window_t window):bool {
 pub fn app_windows_t.close_if_agreed(*self, int index):bool {
     var closing = app_runner_closing(self.entries(), self.views[index].key)
     var agreed = true
-    var i = 0
-    for i < closing.len() && agreed {
+    for var i = 0; i < closing.len() && agreed; i += 1 {
         if !self.close_requested(closing[i]) { agreed = false }
-        i += 1
     }
     if agreed {
         self.remove(index)
@@ -617,8 +571,7 @@ pub fn app_windows_t.close_if_agreed(*self, int index):bool {
 // and renderers.
 pub fn app_windows_t.remove(*self, int index):void {
     var closing = app_runner_closing(self.entries(), self.views[index].key)
-    var i = 0
-    for i < closing.len() {
+    for var i = 0; i < closing.len(); i += 1 {
         var at = self.index(closing[i])
         if at >= 0 {
             var view = self.views[at]
@@ -632,7 +585,6 @@ pub fn app_windows_t.remove(*self, int index):void {
             view.runner.window_visible = false
             self.drop_view(at)
         }
-        i += 1
     }
     self.sync_windows()
     self.redraw_all()
@@ -642,10 +594,8 @@ pub fn app_windows_t.remove(*self, int index):void {
 // startup update runs.
 pub fn app_windows_t.resumed(*self):void {
     platform_native_handle_app_events()
-    var i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         self.create(i)
-        i += 1
     }
     if !self.started {
         self.started = true
@@ -674,10 +624,8 @@ pub fn app_windows_t.event(*self, platform_native_event_t ev):void {
         return
     }
     if kind == PLATFORM_NATIVE_EVENT_SCREENS {
-        var k = 0
-        for k < self.views.len() {
+        for var k = 0; k < self.views.len(); k += 1 {
             self.views[k].apply_event(ev)
-            k += 1
         }
         return
     }
@@ -723,8 +671,7 @@ pub fn app_windows_t.pump(*self):void {
         self.held = platform_native_event_t{}
         self.event(held)
     }
-    var i = 0
-    for i < 256 && !self.exiting {
+    for var i = 0; i < 256 && !self.exiting; i += 1 {
         var ev = platform_native_poll_event()
         if ev.kind == PLATFORM_NATIVE_EVENT_NONE { break }
         if self.clicks_after_typing(ev) {
@@ -732,7 +679,6 @@ pub fn app_windows_t.pump(*self):void {
             break
         }
         self.event(ev)
-        i += 1
     }
 }
 
@@ -746,20 +692,17 @@ fn app_windows_t.clicks_after_typing(*self, platform_native_event_t ev):bool {
 // ApplicationHandler::about_to_wait's next wake. Returns (has a wake, when).
 pub fn app_windows_t.turn(*self, f64 now):(bool, f64) {
     self.pump()
-    var i = 0
-    for i < self.views.len() && !self.exiting {
+    for var i = 0; i < self.views.len() && !self.exiting; i += 1 {
         var view = self.views[i]
         // Runner::redraw_frame: drops arrived between frames.
         if view.redraw && view.runner.window_visible {
             view.read_drops()
             self.frame(i, now, false)
         }
-        i += 1
     }
     var has = self.held.kind != PLATFORM_NATIVE_EVENT_NONE
     f64 wake = now
-    i = 0
-    for i < self.views.len() {
+    for var i = 0; i < self.views.len(); i += 1 {
         var view = self.views[i]
         var at = view.poll(now)
         if at[0] && (!has || at[1] < wake) {
@@ -770,7 +713,6 @@ pub fn app_windows_t.turn(*self, f64 now):(bool, f64) {
             has = true
             wake = now
         }
-        i += 1
     }
     return (has, wake)
 }

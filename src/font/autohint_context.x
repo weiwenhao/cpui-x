@@ -26,8 +26,7 @@ pub type ah_context_t = struct {
 fn ah_cmap_find(font_sfnt_t f, int platform, int encoding):(int, int) {
     var table = f.cmap_table_off
     var count = font_sfnt_u16(f.data, f.len, table + 2)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var rec = table + 4 + 8 * i
         if font_sfnt_u16(f.data, f.len, rec) == platform && font_sfnt_u16(f.data, f.len, rec + 2) == encoding {
             var sub = font_sfnt_u32(f.data, f.len, rec + 4)
@@ -37,7 +36,6 @@ fn ah_cmap_find(font_sfnt_t f, int platform, int encoding):(int, int) {
                 if format == 0 || format == 4 || format == 6 || format == 12 || format == 13 { return (off, format) }
             }
         }
-        i += 1
     }
     return (-1, 0)
 }
@@ -47,8 +45,7 @@ fn ah_context_t.select_cmap(*self) {
     var f = self.f
     if f.cmap_table_off <= 0 { return }
     [int; 20] prefs = [3, 0, 3, 10, 0, 6, 0, 4, 3, 1, 0, 3, 0, 2, 0, 1, 0, 0, 1, 0]
-    var k = 0
-    for k < 10 {
+    for var k = 0; k < 10; k += 1 {
         var found = ah_cmap_find(f, prefs[2 * k], prefs[2 * k + 1])
         if found[0] > 0 {
             self.cmap_off = found[0]
@@ -57,7 +54,6 @@ fn ah_context_t.select_cmap(*self) {
             self.cmap_mac_roman = k == 9
             return
         }
-        k += 1
     }
 }
 
@@ -122,14 +118,12 @@ pub fn ah_context_t.mappings(*self, ptr<vec<int>> chars, ptr<vec<int>> glyphs) {
     var off = self.cmap_off
     var fmt = self.cmap_format
     if self.cmap_mac_roman {
-        var code = 0
-        for code < 128 {
+        for var code = 0; code < 128; code += 1 {
             var g = self.map(code)
             if g != 0 {
                 (*chars).push(code)
                 (*glyphs).push(g)
             }
-            code += 1
         }
         return
     }
@@ -140,25 +134,21 @@ pub fn ah_context_t.mappings(*self, ptr<vec<int>> chars, ptr<vec<int>> glyphs) {
         var end_base = off + 14
         var start_base = end_base + seg2 + 2
         var cur_end = 0
-        var i = 0
-        for i < seg {
+        for var i = 0; i < seg; i += 1 {
             var start = font_sfnt_u16(f.data, f.len, start_base + 2 * i)
             var end = font_sfnt_u16(f.data, f.len, end_base + 2 * i) + 1
             if i > 0 {
                 if start < cur_end { start = cur_end }
                 if end < cur_end { end = cur_end }
             }
-            var cp = start
-            for cp < end {
+            for var cp = start; cp < end; cp += 1 {
                 var g = self.lookup(cp)
                 if g != 0 {
                     (*chars).push(cp)
                     (*glyphs).push(g)
                 }
-                cp += 1
             }
             cur_end = end
-            i += 1
         }
         return
     }
@@ -168,8 +158,7 @@ pub fn ah_context_t.mappings(*self, ptr<vec<int>> chars, ptr<vec<int>> glyphs) {
         var room = (f.len - off - 16) / 12
         if groups > room { groups = room }
         var prev_end = 0
-        var i = 0
-        for i < groups {
+        for var i = 0; i < groups; i += 1 {
             var at = off + 16 + 12 * i
             var start = font_sfnt_u32(f.data, f.len, at)
             var end = font_sfnt_u32(f.data, f.len, at + 4) + 1
@@ -184,8 +173,7 @@ pub fn ah_context_t.mappings(*self, ptr<vec<int>> chars, ptr<vec<int>> glyphs) {
                 if start < prev_end { start = prev_end }
                 if end < prev_end { end = prev_end }
             }
-            var cp = start
-            for cp < end {
+            for var cp = start; cp < end; cp += 1 {
                 var g = glyph0
                 // compute_glyph_id uses the group's own start code.
                 if fmt == 12 { g = glyph0 + (cp - font_sfnt_u32(f.data, f.len, at)) }
@@ -193,36 +181,30 @@ pub fn ah_context_t.mappings(*self, ptr<vec<int>> chars, ptr<vec<int>> glyphs) {
                     (*chars).push(cp)
                     (*glyphs).push(g)
                 }
-                cp += 1
             }
             prev_end = end
-            i += 1
         }
         return
     }
     if fmt == 6 {
         var first = font_sfnt_u16(f.data, f.len, off + 6)
         var count = font_sfnt_u16(f.data, f.len, off + 8)
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             var g = font_sfnt_u16(f.data, f.len, off + 10 + 2 * i)
             if g > 0 {
                 (*chars).push(first + i)
                 (*glyphs).push(g)
             }
-            i += 1
         }
         return
     }
     if fmt == 0 {
-        var code = 0
-        for code < 256 {
+        for var code = 0; code < 256; code += 1 {
             var g = font_sfnt_u8(f.data, f.len, off + 6 + code)
             if g > 0 {
                 (*chars).push(code)
                 (*glyphs).push(g)
             }
-            code += 1
         }
     }
 }

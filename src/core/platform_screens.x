@@ -87,13 +87,11 @@ pub fn platform_screens_beside(platform_screen_t parent, platform_screen_t child
 pub fn platform_screens_lay_out(vec<platform_screen_t> screens):void {
     if screens.len() == 0 { return }
     var root = 0
-    var i = 0
-    for i < screens.len() {
+    for var i = 0; i < screens.len(); i += 1 {
         if screens[i].primary {
             root = i
             break
         }
-        i += 1
     }
     var placed = vec<bool>.alloc(&ac.heap, false, screens.len())
     placed[root] = true
@@ -103,8 +101,7 @@ pub fn platform_screens_lay_out(vec<platform_screen_t> screens):void {
     for head < queue.len() {
         var parent = queue[head]
         head += 1
-        var child = 0
-        for child < screens.len() {
+        for var child = 0; child < screens.len(); child += 1 {
             if !placed[child] {
                 var at = platform_screens_beside(screens[parent], screens[child])
                 if at[0] {
@@ -114,7 +111,6 @@ pub fn platform_screens_lay_out(vec<platform_screen_t> screens):void {
                     queue.push(child)
                 }
             }
-            child += 1
         }
     }
 }
@@ -138,14 +134,12 @@ fn platform_screens_distance(platform_screen_t s, f32 x, f32 y, bool physical):f
 pub fn platform_screens_nearest_index(vec<platform_screen_t> screens, f32 x, f32 y, bool physical):int {
     var best = -1
     f32 best_d = 0.0
-    var i = 0
-    for i < screens.len() {
+    for var i = 0; i < screens.len(); i += 1 {
         var d = platform_screens_distance(screens[i], x, y, physical)
         if best < 0 || d < best_d {
             best = i
             best_d = d
         }
-        i += 1
     }
     return best
 }
@@ -177,11 +171,9 @@ pub type platform_raw_monitor_t = struct {
 // On macOS each screen's physical place is already its logical one times its scale.
 pub fn platform_screens_read(vec<platform_raw_monitor_t> monitors, bool is_macos):vec<platform_screen_t> {
     var out = vec<platform_screen_t>.alloc(&ac.heap, platform_screen_t{}, 0)
-    var i = 0
-    for i < monitors.len() {
+    for var i = 0; i < monitors.len(); i += 1 {
         var s = platform_screen_new(monitors[i].physical, monitors[i].scale, monitors[i].primary)
         out.push(s)
-        i += 1
     }
     if !is_macos { platform_screens_lay_out(out) }
     return out

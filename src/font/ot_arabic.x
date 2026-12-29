@@ -87,14 +87,12 @@ fn ot_arabic_collect_features(ptr<ot_planner_t> p):void {
     mp.enable_feature(ot_tg('ccmp'), OT_F_MANUAL_ZWJ, 1)
     mp.enable_feature(ot_tg('locl'), OT_F_MANUAL_ZWJ, 1)
     mp.add_gsub_pause(OT_PAUSE_NONE)
-    var i = 0
-    for i < 7 {
+    for var i = 0; i < 7; i += 1 {
         var tag = ot_arabic_feature_tag(i)
         var flags = OT_F_MANUAL_ZWJ
         if p.script == OT_SCRIPT_ARABIC && !ot_arabic_feature_is_syriac(tag) { flags = flags | OT_F_HAS_FALLBACK }
         mp.add_feature(tag, flags, 1)
         mp.add_gsub_pause(OT_PAUSE_NONE)
-        i += 1
     }
     mp.add_gsub_pause(OT_PAUSE_ARABIC_DEALLOC)
     mp.enable_feature(ot_tg('rlig'), OT_F_MANUAL_ZWJ | OT_F_HAS_FALLBACK, 1)
@@ -109,12 +107,10 @@ fn ot_arabic_collect_features(ptr<ot_planner_t> p):void {
 fn ot_arabic_data_create(ptr<ot_plan_t> plan):void {
     plan.has_stch = plan.map.get_1_mask(ot_tg('stch')) != 0
     var do_fallback = plan.script == OT_SCRIPT_ARABIC
-    var i = 0
-    for i < 7 {
+    for var i = 0; i < 7; i += 1 {
         var tag = ot_arabic_feature_tag(i)
         plan.masks[i] = plan.map.get_1_mask(tag)
         do_fallback = do_fallback && (ot_arabic_feature_is_syriac(tag) || plan.map.needs_fallback(tag))
-        i += 1
     }
     plan.masks[7] = 0
     plan.do_fallback = do_fallback
@@ -148,33 +144,27 @@ fn ot_arabic_setup_masks(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):void {
     ot_arabic_joining(buffer)
     if plan.script == OT_SCRIPT_MONGOLIAN && buffer.len > 0 {
         var action = buffer.info[0].aux
-        var i = 1
-        for i < buffer.len {
+        for var i = 1; i < buffer.len; i += 1 {
             var u = buffer.info[i].glyph as int
             if (u >= 0x180B && u <= 0x180D) || u == 0x180F { buffer.info[i].aux = action }
             action = buffer.info[i].aux
-            i += 1
         }
     }
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
         info.mask = info.mask | plan.masks[info.aux as int]
-        i += 1
     }
 }
 
 fn ot_arabic_record_stch(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):bool {
     if !plan.has_stch { return false }
     var has_stch = false
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var info = &buffer.info[i]
         if info.multiplied() {
             if info.lig_comp() % 2 != 0 { info.aux = OT_AA_STCH_REPEATING as u8 } else { info.aux = OT_AA_STCH_FIXED as u8 }
             has_stch = true
         }
-        i += 1
     }
     if has_stch { buffer.scratch_flags = buffer.scratch_flags | (OT_ARABIC_HAS_STCH as u32) }
     return false
@@ -275,8 +265,7 @@ fn ot_arabic_apply_stch(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer, bool rtl):
                     if (info.aux as int) == OT_AA_STCH_REPEATING { repeat += n_copies }
                     var pos = buffer.pos[k - 1]
                     pos.x_advance = 0
-                    var n = 0
-                    for n < repeat {
+                    for var n = 0; n < repeat; n += 1 {
                         if rtl {
                             x_offset = ot_sat32(x_offset - width)
                             if n > 0 { x_offset = ot_sat32(x_offset + extra_repeat_overlap) }
@@ -289,7 +278,6 @@ fn ot_arabic_apply_stch(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer, bool rtl):
                             x_offset = ot_sat32(x_offset + width)
                             if n > 0 { x_offset = ot_sat32(x_offset - extra_repeat_overlap) }
                         }
-                        n += 1
                     }
                     buffer.pos[k - 1] = pos
                     k -= 1
@@ -307,10 +295,8 @@ fn ot_arabic_apply_stch(ptr<ot_font_t> font, ptr<ot_buffer_t> buffer, bool rtl):
 }
 
 fn ot_arabic_is_modifier_mark(int u):bool {
-    var i = 0
-    for i < 14 {
+    for var i = 0; i < 14; i += 1 {
         if (ot_arabic_modifier_marks[i] as int) == u { return true }
-        i += 1
     }
     return false
 }
@@ -338,24 +324,18 @@ fn ot_arabic_reorder_marks(ptr<ot_buffer_t> buffer, int start_in, int end):void 
         var n = j - start
         var shift = i - start
         var tmp = vec<ot_info_t>.alloc(&ac.heap, ot_info_t{}, n)
-        var k = 0
-        for k < n {
+        for var k = 0; k < n; k += 1 {
             tmp[k] = buffer.info[start + k]
-            k += 1
         }
-        k = 0
-        for k < n {
+        for var k = 0; k < n; k += 1 {
             buffer.info[start + k] = tmp[(k + shift) % n]
-            k += 1
         }
         tmp.deinit()
         var new_start = start + j - i
         var new_cc = 25
         if cc == 230 { new_cc = 26 }
-        k = start
-        for k < new_start {
+        for var k = start; k < new_start; k += 1 {
             buffer.info[k].set_mcc(new_cc)
-            k += 1
         }
         start = new_start
         i = j
@@ -390,17 +370,13 @@ fn ot_serialize_single(vec<ot_pair16_t> mappings, int flags):vec<u8> {
     ot_put16(&data, 2)
     ot_put16(&data, 6 + 2 * n)
     ot_put16(&data, n)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         ot_put16(&data, mappings[i].b)
-        i += 1
     }
     ot_put16(&data, 1)
     ot_put16(&data, n)
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         ot_put16(&data, mappings[i].a)
-        i += 1
     }
     return data
 }
@@ -411,10 +387,8 @@ fn ot_serialize_ligature(vec<int> ligs, int width, int flags):vec<u8> {
     var row = width + 1
     var count = ligs.len() / row
     var starts = vec<int>.alloc(&ac.heap, 0, 0)
-    var r = 0
-    for r < count {
+    for var r = 0; r < count; r += 1 {
         if r == 0 || ligs[r * row] != ligs[(r - 1) * row] { starts.push(r) }
-        r += 1
     }
     var set_count = starts.len()
     ot_put16(&data, 4)
@@ -426,21 +400,16 @@ fn ot_serialize_ligature(vec<int> ligs, int width, int flags):vec<u8> {
     ot_put16(&data, 0)
     ot_put16(&data, set_count)
     var sets_at = data.len()
-    var s = 0
-    for s < set_count {
+    for var s = 0; s < set_count; s += 1 {
         ot_put16(&data, 0)
-        s += 1
     }
     ot_patch16(&data, coverage_at, data.len() - 8)
     ot_put16(&data, 1)
     ot_put16(&data, set_count)
-    s = 0
-    for s < set_count {
+    for var s = 0; s < set_count; s += 1 {
         ot_put16(&data, ligs[starts[s] * row])
-        s += 1
     }
-    s = 0
-    for s < set_count {
+    for var s = 0; s < set_count; s += 1 {
         var set_start = starts[s]
         var set_end = count
         if s + 1 < set_count { set_end = starts[s + 1] }
@@ -448,24 +417,17 @@ fn ot_serialize_ligature(vec<int> ligs, int width, int flags):vec<u8> {
         ot_patch16(&data, sets_at + 2 * s, set_at - 8)
         ot_put16(&data, set_end - set_start)
         var offsets_at = data.len()
-        var k = set_start
-        for k < set_end {
+        for var k = set_start; k < set_end; k += 1 {
             ot_put16(&data, 0)
-            k += 1
         }
-        k = set_start
-        for k < set_end {
+        for var k = set_start; k < set_end; k += 1 {
             ot_patch16(&data, offsets_at + 2 * (k - set_start), data.len() - set_at)
             ot_put16(&data, ligs[k * row + width])
             ot_put16(&data, width)
-            var c = 1
-            for c < width {
+            for var c = 1; c < width; c += 1 {
                 ot_put16(&data, ligs[k * row + c])
-                c += 1
             }
-            k += 1
         }
-        s += 1
     }
     starts.deinit()
     return data
@@ -479,20 +441,17 @@ fn ot_arabic_glyph16(ptr<ot_font_t> font, int cp):int {
 
 fn ot_arabic_synth_single(ptr<ot_plan_t> plan, ptr<ot_font_t> font, int feature_index, u32 mask):void {
     var mappings = vec<ot_pair16_t>.alloc(&ac.heap, ot_pair16_t{}, 0)
-    var i = 0
-    for i < OT_ARABIC_SHAPING_COUNT {
+    for var i = 0; i < OT_ARABIC_SHAPING_COUNT; i += 1 {
         var form = ot_arabic_shaping[i * 5 + 1 + feature_index] as int
         if form != 0 {
             var glyph = ot_arabic_glyph16(font, ot_arabic_shaping[i * 5] as int)
             var substitute = ot_arabic_glyph16(font, form)
             if glyph >= 0 && substitute >= 0 && glyph != substitute { mappings.push(ot_pair16_t{a: glyph, b: substitute}) }
         }
-        i += 1
     }
     if mappings.len() > 0 {
         // Stable insertion sort by glyph.
-        var k = 1
-        for k < mappings.len() {
+        for var k = 1; k < mappings.len(); k += 1 {
             var v = mappings[k]
             var m = k
             for m > 0 && mappings[m - 1].a > v.a {
@@ -500,7 +459,6 @@ fn ot_arabic_synth_single(ptr<ot_plan_t> plan, ptr<ot_font_t> font, int feature_
                 m -= 1
             }
             mappings[m] = v
-            k += 1
         }
         plan.fallback.push(ot_synth_lookup_t{data: ot_serialize_single(mappings, OT_LOOKUP_IGNORE_MARKS), mask: mask})
     }
@@ -513,12 +471,10 @@ fn ot_arabic_synth_ligature(ptr<ot_plan_t> plan, ptr<ot_font_t> font, int table,
     if table == 2 { count = OT_ARABIC_LIG_MARK_COUNT }
     var row = width + 1
     var ligs = vec<int>.alloc(&ac.heap, 0, 0)
-    var r = 0
-    for r < count {
+    for var r = 0; r < count; r += 1 {
         var ok = true
         [int; 4] glyphs = [0, 0, 0, 0]
-        var c = 0
-        for c < row {
+        for var c = 0; c < row; c += 1 {
             var cp = 0
             if table == 0 { cp = ot_arabic_lig3[r * row + c] as int }
             if table == 1 { cp = ot_arabic_lig[r * row + c] as int }
@@ -529,34 +485,26 @@ fn ot_arabic_synth_ligature(ptr<ot_plan_t> plan, ptr<ot_font_t> font, int table,
                 break
             }
             glyphs[c] = g
-            c += 1
         }
         if ok {
-            c = 0
-            for c < row {
+            for var c = 0; c < row; c += 1 {
                 ligs.push(glyphs[c])
-                c += 1
             }
         }
-        r += 1
     }
     var n = ligs.len() / row
     if n > 0 {
         // Stable insertion sort of rows by first component.
-        var k = 1
-        for k < n {
+        for var k = 1; k < n; k += 1 {
             var m = k
             for m > 0 && ligs[(m - 1) * row] > ligs[m * row] {
-                var c = 0
-                for c < row {
+                for var c = 0; c < row; c += 1 {
                     var t = ligs[m * row + c]
                     ligs[m * row + c] = ligs[(m - 1) * row + c]
                     ligs[(m - 1) * row + c] = t
-                    c += 1
                 }
                 m -= 1
             }
-            k += 1
         }
         plan.fallback.push(ot_synth_lookup_t{data: ot_serialize_ligature(ligs, width, flags), mask: mask})
     }
@@ -575,12 +523,10 @@ fn ot_win1256_single(ptr<ot_plan_t> plan, u32 mask, int which):void {
     var n = 23
     if which == 1 { n = 27 }
     if which == 2 { n = 18 }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if which == 0 { mappings.push(ot_pair16_t{a: ot_win1256_init[2 * i] as int, b: ot_win1256_init[2 * i + 1] as int}) }
         if which == 1 { mappings.push(ot_pair16_t{a: ot_win1256_medi[2 * i] as int, b: ot_win1256_medi[2 * i + 1] as int}) }
         if which == 2 { mappings.push(ot_pair16_t{a: ot_win1256_fina[2 * i] as int, b: ot_win1256_fina[2 * i + 1] as int}) }
-        i += 1
     }
     plan.fallback.push(ot_synth_lookup_t{data: ot_serialize_single(mappings, OT_LOOKUP_IGNORE_MARKS), mask: mask})
     mappings.deinit()
@@ -589,12 +535,10 @@ fn ot_win1256_single(ptr<ot_plan_t> plan, u32 mask, int which):void {
 fn ot_win1256_ligature(ptr<ot_plan_t> plan, u32 mask, bool shadda, int flags):void {
     if mask == 0 { return }
     var ligs = vec<int>.alloc(&ac.heap, 0, 0)
-    var i = 0
     var n = 12
     if shadda { n = 9 }
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if shadda { ligs.push(ot_win1256_shadda[i] as int) } else { ligs.push(ot_win1256_lam_alef[i] as int) }
-        i += 1
     }
     plan.fallback.push(ot_synth_lookup_t{data: ot_serialize_ligature(ligs, 2, flags), mask: mask})
     ligs.deinit()
@@ -602,8 +546,7 @@ fn ot_win1256_ligature(ptr<ot_plan_t> plan, u32 mask, bool shadda, int flags):vo
 
 fn ot_arabic_build_fallback(ptr<ot_plan_t> plan, ptr<ot_font_t> font):void {
     var mp = &plan.map
-    var f = 0
-    for f < 7 {
+    for var f = 0; f < 7; f += 1 {
         var tag = ot_tg('rlig')
         if f == 0 { tag = ot_tg('init') }
         if f == 1 { tag = ot_tg('medi') }
@@ -616,7 +559,6 @@ fn ot_arabic_build_fallback(ptr<ot_plan_t> plan, ptr<ot_font_t> font):void {
             if f == 5 { ot_arabic_synth_ligature(plan, font, 1, 2, OT_LOOKUP_IGNORE_MARKS, mask) }
             if f == 6 { ot_arabic_synth_ligature(plan, font, 2, 2, 0, mask) }
         }
-        f += 1
     }
     if plan.fallback.len() > 0 { return }
     // Legacy Windows-1256 fonts.
@@ -655,11 +597,9 @@ fn ot_arabic_fallback_shape(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buf
     if plan.fallback.len() > 0 {
         var ctx = ot_apply_new()
         ctx.start(font.face, buffer, false)
-        var i = 0
-        for i < plan.fallback.len() {
+        for var i = 0; i < plan.fallback.len(); i += 1 {
             ctx.set_lookup_mask(plan.fallback[i].mask)
             ot_apply_synth_lookup(&ctx, &plan.fallback[i])
-            i += 1
         }
         ctx.positions.deinit()
     }

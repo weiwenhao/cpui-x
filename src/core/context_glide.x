@@ -64,14 +64,12 @@ pub fn context_core_t.glide_to(*self, u64 id, f32 to):bool {
 // Context::run_passes: row_goals.retain(|goal| inertia[0].left_of(goal.list()).is_some()).
 pub fn context_core_t.retain_row_goals(*self):void {
     var kept = 0
-    var i = 0
     var n = self.row_goals.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.inertia[0].left_of(self.row_goals[i].request.list)[0] {
             if kept != i { self.row_goals[kept] = self.row_goals[i] }
             kept += 1
         }
-        i += 1
     }
     frame_vec_truncate(&self.row_goals, kept)
 }

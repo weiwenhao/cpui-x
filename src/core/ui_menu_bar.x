@@ -89,15 +89,13 @@ pub fn ui_core_t.menu_bar_end(*self, ptr<ui_menu_bar_frame_t> bar):void {
         var open = scope.open
         var count = scope.index
         var keys = self.ctx.input.widget_keys()
-        var i = 0
-        for i < keys.len() {
+        for var i = 0; i < keys.len(); i += 1 {
             var k = keys[i]
             if k == KEY_LEFT && !scope.left_consumed {
                 open = ui_menu_bar_next(open, count, true, scope.disabled)
             } else if k == KEY_RIGHT && !scope.right_consumed {
                 open = ui_menu_bar_next(open, count, false, scope.disabled)
             }
-            i += 1
         }
         scope.open = open
     }

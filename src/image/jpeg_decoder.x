@@ -271,10 +271,8 @@ fn jp_msg_t.c(*self, int ch) {
 }
 
 fn jp_msg_t.s(*self, string t) {
-    var i = 0
-    for i < t.len() {
+    for var i = 0; i < t.len(); i += 1 {
         self.c(t[i] as int)
-        i += 1
     }
 }
 

@@ -145,10 +145,8 @@ pub fn text_wrap_trim_start(string text, int start_in, int end):int {
 }
 
 fn text_wrap_range_contains_tab(string text, int start, int end):bool {
-    var i = start
-    for i < end && i < text.len() {
+    for var i = start; i < end && i < text.len(); i += 1 {
         if text[i] == 9 { return true }
-        i += 1
     }
     return false
 }
@@ -429,8 +427,7 @@ fn text_wrap_known_extent(string text, int base, int pend, text_wrap_measure_t m
     f32 line = 0.0
     f32 indent = 0.0
     var has_indent = true
-    var i = 0
-    for i < units {
+    for var i = 0; i < units; i += 1 {
         var known = text_wrap_width_at(memo, i)
         line = line + known.seam
         if has_indent && known.alone == 0.0 {
@@ -442,7 +439,6 @@ fn text_wrap_known_extent(string text, int base, int pend, text_wrap_measure_t m
             has_indent = false
         }
         line = line + known.full
-        i += 1
     }
     return line
 }
@@ -512,10 +508,8 @@ pub fn text_wrap_wrap_tracked(ptr<vec<text_wrap_range_t>> out, string text, int 
     var memo = text_wrap_paragraph(text, range_start, range_end, m.key)
     // The units, of which the ends are read (wrap_tracked's `ends`).
     var ends = text_wrap_units_take()
-    var ui = 1
-    for ui < memo.breaks.len() {
+    for var ui = 1; ui < memo.breaks.len(); ui += 1 {
         ends.push(text_wrap_range_t{start: range_start + memo.breaks[ui - 1], end: range_start + memo.breaks[ui]})
-        ui += 1
     }
     var start = range_start
     var next_idx = 0
@@ -629,8 +623,7 @@ fn text_wrap_wrap_lines_into(ptr<vec<text_wrap_range_t>> out_p, string text, f32
             if memo.width != width { text_wrap_keep(&memo.rows, 0) }
             memo.width = width
             text_wrap_rows_keep(&memo.rows, units)
-            var r = 1
-            for r < memo.rows.len() {
+            for var r = 1; r < memo.rows.len(); r += 1 {
                 var next = base + (memo.rows[r].start as int)
                 var row_end = next
                 if trim { row_end = text_wrap_trim_end(text, start, next) }
@@ -638,7 +631,6 @@ fn text_wrap_wrap_lines_into(ptr<vec<text_wrap_range_t>> out_p, string text, f32
                 if (*out).len() >= max { return }
                 start = next
                 i = memo.rows[r].unit as int
-                r += 1
             }
             if memo.rows.len() == 0 { memo.rows.push(text_wrap_row_t{}) }
         }

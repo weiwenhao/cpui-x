@@ -37,14 +37,12 @@ pub fn ah_located_states_new():ah_located_states_t {
 }
 
 fn ah_located_state_t.release(*self) {
-    var i = 0
-    for i < AH_STYLE_COUNT {
+    for var i = 0; i < AH_STYLE_COUNT; i += 1 {
         if self.has_metrics[i] {
             var m = &self.metrics[i]
             m.release()
             self.has_metrics[i] = false
         }
-        i += 1
     }
     self.metrics.deinit()
     if self.owns_styles && self.styles != null {
@@ -55,12 +53,10 @@ fn ah_located_state_t.release(*self) {
 }
 
 pub fn ah_located_states_t.clear(*self) {
-    var i = 0
-    for i < self.entries.len() {
+    for var i = 0; i < self.entries.len(); i += 1 {
         var st = self.entries[i]
         st.release()
         ac.free(st)
-        i += 1
     }
     self.entries.deinit()
     self.entries = vec<ptr<ah_located_state_t>>.alloc(&ac.heap, null, 0)
@@ -69,20 +65,16 @@ pub fn ah_located_states_t.clear(*self) {
 // The location as a key: a location with every coordinate zero is the
 // default, which has none.
 fn ah_location_key(font_coords_t coords):font_coords_t {
-    var i = 0
-    for i < coords.count {
+    for var i = 0; i < coords.count; i += 1 {
         if coords.v[i] != 0 { return coords }
-        i += 1
     }
     return font_coords_t{}
 }
 
 fn ah_same_location(font_coords_t a, font_coords_t b):bool {
     if a.count != b.count { return false }
-    var i = 0
-    for i < a.count {
+    for var i = 0; i < a.count; i += 1 {
         if a.v[i] != b.v[i] { return false }
-        i += 1
     }
     return true
 }
@@ -102,11 +94,9 @@ fn ah_located_styles(ptr<ah_located_states_t> states, font_sfnt_t f, u8 slot, pt
 // computed once.
 pub fn ah_located_states_t.of_outlines(*self, font_sfnt_t f, u8 slot, font_coords_t coords):ptr<ah_located_state_t> {
     var key = ah_location_key(coords)
-    var i = 0
-    for i < self.entries.len() {
+    for var i = 0; i < self.entries.len(); i += 1 {
         var e = self.entries[i]
         if e.slot == slot && ah_same_location(e.coords, key) { return e }
-        i += 1
     }
     var ctx = ah_context_new(f, key)
     var owns = key.count == 0
@@ -199,11 +189,9 @@ pub fn ah_instance_t.draw(*self, f32 ppem, int glyph, ptr<vec<outline_command_t>
     }
     if pp1x != 0 {
         var pts = outline.points
-        var i = 0
-        for i < pts.len() {
+        for var i = 0; i < pts.len(); i += 1 {
             var p = &pts[i]
             p.x = cff_wrap(p.x - pp1x)
-            i += 1
         }
     }
     var advance = 0

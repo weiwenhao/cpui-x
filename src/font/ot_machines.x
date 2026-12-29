@@ -5,10 +5,8 @@ mod font
 // scan time on long joiner runs, is left out.
 
 fn ot_found_syllable(ptr<ot_buffer_t> buffer, int start, int end, ptr<int> serial, int kind):void {
-    var i = start
-    for i < end {
+    for var i = start; i < end; i += 1 {
         buffer.info[i].syllable = ((*serial << 4) | kind) as u8
-        i += 1
     }
     *serial += 1
     if *serial == 16 { *serial = 1 }

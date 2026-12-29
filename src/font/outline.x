@@ -127,8 +127,7 @@ pub fn outline_map_point(f32 x, f32 y, f32 upem, f32 skew):(f32, f32) {
 // Transforms a path in font units to em/y-down, shearing for a fake italic.
 pub fn outline_transform_commands(vec<outline_command_t> commands, f32 upem, f32 skew):vec<outline_command_t> {
     var out = vec<outline_command_t>.alloc(&ac.heap, outline_command_t{}, commands.len())
-    var i = 0
-    for i < commands.len() {
+    for var i = 0; i < commands.len(); i += 1 {
         var c = commands[i]
         if c.kind == OUTLINE_CMD_CLOSE {
             out[i] = outline_close()
@@ -157,7 +156,6 @@ pub fn outline_transform_commands(vec<outline_command_t> commands, f32 upem, f32
             c.y2 = p3[1]
             out[i] = c
         }
-        i += 1
     }
     return out
 }

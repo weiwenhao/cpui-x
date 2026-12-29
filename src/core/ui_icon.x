@@ -242,8 +242,7 @@ pub fn ui_icon_shapes_of(int name, render.rect_t rect, f32 scale, ptr<ui_icon_sh
     var n = cache.source.len()
     if n > UI_ICON_MOST { n = UI_ICON_MOST }
     f32 degree = 0.017453292519943295
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var s = cache.source[i]
         if s.kind == icons.ICON_SHAPE_LINE {
             out.items[i] = render.stroke_line(ox + s.ax * unit, oy + s.ay * unit, ox + s.bx * unit, oy + s.by * unit)
@@ -253,7 +252,6 @@ pub fn ui_icon_shapes_of(int name, render.rect_t rect, f32 scale, ptr<ui_icon_sh
             out.items[i] = render.stroke_arc(ox + s.ax * unit, oy + s.ay * unit, s.radius * unit, s.start * degree, s.end * degree)
         }
         out.len += 1
-        i += 1
     }
 }
 

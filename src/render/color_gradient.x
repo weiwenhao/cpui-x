@@ -105,13 +105,11 @@ fn cg_position(cg_gradient_t g, f32 x, f32 y):cg_position_t {
     f32 angle = libc.fmodf(360.0 - deg, 360.0)
     if angle < 0.0 { angle += 360.0 }
     var chosen = angle
-    var cand = 0
-    for cand < 3 {
+    for var cand = 0; cand < 3; cand += 1 {
         var a2 = angle
         if cand == 1 { a2 = angle - 360.0 }
         if cand == 2 { a2 = angle + 360.0 }
         if a2 >= g.start && a2 <= g.end { chosen = a2; break }
-        cand += 1
     }
     out.has = true
     out.t = (chosen - g.start) / (g.end - g.start)

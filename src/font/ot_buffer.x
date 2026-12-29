@@ -505,12 +505,10 @@ fn ot_buffer_t.replace_glyphs(*self, int num_in, int num_out, ptr<u32> glyph_dat
     if !self.make_room_for(num_in, num_out) { return }
     self.merge_clusters(self.idx, self.idx + num_in)
     var orig = self.info[self.idx]
-    var i = 0
-    for i < num_out {
+    for var i = 0; i < num_out; i += 1 {
         var o = self.out(self.out_len + i)
         *o = orig
         o.glyph = *(((glyph_data as anyptr as int) + i * 4) as anyptr as ptr<u32>)
-        i += 1
     }
     self.idx += num_in
     self.out_len += num_out
@@ -790,10 +788,8 @@ fn ot_buffer_t.next_syllable(*self, int start):int {
 
 fn ot_buffer_t.update_digest(*self):void {
     self.digest = font_digest_t{}
-    var i = 0
-    for i < self.len {
+    for var i = 0; i < self.len; i += 1 {
         self.digest.include(self.info[i].glyph as int)
-        i += 1
     }
 }
 
@@ -834,8 +830,7 @@ fn ot_buffer_t.sort_greater(*self, int kind, ptr<ot_info_t> a, ptr<ot_info_t> b)
 
 // Insertion sort of start..end that merges the clusters of every moved run.
 fn ot_buffer_t.sort(*self, int start, int end, int kind):void {
-    var i = start + 1
-    for i < end {
+    for var i = start + 1; i < end; i += 1 {
         var item = self.info[i]
         var j = i
         for j > start && self.sort_greater(kind, &self.info[j - 1], &item) {
@@ -851,6 +846,5 @@ fn ot_buffer_t.sort(*self, int start, int end, int kind):void {
             }
             self.info[j] = item
         }
-        i += 1
     }
 }

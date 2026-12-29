@@ -72,14 +72,12 @@ fn text_bidi_entry_of(string text, int dir):int {
         c.entries[c.last].read = c.clock
         return c.last
     }
-    var i = 0
-    for i < c.entries.len() {
+    for var i = 0; i < c.entries.len(); i += 1 {
         if c.entries[i].matches(text, dir) {
             c.entries[i].read = c.clock
             c.last = i
             return i
         }
-        i += 1
     }
     var level = 0
     if dir == TEXT_DIRECTION_RTL { level = 1 }
@@ -93,10 +91,8 @@ fn text_bidi_entry_of(string text, int dir):int {
         return c.last
     }
     var oldest = 0
-    i = 1
-    for i < c.entries.len() {
+    for var i = 1; i < c.entries.len(); i += 1 {
         if c.entries[i].read < c.entries[oldest].read { oldest = i }
-        i += 1
     }
     c.entries[oldest].text.deinit()
     c.entries[oldest].levels.deinit()
@@ -115,10 +111,8 @@ pub fn text_bidi_row(string text, int dir, int start, int end, ptr<vec<u8>> out)
     for (*out).len() < n {
         (*out).push(0 as u8)
     }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         (*out)[i] = levels[start + i]
-        i += 1
     }
     // trim_end_matches(char::is_whitespace)
     var ink = end
@@ -133,10 +127,8 @@ pub fn text_bidi_row(string text, int dir, int start, int end, ptr<vec<u8>> out)
     }
     var para = 0 as u8
     if dir == TEXT_DIRECTION_RTL { para = 1 as u8 }
-    i = ink - start
-    for i < n {
+    for var i = ink - start; i < n; i += 1 {
         (*out)[i] = para
-        i += 1
     }
 }
 
@@ -154,8 +146,7 @@ pub fn text_bidi_level_runs(vec<u8> levels, int n, int dir):text_bidi_runs_t {
     var start = 0
     var lowest = levels[0] as int
     var highest = levels[0] as int
-    var at = 1
-    for at < n {
+    for var at = 1; at < n; at += 1 {
         var level = levels[at] as int
         if level != (levels[start] as int) {
             out.starts.push(start)
@@ -165,7 +156,6 @@ pub fn text_bidi_level_runs(vec<u8> levels, int n, int dir):text_bidi_runs_t {
             if level < lowest { lowest = level }
             if level > highest { highest = level }
         }
-        at += 1
     }
     out.starts.push(start)
     out.ends.push(n)
@@ -246,10 +236,8 @@ pub fn text_needs_levels(string text, int dir):bool {
 // shaped again.
 fn text_row_digest(vec<u8> levels, int n):u64 {
     var h = 0xcbf29ce484222325 as u64
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         h = (h ^ (levels[i] as u64)) * (0x100000001b3 as u64)
-        i += 1
     }
     return h
 }
@@ -347,8 +335,7 @@ pub fn font_system_t.advances_of(*self, font_t font, string text):vec<f32> {
     // RangeLine::Alone: a line with right-to-left runs, each cluster's own width.
     var entries = vec<f32>.alloc(&ac.heap, 0.0 as f32, n)
     var starts = text_scalar_starts(text, 0, text.len())
-    var i = 0
-    for i < layout.line.clusters.len() {
+    for var i = 0; i < layout.line.clusters.len(); i += 1 {
         var c = layout.line.clusters[i]
         var lo = 0
         var hi = n
@@ -361,7 +348,6 @@ pub fn font_system_t.advances_of(*self, font_t font, string text):vec<f32> {
             }
         }
         if lo < n { entries[lo] = entries[lo] + c.w }
-        i += 1
     }
     return entries
 }
@@ -439,21 +425,17 @@ pub fn text_system_layout_in(ptr<font_system_t> system, font_t font, string text
 fn shaped_line_part(shaped_line_t line, line_cut_t cut):shaped_line_t {
     var part = shaped_line_new(line.dir)
     part.rtl = line.rtl
-    var gi = cut.glyph_start
-    for gi < cut.glyph_end {
+    for var gi = cut.glyph_start; gi < cut.glyph_end; gi += 1 {
         var g = line.glyphs[gi]
         g.x = g.x - cut.start
         part.glyphs.push(g)
-        gi += 1
     }
-    var ci = cut.cluster_start
-    for ci < cut.cluster_end {
+    for var ci = cut.cluster_start; ci < cut.cluster_end; ci += 1 {
         var c = line.clusters[ci]
         c.x = c.x - cut.start
         c.pen = c.pen - cut.start
         c.glyph = ((c.glyph as int) - cut.glyph_start) as u32
         part.clusters.push(c)
-        ci += 1
     }
     part.width = cut.end - cut.start
     return part
@@ -465,8 +447,7 @@ fn text_alone_advances(shaped_line_t line, string text):vec<f32> {
     var n = text_scalar_count(text, 0, text.len())
     var entries = vec<f32>.alloc(&ac.heap, 0.0 as f32, n)
     var starts = text_scalar_starts(text, 0, text.len())
-    var i = 0
-    for i < line.clusters.len() {
+    for var i = 0; i < line.clusters.len(); i += 1 {
         var c = line.clusters[i]
         var lo = 0
         var hi = n
@@ -479,7 +460,6 @@ fn text_alone_advances(shaped_line_t line, string text):vec<f32> {
             }
         }
         if lo < n { entries[lo] = entries[lo] + c.w }
-        i += 1
     }
     return entries
 }
@@ -502,10 +482,8 @@ pub fn font_system_t.advances_in(*self, font_t font, string text, int start, int
     var all = layout.line.char_advances(text)
     var first = text_scalar_count(text, 0, start)
     var out = vec<f32>.alloc(&ac.heap, 0.0 as f32, n)
-    var i = 0
-    for i < n && first + i < all.len() {
+    for var i = 0; i < n && first + i < all.len(); i += 1 {
         out[i] = all[first + i]
-        i += 1
     }
     return out
 }

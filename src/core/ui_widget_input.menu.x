@@ -16,14 +16,12 @@ pub const UI_MENU_SWITCH_DELAY = 0.3
 // that direction, using the disabled bit mask of titles; stays put if none.
 pub fn ui_menu_bar_next(int from, int count, bool back, u64 disabled):int {
     if count <= 1 { return from }
-    var n = 1
-    for n < count {
+    for var n = 1; n < count; n += 1 {
         var i = (from + n) % count
         if back { i = (from + count - n) % count }
         var enabled = true
         if i < 64 && ((disabled >> (i as u64)) & 1) != 0 { enabled = false }
         if enabled { return i }
-        n += 1
     }
     return from
 }

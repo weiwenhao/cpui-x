@@ -33,10 +33,8 @@ fn radio_ids_t.push(*self, u64 id):void {
 }
 
 fn radio_ids_t.contains(*self, u64 id):bool {
-    var i = 0
-    for i < self.len {
+    for var i = 0; i < self.len; i += 1 {
         if self.ids[i] == id { return true }
-        i += 1
     }
     return false
 }
@@ -48,20 +46,17 @@ pub fn ui_core_t.roving_focus(*self, ptr<radio_ids_t> items, bool ends):(bool, u
     if !ctx.focus.focus_set { return (false, 0) }
     var n = items.len
     var at = -1
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if items.ids[i] == ctx.focus.focus {
             at = i
             break
         }
-        i += 1
     }
     if at < 0 { return (false, 0) }
     if ends { ctx.claim_keys(radio_ends()) } else { ctx.claim_keys(radio_arrows()) }
     var start = at
     var keys = ctx.input.widget_keys()
-    var k = 0
-    for k < keys.len() {
+    for var k = 0; k < keys.len(); k += 1 {
         var key = keys[k]
         if key == KEY_UP || key == KEY_LEFT {
             at = (at + n - 1) % n
@@ -72,7 +67,6 @@ pub fn ui_core_t.roving_focus(*self, ptr<radio_ids_t> items, bool ends):(bool, u
         } else if ends && key == KEY_END {
             at = n - 1
         }
-        k += 1
     }
     if at == start { return (false, 0) }
     ctx.focus.focus = items.ids[at]
@@ -263,11 +257,9 @@ pub fn ui_radio_group_t.end(self, ptr<ui_radio_group_ui_t> group):bool {
     var ui = self.ui
     ui.tree.close()
     // The radios are its parts, so that a field names the whole.
-    var i = group.items
-    for i < ui.ctx.access.len() {
+    for var i = group.items; i < ui.ctx.access.len(); i += 1 {
         var a = &ui.ctx.access[i]
         if !a.has_owner { a.set_owner(group.id) }
-        i += 1
     }
     var access = (*ui).describe(group.id, group.node, ACCESS_ROLE_RADIO_GROUP)
     if self.has_label { access.label = self.label }

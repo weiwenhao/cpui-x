@@ -100,10 +100,8 @@ pub fn ui_slider_nudge(int key, f64 value, f64 lo, f64 hi, bool is_integer, bool
 
 pub fn ui_slider_nudge_keys(vec<int> keys, f64 value, f64 lo, f64 hi, bool is_integer, bool has_step, f64 step):f64 {
     var v = value
-    var i = 0
-    for i < keys.len() {
+    for var i = 0; i < keys.len(); i += 1 {
         v = ui_slider_nudge(keys[i], v, lo, hi, is_integer, has_step, step)
-        i += 1
     }
     return v
 }

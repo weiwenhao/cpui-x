@@ -301,26 +301,22 @@ pub fn frame_t.polygon(*self, ptr<f32> points, int point_count, color_t color_in
     }
     var scaled = &sc.points
     vector_vec_empty(scaled as anyptr)
-    var i = 0
-    for i < point_count {
+    for var i = 0; i < point_count; i += 1 {
         scaled.push(canvas_f32_at(points, i * 2) * s)
         scaled.push(canvas_f32_at(points, i * 2 + 1) * s)
-        i += 1
     }
     // Only glyphs under the polygon, not under all of the clip, are drawn before it.
     f32 x0 = 3.4028235e38
     f32 y0 = 3.4028235e38
     f32 x1 = -3.4028235e38
     f32 y1 = -3.4028235e38
-    i = 0
-    for i < point_count {
+    for var i = 0; i < point_count; i += 1 {
         var x = (*scaled)[i * 2]
         var y = (*scaled)[i * 2 + 1]
         if x < x0 { x0 = x }
         if y < y0 { y0 = y }
         if x > x1 { x1 = x }
         if y > y1 { y1 = y }
-        i += 1
     }
     var area = irect_t{x0: frame_px_clamp(libc.floorf(x0)), y0: frame_px_clamp(libc.floorf(y0)), x1: frame_px_clamp(libc.ceilf(x1)), y1: frame_px_clamp(libc.ceilf(y1))}
     self.settle(area.translate(self.shift_x, self.shift_y).intersect(clip))

@@ -32,8 +32,7 @@ pub fn ah_compute_unscaled_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_
 
 // sort_unstable over the first n.
 fn ah_sort_ints(ptr<[int; 51]> a, int n) {
-    var i = 1
-    for i < n {
+    for var i = 1; i < n; i += 1 {
         var x = (*a)[i]
         var j = i
         for j > 0 && (*a)[j - 1] > x {
@@ -41,7 +40,6 @@ fn ah_sort_ints(ptr<[int; 51]> a, int n) {
             j -= 1
         }
         (*a)[j] = x
-        i += 1
     }
 }
 
@@ -298,8 +296,7 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
     var len = blue_values.len()
     if len == 0 { return }
     [int; 8] sorted = [0, 1, 2, 3, 4, 5, 6, 7]
-    var i = 1
-    for i < len {
+    for var i = 1; i < len; i += 1 {
         var j = i
         for j >= 1 {
             var first = blue_values[sorted[j - 1]]
@@ -314,10 +311,8 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
             sorted[j - 1] = t
             j -= 1
         }
-        i += 1
     }
-    i = 0
-    for i < len - 1 {
+    for var i = 0; i < len - 1; i += 1 {
         var index1 = sorted[i]
         var index2 = sorted[i + 1]
         var first = blue_values[index1]
@@ -333,7 +328,6 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
                 blue_values[index1].position = b
             }
         }
-        i += 1
     }
 }
 
@@ -388,8 +382,7 @@ fn ah_compute_cjk_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_t>> 
                                 if !ctx.draw_unscaled(glyph, &buf) { continue }
                                 if buf.len() <= 2 { continue }
                                 var best_pos = 0
-                                var p = 0
-                                for p < buf.len() {
+                                for var p = 0; p < buf.len(); p += 1 {
                                     var val = buf.ys[p]
                                     if is_horizontal { val = buf.xs[p] }
                                     if p == 0 {
@@ -399,7 +392,6 @@ fn ah_compute_cjk_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_t>> 
                                     } else {
                                         if val < best_pos { best_pos = val }
                                     }
-                                    p += 1
                                 }
                                 if is_fill {
                                     if n_fills < AH_BLUE_STRING_MAX_LEN {

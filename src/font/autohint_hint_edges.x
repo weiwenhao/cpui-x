@@ -19,8 +19,7 @@ pub fn ah_hint_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, int gro
 fn ah_align_edges_to_blues(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, int group, ah_scale_t scale):int {
     var anchor_ix = -1
     if group == AH_GROUP_DEFAULT && axis.dim != AH_DIM_VERTICAL { return anchor_ix }
-    var edge_ix = 0
-    for edge_ix < axis.edges.len() {
+    for var edge_ix = 0; edge_ix < axis.edges.len(); edge_ix += 1 {
         var edges = axis.edges
         var link_a = -1
         var link_b = -1
@@ -71,7 +70,6 @@ fn ah_align_edges_to_blues(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, i
             if link_a >= 0 { ah_align_linked_edge(axis, metrics, group, scale, link_a, link_b) }
             if anchor_ix < 0 { anchor_ix = edge_ix }
         }
-        edge_ix += 1
     }
     return anchor_ix
 }
@@ -301,8 +299,7 @@ fn ah_align_remaining_edges(ptr<ah_axis_t> axis, int group, bool top_to_bottom_h
         }
     } else {
         var edges = axis.edges
-        var edge_ix = 0
-        for edge_ix < edges.len() {
+        for var edge_ix = 0; edge_ix < edges.len(); edge_ix += 1 {
             if (edges[edge_ix].flags & AH_TOPO_DONE) == 0 {
                 var serif_ix = edges[edge_ix].serif_ix
                 if serif_ix >= 0 {
@@ -311,11 +308,9 @@ fn ah_align_remaining_edges(ptr<ah_axis_t> axis, int group, bool top_to_bottom_h
                     if serif_count > 0 { serif_count -= 1 }
                 }
             }
-            edge_ix += 1
         }
         if serif_count == 0 { return }
-        edge_ix = 0
-        for edge_ix < edges.len() {
+        for var edge_ix = 0; edge_ix < edges.len(); edge_ix += 1 {
             var edge = edges[edge_ix]
             if (edge.flags & AH_TOPO_DONE) == 0 {
                 var bounds = ah_find_bounding_completed_edges(edges, edge_ix)
@@ -333,7 +328,6 @@ fn ah_align_remaining_edges(ptr<ah_axis_t> axis, int group, bool top_to_bottom_h
                     }
                 }
             }
-            edge_ix += 1
         }
     }
 }
@@ -368,14 +362,12 @@ fn ah_adjust_link(vec<ah_edge_t> edges, int edge_ix, bool next, bool top_to_bott
 fn ah_snap_width(vec<ah_scaled_width_t> widths, int width):int {
     var best_dist = 64 + 32 + 2
     var ref_width = width
-    var i = 0
-    for i < widths.len() {
+    for var i = 0; i < widths.len(); i += 1 {
         var dist = ah_abs(width - widths[i].scaled)
         if dist < best_dist {
             best_dist = dist
             ref_width = widths[i].scaled
         }
-        i += 1
     }
     var scaled = ah_pix_round(ref_width)
     if width >= ref_width {

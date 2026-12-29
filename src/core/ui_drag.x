@@ -105,8 +105,7 @@ pub fn context_core_t.drag_begin(*self, f32 w, f32 h):void {
     var escape = false
     var n = self.input.keys.len()
     var kept = 0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var key = self.input.keys[i]
         if key == KEY_ESCAPE {
             escape = true
@@ -114,7 +113,6 @@ pub fn context_core_t.drag_begin(*self, f32 w, f32 h):void {
             if kept != i { self.input.keys[kept] = key }
             kept += 1
         }
-        i += 1
     }
     if escape { frame_vec_truncate(&self.input.keys, kept) }
     // A touch the system cancels ends the drag without a drop.
@@ -166,15 +164,13 @@ fn ui_drag_pointer_in_widget(ptr<context_core_t> ctx, u64 id, f32 x, f32 y):(boo
     if !visible.contains(x, y) { return (false, render.rect_t{}, render.rect_t{}) }
     var own = 0 as u16
     var found = false
-    var i = 0
     var n = ctx.hits.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if ctx.hits[i].id == id {
             own = ctx.hits[i].layer
             found = true
             break
         }
-        i += 1
     }
     if !found { return (false, render.rect_t{}, render.rect_t{}) }
     if ctx.input.has_pointer {

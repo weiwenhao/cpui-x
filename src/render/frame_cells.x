@@ -137,13 +137,11 @@ fn font_system_t.shape_single(*self, u8 slot, i16 optical, vec<font_feature_t> f
     var glyph = 0 as u16
     var count = 0
     if shaped.ok {
-        var k = 0
-        for k < shaped.infos.len() {
+        for var k = 0; k < shaped.infos.len(); k += 1 {
             if !text_char_default_ignorable(shaped.infos[k].codepoint) {
                 if count == 0 { glyph = shaped.infos[k].id }
                 count += 1
             }
-            k += 1
         }
     }
     shaped.infos.deinit()
@@ -195,11 +193,9 @@ fn ligated_reset():void {
 }
 
 fn ligated_find(ptr<vec<ligated_entry_t>> list, u64 hash, u8 slot, i16 optical, int family, string run):int {
-    var i = 0
-    for i < list.len() {
+    for var i = 0; i < list.len(); i += 1 {
         var e = &(*list)[i]
         if e.hash == hash && e.slot == slot && e.optical == optical && e.family == family && e.run.len() == run.len() && e.run == run { return i }
-        i += 1
     }
     return -1
 }
@@ -279,8 +275,7 @@ fn text_system_ligate(ptr<font_system_t> system, u8 slot, i16 optical, vec<font_
     infos.deinit()
     if shaped.ok && shaped.infos.len() == shaped.positions.len() {
         var factor = (1.0 as f32) / ((sfnt.units_per_em as f32) * (64.0 as f32))
-        var k = 0
-        for k < shaped.infos.len() {
+        for var k = 0; k < shaped.infos.len(); k += 1 {
             var info = shaped.infos[k]
             // REMOVE_DEFAULT_IGNORABLES: a selector or joiner draws nothing of its own.
             if !text_char_default_ignorable(info.codepoint) {
@@ -292,7 +287,6 @@ fn text_system_ligate(ptr<font_system_t> system, u8 slot, i16 optical, vec<font_
                 }
                 out.glyphs.push(ligated_glyph_t{at: at, glyph: info.id, dx: (pos.x_offset as f32) * factor, dy: (pos.y_offset as f32) * factor})
             }
-            k += 1
         }
     }
     shaped.infos.deinit()
@@ -366,12 +360,10 @@ pub fn frame_t.draw_glyph_at_size(*self, bool oblique, u8 widen, u8 squeeze, u16
 // `optical_size`, from `x`; `base` is the first character of the sequence.
 pub fn frame_t.draw_shaped(*self, f32 size, f32 optical_size, f32 x, f32 baseline, shaped_glyphs_t shaped, int base, color_t color, rect_t clip) {
     var pen = x
-    var i = 0
-    for i < shaped.glyphs.len() {
+    for var i = 0; i < shaped.glyphs.len(); i += 1 {
         var g = shaped.glyphs[i]
         self.draw_glyph_at_size(false, 0 as u8, 0 as u8, 0 as u16, size, optical_size, pen + g.dx * size, baseline - g.dy * size, base, shaped.slot, g.id, color, clip)
         pen += g.advance * size
-        i += 1
     }
 }
 
@@ -547,8 +539,7 @@ fn frame_t.draw_wide_cell_char(*self, bool oblique, u8 widen, f32 size, f32 x, f
             if orig_q > (0 as u32) { cap = orig_q - (1 as u32) }
             if q > cap { q = cap }
             if q < (1 as u32) { q = 1 as u32 }
-            var step = 0
-            for step < 3 {
+            for var step = 0; step < 3; step += 1 {
                 draw_size = (q as f32) / 4.0
                 var dq = font_quantize(draw_size * s)
                 key.size = dq[0]
@@ -560,7 +551,6 @@ fn frame_t.draw_wide_cell_char(*self, bool oblique, u8 widen, f32 size, f32 x, f
                 scaled_center = (scaled.top as f32) - (scaled.height as f32) / 2.0
                 if width_px <= room || q == (1 as u32) || step == 2 { break }
                 q = q - (1 as u32)
-                step += 1
             }
             if !char_is_alphanumeric(c) {
                 // Keep scaled symbols vertically centered on their original ink, while letters
@@ -649,8 +639,7 @@ pub fn frame_t.cell_ligatures(*self, font_t font, f32 x, f32 baseline, f32 cell,
     if !found[0] { return false }
     var ligated = found[1]
     var oblique = self.slanted(parts.italic, ligated.slot)
-    var i = 0
-    for i < ligated.glyphs.len() {
+    for var i = 0; i < ligated.glyphs.len(); i += 1 {
         var g = ligated.glyphs[i]
         // A run is a few symbols long.
         var base = 32
@@ -666,7 +655,6 @@ pub fn frame_t.cell_ligatures(*self, font_t font, f32 x, f32 baseline, f32 cell,
             b = cp[1]
         }
         self.draw_glyph_at_size(oblique, 0 as u8, 0 as u8, 0 as u16, size, size, x + (g.at as f32) * cell + g.dx * size, baseline - g.dy * size, base, ligated.slot, g.glyph, color, clip)
-        i += 1
     }
     return true
 }

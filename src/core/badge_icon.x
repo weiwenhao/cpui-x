@@ -15,10 +15,8 @@ const BADGE_ICON_MIN_TEXT = 6.0
 fn badge_icon_coverage(ptr<offscreen_t> o):vec<f32> {
     var image = o.snapshot()
     var out = vec<f32>.alloc(&ac.heap, 0.0 as f32, image.pixels.len())
-    var i = 0
-    for i < image.pixels.len() {
+    for var i = 0; i < image.pixels.len(); i += 1 {
         out[i] = (image.pixels[i] & (0xff as u32)) as f32 / 255.0
-        i += 1
     }
     return out
 }
@@ -61,15 +59,13 @@ pub fn badge_icon_draw(string text, u32 size, render.color_t fill, render.color_
     var n = disc.len()
     if n == 0 || glyphs.len() != n { return (false, vec<u32>.alloc(&ac.heap, 0 as u32, 0)) }
     var pixels = vec<u32>.alloc(&ac.heap, 0 as u32, n)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var t = glyphs[i]
         var a = (disc[i] * 255.0 + 0.5) as u32
         var r = badge_icon_channel(fill.r, ink.r, t)
         var gr = badge_icon_channel(fill.g, ink.g, t)
         var b = badge_icon_channel(fill.b, ink.b, t)
         pixels[i] = (a << 24) | (r << 16) | (gr << 8) | b
-        i += 1
     }
     return (true, pixels)
 }

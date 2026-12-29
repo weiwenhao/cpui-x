@@ -264,11 +264,9 @@ pub fn ui_core_t.spinner_leaf(*self, f32 size, render.color_t color) {
     if elapsed < 0.0 { elapsed = 0.0 }
     var head = ui_spinner_head(elapsed * FEEDBACK_TURNS_PER_SECOND)
     var response = self.canvas(sizing_fixed(size), sizing_fixed(size)).paint(fn(ptr<painter_t> p) {
-        var i = 0
-        for i < FEEDBACK_SPOKES {
+        for var i = 0; i < FEEDBACK_SPOKES; i += 1 {
             var spoke = ui_spinner_segment(size, i)
             p.line(spoke.x0, spoke.y0, spoke.x1, spoke.y1, spoke.width, color.alpha(ui_spinner_alpha(head, i)))
-            i += 1
         }
     })
     // Canvas::decoration

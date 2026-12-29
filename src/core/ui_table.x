@@ -156,16 +156,14 @@ fn ui_table_width_at(ptr<vec<f32>> widths, int i):f32 {
 // others, and the gaps before, between and after them.
 fn ui_table_content_width(vec<table_column_t> columns, ptr<vec<f32>> widths):f32 {
     var sum = 0.0 as f32
-    var i = 0
     var n = columns.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var cell = columns[i].cell(ui_table_width_at(widths, i))
         if cell.width.kind == SIZING_FIXED {
             sum += cell.width.value
         } else {
             sum += ui_table_min_column()
         }
-        i += 1
     }
     return sum + ui_table_column_gap() * ((n + 1) as f32)
 }
@@ -535,14 +533,12 @@ pub fn ui_table_t.show(self, fn(ptr<ui_table_row_t>, int):void row):ui_table_res
     if focused && wide {
         var step = 0.0 as f32
         var wk = ui.ctx.input.widget_keys()
-        var k = 0
-        for k < wk.len() {
+        for var k = 0; k < wk.len(); k += 1 {
             if wk[k] == KEY_LEFT {
                 step -= ui_table_across_step()
             } else if wk[k] == KEY_RIGHT {
                 step += ui_table_across_step()
             }
-            k += 1
         }
         if step != (0.0 as f32) {
             var state = &ui.ctx.scrolls[across_at].state
@@ -635,10 +631,8 @@ pub fn ui_table_t.show(self, fn(ptr<ui_table_row_t>, int):void row):ui_table_res
         var kept = ui.local_mut_pair_drop(table, 'widths', ui_table_widths_t{}, ui_table_widths_drop)
         widths = &kept.values
         var any_resizable = false
-        var c = 0
-        for c < columns.len() {
+        for var c = 0; c < columns.len(); c += 1 {
             if columns[c].can_resize { any_resizable = true }
-            c += 1
         }
         if !kept.made && any_resizable {
             kept.values = vec<f32>.alloc(&ac.heap, -1.0 as f32, 0)
@@ -647,10 +641,8 @@ pub fn ui_table_t.show(self, fn(ptr<ui_table_row_t>, int):void row):ui_table_res
     }
     if widths.len() != columns.len() {
         var resizable = false
-        var c = 0
-        for c < columns.len() {
+        for var c = 0; c < columns.len(); c += 1 {
             if columns[c].can_resize { resizable = true }
-            c += 1
         }
         if resizable {
             frame_vec_truncate(widths, columns.len())
@@ -697,8 +689,7 @@ pub fn ui_table_t.show(self, fn(ptr<ui_table_row_t>, int):void row):ui_table_res
     ui.build_rows_begin(&plan, list_style, setup, false)
     var cell_row = row_style.h_fill()
     var cells = ui_table_row_t{ui: ui, columns: columns, widths: widths}
-    var index = plan.first
-    for index < plan.last {
+    for var index = plan.first; index < plan.last; index += 1 {
         ui.build_row_begin(&plan, index)
         var id = ui.next_id(UI_KIND_ROW)
         var hit = ui.respond(id, !ui.disabled)
@@ -737,7 +728,6 @@ pub fn ui_table_t.show(self, fn(ptr<ui_table_row_t>, int):void row):ui_table_res
         var access = ui.describe(id, row_node, ACCESS_ROLE_ROW)
         access.set_selected(on)
         ui.build_row_end()
-        index += 1
     }
     ui.build_rows_end(&plan, setup)
     ui.nested_leave()
@@ -784,8 +774,7 @@ fn ui_core_t.table_header(*self, u64 table, vec<table_column_t> columns, bool ha
     var sorted = -1
     var table_rect = self.ctx.local_rect_of(table)
     self.open_plain(style)
-    var i = 0
-    for i < columns.len() {
+    for var i = 0; i < columns.len(); i += 1 {
         var column = &columns[i]
         var cell = column.cell(ui_table_width_at(widths, i))
         var outer = id_add(ui_core_with_str(table, 'column'), i as u64)
@@ -814,7 +803,6 @@ fn ui_core_t.table_header(*self, u64 table, vec<table_column_t> columns, bool ha
             if width[0] { (*widths)[i] = width[1] }
             self.tree.close()
         }
-        i += 1
     }
     self.tree.close()
     return sorted

@@ -170,10 +170,8 @@ fn wl_id_free(u32 id):void {
 }
 
 fn wl_zombie_at(u32 id):int {
-    var i = 0
-    for i < g_wl_zombies.len() {
+    for var i = 0; i < g_wl_zombies.len(); i += 1 {
         if g_wl_zombies[i].id == id { return i }
-        i += 1
     }
     return -1
 }
@@ -280,11 +278,9 @@ fn wl_read(int timeout_ms):bool {
     }
     if (msg.control_len & 0xFFFFFFFF) >= 20 && control.level == 1 && control.kind == 1 {
         var n = ((control.len & 0xFFFFFFFF) as int - 16) / 4
-        var i = 0
-        for i < n && g_wl_fds_len < 28 {
+        for var i = 0; i < n && g_wl_fds_len < 28; i += 1 {
             g_wl_fds[g_wl_fds_len] = control.fds[i]
             g_wl_fds_len += 1
-            i += 1
         }
     }
     g_wl_in_len += got as int
@@ -310,10 +306,8 @@ fn wl_take_fd():i32 {
     if g_wl_fds_len == 0 { return -1 }
     var fd = g_wl_fds[0]
     g_wl_fds_len -= 1
-    var i = 0
-    for i < g_wl_fds_len {
+    for var i = 0; i < g_wl_fds_len; i += 1 {
         g_wl_fds[i] = g_wl_fds[i + 1]
-        i += 1
     }
     return fd
 }

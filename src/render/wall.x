@@ -76,12 +76,10 @@ pub fn tinted_t.write(self, i32 y, i32 x0, ptr<u32> row, int len) {
     canvas_fill_u32(canvas_px_ptr(row, right_start), len - right_start, self.plain)
     var line_start = (*canvas_px_ptr(wall.ymap, y as int) as int) * wall.width
     var line = canvas_px_ptr(wall.px, line_start)
-    var i = 0
-    for i < inside_len {
+    for var i = 0; i < inside_len; i += 1 {
         var xx = *canvas_px_ptr(wall.xmap, (a as int) + i) as int
         var p = canvas_px_ptr(row, left_len + i)
         *p = *canvas_px_ptr(line, xx) + self.k
-        i += 1
     }
 }
 
@@ -100,17 +98,14 @@ pub fn canvas_t.wall_layered(*self, wall_t wall, u32 background,
     var y = area.y0
     for y < area.y1 {
         var end = area.y1
-        var ri = 0
-        for ri < count {
+        for var ri = 0; ri < count; ri += 1 {
             var rc = canvas_rect_color_at(rects, ri)
             var r = rc.area
             if r.y0 > y && r.y0 < end { end = r.y0 }
             if r.y1 > y && r.y1 < end { end = r.y1 }
-            ri += 1
         }
         canvas_fill_u32(row, self.width, background)
-        ri = 0
-        for ri < count {
+        for var ri = 0; ri < count; ri += 1 {
             var rc = canvas_rect_color_at(rects, ri)
             var r = rc.area
             var a = clamp_i32(r.x0, 0, w)
@@ -118,10 +113,8 @@ pub fn canvas_t.wall_layered(*self, wall_t wall, u32 background,
             if r.y0 <= y && y < r.y1 && a < b {
                 canvas_fill_u32(canvas_px_ptr(row, a as int), (b - a) as int, rc.color)
             }
-            ri += 1
         }
-        var line = y
-        for line < end {
+        for var line = y; line < end; line += 1 {
             var at = ((line as int) - self.top) * stride
             var source = *canvas_px_ptr(wall.ymap, line as int)
             if line > y && *canvas_px_ptr(wall.ymap, (line as int) - 1) == source {
@@ -133,15 +126,12 @@ pub fn canvas_t.wall_layered(*self, wall_t wall, u32 background,
                 var from = canvas_px_ptr(wall.px, (source as int) * wall.width)
                 var to = canvas_px_ptr(self.px, at + left)
                 var span_len = right - left
-                var i = 0
-                for i < span_len {
+                for var i = 0; i < span_len; i += 1 {
                     var xm = *canvas_px_ptr(wall.xmap, left + i) as int
                     var p = canvas_px_ptr(to, i)
                     *p = *canvas_px_ptr(from, xm) + *canvas_px_ptr(row, left + i)
-                    i += 1
                 }
             }
-            line += 1
         }
         y = end
     }

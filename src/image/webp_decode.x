@@ -345,8 +345,7 @@ fn wp_dec_t.read_data(*self):bool {
         var anmf = self.chunks[WP_ANMF]
         var p = anmf.start + 16
         self.pos = p
-        var i = 0
-        for i < 2 {
+        for var i = 0; i < 2; i += 1 {
             u32 sub = 0
             var sub_size = 0
             var sub_rounded = 0
@@ -358,7 +357,6 @@ fn wp_dec_t.read_data(*self):bool {
             if p + 8 > anmf.end {
                 break
             }
-            i += 1
         }
     }
     self.has_alpha = alpha
@@ -399,10 +397,8 @@ fn wp_dec_t.apply_alpha(*self, int at, int n, int chunk_w, int chunk_h, anyptr b
             alpha.deinit()
             return self.fail(e, ea)
         }
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             alpha[i] = rgba[i * 4 + 1]
-            i += 1
         }
         rgba.deinit()
     } else {
@@ -430,13 +426,11 @@ fn wp_dec_t.apply_alpha(*self, int at, int n, int chunk_w, int chunk_h, anyptr b
 fn wp_unfilter_alpha(anyptr buf, anyptr alpha, int width, int height, int filtering) {
     var out = buf as int + 3
     var src = alpha as int
-    var y = 0
-    for y < height {
+    for var y = 0; y < height; y += 1 {
         var row = out + y * width * 4
         var up = row - width * 4
         var a = src + y * width
-        var x = 0
-        for x < width {
+        for var x = 0; x < width; x += 1 {
             var pred = 0
             if filtering == 1 {
                 if x > 0 {
@@ -466,9 +460,7 @@ fn wp_unfilter_alpha(anyptr buf, anyptr alpha, int width, int height, int filter
                 }
             }
             *((row + x * 4) as anyptr as ptr<u8>) = ((pred + wp_ldb(a, x)) & 0xff) as u8
-            x += 1
         }
-        y += 1
     }
 }
 
@@ -534,10 +526,8 @@ fn wp_dec_t.read_image(*self, anyptr buf):bool {
 
 fn wp_alpha_255(anyptr buf, int pixels) {
     var p = buf as int + 3
-    var i = 0
-    for i < pixels {
+    for var i = 0; i < pixels; i += 1 {
         *((p + i * 4) as anyptr as ptr<u8>) = 255
-        i += 1
     }
 }
 
@@ -710,10 +700,8 @@ fn wp_dec_t.read_alpha(*self, int at, int n, int width, int height, ptr<wp_alpha
             out.data.deinit()
             return self.fail(e, ea)
         }
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             out.data[i] = rgba[i * 4 + 1]
-            i += 1
         }
         rgba.deinit()
         return true
@@ -732,22 +720,18 @@ fn wp_dec_t.read_alpha(*self, int at, int n, int width, int height, ptr<wp_alpha
 fn wp_composite(anyptr canvas, int canvas_w, anyptr frame, int fx, int fy, int fw, int fh, bool alpha, bool blend) {
     var c = canvas as int
     var f = frame as int
-    var y = 0
-    for y < fh {
+    for var y = 0; y < fh; y += 1 {
         var dst = c + ((fy + y) * canvas_w + fx) * 4
         var src = f + y * fw * 4
         if alpha && blend {
-            var x = 0
-            for x < fw {
+            for var x = 0; x < fw; x += 1 {
                 var px = *((src + x * 4) as anyptr as ptr<u32>)
                 var d = (dst + x * 4) as anyptr as ptr<u32>
                 *d = wp_blend(px, *d)
-                x += 1
             }
         } else {
             libc.memcpy(dst as anyptr, src as anyptr, (fw * 4) as u64)
         }
-        y += 1
     }
 }
 
@@ -844,10 +828,8 @@ fn wp_error_text(int err, u32 arg):string {
 }
 
 fn wp_push_text(ptr<webp_text_t> t, string s) {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         t.bytes.push(s[i] as u8)
-        i += 1
     }
 }
 
@@ -896,14 +878,12 @@ fn wp_text_bytes(string prefix, u32 arg, int count):string {
     var t = webp_text_t{bytes: vec<u8>.alloc(&ac.heap, 0, 0)}
     wp_push_text(&t, prefix)
     t.bytes.push(91)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         if i > 0 {
             t.bytes.push(44)
             t.bytes.push(32)
         }
         wp_push_number(&t, ((arg >> ((i * 8) as u32)) & 0xff) as int, 16)
-        i += 1
     }
     t.bytes.push(93)
     return wp_text_done(&t)

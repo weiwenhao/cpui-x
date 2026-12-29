@@ -116,13 +116,11 @@ pub fn ui_core_t.set_toast_insets(*self, edges_t insets):void {
 // Closes the toast of `key`, its title or the key it was given.
 pub fn ui_core_t.close_toast(*self, string key):void {
     var id = ui_toast_id(key)
-    var i = 0
-    for i < self.ctx.toasts.len() {
+    for var i = 0; i < self.ctx.toasts.len(); i += 1 {
         if self.ctx.toasts[i].id == id {
             self.ctx.toasts[i].closing = true
             return
         }
-        i += 1
     }
 }
 
@@ -189,10 +187,8 @@ pub fn ui_toast_t.persistent(self):ui_toast_t {
 fn ui_toast_copy(ptr<vec<u8>> to, anyptr from, int n) {
     frame_vec_clear(to)
     var b = from as int
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         to.push(*((b + i) as anyptr as ptr<u8>))
-        i += 1
     }
 }
 
@@ -212,13 +208,11 @@ pub fn ui_toast_t.show(self):void {
         if self.has_action { duration = UI_TOAST_DURATION_WITH_ACTION as f64 }
     }
     var index = -1
-    var i = 0
-    for i < ui.ctx.toasts.len() {
+    for var i = 0; i < ui.ctx.toasts.len(); i += 1 {
         if ui.ctx.toasts[i].id == id {
             index = i
             break
         }
-        i += 1
     }
     if index < 0 {
         ui.ctx.toasts.push(ui_toast_entry_t{
@@ -274,8 +268,7 @@ fn ui_core_t.ui_toast_retain_closed(*self, int hidden, bool faded):void {
     var toasts = &self.ctx.toasts
     var n = toasts.len()
     var kept = 0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var t = &(*toasts)[i]
         var gone = false
         if faded {
@@ -289,7 +282,6 @@ fn ui_core_t.ui_toast_retain_closed(*self, int hidden, bool faded):void {
             if kept != i { (*toasts)[kept] = *t }
             kept += 1
         }
-        i += 1
     }
     frame_vec_truncate(toasts, kept)
 }
@@ -338,10 +330,8 @@ pub fn ui_core_t.toasts(*self):void {
     var paused = on_stack || any_focused
     // Escape closes the toast holding focus.
     var escape = false
-    var k = 0
-    for k < input.keys.len() {
+    for var k = 0; k < input.keys.len(); k += 1 {
         if input.keys[k] == KEY_ESCAPE { escape = true }
-        k += 1
     }
     if escape {
         i = 0
@@ -350,13 +340,11 @@ pub fn ui_core_t.toasts(*self):void {
             if t.focused(focus_set, focus) {
                 t.closing = true
                 var kept = 0
-                k = 0
-                for k < input.keys.len() {
+                for var k = 0; k < input.keys.len(); k += 1 {
                     if input.keys[k] != KEY_ESCAPE {
                         input.keys[kept] = input.keys[k]
                         kept += 1
                     }
-                    k += 1
                 }
                 frame_vec_truncate(&input.keys, kept)
                 break

@@ -109,10 +109,8 @@ fn zeno_raster_t.reset(*self, int w, int from, int to) {
     self.invalid = true
     vector_vec_empty(&self.cells as anyptr)
     vector_vec_empty(&self.indices as anyptr)
-    var i = 0
-    for i < h {
+    for var i = 0; i < h; i += 1 {
         self.indices.push(-1 as i32)
-        i += 1
     }
     // path_word takes 64 columns.
     for self.sums.len() < (w + 64) / 64 * 128 {
@@ -566,8 +564,7 @@ fn zeno_raster_t.finish(*self, int fill, int w, int h, int stride, ptr<u8> mask,
         }
         var x = 0 as i32
         var cover = 0 as i32
-        var word = 0
-        for word < words {
+        for var word = 0; word < words; word += 1 {
             var from = (seen + word * 8) as anyptr as ptr<u64>
             var bits = *from
             *from = 0
@@ -584,7 +581,6 @@ fn zeno_raster_t.finish(*self, int fill, int w, int h, int stride, ptr<u8> mask,
                 if area != 0 && cell_x >= 0 { zeno_byte_set(row, cell_x as int, zeno_coverage(fill, area)) }
                 x = cell_x + 1
             }
-            word += 1
         }
         if cover != 0 { zeno_run(row, x, w as i32, zeno_coverage(fill, cover)) }
     }
@@ -609,8 +605,7 @@ fn zeno_raster_t.trace(*self, ptr<u8> verbs, int verb_count, ptr<vpoint_t> point
     var oy = 0 as i32
     var vx = 0 as i32
     var vy = 0 as i32
-    var i = 0
-    for i < verb_count {
+    for var i = 0; i < verb_count; i += 1 {
         var v = vector_verb_at(verbs, i)
         if v == PATH_VERB_MOVE_TO {
             if pi < point_count {
@@ -661,7 +656,6 @@ fn zeno_raster_t.trace(*self, ptr<u8> verbs, int verb_count, ptr<vpoint_t> point
             self.line_to_fixed(self.start_x, self.start_y)
             self.closed = true
         }
-        i += 1
     }
     if !self.closed { self.line_to_fixed(self.start_x, self.start_y) }
     if !self.invalid { self.storage_set(self.x, self.y, self.area, self.cover) }

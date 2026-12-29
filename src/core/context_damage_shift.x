@@ -62,10 +62,8 @@ fn context_damage_rounds_alike(ptr<ui_core_t> ui, int i, f32 y, f32 before, f32 
     var into = node.content_in(node.rect).y - node.rect.y + node.baseline
     if context_damage_half((y + into) * scale) || context_damage_half((before + into) * scale) { return false }
     // The lines after the first go from where that was put on a pixel (paint_software.x).
-    var k = 1
-    for k < (el.text_lines_end - el.text_lines_start) as int {
+    for var k = 1; k < (el.text_lines_end - el.text_lines_start) as int; k += 1 {
         if context_damage_half(k as f32 * el.text_line_box.advance * scale) { return false }
-        k += 1
     }
     return true
 }
@@ -158,8 +156,7 @@ fn context_damage_state_t.find_shift(*self, ptr<ui_core_t> ui, int from, int to,
             var was = &self.painted[i]
             if was.drawn_x == a.drawn_x && was.drawn_y == a.drawn_y && was.drawn_dy == a.drawn_dy && was.parent == a.parent { continue }
         }
-        var j = before_from
-        for j < before_to {
+        for var j = before_from; j < before_to; j += 1 {
             var b = &self.painted[j]
             if b.look == a.look {
                 var dy = render.pixel_round(a.drawn_y * scale) - render.pixel_round(b.drawn_y * scale) + a.drawn_dy - b.drawn_dy
@@ -169,7 +166,6 @@ fn context_damage_state_t.find_shift(*self, ptr<ui_core_t> ui, int from, int to,
                     break
                 }
             }
-            j += 1
         }
     }
     return best
@@ -253,8 +249,7 @@ fn context_damage_state_t.declare_shifted(*self, ptr<ui_core_t> ui, ptr<render.r
         }
         i += 1
     }
-    var j = from
-    for j < before_to {
+    for var j = from; j < before_to; j += 1 {
         i = j - shift.by
         var node = &before.nodes[j]
         if !(i >= from && i < to && self.shifted[i]) && (node.style.has_background || !context_damage_even(node, &before.elements[j], r)) {
@@ -263,7 +258,6 @@ fn context_damage_state_t.declare_shifted(*self, ptr<ui_core_t> ui, ptr<render.r
             if !context_damage_contains(r, was) { area += self.add_shift_damage(was) }
             area += self.add_shift_damage(shift_down(was, by).intersect(r))
         }
-        j += 1
     }
     if area * 2.0 as f32 > shift.area + r.w * r.h { return no }
     rr.state.scroll_next_frame(r, 0.0, by)

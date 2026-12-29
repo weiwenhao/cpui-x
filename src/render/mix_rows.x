@@ -99,10 +99,8 @@ asm mix_rows_8(anyptr dst, int count, u64 color, u64 rest, int rows, int stride)
 
 #target riscv64
 fn mix_rows_4(anyptr dst, int count, u64 color, u64 rest, int rows, int stride):int {
-    var y = 0
-    for y < rows {
-        var i = 0
-        for i < count {
+    for var y = 0; y < rows; y += 1 {
+        for var i = 0; i < count; i += 1 {
             var p = (dst as int + y * stride + i * 4) as anyptr as ptr<u32>
             var under = *p as u64
             var made = 0 as u64
@@ -113,9 +111,7 @@ fn mix_rows_4(anyptr dst, int count, u64 color, u64 rest, int rows, int stride):
                 shift += 8
             }
             *p = made as u32
-            i += 1
         }
-        y += 1
     }
     return count
 }

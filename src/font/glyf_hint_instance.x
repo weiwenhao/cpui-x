@@ -29,8 +29,7 @@ pub type tth_tables_t = struct {
 // A table of `f` by tag: its offset and length, (0, 0) without it.
 pub fn font_sfnt_table_at(font_sfnt_t f, string tag):(int, int) {
     if !f.ok { return (0, 0) }
-    var i = 0
-    for i < f.num_tables {
+    for var i = 0; i < f.num_tables; i += 1 {
         var rec = f.face_offset + 12 + 16 * i
         if font_sfnt_tag_is(f.data, f.len, rec, tag) {
             var off = font_sfnt_u32(f.data, f.len, rec + 8)
@@ -38,7 +37,6 @@ pub fn font_sfnt_table_at(font_sfnt_t f, string tag):(int, int) {
             if off < 0 || len < 0 || off + len > f.len { return (0, 0) }
             return (off, len)
         }
-        i += 1
     }
     return (0, 0)
 }
@@ -100,8 +98,7 @@ pub fn tth_raster_policy(font_sfnt_t f, int ppem):tth_raster_policy_t {
         var version = font_sfnt_u16(f.data, f.len, at)
         var count = font_sfnt_u16(f.data, f.len, at + 2)
         if version >= 1 && count > 0 && 4 + count * 4 <= gasp[1] {
-            var i = 0
-            for i < count {
+            for var i = 0; i < count; i += 1 {
                 var max = font_sfnt_u16(f.data, f.len, at + 4 + 4 * i)
                 var behavior = font_sfnt_u16(f.data, f.len, at + 6 + 4 * i)
                 if ppem <= max {
@@ -109,7 +106,6 @@ pub fn tth_raster_policy(font_sfnt_t f, int ppem):tth_raster_policy_t {
                     policy.grid_fit = (behavior & 0x4) != 0
                     break
                 }
-                i += 1
             }
         }
     }
@@ -177,18 +173,14 @@ fn tth_cvar_deltas(font_sfnt_t f, tth_tables_t t, font_coords_t coords, vec<int>
         values = vec<int>.alloc(&ac.heap, 0, 0)
         if listed_n == 0 {
             tth_packed_deltas_until(f, at, body + size, &values)
-            var i = 0
-            for i < values.len() {
+            for var i = 0; i < values.len(); i += 1 {
                 if i < deltas.len() { deltas[i] = cff_wrap(deltas[i] + cff_mul(values[i] << 16, scalar)) }
-                i += 1
             }
         } else {
             fv_packed_deltas(f, at, listed.len(), &values)
-            var i = 0
-            for i < listed.len() && i < values.len() {
+            for var i = 0; i < listed.len() && i < values.len(); i += 1 {
                 var ix = listed[i]
                 if ix >= 0 && ix < deltas.len() { deltas[ix] = cff_wrap(deltas[ix] + cff_mul(values[i] << 16, scalar)) }
-                i += 1
             }
         }
     }
@@ -210,15 +202,13 @@ fn tth_packed_deltas_until(font_sfnt_t f, int at, int end, ptr<vec<int>> out) {
         if (control & 0xC0) == 0x40 { size = 2 }
         if (control & 0xC0) == 0xC0 { size = 4 }
         if pos + run * size > end { return }
-        var r = 0
-        for r < run {
+        for var r = 0; r < run; r += 1 {
             var v = 0
             if size == 1 { v = fv_i8(f, pos) }
             if size == 2 { v = fv_i16(f, pos) }
             if size == 4 { v = fv_i32(f, pos) }
             pos += size
             (*out).push(v)
-            r += 1
         }
     }
 }
@@ -258,24 +248,18 @@ fn tth_instance_t.setup(*self, font_sfnt_t f, tth_tables_t t, int scale, font_co
     self.cvt = vec<int>.alloc(&ac.heap, 0, t.cvt_count)
     if t.cvar_at > 0 {
         tth_cvar_deltas(f, t, coords, self.cvt)
-        var i = 0
-        for i < t.cvt_count {
+        for var i = 0; i < t.cvt_count; i += 1 {
             var delta = cff_wrap(self.cvt[i] + 0x200) >> 10
             self.cvt[i] = cff_wrap(fv_i16(f, t.cvt_at + 2 * i) * 64 + delta)
-            i += 1
         }
     } else {
-        var i = 0
-        for i < t.cvt_count {
+        for var i = 0; i < t.cvt_count; i += 1 {
             self.cvt[i] = fv_i16(f, t.cvt_at + 2 * i) * 64
-            i += 1
         }
     }
     var s = scale >> 6
-    var i = 0
-    for i < self.cvt.len() {
+    for var i = 0; i < self.cvt.len(); i += 1 {
         self.cvt[i] = cff_mul(self.cvt[i], s)
-        i += 1
     }
     self.storage = vec<int>.alloc(&ac.heap, 0, t.max_storage)
     self.twilight_scaled = vec<tth_point_t>.alloc(&ac.heap, tth_point_t{}, t.max_twilight_points)
@@ -388,12 +372,10 @@ pub fn tth_scratch_for(ptr<tth_instance_t> instance):tth_scratch_t {
 // hinted phantom points outside backward compatibility mode. Returns false only for a failing
 // program when pedantic.
 pub fn tth_instance_t.hint(*self, tth_tables_t t, ptr<tth_scratch_t> scratch, tth_zone_t glyph, anyptr bytecode, int bytecode_len, bool is_composite, font_coords_t coords, bool is_pedantic, ptr<[int; 8]> phantom):bool {
-    var k = 0
-    for k < self.twilight_scaled.len() {
+    for var k = 0; k < self.twilight_scaled.len(); k += 1 {
         scratch.twilight_original_scaled[k] = self.twilight_original_scaled[k]
         scratch.twilight_scaled[k] = self.twilight_scaled[k]
         scratch.twilight_flags[k] = self.twilight_flags[k]
-        k += 1
     }
     var e = tth_engine_new(t.cvt_count, glyph.points.len())
     e.code0 = t.fpgm
@@ -427,11 +409,9 @@ pub fn tth_instance_t.hint(*self, tth_tables_t t, ptr<tth_scratch_t> scratch, tt
     if !ok && is_pedantic { return false }
     if !e.backward_compatibility {
         var n = glyph.points.len()
-        var i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             (*phantom)[2 * i] = glyph.points[n - 4 + i].x
             (*phantom)[2 * i + 1] = glyph.points[n - 4 + i].y
-            i += 1
         }
     }
     return true

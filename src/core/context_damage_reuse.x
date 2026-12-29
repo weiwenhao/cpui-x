@@ -56,11 +56,9 @@ fn context_damage_state_t.keep_up(*self, ptr<ui_core_t> ui):void {
 fn context_damage_state_t.scrolled_again(*self, ptr<ui_core_t> ui):bool {
     self.scrolled_now(ui)
     if self.scrolled.len() != self.scrolled_before.len() { return false }
-    var i = 0
-    for i < self.scrolled.len() {
+    for var i = 0; i < self.scrolled.len(); i += 1 {
         if self.scrolled[i].id != self.scrolled_before[i].id { return false }
         self.scrolled[i].look = self.scrolled_before[i].look
-        i += 1
     }
     return true
 }
@@ -151,10 +149,8 @@ fn context_damage_state_t.declare_again(*self, ptr<ui_core_t> ui, ptr<render.ren
             var node = &(*ui).tree.nodes[child as int]
             if node.has_pin {
                 var rect = node.rect
-                var k = 0
-                for k < pins.len() {
+                for var k = 0; k < pins.len(); k += 1 {
                     if (*pins)[k].node == child { rect = (*pins)[k].rect }
-                    k += 1
                 }
                 area += context_damage_add(rr, self.pinned_ink(ui, child as int, node.rect))
                 var ink = self.pinned_ink(ui, child as int, rect)

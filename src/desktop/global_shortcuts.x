@@ -80,10 +80,8 @@ pub fn global_shortcuts_new(string app_id):(global_shortcuts_t, desktop_error_t)
 }
 
 fn global_shortcuts_t.find(*self, core.shortcut_t shortcut):int {
-    var i = 0
-    for i < self.held.len() {
+    for var i = 0; i < self.held.len(); i += 1 {
         if gs_same(self.held[i], shortcut) { return i }
-        i += 1
     }
     return -1
 }
@@ -129,17 +127,13 @@ pub fn global_shortcuts_t.unregister(*self, core.shortcut_t shortcut):void {
 pub fn global_shortcuts_t.events(*self):vec<gs_event_t> {
     var out = vec<gs_event_t>.alloc(&ac.heap, gs_event_t{}, 0)
     var pressed = gs_backend_take()
-    var i = 0
-    for i < pressed.len() {
-        var k = 0
-        for k < self.ids.len() {
+    for var i = 0; i < pressed.len(); i += 1 {
+        for var k = 0; k < self.ids.len(); k += 1 {
             if self.ids[k] == pressed[i] {
                 out.push(gs_event_t{kind: GS_PRESSED, shortcut: self.held[k]})
                 break
             }
-            k += 1
         }
-        i += 1
     }
     return out
 }
@@ -152,10 +146,8 @@ pub fn global_shortcuts_t.wake_with(*self, core.waker_t waker):void {
 // Drop for Backend: every shortcut held is let go, then the handler.
 pub fn global_shortcuts_t.drop(*self):void {
     if !self.live { return }
-    var i = 0
-    for i < self.hot_keys.len() {
+    for var i = 0; i < self.hot_keys.len(); i += 1 {
         gs_backend_unregister(self.hot_keys[i])
-        i += 1
     }
     gs_backend_drop()
     self.live = false

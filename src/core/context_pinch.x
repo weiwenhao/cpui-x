@@ -31,15 +31,13 @@ pub fn context_core_t.route_pinch(*self):void {
     var found = false
     var best = 0 as u64
     var best_layer = 0 as u16
-    var i = 0
-    for i < self.hits.len() {
+    for var i = 0; i < self.hits.len(); i += 1 {
         var hit = self.hits[i]
         if context_pinch_asked(self.pinchers, hit.id) && hit.rect.contains(x, y) && (!found || hit.layer >= best_layer) {
             found = true
             best = hit.id
             best_layer = hit.layer
         }
-        i += 1
     }
     if !found { return }
     // `top`: the topmost widget under the pointer.
@@ -58,10 +56,8 @@ pub fn context_core_t.route_pinch(*self):void {
 }
 
 fn context_pinch_asked(vec<u64> pinchers, u64 id):bool {
-    var i = 0
-    for i < pinchers.len() {
+    for var i = 0; i < pinchers.len(); i += 1 {
         if pinchers[i] == id { return true }
-        i += 1
     }
     return false
 }

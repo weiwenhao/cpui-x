@@ -231,12 +231,10 @@ pub fn ui_core_t.widest(*self, u64 id, vec<select_option_t> options, f32 font):f
     var kept = self.local_mut_pair(id, 'widest', ui_select_widest_t{})
     if kept.has && kept.key == hash { return kept.width }
     var width = 0.0 as f32
-    var i = 0
-    for i < options.len() {
+    for var i = 0; i < options.len(); i += 1 {
         var range = self.push_text(options[i].label)
         var w = self.measure(range, font)
         if w > width { width = w }
-        i += 1
     }
     kept.has = true
     kept.key = hash
@@ -301,11 +299,9 @@ pub fn select_options_data(ptr<vec<select_option_t>> options):anyptr {
 // The least of the kept rows at or after `from`, or `len`.
 fn select_kept_from(ptr<[int; 6]> kept, int from, int len):int {
     var least = len
-    var k = 0
-    for k < 6 {
+    for var k = 0; k < 6; k += 1 {
         var v = (*kept)[k]
         if v >= from && v < least { least = v }
-        k += 1
     }
     return least
 }

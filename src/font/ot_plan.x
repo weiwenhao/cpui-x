@@ -230,10 +230,8 @@ fn ot_planner_t.collect_features(*self, vec<ot_user_feature_t> user):void {
         m.enable_feature(ot_tg('vert'), OT_F_GLOBAL_SEARCH, 1)
     }
     if user.len() > 0 { m.is_simple = false }
-    var i = 0
-    for i < user.len() {
+    for var i = 0; i < user.len(); i += 1 {
         m.add_feature(user[i].tag, OT_F_GLOBAL, user[i].value as int)
-        i += 1
     }
     if shaper == OT_SHAPER_HANGUL { ot_hangul_override_features(self) }
     if shaper == OT_SHAPER_INDIC { ot_indic_override_features(self) }
@@ -249,8 +247,7 @@ fn ot_kern_has(font_sfnt_t face, bool machine):bool {
     if version == 0 {
         var count = ot_u16(face, base + 2)
         var at = base + 4
-        var i = 0
-        for i < count && at + 6 <= end {
+        for var i = 0; i < count && at + 6 <= end; i += 1 {
             var length = ot_u16(face, at + 2)
             var coverage = ot_u16(face, at + 4)
             var format = (coverage >> 8) & 0xFF
@@ -258,22 +255,19 @@ fn ot_kern_has(font_sfnt_t face, bool machine):bool {
             if !machine && (coverage & 0x4) != 0 { return true }
             if length < 6 { return false }
             at += length
-            i += 1
         }
         return false
     }
     if version == 1 {
         var count = ot_u32(face, base + 4)
         var at = base + 8
-        var i = 0
-        for i < count && at + 8 <= end {
+        for var i = 0; i < count && at + 8 <= end; i += 1 {
             var length = ot_u32(face, at)
             var coverage = ot_u16(face, at + 4)
             if machine && (coverage & 0xFF) == 1 { return true }
             if !machine && (coverage & 0x4000) != 0 { return true }
             if length < 8 { return false }
             at += length
-            i += 1
         }
     }
     return false
@@ -289,10 +283,8 @@ fn ot_plan_new(font_sfnt_t face, int direction, u32 script, vec<ot_user_feature_
         features: vec<ot_user_feature_t>.alloc(&ac.heap, ot_user_feature_t{}, 0),
         fallback: vec<ot_synth_lookup_t>.alloc(&ac.heap, ot_synth_lookup_t{}, 0),
     }
-    var i = 0
-    for i < user.len() {
+    for var i = 0; i < user.len(); i += 1 {
         plan.features.push(user[i])
-        i += 1
     }
     plan.map = planner.map.compile()
     planner.map.deinit()
@@ -345,10 +337,8 @@ fn ot_plan_new(font_sfnt_t face, int direction, u32 script, vec<ot_user_feature_
 fn ot_plan_t.deinit(*self):void {
     self.map.deinit()
     self.features.deinit()
-    var i = 0
-    for i < self.fallback.len() {
+    for var i = 0; i < self.fallback.len(); i += 1 {
         self.fallback[i].data.deinit()
-        i += 1
     }
     self.fallback.deinit()
 }

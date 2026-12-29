@@ -90,13 +90,11 @@ pub fn app_touch_t.start(*self, u64 id, f32 x, f32 y, f64 now, ptr<context_core_
     var hit = ctx.pointer_hit(x, y)
     var grabbed = false
     if hit.has_widget {
-        var i = 0
-        for i < ctx.grabbers.len() {
+        for var i = 0; i < ctx.grabbers.len(); i += 1 {
             if ctx.grabbers[i] == hit.widget {
                 grabbed = true
                 break
             }
-            i += 1
         }
     }
     var caught = ctx.catch_fling()

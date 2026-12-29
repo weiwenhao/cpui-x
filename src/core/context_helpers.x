@@ -41,13 +41,11 @@ pub type hit_option_t = struct {
 // context/pointer.rs::topmost_at — hit at (x,y): higher layer wins, later declaration ties.
 pub fn context_topmost_at(vec<hit_t> hits, f32 x, f32 y):hit_option_t {
     var best = hit_option_t{}
-    var i = 0
-    for i < hits.len() {
+    for var i = 0; i < hits.len(); i += 1 {
         var h = &hits[i]
         if h.rect.contains(x, y) && (!best.ok || h.layer >= best.layer) {
             best = hit_option_t{ok: true, id: h.id, layer: h.layer}
         }
-        i += 1
     }
     return best
 }

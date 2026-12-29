@@ -38,11 +38,9 @@ fn ui_core_t.read_scroll_viewport(*self, u64 id, u64 owner):(bool, render.rect_t
 
 // ctx.scrollers.iter().any(|&(area, _, _)| area == id): whether this build declared the area.
 fn ui_core_t.declares_scroll(*self, u64 id):bool {
-    var i = 0
     var n = self.scroll_areas.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.scroll_areas[i].id == id { return true }
-        i += 1
     }
     return false
 }
@@ -125,13 +123,11 @@ pub fn ui_core_t.pan(*self, u32 node):void {
     var held = false
     for !held && !self.built_node(at).has_float && self.built_node(at).parent != layout_none() {
         at = self.built_node(at).parent
-        var j = 0
-        for j < self.scroll_areas.len() {
+        for var j = 0; j < self.scroll_areas.len(); j += 1 {
             if self.scroll_areas[j].horizontal && self.scroll_areas[j].node == at {
                 held = true
                 break
             }
-            j += 1
         }
         var st = &self.built_node(at).style
         if st.width.kind == SIZING_FIXED || ui_scroll_bounded(st.max_width) { break }

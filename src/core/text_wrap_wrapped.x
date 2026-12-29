@@ -100,11 +100,9 @@ pub fn text_wrap_wrapped_t.rewrap_rows(*self, string text, f32 width, u32 measur
         all.deinit()
         frame_vec_clear(&self.widths)
         if self.measured {
-            var i = 0
-            for i < lines.len() {
+            for var i = 0; i < lines.len(); i += 1 {
                 var line = lines.at(i)
                 self.widths.push(text_wrap_measure_width(m, text, line.start, line.end))
-                i += 1
             }
         }
         self.revise()
@@ -126,18 +124,14 @@ pub fn text_wrap_wrapped_t.rewrap_rows(*self, string text, f32 width, u32 measur
         var header = vec_t{}
         var part = text_view(&header, (text.ref() as int + start) as anyptr, end - start)
         var redone = text_wrap_break_editable_lines(part, width, m)
-        var k = 0
-        for k < redone.len() {
+        for var k = 0; k < redone.len(); k += 1 {
             redone[k].start += start
             redone[k].end += start
-            k += 1
         }
         if self.measured {
             var widths = vec<f32>.alloc(&ac.heap, 0.0 as f32, 0)
-            k = 0
-            for k < redone.len() {
+            for var k = 0; k < redone.len(); k += 1 {
                 widths.push(text_wrap_measure_width(m, text, redone[k].start, redone[k].end))
-                k += 1
             }
             text_wrap_splice_widths(&self.widths, from, to, widths)
             widths.deinit()
@@ -157,10 +151,8 @@ pub fn text_wrap_wrapped_t.rewrap_rows(*self, string text, f32 width, u32 measur
 // Wrapped::widest: the widest line, where measured.
 pub fn text_wrap_wrapped_t.widest(self):f32 {
     var w = 0.0 as f32
-    var i = 0
-    for i < self.widths.len() {
+    for var i = 0; i < self.widths.len(); i += 1 {
         if self.widths[i] > w { w = self.widths[i] }
-        i += 1
     }
     return w
 }

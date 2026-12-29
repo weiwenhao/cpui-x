@@ -136,20 +136,16 @@ fn ah_contour_prev(int first, int last, int index):int {
 // point, end_contour).
 fn ah_outline_t.fill_points(*self, ah_glyf_t g) {
     var start = 0
-    var c = 0
-    for c < g.ends.len() {
+    for var c = 0; c < g.ends.len(); c += 1 {
         var end = g.ends[c]
         if end >= start {
             self.contour_first.push(self.points.len())
             self.contour_last.push(self.points.len() + end - start)
-            var i = start
-            for i <= end {
+            for var i = start; i <= end; i += 1 {
                 self.points.push(ah_point_t{flags: g.flags[i] as int, in_dir: AH_DIR_NONE, out_dir: AH_DIR_NONE, fx: ah_clamp_coord(g.xs[i]), fy: ah_clamp_coord(g.ys[i])})
-                i += 1
             }
         }
         start = end + 1
-        c += 1
     }
 }
 
@@ -170,8 +166,7 @@ pub fn ah_outline_t.analyze_and_validate(*self):bool {
 // Outline::scale.
 pub fn ah_outline_t.scale(*self, ah_scale_t scale) {
     var pts = self.points
-    var i = 0
-    for i < pts.len() {
+    for var i = 0; i < pts.len(); i += 1 {
         var p = &pts[i]
         var x = cff_wrap(ah_fixed_mul(p.fx, scale.x_scale) + scale.x_delta)
         var y = cff_wrap(ah_fixed_mul(p.fy, scale.y_scale) + scale.y_delta)
@@ -179,39 +174,32 @@ pub fn ah_outline_t.scale(*self, ah_scale_t scale) {
         p.x = x
         p.oy = y
         p.y = y
-        i += 1
     }
 }
 
 fn ah_outline_t.link_points(*self) {
     var pts = self.points
-    var c = 0
-    for c < self.contour_first.len() {
+    for var c = 0; c < self.contour_first.len(); c += 1 {
         var first = self.contour_first[c]
         var last = self.contour_last[c]
         var prev_ix = last
-        var ix = first
-        for ix <= last {
+        for var ix = first; ix <= last; ix += 1 {
             var p = &pts[ix]
             p.prev_ix = prev_ix
             prev_ix = ix
             p.next_ix = (ix + 1) & 0xFFFF
-            ix += 1
         }
         pts[last].next_ix = first
-        c += 1
     }
 }
 
 fn ah_outline_t.mark_near_points(*self, int near_limit) {
     var pts = self.points
-    var c = 0
-    for c < self.contour_first.len() {
+    for var c = 0; c < self.contour_first.len(); c += 1 {
         var first = self.contour_first[c]
         var last = self.contour_last[c]
         var prev_ix = last
-        var ix = first
-        for ix <= last {
+        for var ix = first; ix <= last; ix += 1 {
             var point = pts[ix]
             var prev = &pts[prev_ix]
             var out_x = point.fx - prev.fx
@@ -220,9 +208,7 @@ fn ah_outline_t.mark_near_points(*self, int near_limit) {
             if out_y < 0 { out_y = -out_y }
             if out_x + out_y < near_limit { prev.flags = prev.flags | AH_NEAR }
             prev_ix = ix
-            ix += 1
         }
-        c += 1
     }
 }
 
@@ -296,8 +282,7 @@ fn ah_outline_t.compute_directions(*self, int near_limit) {
 
 fn ah_outline_t.simplify_topology(*self) {
     var pts = self.points
-    var i = 0
-    for i < pts.len() {
+    for var i = 0; i < pts.len(); i += 1 {
         var point = pts[i]
         if (point.flags & AH_WEAK_INTERPOLATION) == 0 && point.in_dir == AH_DIR_NONE && point.out_dir == AH_DIR_NONE {
             var u_index = point.u
@@ -314,7 +299,6 @@ fn ah_outline_t.simplify_topology(*self) {
                 pts[u_index].v = v_index
             }
         }
-        i += 1
     }
 }
 
@@ -338,8 +322,7 @@ fn ah_is_corner_flat_jit(int in_x, int in_y, int out_x, int out_y):bool {
 // check_remaining_weak_points with QuirksMode::Jit (is_corner_flat_jit).
 fn ah_outline_t.check_remaining_weak_points(*self) {
     var pts = self.points
-    var i = 0
-    for i < pts.len() {
+    for var i = 0; i < pts.len(); i += 1 {
         var point = pts[i]
         if (point.flags & AH_WEAK_INTERPOLATION) == 0 {
             var make_weak = false
@@ -364,7 +347,6 @@ fn ah_outline_t.check_remaining_weak_points(*self) {
             }
             if make_weak { pts[i].flags = pts[i].flags | AH_WEAK_INTERPOLATION }
         }
-        i += 1
     }
 }
 
@@ -373,22 +355,18 @@ fn ah_outline_t.compute_orientation(*self) {
     var pts = self.points
     if pts.len() == 0 { return }
     var area = 0
-    var c = 0
-    for c < self.contour_first.len() {
+    for var c = 0; c < self.contour_first.len(); c += 1 {
         var first = self.contour_first[c]
         var last = self.contour_last[c]
         var prev_x = pts[last].fx
         var prev_y = pts[last].fy
-        var ix = first
-        for ix <= last {
+        for var ix = first; ix <= last; ix += 1 {
             var x = pts[ix].fx
             var y = pts[ix].fy
             area += (y - prev_y) * (x + prev_x)
             prev_x = x
             prev_y = y
-            ix += 1
         }
-        c += 1
     }
     if area < 0 {
         self.orientation = AH_ORIENT_CCW
@@ -406,21 +384,17 @@ pub fn ah_outline_t.to_path(*self, ptr<vec<outline_command_t>> cmds):bool {
         flags: vec<u8>.alloc(&ac.heap, 0 as u8, n),
         ends: vec<int>.alloc(&ac.heap, 0, 0),
     }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var p = self.points[i]
         o.xs[i] = p.x
         o.ys[i] = p.y
         o.flags[i] = (p.flags & 0xFF) as u8
-        i += 1
     }
     var ok = true
-    var c = 0
-    for c < self.contour_first.len() && ok {
+    for var c = 0; c < self.contour_first.len() && ok; c += 1 {
         var first = self.contour_first[c]
         var last = self.contour_last[c]
         if first >= 0 && last < n && first <= last { ok = fv26_contour(o, first, last, cmds) }
-        c += 1
     }
     o.xs.deinit()
     o.ys.deinit()

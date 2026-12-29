@@ -488,11 +488,9 @@ fn ui_core_t.plan_tree_selection(*self, u64 tree, ptr<tree_nav_t> nav, bool has_
 }
 
 fn tree_keys_have(vec<int> keys, int key):bool {
-    var i = 0
     var n = keys.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if keys[i] == key { return true }
-        i += 1
     }
     return false
 }
@@ -544,25 +542,17 @@ fn tree_known_t.take(*self, ptr<ui_core_t> ui):bool {
     self.add_some(it.middle_clicked)
     if ctx.has_hot { self.add(ctx.hot) }
     if ctx.focus.focus_set { self.add(ctx.focus.focus) }
-    var i = 0
-    for i < ctx.focus.focus_requests.len() {
+    for var i = 0; i < ctx.focus.focus_requests.len(); i += 1 {
         self.add(ctx.focus.focus_requests[i].id)
-        i += 1
     }
-    i = 0
-    for i < ui.focus_held.len() {
+    for var i = 0; i < ui.focus_held.len(); i += 1 {
         self.add(ui.focus_held[i])
-        i += 1
     }
-    i = 0
-    for i < ctx.rects.len() {
+    for var i = 0; i < ctx.rects.len(); i += 1 {
         self.add(ctx.rects[i].id)
-        i += 1
     }
-    i = 0
-    for i < ui.anims.len() {
+    for var i = 0; i < ui.anims.len(); i += 1 {
         self.add(ui.anims[i].id)
-        i += 1
     }
     self.focus_set = ctx.focus.focus_set
     self.focus = ctx.focus.focus
@@ -641,10 +631,8 @@ fn tree_ui_t.keep_only_chosen(*self):void {
     if self.has_kept { kept = self.kept.len() }
     var last = self.chosen > kept
     sel.clear()
-    var i = 0
-    for i < kept {
+    for var i = 0; i < kept; i += 1 {
         sel.insert(self.kept[i])
-        i += 1
     }
     if self.has_kept { frame_vec_clear(&self.kept) }
     if last && self.selected.has { sel.insert(self.selected.value) }
@@ -1003,13 +991,11 @@ fn tree_ui_t.build_row(*self, ptr<tree_item_t> item, u64 id, bool branch, bool s
     ui.nested_enter(id)
     var toggle = false
     // A line down from each open ancestor's arrow.
-    var d = 0
-    for d < tree.depth {
+    for var d = 0; d < tree.depth; d += 1 {
         var guide = style_row().w_px(TREE_INDENT as f32).self_stretch().items_stretch().pl((TREE_ARROW as f32) / 2.0)
         ui.open_plain(guide)
         ui.leaf(style_default().w_px(1.0).bg(t.border), 0.0, 0.0, ui_core_content_rule())
         ui.tree.close()
-        d += 1
     }
     if branch {
         toggle = ui.tree_arrow(turn).clicked
@@ -1109,10 +1095,8 @@ fn ui_core_t.tree_focus_item(*self, u64 id, u32 node, bool stop):void {
 fn tree_wants_focus(ptr<context_core_t> ctx, u64 id):bool {
     if ctx.focus.focus_set && ctx.focus.focus == id { return true }
     var n = ctx.focus.focus_requests.len()
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if ctx.focus.focus_requests[i].id == id { return true }
-        i += 1
     }
     return false
 }

@@ -58,20 +58,14 @@ pub fn context_images_new():context_images_t {
 }
 
 pub fn context_images_t.deinit(*self):void {
-    var i = 0
-    for i < self.copies.len() {
+    for var i = 0; i < self.copies.len(); i += 1 {
         self.copies[i].copy.rgba.deinit()
-        i += 1
     }
-    i = 0
-    for i < self.halved.len() {
+    for var i = 0; i < self.halved.len(); i += 1 {
         self.halved[i].halved.rgba.deinit()
-        i += 1
     }
-    i = 0
-    for i < self.spare.len() {
+    for var i = 0; i < self.spare.len(); i += 1 {
         self.spare[i].copy.rgba.deinit()
-        i += 1
     }
     self.spare.deinit()
     self.copies.deinit()
@@ -312,18 +306,13 @@ fn context_images_t.retain_shown(*self):void {
 // drops those it no longer shows.
 pub fn ui_core_t.shrink_images(*self, f32 scale):void {
     var images = &self.image_cache
-    var i = 0
-    for i < images.copies.len() {
+    for var i = 0; i < images.copies.len(); i += 1 {
         images.copies[i].shown = false
-        i += 1
     }
-    i = 0
-    for i < images.halved.len() {
+    for var i = 0; i < images.halved.len(); i += 1 {
         images.halved[i].shown = false
-        i += 1
     }
-    i = 0
-    for i < self.images.len() {
+    for var i = 0; i < self.images.len(); i += 1 {
         var at = self.images[i].node as int
         var shown = at < self.elements.len() && at < self.tree.nodes.len()
         if shown && self.elements[at].kind == UI_CORE_CONTENT_IMAGE && self.elements[at].payload as int == i {
@@ -343,7 +332,6 @@ pub fn ui_core_t.shrink_images(*self, f32 scale):void {
             }
             images.show(&self.images[i].bitmap, drawn, scale, seen)
         }
-        i += 1
     }
     render.scale_finish()
     images.retain_shown()

@@ -170,23 +170,19 @@ fn ot_record_syllable_cut(ptr<ot_buffer_t> buffer, int start_in, int end_in):voi
     buffer.merge_clusters(start, syllable_end)
     [int; 2] serials = [0, 0]
     var serial = 1
-    var s = 0
-    for s < 2 {
+    for var s = 0; s < 2; s += 1 {
         for serial == prev_serial || serial == last_serial {
             serial += 1
         }
         serials[s] = serial
         serial += 1
-        s += 1
     }
     var j = 0
     for syllable_end - start > OT_MAX_SYLLABLE_LENGTH {
         end = start + OT_MAX_SYLLABLE_LENGTH
         var value = (serials[j] << 4) | (syllable & 0x0F)
-        var k = start
-        for k < end {
+        for var k = start; k < end; k += 1 {
             buffer.info[k].syllable = value as u8
-            k += 1
         }
         start = end
         j = j ^ 1
@@ -247,14 +243,12 @@ fn ot_cut_syllables(ptr<ot_buffer_t> buffer):void {
 
 fn ot_vc_cur_glyph(ptr<ot_buffer_t> buffer, int i):int {
     var pos = buffer.idx
-    var k = 0
-    for k < i {
+    for var k = 0; k < i; k += 1 {
         if pos >= buffer.len { return 0 }
         pos += 1
         for pos < buffer.len && buffer.info[pos].is_default_ignorable() {
             pos += 1
         }
-        k += 1
     }
     if pos < buffer.len { return buffer.info[pos].glyph as int }
     return 0
@@ -279,10 +273,8 @@ fn ot_vc_output_dotted_circle(ptr<ot_buffer_t> buffer):void {
 fn ot_vowel_constraints(ptr<ot_buffer_t> buffer):void {
     var script = buffer.script
     var known = script == OT_SCRIPT_DEVANAGARI || script == OT_SCRIPT_TAMIL
-    var k = 0
-    for k < OT_VOWEL_PAIR_COUNT && !known {
+    for var k = 0; k < OT_VOWEL_PAIR_COUNT && !known; k += 1 {
         if ot_vowel_pairs[3 * k] == script { known = true }
-        k += 1
     }
     buffer.clear_output()
     if known {
@@ -303,13 +295,11 @@ fn ot_vowel_constraints(ptr<ot_buffer_t> buffer):void {
                 }
             } else {
                 var g1 = ot_vc_cur_glyph(buffer, 1)
-                k = 0
-                for k < OT_VOWEL_PAIR_COUNT {
+                for var k = 0; k < OT_VOWEL_PAIR_COUNT; k += 1 {
                     if ot_vowel_pairs[3 * k] == script && (ot_vowel_pairs[3 * k + 1] as int) == g0 && (ot_vowel_pairs[3 * k + 2] as int) == g1 {
                         matched = true
                         break
                     }
-                    k += 1
                 }
             }
             ot_vc_next(buffer)
@@ -352,29 +342,23 @@ fn ot_indic_cfg(ptr<ot_plan_t> plan, int field):int { return ot_indic_configs[pl
 
 fn ot_indic_data_create(ptr<ot_plan_t> plan, font_sfnt_t face):void {
     plan.indic_config = 0
-    var c = 1
-    for c < 11 {
+    for var c = 1; c < 11; c += 1 {
         if ot_indic_configs[c * 6] == plan.script {
             plan.indic_config = c
             break
         }
-        c += 1
     }
     var chosen = plan.map.chosen_script[0]
     plan.is_old_spec = ot_indic_cfg(plan, 1) != 0 && (chosen & 0xFF) != 0x32
     plan.zero_context = !plan.is_old_spec && plan.script != OT_SCRIPT_MALAYALAM
-    var i = 0
-    for i < 17 {
+    for var i = 0; i < 17; i += 1 {
         if ot_indic_feature_global(i) { plan.masks[i] = 0 } else { plan.masks[i] = plan.map.get_1_mask(ot_indic_feature_tag(i)) }
-        i += 1
     }
     [u32; 5] tags = [ot_tg('rphf'), ot_tg('pref'), ot_tg('blwf'), ot_tg('pstf'), ot_tg('vatu')]
-    i = 0
-    for i < 5 {
+    for var i = 0; i < 5; i += 1 {
         var r = ot_would_range(&plan.map, tags[i])
         plan.would[2 * i] = r.start
         plan.would[2 * i + 1] = r.end
-        i += 1
     }
 }
 
@@ -400,12 +384,10 @@ fn ot_indic_compose(int a, int b):int {
 }
 
 fn ot_indic_setup_masks(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):void {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         var v = ot_indic_categories(buffer.info[i].glyph as int)
         buffer.info[i].cat = (v & 0xFF) as u8
         buffer.info[i].aux = (v >> 8) as u8
-        i += 1
     }
 }
 
@@ -430,12 +412,10 @@ fn ot_indic_initial_reordering(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_
     if virama != 0 {
         var virama_glyph = font.nominal(virama)
         if virama_glyph >= 0 {
-            var i = 0
-            for i < buffer.len {
+            for var i = 0; i < buffer.len; i += 1 {
                 if (buffer.info[i].aux as int) == OT_IP_BASE_C {
                     buffer.info[i].aux = ot_indic_consonant_position(plan, font, buffer.info[i].glyph as int, virama_glyph) as u8
                 }
-                i += 1
             }
         }
     }
@@ -564,10 +544,8 @@ fn ot_indic_reorder_consonant_syllable(ptr<ot_plan_t> plan, ptr<ot_font_t> font,
     for i < end {
         var info = buffer.info[i]
         if info.ic_is_consonant() {
-            var k = last + 1
-            for k < i {
+            for var k = last + 1; k < i; k += 1 {
                 if (buffer.info[k].aux as int) < OT_IP_SMVD { buffer.info[k].aux = info.aux }
-                k += 1
             }
             last = i
         } else if (ot_flag(info.cat as int) & (ot_flag(OT_IC_M) | ot_flag(OT_IC_MPST))) != 0 {
@@ -612,13 +590,11 @@ fn ot_indic_reorder_consonant_syllable(ptr<ot_plan_t> plan, ptr<ot_font_t> font,
     if first_left_matra < last_left_matra {
         buffer.reverse_range(first_left_matra, last_left_matra + 1)
         i = first_left_matra
-        var j = i
-        for j <= last_left_matra {
+        for var j = i; j <= last_left_matra; j += 1 {
             if (ot_flag(buffer.info[j].cat as int) & (ot_flag(OT_IC_M) | ot_flag(OT_IC_MPST))) != 0 {
                 buffer.reverse_range(i, j + 1)
                 i = j + 1
             }
-            j += 1
         }
     }
     if plan.is_old_spec || end - start > 127 {
@@ -724,14 +700,12 @@ fn ot_indic_final_reordering_syllable(ptr<ot_plan_t> plan, ptr<ot_font_t> font, 
     if virama != 0 {
         var virama_glyph = font.nominal(virama)
         if virama_glyph >= 0 {
-            var k = start
-            for k < end {
+            for var k = start; k < end; k += 1 {
                 var info = &buffer.info[k]
                 if (info.glyph as int) == virama_glyph && info.ligated() && info.multiplied() {
                     info.cat = OT_IC_H as u8
                     info.clear_ligated_and_multiplied()
                 }
-                k += 1
             }
         }
     }
@@ -741,8 +715,7 @@ fn ot_indic_final_reordering_syllable(ptr<ot_plan_t> plan, ptr<ot_font_t> font, 
     for base < end {
         if (buffer.info[base].aux as int) >= OT_IP_BASE_C {
             if try_pref && base + 1 < end {
-                var i = base + 1
-                for i < end {
+                for var i = base + 1; i < end; i += 1 {
                     var info = &buffer.info[i]
                     if (info.mask & pref_mask) != 0 {
                         if !(info.substituted() && info.ligated_and_didnt_multiply()) {
@@ -755,13 +728,11 @@ fn ot_indic_final_reordering_syllable(ptr<ot_plan_t> plan, ptr<ot_font_t> font, 
                         }
                         break
                     }
-                    i += 1
                 }
                 if base == end { break }
             }
             if buffer.script == OT_SCRIPT_MALAYALAM {
-                var i = base + 1
-                for i < end {
+                for var i = base + 1; i < end; i += 1 {
                     for i < end && buffer.info[i].ic_is_joiner() {
                         i += 1
                     }
@@ -777,7 +748,6 @@ fn ot_indic_final_reordering_syllable(ptr<ot_plan_t> plan, ptr<ot_font_t> font, 
                             info.aux = OT_IP_BASE_C as u8
                         }
                     }
-                    i += 1
                 }
             }
             if start < base && (buffer.info[base].aux as int) > OT_IP_BASE_C { base -= 1 }
@@ -832,15 +802,13 @@ fn ot_indic_final_reordering_syllable(ptr<ot_plan_t> plan, ptr<ot_font_t> font, 
                 i -= 1
             }
         } else {
-            var i = start
-            for i < base {
+            for var i = start; i < base; i += 1 {
                 if (buffer.info[i].aux as int) == OT_IP_PRE_M {
                     var hi = base + 1
                     if hi > end { hi = end }
                     buffer.merge_clusters(i, hi)
                     break
                 }
-                i += 1
             }
         }
     }
@@ -907,8 +875,7 @@ fn ot_indic_final_reordering_syllable(ptr<ot_plan_t> plan, ptr<ot_font_t> font, 
 
     // Reorder pre-base-reordering consonants.
     if try_pref && base + 1 < end {
-        var i = base + 1
-        for i < end {
+        for var i = base + 1; i < end; i += 1 {
             var info = &buffer.info[i]
             if (info.mask & pref_mask) != 0 {
                 if info.ligated_and_didnt_multiply() {
@@ -928,7 +895,6 @@ fn ot_indic_final_reordering_syllable(ptr<ot_plan_t> plan, ptr<ot_font_t> font, 
                 }
                 break
             }
-            i += 1
         }
     }
 

@@ -323,10 +323,8 @@ fn ui_core_t.element_apply(*self, ptr<ui_element_t> e, ptr<ui_element_mark_t> ma
     e.at = 0
     var id = response.id
     if s.skip_tab {
-        var i = mark.focusables
-        for i < self.focusables.len() {
+        for var i = mark.focusables; i < self.focusables.len(); i += 1 {
             self.ctx.tab_skipped.push(self.focusables[i].id)
-            i += 1
         }
     }
     // The first node is the widget's box in the container, so layout settings go there.
@@ -364,13 +362,11 @@ fn ui_core_t.element_apply(*self, ptr<ui_element_t> e, ptr<ui_element_mark_t> ma
     // What only shows something, as plain text does, is not under the pointer by itself. It
     // goes under its own parts, as the links of a paragraph.
     var hit = false
-    var i = mark.parts
-    for i < self.widgets.len() {
+    for var i = mark.parts; i < self.widgets.len(); i += 1 {
         if self.widgets[i].id == id {
             hit = true
             break
         }
-        i += 1
     }
     if !hit {
         self.element_insert_widget(mark.parts, id, mark.first as u32)

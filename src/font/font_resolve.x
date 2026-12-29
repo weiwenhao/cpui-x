@@ -72,10 +72,8 @@ pub fn font_resolved_map_t.insert(*self, u64 key, u64 value):void {
         self.keys = vec<u64>.alloc(&ac.heap, 0 as u64, size)
         self.values = vec<u64>.alloc(&ac.heap, 0 as u64, size)
         self.count = 0
-        var i = 0
-        for i < keys.len() {
+        for var i = 0; i < keys.len(); i += 1 {
             if keys[i] != 0 as u64 { self.put(keys[i], values[i]) }
-            i += 1
         }
         keys.deinit()
         values.deinit()
@@ -84,10 +82,8 @@ pub fn font_resolved_map_t.insert(*self, u64 key, u64 value):void {
 }
 
 pub fn font_resolved_map_t.clear(*self):void {
-    var i = 0
-    for i < self.keys.len() {
+    for var i = 0; i < self.keys.len(); i += 1 {
         self.keys[i] = 0 as u64
-        i += 1
     }
     self.count = 0
 }
@@ -114,11 +110,9 @@ pub fn font_resolved_new():ptr<font_resolved_t> {
 
 // Room in the ASCII tables for `count` more variants.
 pub fn font_resolved_t.add_variants(*self, int count):void {
-    var i = 0
-    for i < count * 128 {
+    for var i = 0; i < count * 128; i += 1 {
         self.ascii.push(0 as u32)
         self.ascii_bold.push(0 as u64)
-        i += 1
     }
 }
 
@@ -156,10 +150,8 @@ fn font_system_t.open_file(*self, vec<font_file_t> files, bool has_probe, int pr
     if at < 0 && font_system_loader != null {
         var load = font_system_loader as font_system_loader_fn_t
         var into = font_system_picked_catalog()
-        var i = 0
-        for i < files.len() {
+        for var i = 0; i < files.len(); i += 1 {
             if font_catalog_find_file(*into, files[i]) < 0 { load(into, files[i].path) }
-            i += 1
         }
         var copy = *into
         at = copy.slot_index(files, has_probe, probe)
@@ -194,8 +186,7 @@ fn font_system_is_color_emoji(font_catalog_t catalog, int at):bool {
 
 // first_color_emoji: the first of `files` that is a color emoji font and opens at weight `shift`.
 fn font_system_t.first_color_emoji(*self, vec<font_file_t> files, i16 shift):font_system_slot_t {
-    var i = 0
-    for i < files.len() {
+    for var i = 0; i < files.len(); i += 1 {
         var at = font_catalog_find_file(self.catalog, files[i])
         if at >= 0 && font_system_is_color_emoji(self.catalog, at) {
             var one = font_system_files_new()
@@ -203,7 +194,6 @@ fn font_system_t.first_color_emoji(*self, vec<font_file_t> files, i16 shift):fon
             var face = self.open_file(one, false, 0, shift)
             if face.has_loaded { return face }
         }
-        i += 1
     }
     return font_system_slot_t{}
 }
@@ -274,17 +264,13 @@ pub fn font_italic_candidates(font_file_t file, font_sfnt_t face, font_catalog_t
     var out = font_system_files_new()
     var path = file.path
     var base = 0
-    var i = 0
-    for i < path.len() {
+    for var i = 0; i < path.len(); i += 1 {
         if path[i] == 47 { base = i + 1 }
-        i += 1
     }
     // Path::extension: after the last dot of the name, not a leading one.
     var dot = -1
-    i = base + 1
-    for i < path.len() {
+    for var i = base + 1; i < path.len(); i += 1 {
         if path[i] == 46 { dot = i }
-        i += 1
     }
     if dot < 0 { return out }
     var stem = font_str_slice(path, base, dot)
@@ -305,16 +291,12 @@ pub fn font_italic_candidates(font_file_t file, font_sfnt_t face, font_catalog_t
         if regular.len() > 0 { names.push(regular) }
         var axes = font_match_italic_axes_stem(stem)
         if axes.len() > 0 { names.push(axes) }
-        var k = 0
-        for k < 4 {
+        for var k = 0; k < 4; k += 1 {
             names.push(font_match_italic_suffix_stem(stem, k))
-            k += 1
         }
-        k = 0
-        for k < names.len() {
+        for var k = 0; k < names.len(); k += 1 {
             var candidate = font_str_concat(dir, font_str_concat3(names[k], '.', ext))
             if libc.access(candidate.to_cstr(), 0 as i32) == 0 { out.push(font_file_first(candidate)) }
-            k += 1
         }
     }
     if out.len() == 0 {
@@ -330,10 +312,8 @@ pub fn font_italic_candidates(font_file_t file, font_sfnt_t face, font_catalog_t
 // Fonts::italic_of: the slot of the own italic of the font in `slot`, not mapped unless a family
 // asked before; none when no candidate is found.
 pub fn font_system_t.italic_of(*self, u8 slot):(bool, u8) {
-    var i = 0
-    for i < self.italics.len() {
+    for var i = 0; i < self.italics.len(); i += 1 {
         if self.italics[i].upright == slot { return (true, self.italics[i].italic) }
-        i += 1
     }
     var sid = slot as int
     if !self.has_face(sid) || self.slots[sid].origin <= 0 { return (false, 0 as u8) }
@@ -360,13 +340,11 @@ pub fn font_system_t.fill_ascii(*self, int family, bool italic):void {
     var have = state.ascii.len() / 128
     if have <= variant { state.add_variants(variant + 1 - have) }
     var face = self.slots[sid].sfnt
-    var c = 0
-    for c < 128 {
+    for var c = 0; c < 128; c += 1 {
         var glyph = font_sfnt_glyph(face, c)
         var value = 0 as u32
         if glyph != 0 { value = ((1 as u32) << 24) | ((slot as u32) << 16) | (glyph as u32) }
         state.ascii[variant * 128 + c] = value
-        c += 1
     }
 }
 
@@ -422,15 +400,13 @@ fn font_system_t.is_mono_file(*self, u8 slot):bool {
 // too: fontconfig's sans-serif, which CPUI asks, has all the others first; the known files are only the best of each kind.
 fn font_system_t.script_font(*self, int family, int c):font_system_resolved_glyph_t {
     var chain = self.families[family].chain
-    var i = 0
-    for i < chain.len() {
+    for var i = 0; i < chain.len(); i += 1 {
         var slot = &self.slots[chain[i] as int]
         if slot.fallback && slot.has_probe && slot.probe >> 8 == c >> 8 {
             var glyph = self.glyph_in(chain[i], c)
             if glyph != 0 { return font_resolved_glyph(chain[i], glyph) }
             return self.system_fallback(family, c)
         }
-        i += 1
     }
     return font_system_resolved_glyph_t{}
 }
@@ -532,13 +508,11 @@ fn font_system_t.system_fallback(*self, int family, int c):font_system_resolved_
     var block = c >> 8
     var at = -1
     var misses = 0
-    var i = 0
-    for i < picks.miss_blocks.len() {
+    for var i = 0; i < picks.miss_blocks.len(); i += 1 {
         if picks.miss_blocks[i] == block {
             at = i
             misses = picks.miss_counts[i]
         }
-        i += 1
     }
     if !font_system_system_fallback_allowed(misses, font_system_is_control(c)) { return none }
     var found = self.system_font_for(self.families[family].shift, c)
@@ -558,20 +532,17 @@ fn font_system_t.system_fallback(*self, int family, int c):font_system_resolved_
 pub fn font_system_t.system_font_for(*self, i16 shift, int c):font_system_resolved_glyph_t {
     var none = font_system_resolved_glyph_t{}
     var picks = self.picks
-    var i = 0
-    for i < picks.fonts.len() {
+    for var i = 0; i < picks.fonts.len(); i += 1 {
         var open = picks.fonts[i]
         if open.shift == shift && self.has_face(open.slot as int) {
             var glyph = font_sfnt_glyph(self.slots[open.slot as int].sfnt, c)
             if glyph != 0 { return font_resolved_glyph(open.slot, glyph) }
         }
-        i += 1
     }
     g_font_system_lookups += 1
     var file = font_candidates_own_for_char(picks.platform, c, picks.windows_dir)
     if file.path.len() == 0 || font_candidates_file_in(picks.unopenable, file) { return none }
-    i = 0
-    for i < picks.fonts.len() {
+    for var i = 0; i < picks.fonts.len(); i += 1 {
         var known = picks.fonts[i]
         if known.shift == shift && font_candidates_file_equal(known.file, file) {
             if !self.has_face(known.slot as int) { return none }
@@ -579,7 +550,6 @@ pub fn font_system_t.system_font_for(*self, i16 shift, int c):font_system_resolv
             if glyph == 0 { return none }
             return font_resolved_glyph(known.slot, glyph)
         }
-        i += 1
     }
     var room = self.slots.len() < FONT_SYSTEM_SLOT_LIMIT && self.slots.len() < self.slots.cap()
     if picks.fonts.len() >= FONT_SYSTEM_SYSTEM_FALLBACKS || !room { return none }

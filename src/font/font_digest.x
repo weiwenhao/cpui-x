@@ -37,8 +37,7 @@ fn font_digest_t.add_coverage(*self, anyptr data, int limit, int base, int field
 fn font_class_t.add_to(*self, anyptr data, int wanted, ptr<font_digest_t> digest, ptr<font_layout_t> layout):bool {
     if wanted <= 0 || self.width == 0 { digest.fill(); return true }
     if !layout.charge(self.count, 0) { return false }
-    var index = 0
-    for index < self.count {
+    for var index = 0; index < self.count; index += 1 {
         if self.start >= 0 {
             if font_layout_uint(data, self.limit, self.records + index * self.width, self.width) == wanted {
                 digest.include(self.start + index)
@@ -56,7 +55,6 @@ fn font_class_t.add_to(*self, anyptr data, int wanted, ptr<font_digest_t> digest
                 }
             }
         }
-        index += 1
     }
     return true
 }

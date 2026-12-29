@@ -114,10 +114,8 @@ pub fn platform_wheel_step(int platform, f32 char_w, f32 line_h, f32 page_w, f32
 // set_clipboard_text): clipboard text has \n newlines; Windows writes \r\n.
 
 fn platform_text_contains(string text, u8 ch):bool {
-    var i = 0
-    for i < text.len() {
+    for var i = 0; i < text.len(); i += 1 {
         if text[i] == ch { return true }
-        i += 1
     }
     return false
 }
@@ -127,8 +125,7 @@ pub fn platform_unix_newlines(string text):string {
     u8 cr = 13
     if !platform_text_contains(text, cr) { return text }
     var out = vec<u8>.alloc(&ac.heap, 0, 0)
-    var i = 0
-    for i < text.len() {
+    for var i = 0; i < text.len(); i += 1 {
         var c = text[i]
         if c == 13 {
             if i + 1 < text.len() && text[i + 1] == 10 { i += 1 }
@@ -136,7 +133,6 @@ pub fn platform_unix_newlines(string text):string {
         } else {
             out.push(c)
         }
-        i += 1
     }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
 }
@@ -147,12 +143,10 @@ pub fn platform_windows_newlines(string text):string {
     u8 lf = 10
     if !platform_text_contains(unix, lf) { return unix }
     var out = vec<u8>.alloc(&ac.heap, 0, 0)
-    var i = 0
-    for i < unix.len() {
+    for var i = 0; i < unix.len(); i += 1 {
         var c = unix[i]
         if c == 10 { out.push(13 as u8) }
         out.push(c)
-        i += 1
     }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
 }

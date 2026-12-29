@@ -22,10 +22,8 @@ fn i18n_big_trim(ptr<vec<u32>> a):void {
     }
     if n < (*a).len() {
         var next = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
-        var i = 0
-        for i < n {
+        for var i = 0; i < n; i += 1 {
             next.push((*a)[i])
-            i += 1
         }
         (*a).deinit()
         *a = next
@@ -34,12 +32,10 @@ fn i18n_big_trim(ptr<vec<u32>> a):void {
 
 fn i18n_big_mul_small(ptr<vec<u32>> a, u32 m):void {
     var carry = 0 as u64
-    var i = 0
-    for i < (*a).len() {
+    for var i = 0; i < (*a).len(); i += 1 {
         var cur = ((*a)[i] as u64) * (m as u64) + carry
         (*a)[i] = (cur & (4294967295 as u64)) as u32
         carry = cur >> (32 as u64)
-        i += 1
     }
     for carry > 0 {
         (*a).push((carry & (4294967295 as u64)) as u32)
@@ -70,10 +66,8 @@ fn i18n_big_div_small(ptr<vec<u32>> a, u32 d):u32 {
 
 fn i18n_big_clone(vec<u32> a):vec<u32> {
     var out = vec<u32>.alloc(&ac.heap, 0 as u32, 0)
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         out.push(a[i])
-        i += 1
     }
     return out
 }
@@ -101,18 +95,14 @@ fn i18n_big_to_dec(vec<u32> a):string {
 }
 
 fn i18n_push_zero(ptr<vec<u8>> buf, int n):void {
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         (*buf).push(48 as u8)
-        i += 1
     }
 }
 
 fn i18n_append_str(ptr<vec<u8>> buf, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         (*buf).push(s[i])
-        i += 1
     }
 }
 
@@ -126,34 +116,26 @@ fn i18n_format_fixed(string prefix, int exp):string {
     }
     var buf = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     if exp >= end - 1 {
-        var i = 0
-        for i < end {
+        for var i = 0; i < end; i += 1 {
             buf.push(prefix[i])
-            i += 1
         }
         i18n_push_zero(&buf, exp - (end - 1))
     } else if exp >= 0 {
-        var i = 0
-        for i < exp + 1 {
+        for var i = 0; i < exp + 1; i += 1 {
             buf.push(prefix[i])
-            i += 1
         }
         if exp + 1 < end {
             buf.push(46 as u8)
-            var j = exp + 1
-            for j < end {
+            for var j = exp + 1; j < end; j += 1 {
                 buf.push(prefix[j])
-                j += 1
             }
         }
     } else {
         buf.push(48 as u8)
         buf.push(46 as u8)
         i18n_push_zero(&buf, -exp - 1)
-        var i = 0
-        for i < end {
+        for var i = 0; i < end; i += 1 {
             buf.push(prefix[i])
-            i += 1
         }
     }
     var s = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len())
@@ -169,10 +151,8 @@ fn i18n_prefix_sub(string digits, int n):string {
 // it overflowed to 10^n (caller prepends 1 and increments exponent).
 fn i18n_prefix_inc(string prefix):string {
     var buf = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < prefix.len() {
+    for var i = 0; i < prefix.len(); i += 1 {
         buf.push(prefix[i])
-        i += 1
     }
     var carry = true
     var k = buf.len() - 1
@@ -254,8 +234,7 @@ pub fn i18n_f64_to_string(f64 v):string {
     var found = false
     var limit = digits.len()
     if limit > 17 { limit = 17 }
-    var s = 1
-    for s <= limit && !found {
+    for var s = 1; s <= limit && !found; s += 1 {
         if s >= digits.len() {
             var exact = i18n_format_fixed(digits, exp10)
             if i18n_parsed_equal(exact, absv) {
@@ -276,13 +255,11 @@ pub fn i18n_f64_to_string(f64 v):string {
             }
             var next_digit = digits[s] as int
             var tail_nonzero = false
-            var t = s + 1
-            for t < digits.len() {
+            for var t = s + 1; t < digits.len(); t += 1 {
                 if digits[t] != 48 {
                     tail_nonzero = true
                     break
                 }
-                t += 1
             }
             var round_up = false
             if next_digit > 53 {
@@ -316,7 +293,6 @@ pub fn i18n_f64_to_string(f64 v):string {
                 }
             }
         }
-        s += 1
     }
     if !found {
         chosen = i18n_format_fixed(digits, exp10)
@@ -374,10 +350,8 @@ pub fn i18n_f64_fixed0(f64 v):string {
         i18n_append_str(&buf, digits)
         i18n_push_zero(&buf, point_pos - digits.len())
     } else {
-        var p = 0
-        for p < point_pos {
+        for var p = 0; p < point_pos; p += 1 {
             buf.push(digits[p])
-            p += 1
         }
     }
     var s = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len())

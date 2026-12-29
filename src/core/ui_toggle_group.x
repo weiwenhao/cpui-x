@@ -222,11 +222,9 @@ pub fn ui_toggle_group_t.end(self, ptr<ui_toggle_group_ui_t> group):bool {
     var ui = self.ui
     ui.tree.close()
     // The toggles are its parts, so that a field names the whole.
-    var i = group.items
-    for i < ui.ctx.access.len() {
+    for var i = group.items; i < ui.ctx.access.len(); i += 1 {
         var a = &ui.ctx.access[i]
         if !a.has_owner { a.set_owner(group.id) }
-        i += 1
     }
     var access = (*ui).describe(group.id, group.node, ACCESS_ROLE_GROUP)
     if self.has_label { access.label = self.label }
@@ -296,13 +294,11 @@ fn ui_core_t.toggle_item_show(*self, ptr<ui_toggle_item_t> item):ui_core_respons
     } else {
         var values = group.many
         var at = -1
-        var i = 0
-        for i < values.len() {
+        for var i = 0; i < values.len(); i += 1 {
             if (*values)[i] == value {
                 at = i
                 break
             }
-            i += 1
         }
         if clicked {
             if at >= 0 {

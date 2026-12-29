@@ -195,10 +195,8 @@ fn tth_loader_t.load_empty(*self, int gid):bool {
         ex.deinit()
         ey.deinit()
     }
-    var i = 0
-    for i < 8 {
+    for var i = 0; i < 8; i += 1 {
         self.phantom[i] = fv26_mul(self.s, self.phantom[i])
-        i += 1
     }
     return true
 }
@@ -215,23 +213,17 @@ fn tth_loader_t.load_simple(*self, int gid, int base, int limit, int ncont):bool
     var contours_start = self.contour_count
     self.room(points_start + n + 4, contours_start + p.ends.len(), n + 4)
     // Contour end points, relative to this glyph until its points are loaded.
-    var c = 0
-    for c < p.ends.len() {
+    for var c = 0; c < p.ends.len(); c += 1 {
         self.contours[contours_start + c] = p.ends[c]
-        c += 1
     }
     // read_points_and_phantom: font units, then the phantom points still in font units.
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         self.unscaled[i] = tth_point_t{x: p.xs[i] as int, y: p.ys[i] as int}
         self.flags[points_start + i] = ((p.flags[i] as int) & 0x81) as u8
-        i += 1
     }
-    i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         self.unscaled[n + i] = tth_point_t{x: self.phantom[2 * i], y: self.phantom[2 * i + 1]}
         self.flags[points_start + n + i] = 0 as u8
-        i += 1
     }
     var have = false
     var dx = vec<int>.alloc(&ac.heap, 0, n + 4)
@@ -244,39 +236,31 @@ fn tth_loader_t.load_simple(*self, int gid, int base, int limit, int ncont):bool
             have = fv_glyph_deltas(f, gid, self.coords, n + 4, &p, dx, dy)
         }
     }
-    i = 0
-    for i < n + 4 {
+    for var i = 0; i < n + 4; i += 1 {
         var u = self.unscaled[i]
         if have {
             self.points[points_start + i] = tth_point_t{x: fv26_mul_delta(self.s, u.x, fv26_from_fixed(dx[i])), y: fv26_mul_delta(self.s, u.y, fv26_from_fixed(dy[i]))}
         } else {
             self.points[points_start + i] = tth_point_t{x: fv26_mul(self.s, u.x), y: fv26_mul(self.s, u.y)}
         }
-        i += 1
     }
     if have {
         if self.s.has_hvar {
-            i = n
-            for i < n + 4 {
+            for var i = n; i < n + 4; i += 1 {
                 var u = self.unscaled[i]
                 self.points[points_start + i] = tth_point_t{x: fv26_mul_delta(self.s, u.x, fv_fixed_round(dx[i]) << 6), y: fv26_mul_delta(self.s, u.y, fv_fixed_round(dy[i]) << 6)}
-                i += 1
             }
         }
         if self.is_hinted {
             // Hinting reads the font unit points, so they take the deltas too.
-            i = 0
-            for i < n + 4 {
+            for var i = 0; i < n + 4; i += 1 {
                 self.unscaled[i] = tth_point_t{x: cff_wrap(self.unscaled[i].x + fv_fixed_round(dx[i])), y: cff_wrap(self.unscaled[i].y + fv_fixed_round(dy[i]))}
-                i += 1
             }
         }
     }
-    i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         self.phantom[2 * i] = self.points[points_start + n + i].x
         self.phantom[2 * i + 1] = self.points[points_start + n + i].y
-        i += 1
     }
     dx.deinit()
     dy.deinit()
@@ -291,10 +275,8 @@ fn tth_loader_t.load_simple(*self, int gid, int base, int limit, int ncont):bool
         ok = self.hint_glyph(code, ilen, points_start, contours_start, self.contour_count, n, gid, false)
     }
     if points_start != 0 {
-        c = contours_start
-        for c < self.contour_count {
+        for var c = contours_start; c < self.contour_count; c += 1 {
             self.contours[c] = self.contours[c] + points_start
-            c += 1
         }
     }
     p.release()
@@ -311,12 +293,10 @@ fn tth_loader_t.hint_glyph(*self, anyptr code, int code_len, int points_start, i
         // Even without instructions FreeType rounds the phantom points when hinting outside
         // backward compatibility mode, never for a composite.
         if !is_composite && !hinter.instance.backward_compatibility() {
-            var i = 0
-            for i < 4 {
+            for var i = 0; i < 4; i += 1 {
                 var q = self.points[points_start + phantom_offset + i]
                 self.phantom[2 * i] = tth_round(q.x)
                 self.phantom[2 * i + 1] = tth_round(q.y)
-                i += 1
             }
         }
         return true
@@ -325,17 +305,13 @@ fn tth_loader_t.hint_glyph(*self, anyptr code, int code_len, int points_start, i
     if is_composite {
         // A composite has no font unit points of its own: the hinter gets the loaded ones, its
         // phantom points appended and the components' touched markers cleared.
-        var i = 0
-        for i < 4 {
+        for var i = 0; i < 4; i += 1 {
             self.points[points_start + phantom_offset + i] = tth_point_t{x: self.phantom[2 * i], y: self.phantom[2 * i + 1]}
             self.flags[points_start + phantom_offset + i] = 0 as u8
-            i += 1
         }
-        i = 0
-        for i < len {
+        for var i = 0; i < len; i += 1 {
             self.unscaled[i] = self.points[points_start + i]
             self.flags[points_start + i] = ((self.flags[points_start + i] as int) & ~TTH_TOUCHED) as u8
-            i += 1
         }
     }
     // Hinting rounds the phantom points.
@@ -425,22 +401,17 @@ fn tth_loader_t.load_composite(*self, int gid, int base, int limit, int depth):b
         have = fv_glyph_deltas(f, gid, self.coords, count + 4, &none, dx, dy)
         if have {
             // add_phantom_delta: FreeType rounds off a composite's fractional deltas.
-            var i = 0
-            for i < 4 {
+            for var i = 0; i < 4; i += 1 {
                 self.phantom[2 * i] = cff_wrap(self.phantom[2 * i] + fv_fixed_round(dx[count + i]))
                 self.phantom[2 * i + 1] = cff_wrap(self.phantom[2 * i + 1] + fv_fixed_round(dy[count + i]))
-                i += 1
             }
         }
     }
-    var i = 0
-    for i < 8 {
+    for var i = 0; i < 8; i += 1 {
         self.phantom[i] = fv26_mul(self.s, self.phantom[i])
-        i += 1
     }
     pos = base + 10
-    var ci = 0
-    for ci < count {
+    for var ci = 0; ci < count; ci += 1 {
         var flags = fv_u16(f, pos)
         var child = fv_u16(f, pos + 2)
         pos += 4
@@ -506,11 +477,9 @@ fn tth_loader_t.load_composite(*self, int gid, int base, int limit, int depth):b
         var end = self.point_count
         if (flags & 0x200) == 0 { self.phantom = saved }
         if have_xform {
-            var k = start
-            for k < end {
+            for var k = start; k < end; k += 1 {
                 var q = self.points[k]
                 self.points[k] = tth_point_t{x: cff_wrap(cff_mul(q.x, xx) + cff_mul(q.y, xy)), y: cff_wrap(cff_mul(q.x, yx) + cff_mul(q.y, yy))}
-                k += 1
             }
         }
         var ox = 0
@@ -545,14 +514,11 @@ fn tth_loader_t.load_composite(*self, int gid, int base, int limit, int depth):b
             oy = cff_wrap(self.points[bp].y - self.points[cp].y)
         }
         if ox != 0 || oy != 0 {
-            var k2 = start
-            for k2 < end {
+            for var k2 = start; k2 < end; k2 += 1 {
                 var q = self.points[k2]
                 self.points[k2] = tth_point_t{x: cff_wrap(q.x + ox), y: cff_wrap(q.y + oy)}
-                k2 += 1
             }
         }
-        ci += 1
     }
     dx.deinit()
     dy.deinit()
@@ -598,16 +564,13 @@ pub fn tth_hinter_t.outline_px(*self, font_sfnt_t f, u16 glyph, font_coords_t co
             ends: vec<int>.alloc(&ac.heap, 0, 0),
         }
         var x_shift = l.phantom[0]
-        var i = 0
-        for i < l.point_count {
+        for var i = 0; i < l.point_count; i += 1 {
             o.xs[i] = cff_wrap(l.points[i].x - x_shift)
             o.ys[i] = l.points[i].y
             o.flags[i] = l.flags[i]
-            i += 1
         }
         var first = 0
-        var c = 0
-        for c < l.contour_count && ok {
+        for var c = 0; c < l.contour_count && ok; c += 1 {
             var end = l.contours[c]
             if end < first || end >= l.point_count {
                 ok = false
@@ -615,7 +578,6 @@ pub fn tth_hinter_t.outline_px(*self, font_sfnt_t f, u16 glyph, font_coords_t co
                 ok = fv26_contour(o, first, end, &cmds)
             }
             first = end + 1
-            c += 1
         }
         o.xs.deinit()
         o.ys.deinit()

@@ -163,10 +163,8 @@ pub fn layout_tree_t.push_grid_weights(*self, vec<f32> weights):(u32, u32) {
     var n = weights.len()
     if n == 0 { return (0 as u32, 0 as u32) }
     var start = self.grid_weights.len() as u32
-    var k = 0
-    for k < n {
+    for var k = 0; k < n; k += 1 {
         self.grid_weights.push(layout_sanitize_weight(weights[k]))
-        k += 1
     }
     return (start, n as u32)
 }
@@ -189,10 +187,8 @@ fn layout_tree_t.grid_weight(*self, u32 start, u32 len, u32 index):f32 {
 fn layout_tree_t.weight_sum(*self, u32 start, u32 len, u32 from, u32 to):f32 {
     if len == 0 { return (to - from) as f32 }
     f32 sum = 0.0
-    var k = from
-    for k < to {
+    for var k = from; k < to; k += 1 {
         sum += self.grid_weight(start, len, k)
-        k += 1
     }
     return sum
 }
@@ -1059,13 +1055,11 @@ pub fn layout_tree_t.place(*self, f32 scale) {
     var inv_scale = 1.0 as f32 / scale
     var window0 = render.rect_t{}
     if n_nodes > 0 { window0 = self.nodes[0].rect }
-    var i = 0
-    for i < n_nodes {
+    for var i = 0; i < n_nodes; i += 1 {
         // Most nodes in one asm scan; it stops at the ones place_node places.
         i = layout_place_span_asm(&self.nodes[0] as anyptr, &self.drawn[0] as anyptr, i, n_nodes, inv_scale)
         if i >= n_nodes { break }
         self.place_node(i, scale, inv_scale, window0)
-        i += 1
     }
     self.steady_places(scale)
 }
@@ -1271,13 +1265,11 @@ fn layout_tree_t.steady_places(*self, f32 scale):void {
     var n = self.nodes.len()
     var fine = scale as f64
     var trace = 1.0 / 512.0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var node = &self.nodes[i]
         var drawn = &self.drawn[i]
         if drawn.shift_x != 0 { node.rect.x = (((drawn.x as f64) * fine + (drawn.shift_x as f64) + trace) / fine) as f32 }
         if drawn.shift_y != 0 { node.rect.y = (((drawn.y as f64) * fine + (drawn.shift_y as f64) + trace) / fine) as f32 }
-        i += 1
     }
 }
 

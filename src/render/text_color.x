@@ -21,13 +21,11 @@ pub fn text_gamma_table_dark(bool dark):vec<u8> {
 // The coverage table of `exponent`: entry i is (1 - (1 - i/255)^exponent) * 255, rounded.
 fn text_gamma_table_of(f32 exponent):vec<u8> {
     var out = vec<u8>.alloc(&ac.heap, 0, 256)
-    var i = 0
-    for i < 256 {
+    for var i = 0; i < 256; i += 1 {
         var coverage = (i as f32) / (255.0 as f32)
         f32 one = 1.0 as f32
         f32 v = (one - libc.powf(one - coverage, exponent)) * (255.0 as f32) + (0.5 as f32)
         out[i] = v as u8
-        i += 1
     }
     return out
 }
@@ -37,8 +35,7 @@ fn text_gamma_table_of(f32 exponent):vec<u8> {
 // in proportion, so that stock Windows matches the defaults.
 pub fn text_gamma_tables_for(bool has, u16 contrast):vec<u8> {
     var out = vec<u8>.alloc(&ac.heap, 0, 512)
-    var t = 0
-    for t < 2 {
+    for var t = 0; t < 2; t += 1 {
         f32 base = 1.1 as f32
         if t == 1 { base = 1.25 as f32 }
         var exponent = base
@@ -51,13 +48,10 @@ pub fn text_gamma_tables_for(bool has, u16 contrast):vec<u8> {
             if exponent > (2.2 as f32) { exponent = 2.2 as f32 }
         }
         var table = text_gamma_table_of(exponent)
-        var i = 0
-        for i < 256 {
+        for var i = 0; i < 256; i += 1 {
             out[t * 256 + i] = table[i]
-            i += 1
         }
         table.deinit()
-        t += 1
     }
     return out
 }
@@ -68,11 +62,9 @@ pub fn text_gamma_apply_tables(anyptr tables, bool dark, anyptr data, int len) {
     var table = tables as int
     if dark { table += 256 }
     var at = data as int
-    var j = 0
-    for j < len {
+    for var j = 0; j < len; j += 1 {
         var p = (at + j) as anyptr as ptr<u8>
         *p = *((table + (*p as int)) as anyptr as ptr<u8>)
-        j += 1
     }
 }
 
@@ -88,11 +80,9 @@ pub fn text_gamma_apply(bool dark, anyptr data, int len) {
         var tables = vec<u8>.alloc(&ac.heap, 0, 512)
         var light = text_gamma_table_dark(false)
         var heavy = text_gamma_table_dark(true)
-        var i = 0
-        for i < 256 {
+        for var i = 0; i < 256; i += 1 {
             tables[i] = light[i]
             tables[256 + i] = heavy[i]
-            i += 1
         }
         light.deinit()
         heavy.deinit()
@@ -101,10 +91,8 @@ pub fn text_gamma_apply(bool dark, anyptr data, int len) {
     var table = g_text_gamma_tables as int
     if dark { table += 256 }
     var at = data as int
-    var j = 0
-    for j < len {
+    for var j = 0; j < len; j += 1 {
         var p = (at + j) as anyptr as ptr<u8>
         *p = *((table + (*p as int)) as anyptr as ptr<u8>)
-        j += 1
     }
 }

@@ -148,14 +148,12 @@ fn so_font_of(anyptr outlines):ct.ct_font_t {
     so_open()
     var font = so_create(o.path, o.postscript)
     if font == null { return null }
-    var p = 0
-    for p < 4 {
+    for var p = 0; p < 4; p += 1 {
         var cp = so_probe(p)
         if so_glyph(font, cp) != font_sfnt_glyph(o.sfnt, cp) {
             cf.cf_release(font as anyptr)
             return null
         }
-        p += 1
     }
     o.font = font
     o.state = 1
@@ -299,10 +297,8 @@ pub fn system_outline_commands(anyptr outlines, u16 glyph, f32 em):vec<outline_c
     }
     cf.cf_release(outline as anyptr)
     var out = vec<outline_command_t>.alloc(&ac.heap, outline_command_t{}, sink.count)
-    var i = 0
-    for i < sink.count {
+    for var i = 0; i < sink.count; i += 1 {
         out[i] = sink.cmds[i]
-        i += 1
     }
     sink.cmds.deinit()
     return out
@@ -390,10 +386,8 @@ fn so_strings(cf.cf_array_t list):vec<string> {
     var out = vec<string>.alloc(&ac.heap, '', 0)
     if list == null { return out }
     var count = cf.cf_array_get_count(list)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         out.push(so_string(cf.cf_array_get_value_at_index(list, i)))
-        i += 1
     }
     cf.cf_release(list as anyptr)
     return out

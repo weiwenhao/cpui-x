@@ -278,13 +278,11 @@ pub fn font_advance_cache_t.find(*self, u64 key):int {
     if self.count == 0 { return -1 }
     var mask = self.keys.len() - 1
     var i = font_advance_first(key) & mask
-    var probes = 0
-    for probes <= mask {
+    for var probes = 0; probes <= mask; probes += 1 {
         var k = self.keys[i]
         if k == key { return i }
         if k == 0 as u64 { return -1 }
         i = (i + 1) & mask
-        probes += 1
     }
     return -1
 }
@@ -312,10 +310,8 @@ fn font_advance_cache_t.grow(*self):void {
     self.values = vec<f32>.alloc(&ac.heap, 0.0 as f32, slots)
     if keys.len() == 0 { return }
     self.count = 0
-    var i = 0
-    for i < keys.len() {
+    for var i = 0; i < keys.len(); i += 1 {
         if keys[i] != 0 as u64 { self.store(keys[i], values[i]) }
-        i += 1
     }
     libc.free(&keys[0] as anyptr)
     libc.free(&values[0] as anyptr)
@@ -323,10 +319,8 @@ fn font_advance_cache_t.grow(*self):void {
 
 pub fn font_advance_cache_t.clear(*self):void {
     if self.count == 0 { return }
-    var i = 0
-    for i < self.keys.len() {
+    for var i = 0; i < self.keys.len(); i += 1 {
         self.keys[i] = 0 as u64
-        i += 1
     }
     self.count = 0
 }
@@ -341,35 +335,27 @@ fn font_system_u8_new():vec<u8> {
 
 fn font_system_dup_u8(vec<u8> src):vec<u8> {
     var out = font_system_u8_new()
-    var i = 0
-    for i < src.len() {
+    for var i = 0; i < src.len(); i += 1 {
         out.push(src[i])
-        i += 1
     }
     return out
 }
 
 fn font_system_files_dup(vec<font_file_t> src):vec<font_file_t> {
     var out = font_system_files_new()
-    var i = 0
-    for i < src.len() {
+    for var i = 0; i < src.len(); i += 1 {
         out.push(src[i])
-        i += 1
     }
     return out
 }
 
 fn font_system_files_concat(vec<font_file_t> a, vec<font_file_t> b):vec<font_file_t> {
     var out = font_system_files_new()
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         out.push(a[i])
-        i += 1
     }
-    i = 0
-    for i < b.len() {
+    for var i = 0; i < b.len(); i += 1 {
         out.push(b[i])
-        i += 1
     }
     return out
 }
@@ -413,13 +399,11 @@ pub fn font_system_t.place(*self, font_file_t file, i16 shift):int {
 
 // Slot of `file` at `shift`, reusing a placed identity; new pending unless known.
 pub fn font_system_t.slot_for(*self, font_file_t file, i16 shift):int {
-    var i = 0
-    for i < self.placed.len() {
+    for var i = 0; i < self.placed.len(); i += 1 {
         var known = self.placed[i]
         if known.shift == shift && font_candidates_file_equal(known.file, file) {
             return known.slot as int
         }
-        i += 1
     }
     if self.slots.len() >= FONT_SYSTEM_SLOT_LIMIT { return -1 }
     var files = font_system_files_new()
@@ -434,17 +418,14 @@ pub fn font_system_t.slot_for(*self, font_file_t file, i16 shift):int {
 // Returns platform fallback slots at `shift`; the emoji slot is shared by every
 // weight set (and created by the first set).
 pub fn font_system_t.fallback_slot_ids(*self, i16 shift):vec<u8> {
-    var s = 0
-    for s < self.fallback_sets.len() {
+    for var s = 0; s < self.fallback_sets.len(); s += 1 {
         if self.fallback_sets[s].shift == shift {
             return font_system_dup_u8(self.fallback_sets[s].slots)
         }
-        s += 1
     }
     var first = self.fallback_sets.len() == 0
     var ids = font_system_u8_new()
-    var i = 0
-    for i < self.fallbacks.len() {
+    for var i = 0; i < self.fallbacks.len(); i += 1 {
         if i == self.emoji_choice && !first {
             ids.push(self.emoji)
         } else if self.slots.len() < FONT_SYSTEM_SLOT_LIMIT {
@@ -454,7 +435,6 @@ pub fn font_system_t.fallback_slot_ids(*self, i16 shift):vec<u8> {
             self.counted()
             ids.push(id)
         }
-        i += 1
     }
     if first {
         if self.emoji_choice < ids.len() {
@@ -469,10 +449,8 @@ pub fn font_system_t.fallback_slot_ids(*self, i16 shift):vec<u8> {
 }
 
 fn font_system_chain_contains(vec<u8> chain, int slot):bool {
-    var i = 0
-    for i < chain.len() {
+    for var i = 0; i < chain.len(); i += 1 {
         if (chain[i] as int) == slot { return true }
-        i += 1
     }
     return false
 }
@@ -482,8 +460,7 @@ pub fn font_system_t.add_family_catalog(*self, vec<font_file_t> own, vec<font_fi
     var files = font_system_files_concat(own, after_files)
     var primary = 0
     var have_primary = false
-    var i = 0
-    for i < files.len() {
+    for var i = 0; i < files.len(); i += 1 {
         var file = files[i]
         var sid = self.slot_for(file, shift)
         if sid >= 0 && !self.slots[sid].missing {
@@ -494,34 +471,27 @@ pub fn font_system_t.add_family_catalog(*self, vec<font_file_t> own, vec<font_fi
             }
             self.slots[sid].missing = true
         }
-        i += 1
     }
     if !have_primary { primary = FONT_SYSTEM_UI_SLOT }
 
     var chain = font_system_u8_new()
     chain.push(primary as u8)
-    i = 0
-    for i < files.len() {
+    for var i = 0; i < files.len(); i += 1 {
         var file = files[i]
         var sid = self.slot_for(file, shift)
         if sid >= 0 && !self.slots[sid].missing && !font_system_chain_contains(chain, sid) {
             chain.push(sid as u8)
         }
-        i += 1
     }
     var fallback_ids = self.fallback_slot_ids(shift)
-    i = 0
-    for i < fallback_ids.len() {
+    for var i = 0; i < fallback_ids.len(); i += 1 {
         chain.push(fallback_ids[i])
-        i += 1
     }
-    i = 0
-    for i < last_files.len() {
+    for var i = 0; i < last_files.len(); i += 1 {
         var sid = self.slot_for(last_files[i], shift)
         if sid >= 0 && !font_system_chain_contains(chain, sid) {
             chain.push(sid as u8)
         }
-        i += 1
     }
     // Mapped now: metrics need the primary, and a monospaced family its own
     // italic (italic_of).
@@ -601,10 +571,8 @@ pub fn font_system_t.resolve_order(*self, int kind, int custom_index, bool itali
     var family = self.families[index]
     if emoji_presentation { out.push(self.emoji) }
     if italic && family.monospaced && family.has_italic { out.push(family.italic) }
-    var i = 0
-    for i < family.chain.len() {
+    for var i = 0; i < family.chain.len(); i += 1 {
         out.push(family.chain[i])
-        i += 1
     }
     return out
 }
@@ -615,10 +583,8 @@ pub fn font_system_t.resolve_order(*self, int kind, int custom_index, bool itali
 fn font_system_ordered(bool has_first, font_file_t first, vec<font_file_t> rest):vec<font_file_t> {
     var out = font_system_files_new()
     if has_first { out.push(first) }
-    var i = 0
-    for i < rest.len() {
+    for var i = 0; i < rest.len(); i += 1 {
         if !(has_first && font_candidates_file_equal(rest[i], first)) { out.push(rest[i]) }
-        i += 1
     }
     return out
 }
@@ -651,10 +617,8 @@ fn font_system_make_after(bool monospaced, vec<font_file_t> mono_files, vec<font
 }
 
 fn font_system_catalog_first_open(vec<font_file_t> files, font_catalog_t catalog):font_file_t {
-    var i = 0
-    for i < files.len() {
+    for var i = 0; i < files.len(); i += 1 {
         if font_catalog_can_draw(catalog, files[i]) { return files[i] }
-        i += 1
     }
     return font_file_t{}
 }
@@ -671,10 +635,8 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
     var count = fonts.stacks.len()
     if count > FONT_SYSTEM_MAX_STACKS { count = FONT_SYSTEM_MAX_STACKS }
     var stack_files = vec<vec<font_file_t>>.alloc(&ac.heap, font_system_files_new(), 0)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         stack_files.push(font_catalog_resolve_list(catalog, fonts.stacks[i].fonts, platform))
-        i += 1
     }
     // Every configured font: the interface's, the monospaced, then those of
     // the stacks.
@@ -682,19 +644,13 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
     var lists = vec<vec<font_file_t>>.alloc(&ac.heap, font_system_files_new(), 0)
     lists.push(listed_ui)
     lists.push(listed_mono)
-    i = 0
-    for i < stack_files.len() {
+    for var i = 0; i < stack_files.len(); i += 1 {
         lists.push(stack_files[i])
-        i += 1
     }
-    i = 0
-    for i < lists.len() {
-        var k = 0
-        for k < lists[i].len() {
+    for var i = 0; i < lists.len(); i += 1 {
+        for var k = 0; k < lists[i].len(); k += 1 {
             if !font_candidates_file_in(configured, lists[i][k]) { configured.push(lists[i][k]) }
-            k += 1
         }
-        i += 1
     }
     var cand = font_candidates_load(platform, han, language, fontconfig_available, windows_fonts_dir, listed_mono, listed_ui)
     var shift = font_match_weight_shift(fonts.weights.ui)
@@ -706,15 +662,11 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
     if ui_file.path.len() == 0 { ui_file = font_system_catalog_first_open(cand.mono, catalog) }
     if ui_file.path.len() == 0 {
         plan.ok = false
-        var t = 0
-        for t < cand.ui.len() {
+        for var t = 0; t < cand.ui.len(); t += 1 {
             plan.tried.push(cand.ui[t].path)
-            t += 1
         }
-        t = 0
-        for t < cand.mono.len() {
+        for var t = 0; t < cand.mono.len(); t += 1 {
             plan.tried.push(cand.mono[t].path)
-            t += 1
         }
         return plan
     }
@@ -749,8 +701,7 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
     plan.add_family_catalog(cand.math, after_ui.based_files, after_ui.tail_files, shift, false, catalog)
     plan.set_last_features(fonts.features.ui)
 
-    i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var stack = fonts.stacks[i]
         var base = shift
         if stack.monospaced { base = mono_shift }
@@ -760,7 +711,6 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
         var after = font_system_make_after(stack.monospaced, mono_files, ui_files, mono_configured, ui_configured)
         plan.add_family_catalog(own, after.based_files, after.tail_files, stack_shift, stack.monospaced, catalog)
         plan.set_last_features(stack.features)
-        i += 1
     }
     plan.load_catalog_slots(catalog)
     return plan
@@ -770,13 +720,11 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
 // show, wait for the first character that no font before them has (ensure_loaded).
 pub fn font_system_t.load_catalog_slots(*self, font_catalog_t catalog):void {
     self.catalog = catalog
-    var i = 0
-    for i < self.slots.len() {
+    for var i = 0; i < self.slots.len(); i += 1 {
         if !self.slots[i].has_loaded && !self.slots[i].missing && !self.slots[i].colored && !self.slots[i].fallback {
             var at = catalog.slot_index(self.slots[i].files, self.slots[i].has_probe, self.slots[i].probe)
             if at >= 0 { self.ensure_loaded(i) }
         }
-        i += 1
     }
     var count = vec<int>.alloc(&ac.heap, self.slots.len(), 1)
     self.slot_count = &count[0]
@@ -809,10 +757,8 @@ fn font_system_t.adopt_slots(*self):void {
 
 // The file of `files` that selected catalog entry `at` (slot_index).
 fn font_system_selected_file(font_catalog_t catalog, vec<font_file_t> files, int at):font_file_t {
-    var i = 0
-    for i < files.len() {
+    for var i = 0; i < files.len(); i += 1 {
         if font_catalog_find_file(catalog, files[i]) == at { return files[i] }
-        i += 1
     }
     return font_file_t{}
 }
@@ -844,10 +790,8 @@ pub fn font_system_t.optical_at(*self, u8 slot, f32 size):i16 {
     if axis < 0 { return 0 }
     var q = font_quantize(size)
     var kept = self.slots[sid].kept_sizes()
-    var i = 0
-    for i < FONT_SIZES_KEPT {
+    for var i = 0; i < FONT_SIZES_KEPT; i += 1 {
         if kept.optical_sizes[i] == q[0] + 1 { return kept.opticals[i] }
-        i += 1
     }
     var optical = font_var_normalized(self.slots[sid].sfnt, axis, q[1])
     kept.optical_sizes[kept.optical_turn & (FONT_SIZES_KEPT - 1)] = q[0] + 1
@@ -1073,8 +1017,7 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
     var best = none
     // What the catalog has, then the file that is named after the weight, then all files of the directory: until one has
     // just that weight.
-    var pass = 0
-    for pass < 3 && !(best.at >= 0 && best.reached == shift) {
+    for var pass = 0; pass < 3 && !(best.at >= 0 && best.reached == shift); pass += 1 {
         var catalog = *catalog_ptr
         if pass > 0 {
             if embedded || font_system_siblings == null { break }
@@ -1092,8 +1035,7 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
             }
             catalog = *listed
         }
-        var k = 0
-        for k < catalog.entries.len() {
+        for var k = 0; k < catalog.entries.len(); k += 1 {
             var other_entry = catalog.entries[k]
             var other = other_entry.sfnt
             var candidate = false
@@ -1119,16 +1061,12 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
                     }
                 }
             }
-            k += 1
         }
-        pass += 1
     }
     // The other files were opened for their names and weights only.
-    var k = 0
-    for k < listed.entries.len() {
+    for var k = 0; k < listed.entries.len(); k += 1 {
         var looked = &listed.entries[k]
         if looked.index == 0 && !(best.listed && looked.path == listed.entries[best.at].path) { font_load_forget(looked.sfnt.data) }
-        k += 1
     }
     return best
 }
@@ -1141,15 +1079,13 @@ fn font_system_instance(font_catalog_t catalog, string path, string postscript, 
     var best = -1
     var best_instance = -1
     var best_gained = 0.0 as f32
-    var k = 0
-    for k < catalog.entries.len() {
+    for var k = 0; k < catalog.entries.len(); k += 1 {
         var face = catalog.entries[k].sfnt
         if face.ok && catalog.entries[k].path == path {
             var axis = font_var_axis_index(face, 'wght')
             var count = 0
             if axis >= 0 { count = font_var_instance_count(face) }
-            var n = 0
-            for n < count {
+            for var n = 0; n < count; n += 1 {
                 var id = font_var_instance_postscript_id(face, n)
                 if id >= 0 {
                     var named = font_sfnt_name(face, id)
@@ -1160,10 +1096,8 @@ fn font_system_instance(font_catalog_t catalog, string path, string postscript, 
                         best_gained = weight - own
                     }
                 }
-                n += 1
             }
         }
-        k += 1
     }
     return (best, best_instance)
 }
@@ -1260,8 +1194,7 @@ pub fn font_system_t.glyph_for(*self, int kind, int custom_index, bool italic, b
 }
 
 fn font_system_t.glyph_in_order(*self, int kind, int custom_index, vec<u8> order, int cp):font_system_resolved_glyph_t {
-    var i = 0
-    for i < order.len() {
+    for var i = 0; i < order.len(); i += 1 {
         var sid = order[i] as int
         if sid >= 0 && sid < self.slots.len() {
             self.ensure_loaded(sid)
@@ -1271,7 +1204,6 @@ fn font_system_t.glyph_in_order(*self, int kind, int custom_index, vec<u8> order
                 if gid != 0 && (slot.system == null || system_outline_ready(slot.system)) { return font_system_resolved_glyph_t{found: true, slot: order[i], glyph: gid} }
             }
         }
-        i += 1
     }
     return font_system_resolved_glyph_t{found: false, slot: self.primary_slot_ref(kind, custom_index) as u8, glyph: 0}
 }
@@ -1285,10 +1217,8 @@ pub fn font_system_t.metrics_loaded_ref(*self, int kind, int custom_index, f32 s
     var face = &self.slots[slot]
     if face.coords.count == 0 && face.optical_axis < 0 { return font_system_metrics_from_face(metrics, size) }
     var kept = face.kept_sizes()
-    var i = 0
-    for i < FONT_SIZES_KEPT {
+    for var i = 0; i < FONT_SIZES_KEPT; i += 1 {
         if kept.metric_sizes[i] == size && size > (0.0 as f32) { return kept.metrics[i] }
-        i += 1
     }
     // glyphs.rs compute_metrics: the face at its optical size for `size`.
     var coords = self.coords_at(slot as u8, self.optical_at(slot as u8, size))

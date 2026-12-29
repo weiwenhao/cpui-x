@@ -83,14 +83,12 @@ pub fn ui_steps_ui_t.children_end(self) {
     ui.tree.close()
     // In a column, each step draws the line down to the next: the last has none to draw to.
     if self.vertical && self.has_last {
-        var at = self.last
-        for at < ui.elements.len() {
+        for var at = self.last; at < ui.elements.len(); at += 1 {
             // The step writes it to the end.
             if ui.tree.how[at] == SLOT_LATE && ui.elements[at].kind == UI_CORE_CONTENT_RULE {
                 ui.tree.nodes[at].style.has_background = false
                 break
             }
-            at += 1
         }
     }
     var access = ui.describe(self.id, self.node, ACCESS_ROLE_LIST)

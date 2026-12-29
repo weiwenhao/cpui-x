@@ -58,10 +58,8 @@ pub fn frame_scratch_t.release(*self):void {
         v.stroke.splits.deinit()
         v.stroke.curves.deinit()
         v.raster.free()
-        var lane = 0
-        for lane < v.lanes.len() {
+        for var lane = 0; lane < v.lanes.len(); lane += 1 {
             v.lanes[lane].free()
-            lane += 1
         }
         v.lanes.deinit()
     }

@@ -23,14 +23,12 @@ fn picture_rows(anyptr dst, anyptr src, int count, int rows, int stride, int pit
     }
     [u32; 4] over = [0, 0, 0, 0]
     [u32; 4] under = [0, 0, 0, 0]
-    var y = 0
-    for y < rows {
+    for var y = 0; y < rows; y += 1 {
         var to = (dst as int + y * stride) as anyptr
         libc.memcpy(&over[0] as anyptr, (src as int + y * pitch) as anyptr, (count * 4) as u64)
         libc.memcpy(&under[0] as anyptr, to, (count * 4) as u64)
         picture_rows_4(&under[0] as anyptr, &over[0] as anyptr, 4, 1, 0, 0, opacity, force)
         libc.memcpy(to, &under[0] as anyptr, (count * 4) as u64)
-        y += 1
     }
 }
 
@@ -248,17 +246,13 @@ done:
 
 #target riscv64
 fn picture_rows_4(anyptr dst, anyptr src, int count, int rows, int stride, int pitch, u32 opacity, u32 force):int {
-    var y = 0
-    for y < rows {
-        var i = 0
-        for i < count {
+    for var y = 0; y < rows; y += 1 {
+        for var i = 0; i < count; i += 1 {
             var c = *((src as int + y * pitch + i * 4) as anyptr as ptr<u32>)
             var p = (dst as int + y * stride + i * 4) as anyptr as ptr<u32>
             c = (c & 0xff00ff00) | ((c & 0xff) << 16) | ((c >> 16) & 0xff)
             *p = mix_premul(*p, c | 0xff000000, div255((c >> 24) * opacity)) | force
-            i += 1
         }
-        y += 1
     }
     return count
 }

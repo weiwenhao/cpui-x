@@ -143,15 +143,13 @@ pub fn ui_field_t.end(self, ptr<ui_field_scope_t> scope):void {
     // The first Tab stop among the control's.
     var has_stop = false
     var stop = 0 as u64
-    var i = scope.focusables
-    for i < ui.focusables.len() {
+    for var i = scope.focusables; i < ui.focusables.len(); i += 1 {
         var fid = ui.focusables[i].id
         if !context_core_vec_has_u64(ui.ctx.tab_skipped, fid) {
             has_stop = true
             stop = fid
             break
         }
-        i += 1
     }
     var has_first = ui.ctx.has_first_control
     var first = ui.ctx.first_control
@@ -178,13 +176,11 @@ pub fn ui_field_t.end(self, ptr<ui_field_scope_t> scope):void {
     }
     if scope.clicked && (at < 0 || !ui.ctx.access[at].disabled) && has_target {
         var usable = false
-        var k = scope.focusables
-        for k < ui.focusables.len() {
+        for var k = scope.focusables; k < ui.focusables.len(); k += 1 {
             if ui.focusables[k].id == target {
                 usable = true
                 break
             }
-            k += 1
         }
         if usable {
             ui.ctx.focus.focus_set = true
@@ -218,10 +214,8 @@ pub fn ui_field_t.end(self, ptr<ui_field_scope_t> scope):void {
 // The index of the record of `id` declared since `from`, or -1.
 fn form_find(ptr<ui_core_t> ui, int from, bool has, u64 id):int {
     if !has { return -1 }
-    var i = from
-    for i < ui.ctx.access.len() {
+    for var i = from; i < ui.ctx.access.len(); i += 1 {
         if ui.ctx.access[i].id == id { return i }
-        i += 1
     }
     return -1
 }

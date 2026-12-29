@@ -100,8 +100,7 @@ fn ui_pagination_t.widget_show(*self):ui_core_response_t {
         var slots = siblings * 2 + 5
         var shown = pages
         if slots < shown { shown = slots }
-        var slot = 0
-        for slot < shown {
+        for var slot = 0; slot < shown; slot += 1 {
             var number = pagination_item(current, pages, siblings, slot)
             if number == PAGINATION_GAP {
                 ui.text('…').text_color(ui.theme.muted_foreground).show()
@@ -135,7 +134,6 @@ fn ui_pagination_t.widget_show(*self):ui_core_response_t {
                     response.changed = true
                 }
             }
-            slot += 1
         }
         if before {
             *page = current - 1

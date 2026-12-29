@@ -37,10 +37,8 @@ fn ui_core_t.available_ready(*self):void {
 
 // The index of `id` in ui.available.widths, or -1.
 fn ui_core_t.available_find(*self, u64 id):int {
-    var i = 0
-    for i < self.available.widths.len() {
+    for var i = 0; i < self.available.widths.len(); i += 1 {
         if self.available.widths[i].id == id { return i }
-        i += 1
     }
     return -1
 }
@@ -71,8 +69,7 @@ pub fn ui_core_t.available_after_layout(*self):void {
     var window = 0.0 as f32
     if self.tree.nodes.len() > 0 { window = self.tree.nodes[0].rect.w }
     if self.available.measured_pass == frame {
-        var i = 0
-        for i < self.available.measured.len() {
+        for var i = 0; i < self.available.measured.len(); i += 1 {
             var m = self.available.measured[i]
             var n = &self.tree.nodes[m.node as int]
             var inner = n.rect.w - n.style.padding.left - n.style.padding.right
@@ -89,19 +86,16 @@ pub fn ui_core_t.available_after_layout(*self):void {
             var d = known - inner
             if d < 0.0 { d = -d }
             if d > 0.5 { self.ctx.relayout = true }
-            i += 1
         }
     }
     // widths.retain(seen == frame)
     var kept = 0
-    var j = 0
     var count = self.available.widths.len()
-    for j < count {
+    for var j = 0; j < count; j += 1 {
         if self.available.widths[j].seen == frame {
             if kept != j { self.available.widths[kept] = self.available.widths[j] }
             kept += 1
         }
-        j += 1
     }
     frame_vec_truncate(&self.available.widths, kept)
 }

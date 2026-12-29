@@ -264,10 +264,8 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
         wl_offer_event(offer, opcode, at)
         return
     }
-    var i = 0
-    for i < WL_WINDOWS {
+    for var i = 0; i < WL_WINDOWS; i += 1 {
         if g_wl_windows[i].surface != 0 && wl_window_event(i, &g_wl_windows[i], object, opcode, at) { return }
-        i += 1
     }
     wl_zombie_event(object, opcode)
 }
@@ -317,10 +315,8 @@ fn wl_keyboard_left():void {
 }
 
 fn wl_window_of(u32 surface):int {
-    var i = 0
-    for i < WL_WINDOWS {
+    for var i = 0; i < WL_WINDOWS; i += 1 {
         if surface != 0 && g_wl_windows[i].surface == surface { return i }
-        i += 1
     }
     return -1
 }
@@ -362,13 +358,11 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
         w.maximized = false
         w.fullscreen = false
         var count = wl_word(at + 8) as int / 4
-        var k = 0
-        for k < count {
+        for var k = 0; k < count; k += 1 {
             var state = wl_word(at + 12 + k * 4)
             if state == 1 { w.maximized = true }
             if state == 2 { w.fullscreen = true }
             if state == 4 { w.active = true }
-            k += 1
         }
         return true
     }
@@ -403,8 +397,7 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
         }
         return true
     }
-    var k = 0
-    for k < WL_BUFFERS {
+    for var k = 0; k < WL_BUFFERS; k += 1 {
         if w.buffers[k].id == object {
             w.buffers[k].busy = false
             return true
@@ -413,7 +406,6 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
             w.own_frame.headers[k].busy = false
             return true
         }
-        k += 1
     }
     return false
 }
@@ -674,10 +666,8 @@ fn wl_buffer_drop(ptr<wl_buffer_t> b):void {
 
 fn wl_window_close(int i):void {
     var w = &g_wl_windows[i]
-    var k = 0
-    for k < WL_BUFFERS {
+    for var k = 0; k < WL_BUFFERS; k += 1 {
         wl_buffer_drop(&w.buffers[k])
-        k += 1
     }
     wl_frame_close(w)
     if w.title.len() > 0 { w.title.deinit() }
@@ -745,14 +735,12 @@ fn wl_pool_buffer(u32 pool, int offset, int width, int height, int stride, int f
 // has them all.
 fn wl_buffer_free(ptr<[wl_buffer_t; 3]> buffers, i32 width, i32 height, int format):int {
     var other = -1
-    var k = 0
-    for k < WL_BUFFERS {
+    for var k = 0; k < WL_BUFFERS; k += 1 {
         var b = &(*buffers)[k]
         if !b.busy {
             if b.id != 0 && b.width == width && b.height == height { return k }
             if other < 0 || (b.id != 0 && (*buffers)[other].id == 0) { other = k }
         }
-        k += 1
     }
     if other < 0 { return -1 }
     var b = &(*buffers)[other]
@@ -814,10 +802,8 @@ fn wl_wait(int timeout_ms):int {
     var shown_by = monotonic_now_ns() + 100000000
     for g_wl_fd >= 0 {
         var pending = false
-        var i = 0
-        for i < WL_WINDOWS {
+        for var i = 0; i < WL_WINDOWS; i += 1 {
             if g_wl_windows[i].surface != 0 && g_wl_windows[i].frame != 0 { pending = true }
-            i += 1
         }
         var now = monotonic_now_ns()
         if now >= shown_by { pending = false }

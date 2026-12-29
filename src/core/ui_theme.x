@@ -89,8 +89,7 @@ fn ui_core_t.scope_nodes(*self):void {
     for self.node_scopes.len() < n {
         self.node_scopes.push(0 as u32)
     }
-    var k = 0
-    for k < self.theme_scopes.len() {
+    for var k = 0; k < self.theme_scopes.len(); k += 1 {
         var scope = &self.theme_scopes[k]
         var i = scope.node_start as int
         var end = scope.node_end as int
@@ -99,7 +98,6 @@ fn ui_core_t.scope_nodes(*self):void {
             self.node_scopes[i] = (k + 1) as u32
             i += 1
         }
-        k += 1
     }
 }
 
@@ -215,10 +213,8 @@ pub fn ui_spring_value_t.step(*self, f32 target, f32 dt, spring_t spring):bool {
 }
 
 fn ui_core_t.spring_find(*self, u64 id):int {
-    var i = 0
-    for i < self.springs.len() {
+    for var i = 0; i < self.springs.len(); i += 1 {
         if self.springs[i].id == id { return i }
-        i += 1
     }
     return -1
 }
@@ -279,13 +275,11 @@ pub fn ui_core_t.snap_spring(*self, string key, f32 value):f32 {
 // Context::springs.retain(seen == frame).
 fn ui_core_t.prune_springs(*self):void {
     var kept = 0
-    var i = 0
-    for i < self.springs.len() {
+    for var i = 0; i < self.springs.len(); i += 1 {
         if self.springs[i].seen == self.frame {
             if kept != i { self.springs[kept] = self.springs[i] }
             kept += 1
         }
-        i += 1
     }
     if kept == self.springs.len() { return }
     frame_vec_truncate(&self.springs, kept)

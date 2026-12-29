@@ -36,11 +36,9 @@ pub fn font_weight_name_prefix(string path, anyptr out, int cap):int {
     var outn = short
     if dash >= 0 && dash + 1 > short { outn = dash + 1 }
     if outn > cap { return -1 }
-    var k = 0
-    for k < outn {
+    for var k = 0; k < outn; k += 1 {
         var p = (out as int + k) as anyptr as ptr<u8>
         *p = weight_lower(path[base + k])
-        k += 1
     }
     return outn
 }
@@ -58,10 +56,8 @@ pub fn font_weight_prefix(string path):string {
 // Path::parent: `path` up to its last separator ('' without one).
 pub fn font_weight_parent(string path):string {
     var at = -1
-    var i = 0
-    for i < path.len() {
+    for var i = 0; i < path.len(); i += 1 {
         if path[i] == 47 || path[i] == 92 { at = i }
-        i += 1
     }
     if at < 0 { return '' }
     if at == 0 { return '/' }
@@ -72,19 +68,15 @@ pub fn font_weight_parent(string path):string {
 // otc, any case) whose lowercase name starts with `prefix`.
 pub fn font_weight_sibling_named(string name, string prefix):bool {
     var base = 0
-    var i = 0
-    for i < name.len() {
+    for var i = 0; i < name.len(); i += 1 {
         if name[i] == 47 || name[i] == 92 { base = i + 1 }
-        i += 1
     }
     var n = name.len() - base
     if prefix.len() == 0 || n < prefix.len() { return false }
     // Path::extension: after the last dot, not a leading one.
     var dot = -1
-    i = base + 1
-    for i < name.len() {
+    for var i = base + 1; i < name.len(); i += 1 {
         if name[i] == 46 { dot = i }
-        i += 1
     }
     if dot < 0 || name.len() - dot - 1 != 3 { return false }
     var e0 = weight_lower(name[dot + 1])
@@ -92,10 +84,8 @@ pub fn font_weight_sibling_named(string name, string prefix):bool {
     var e2 = weight_lower(name[dot + 3])
     var known = (e0 == 116 && e1 == 116 && e2 == 102) || (e0 == 111 && e1 == 116 && e2 == 102) || (e0 == 116 && e1 == 116 && e2 == 99) || (e0 == 111 && e1 == 116 && e2 == 99)
     if !known { return false }
-    i = 0
-    for i < prefix.len() {
+    for var i = 0; i < prefix.len(); i += 1 {
         if weight_lower(name[base + i]) != prefix[i] { return false }
-        i += 1
     }
     return true
 }
@@ -108,22 +98,18 @@ pub fn font_weight_named_file(string path, f32 weight):string {
     [string; 9] names = ['Thin', 'ExtraLight', 'Light', 'Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold', 'Black']
     var dash = -1
     var dot = -1
-    var i = 0
-    for i < path.len() {
+    for var i = 0; i < path.len(); i += 1 {
         if path[i] == 47 || path[i] == 92 { dash = -1 }
         if path[i] == 45 { dash = i }
         if path[i] == 46 { dot = i }
-        i += 1
     }
     if dash < 0 || dot < dash { return '' }
     var own = font_str_slice(path, dash + 1, dot)
     var step = -1
     var known = false
-    i = 0
-    for i < FONT_WEIGHT_NAMES {
+    for var i = 0; i < FONT_WEIGHT_NAMES; i += 1 {
         if names[i] == own { known = true }
         if weight == ((i + 1) * 100) as f32 { step = i }
-        i += 1
     }
     if !known || step < 0 { return '' }
     return font_str_concat3(font_str_slice(path, 0, dash + 1), names[step], font_str_slice(path, dot, path.len()))

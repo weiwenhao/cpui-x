@@ -65,8 +65,7 @@ fn corner_masks_begin():void {
         g_corner_masks.ready = true
     }
     if g_corner_masks.taken < CORNER_MASKS_FULL { return }
-    var i = 0
-    for i < CORNER_MASKS {
+    for var i = 0; i < CORNER_MASKS; i += 1 {
         var mask = &g_corner_masks.places[i]
         if mask.n > 0 {
             mask.first.deinit()
@@ -75,7 +74,6 @@ fn corner_masks_begin():void {
             mask.mirrored.deinit()
             mask.n = 0
         }
-        i += 1
     }
     g_corner_masks.taken = 0
 }
@@ -98,8 +96,7 @@ fn corner_mask_of(f32 radius):ptr<corner_mask_t> {
     mask.full = vec<u8>.alloc(&ac.heap, 0 as u8, n)
     mask.coverage = vec<u8>.alloc(&ac.heap, 0 as u8, n * n)
     mask.mirrored = vec<u8>.alloc(&ac.heap, 0 as u8, n * n)
-    var row = 0
-    for row < n {
+    for var row = 0; row < n; row += 1 {
         var first = n
         var full = n
         var column = n - 1
@@ -113,7 +110,6 @@ fn corner_mask_of(f32 radius):ptr<corner_mask_t> {
         }
         mask.first[row] = first as u8
         mask.full[row] = full as u8
-        row += 1
     }
     return mask
 }
@@ -134,9 +130,7 @@ fn corner_mask_read(ptr<corner_mask_t> mask, irect_t area, int corner, i32 y, i3
         return
     }
     var from = (area.x1 - 1 - x) as int
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         *((out as int + i) as anyptr as ptr<u8>) = canvas_byte_at(bytes, from - i)
-        i += 1
     }
 }

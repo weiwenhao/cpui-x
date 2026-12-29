@@ -253,15 +253,13 @@ fn surface_t.row(*self, int y):ptr<surface_row_t> {
 // Nothing is known of any row: its pixels were written by something else.
 pub fn surface_t.forget(*self):void {
     var all = surface_mask(0, self.columns)
-    var i = 0
-    for i < self.ring {
+    for var i = 0; i < self.ring; i += 1 {
         var r = (self.rows as anyptr as int + i * @sizeof(surface_row_t)) as anyptr as ptr<surface_row_t>
         r.known = 0
         r.lo = all.lo
         r.hi = all.hi
         r.owed_lo = 0
         r.owed_hi = 0
-        i += 1
     }
     self.touched = irect_t{}
     self.owed = irect_t{}
@@ -541,8 +539,7 @@ fn surface_t.veil(*self, irect_t v, u32 color):void {
     u32 mixed = 0
     var i = self.first + (v.y0 as int)
     if i >= self.ring { i -= self.ring }
-    var y = v.y0 as int
-    for y < (v.y1 as int) {
+    for var y = v.y0 as int; y < (v.y1 as int); y += 1 {
         var row = (self.rows as anyptr as int + i * @sizeof(surface_row_t)) as anyptr as ptr<surface_row_t>
         if row.known != 0 {
             if row.color != under || mixed == 0 {
@@ -556,7 +553,6 @@ fn surface_t.veil(*self, irect_t v, u32 color):void {
         self.next_rows(&run, 0, y, 1, row.lo, row.hi, color, 0, self.width)
         i += 1
         if i == self.ring { i = 0 }
-        y += 1
     }
     self.end_run(&run, 0, self.width)
 }
@@ -988,22 +984,18 @@ fn surface_span_at(ptr<surface_span_t> spans, int i):ptr<surface_span_t> {
 // The widest piece first: a row not known takes its color.
 fn surface_layers_t.spans(*self, ptr<surface_span_t> spans, int n, i32 y0, i32 y1):void {
     var widest = 0
-    var i = 1
-    for i < n {
+    for var i = 1; i < n; i += 1 {
         var s = surface_span_at(spans, i)
         var w = surface_span_at(spans, widest)
         if s.x1 - s.x0 > w.x1 - w.x0 { widest = i }
-        i += 1
     }
     var first = surface_span_at(spans, widest)
     self.surface.paint_rows(self.px, irect_t{x0: first.x0, y0: y0, x1: first.x1, y1: y1}, first.color)
-    i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if i != widest {
             var s = surface_span_at(spans, i)
             self.surface.paint_rows(self.px, irect_t{x0: s.x0, y0: y0, x1: s.x1, y1: y1}, s.color)
         }
-        i += 1
     }
 }
 
@@ -1166,8 +1158,7 @@ pub fn surface_t.scroll(*self, ptr<vec<u32>> pixels, irect_t rect_in, i32 dy):bo
     if !self.exact {
         // The rows that come in are other memory than their records tell of.
         var all = surface_mask(0, self.columns)
-        var i = 0
-        for i < far {
+        for var i = 0; i < far; i += 1 {
             var row = self.row(i)
             if by > 0 { row = self.row(last - 1 - i) }
             row.known = 0
@@ -1175,7 +1166,6 @@ pub fn surface_t.scroll(*self, ptr<vec<u32>> pixels, irect_t rect_in, i32 dy):bo
             row.hi = all.hi
             row.owed_lo = 0
             row.owed_hi = 0
-            i += 1
         }
     }
     (pixels as anyptr as ptr<vec_header_t>).data = (self.base as int + self.offset) as anyptr
@@ -1268,8 +1258,7 @@ fn surface_t.save(*self, int offset, int first, int from, int count, irect_t rec
         self.saved_rows = libc.realloc(self.saved_rows as anyptr, (count * @sizeof(surface_row_t)) as u64) as ptr<surface_row_t>
         self.saved_len = count
     }
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var y = (from + i) as i32
         var to = self.saved as int + i * self.pitch
         var line = self.base as int + self.around(offset + (from + i) * self.pitch)
@@ -1283,6 +1272,5 @@ fn surface_t.save(*self, int offset, int first, int from, int count, irect_t rec
             self.keep_row(to, line, row, rect.x1 as int, self.width)
         }
         *((self.saved_rows as anyptr as int + i * @sizeof(surface_row_t)) as anyptr as ptr<surface_row_t>) = *row
-        i += 1
     }
 }

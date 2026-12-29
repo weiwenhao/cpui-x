@@ -29,8 +29,7 @@ pub fn ah_compute_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, bool
         }
     }
     var nseg = axis.segments.len()
-    var segment_ix = 0
-    for segment_ix < nseg {
+    for var segment_ix = 0; segment_ix < nseg; segment_ix += 1 {
         var segments = axis.segments
         var segment = segments[segment_ix]
         var skip = false
@@ -45,8 +44,7 @@ pub fn ah_compute_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, bool
             var best_dist = 0x7FFFFFFF
             var best_edge_ix = -1
             var edges = axis.edges
-            var edge_ix = 0
-            for edge_ix < edges.len() {
+            for var edge_ix = 0; edge_ix < edges.len(); edge_ix += 1 {
                 var edge = edges[edge_ix]
                 var dist = ah_abs(segment.pos - edge.fpos)
                 if dist < edge_distance_threshold && edge.dir == segment.dir && dist < best_dist {
@@ -80,7 +78,6 @@ pub fn ah_compute_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, bool
                         best_edge_ix = edge_ix
                     }
                 }
-                edge_ix += 1
             }
             if best_edge_ix >= 0 {
                 axis.append_segment_to_edge(segment_ix, best_edge_ix)
@@ -98,23 +95,18 @@ pub fn ah_compute_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, bool
                 segs[segment_ix].edge_next_ix = segment_ix
             }
         }
-        segment_ix += 1
     }
     if group == AH_GROUP_DEFAULT {
-        segment_ix = 0
-        for segment_ix < nseg {
+        for var segment_ix = 0; segment_ix < nseg; segment_ix += 1 {
             var segment = axis.segments[segment_ix]
             if segment.dir == AH_DIR_NONE {
                 var edges = axis.edges
                 var found = -1
-                var e = 0
-                for e < edges.len() && found < 0 {
+                for var e = 0; e < edges.len() && found < 0; e += 1 {
                     if ah_abs(segment.pos - edges[e].fpos) < edge_distance_threshold { found = e }
-                    e += 1
                 }
                 if found >= 0 { axis.append_segment_to_edge(segment_ix, found) }
             }
-            segment_ix += 1
         }
     }
     ah_link_segments_to_edges(axis)
@@ -124,8 +116,7 @@ pub fn ah_compute_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, bool
 fn ah_link_segments_to_edges(ptr<ah_axis_t> axis) {
     var segments = axis.segments
     var edges = axis.edges
-    var edge_ix = 0
-    for edge_ix < edges.len() {
+    for var edge_ix = 0; edge_ix < edges.len(); edge_ix += 1 {
         var ix = edges[edge_ix].first_ix
         var last_ix = edges[edge_ix].last_ix
         for true {
@@ -134,7 +125,6 @@ fn ah_link_segments_to_edges(ptr<ah_axis_t> axis) {
             var next = segments[ix].edge_next_ix
             if next >= 0 { ix = next } else { ix = last_ix }
         }
-        edge_ix += 1
     }
 }
 
@@ -142,8 +132,7 @@ fn ah_compute_edge_properties(ptr<ah_axis_t> axis) {
     var edges = axis.edges
     var segments = axis.segments
     var nedges = edges.len()
-    var edge_ix = 0
-    for edge_ix < nedges {
+    for var edge_ix = 0; edge_ix < nedges; edge_ix += 1 {
         var roundness = 0
         var straightness = 0
         var segment_ix = edges[edge_ix].first_ix
@@ -192,7 +181,6 @@ fn ah_compute_edge_properties(ptr<ah_axis_t> axis) {
         e.flags = 0
         if roundness > 0 && roundness >= straightness { e.flags = e.flags | AH_TOPO_ROUND }
         if e.serif_ix >= 0 && e.link_ix >= 0 { e.serif_ix = -1 }
-        edge_ix += 1
     }
 }
 
@@ -208,15 +196,13 @@ pub fn ah_compute_blue_edges(ptr<ah_axis_t> axis, ah_scale_t scale, ptr<vec<ah_b
     var nblues = unscaled_blues.len()
     if blues.len() < nblues { nblues = blues.len() }
     var edges = axis.edges
-    var ei = 0
-    for ei < edges.len() {
+    for var ei = 0; ei < edges.len(); ei += 1 {
         var edge = &edges[ei]
         var has_best = false
         var best_blue = ah_scaled_width_t{}
         var best_is_neutral = false
         var best_dist = initial_best_dest
-        var blue_ix = 0
-        for blue_ix < nblues {
+        for var blue_ix = 0; blue_ix < nblues; blue_ix += 1 {
             var unscaled_blue = unscaled_blues[blue_ix]
             var blue = blues[blue_ix]
             if blue.is_active {
@@ -255,13 +241,11 @@ pub fn ah_compute_blue_edges(ptr<ah_axis_t> axis, ah_scale_t scale, ptr<vec<ah_b
                     }
                 }
             }
-            blue_ix += 1
         }
         if has_best {
             edge.has_blue = true
             edge.blue_edge = best_blue
             if best_is_neutral { edge.flags = edge.flags | AH_TOPO_NEUTRAL }
         }
-        ei += 1
     }
 }

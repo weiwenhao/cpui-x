@@ -135,14 +135,12 @@ pub fn ui_core_t.window_monitor(*self):(bool, monitor_t) {
     if !s.has_current_monitor { return (false, monitor_t{}) }
     if !s.screens() { return (false, monitor_t{}) }
     var bounds = s.current_monitor
-    var i = 0
-    for i < s.monitor_bounds.len() {
+    for var i = 0; i < s.monitor_bounds.len(); i += 1 {
         var b = s.monitor_bounds[i]
         if b.x == bounds.x && b.y == bounds.y && b.w == bounds.w && b.h == bounds.h {
             if i < s.monitors.len() { return (true, s.monitors[i]) }
             return (false, monitor_t{})
         }
-        i += 1
     }
     return (false, monitor_t{})
 }

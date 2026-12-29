@@ -22,10 +22,8 @@ pub type font_family_t = struct {
 // FontFamily::matches: whether `normalized` is this family's name or one of its aliases.
 pub fn font_family_t.matches(self, string normalized):bool {
     if font_path_normalize(self.name) == normalized { return true }
-    var i = 0
-    for i < self.aliases.len() {
+    for var i = 0; i < self.aliases.len(); i += 1 {
         if font_path_normalize(self.aliases[i]) == normalized { return true }
-        i += 1
     }
     return false
 }
@@ -65,15 +63,11 @@ pub fn font_find_family(string name):(bool, font_family_t) {
     var target = font_path_normalize(name)
     if target.len() == 0 { return (false, font_family_t{}) }
     var families = font_installed()
-    var i = 0
-    for i < families.len() {
+    for var i = 0; i < families.len(); i += 1 {
         if font_path_normalize(families[i].name) == target { return (true, families[i]) }
-        i += 1
     }
-    i = 0
-    for i < families.len() {
+    for var i = 0; i < families.len(); i += 1 {
         if families[i].matches(target) { return (true, families[i]) }
-        i += 1
     }
     return (false, font_family_t{})
 }
@@ -82,13 +76,11 @@ pub fn font_find_family(string name):(bool, font_family_t) {
 fn font_list_cmp(string a, string b):int {
     var n = a.len()
     if b.len() < n { n = b.len() }
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if a[i] != b[i] {
             if a[i] < b[i] { return -1 }
             return 1
         }
-        i += 1
     }
     if a.len() < b.len() { return -1 }
     if a.len() > b.len() { return 1 }
@@ -105,8 +97,7 @@ fn font_list_before(font_family_t a, font_family_t b):bool {
 // sorted: sorts by name (stably), keeping one of each normalized name.
 pub fn font_list_sorted(vec<font_family_t> families):vec<font_family_t> {
     var order = vec<font_family_t>.alloc(&ac.heap, font_family_t{}, 0)
-    var i = 0
-    for i < families.len() {
+    for var i = 0; i < families.len(); i += 1 {
         var family = families[i]
         // Insertion after every family not after it keeps equal keys in order.
         var at = order.len()
@@ -120,18 +111,15 @@ pub fn font_list_sorted(vec<font_family_t> families):vec<font_family_t> {
             j -= 1
         }
         order[at] = family
-        i += 1
     }
     var out = vec<font_family_t>.alloc(&ac.heap, font_family_t{}, 0)
     var last = ''
-    i = 0
-    for i < order.len() {
+    for var i = 0; i < order.len(); i += 1 {
         var key = font_path_normalize(order[i].name)
         if out.len() == 0 || key != last {
             out.push(order[i])
             last = key
         }
-        i += 1
     }
     return out
 }
@@ -147,8 +135,7 @@ fn font_list_platform():vec<font_family_t> {
     names.push('SF Pro Rounded')
     names.push('SF Compact')
     names.push('New York')
-    var i = 0
-    for i < names.len() {
+    for var i = 0; i < names.len(); i += 1 {
         var name = names[i]
         if name.len() > 0 && name[0] != 46 {
             var file = font_exact(name)
@@ -161,7 +148,6 @@ fn font_list_platform():vec<font_family_t> {
                 })
             }
         }
-        i += 1
     }
     return out
 }

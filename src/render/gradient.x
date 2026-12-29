@@ -83,12 +83,10 @@ pub fn linear_to_srgb(f32 x):f32 {
 // gradient.rs ramp's `at(i)`: the position of stop `i`, at least as far as those before it.
 fn gradient_stop_at(ptr<color_stop_t> stops, int i):f32 {
     f32 at = -3.4028235e38
-    var j = 0
-    for j <= i {
+    for var j = 0; j <= i; j += 1 {
         var s = stop_at(stops, j)
         // f32::max: a NaN position leaves the one before.
         if s.at > at { at = s.at }
-        j += 1
     }
     return at
 }
@@ -160,11 +158,9 @@ pub fn gradient_fill_ramp(ptr<gradient_ramp_t> ramp, ptr<color_stop_t> stops, in
     var walk = gradient_walk_t{}
     ramp.opaque = true
     ramp.clear = true
-    var i = 0
-    for i < GRADIENT_RAMP {
+    for var i = 0; i < GRADIENT_RAMP; i += 1 {
         var c = gradient_ramp_color(stops, count, i, &walk)
         gradient_ramp_store(ramp, i, c.alpha(c.a * opacity))
-        i += 1
     }
 }
 
@@ -172,11 +168,9 @@ fn frame_t.fill_ramp(*self, ptr<gradient_ramp_t> ramp, ptr<color_stop_t> stops, 
     var walk = gradient_walk_t{}
     ramp.opaque = true
     ramp.clear = true
-    var i = 0
-    for i < GRADIENT_RAMP {
+    for var i = 0; i < GRADIENT_RAMP; i += 1 {
         var c = gradient_ramp_color(stops, count, i, &walk)
         gradient_ramp_store(ramp, i, (*self).faded(c))
-        i += 1
     }
 }
 
@@ -191,15 +185,13 @@ pub fn frame_t.ramp_of(*self, ptr<color_stop_t> stops, int count):ptr<gradient_r
     sc.ramp_turn += 1
     var key = gradient_kept_t{count: count, used: sc.ramp_turn}
     if count <= GRADIENT_KEPT_STOPS {
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             var s = stop_at(stops, i)
             key.made_of[i * 5] = s.color.r
             key.made_of[i * 5 + 1] = s.color.g
             key.made_of[i * 5 + 2] = s.color.b
             key.made_of[i * 5 + 3] = s.color.a
             key.made_of[i * 5 + 4] = s.at
-            i += 1
         }
         key.made_of[40] = self.opacity
         if self.has_toward {
@@ -209,14 +201,12 @@ pub fn frame_t.ramp_of(*self, ptr<color_stop_t> stops, int count):ptr<gradient_r
             key.made_of[44] = self.toward.b
             key.made_of[45] = self.toward_keep
         }
-        i = 0
-        for i < sc.ramps.len() {
+        for var i = 0; i < sc.ramps.len(); i += 1 {
             var kept = &sc.ramps[i]
             if kept.count == count && libc.memcmp(&kept.made_of[0] as anyptr, &key.made_of[0] as anyptr, 192) == 0 {
                 kept.used = sc.ramp_turn
                 return &kept.ramp
             }
-            i += 1
         }
     } else {
         key.count = -1
@@ -229,10 +219,8 @@ pub fn frame_t.ramp_of(*self, ptr<color_stop_t> stops, int count):ptr<gradient_r
         sc.ramps.push(key)
     } else {
         at = 0
-        var i = 1
-        for i < GRADIENT_KEPT {
+        for var i = 1; i < GRADIENT_KEPT; i += 1 {
             if sc.ramps[i].used < sc.ramps[at].used { at = i }
-            i += 1
         }
         sc.ramps[at] = key
     }

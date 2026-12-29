@@ -46,15 +46,13 @@ pub fn font_face_has_table(anyptr data, int len, u32 index, string tag):bool {
     var at = font_face_directory(data, len, index)
     if at < 0 { return false }
     var count = font_sfnt_u16(data, len, at + 4)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var record = at + 12 + 16 * i
         if font_sfnt_tag_is(data, len, record, tag) {
             var offset = font_sfnt_u32(data, len, record + 8)
             var length = font_sfnt_u32(data, len, record + 12)
             return offset >= 0 && length >= 0 && offset + length <= len
         }
-        i += 1
     }
     return false
 }
@@ -73,19 +71,15 @@ pub type font_selected_t = struct {
 // is not found by name.
 fn font_face_find(anyptr data, int len, string postscript):font_selected_t {
     var count = font_sfnt_face_count(data, len)
-    var index = 0
-    for index < count {
+    for var index = 0; index < count; index += 1 {
         var font = font_sfnt_open(data, len, index as u32)
         var name = font_sfnt_postscript_name(font)
         if name.has && name.value == postscript { return font_selected_t{ok: true, index: index as u32, instance: -1} }
-        index += 1
     }
-    index = 0
-    for index < count {
+    for var index = 0; index < count; index += 1 {
         var font = font_sfnt_open(data, len, index as u32)
         var instance = font_catalog_named_instance(font, postscript)
         if instance >= 0 { return font_selected_t{ok: true, index: index as u32, instance: instance} }
-        index += 1
     }
     return font_selected_t{instance: -1}
 }
@@ -105,10 +99,8 @@ pub fn font_face_select(anyptr data, int len, font_file_t file):font_selected_t 
             return font_selected_t{instance: -1}
         }
     }
-    var i = 0
-    for i < FONT_FACE_GLYPH_TABLES {
+    for var i = 0; i < FONT_FACE_GLYPH_TABLES; i += 1 {
         if font_face_has_table(data, len, selected.index, font_face_glyph_table(i)) { return selected }
-        i += 1
     }
     if font_hvgl_in(data, len, selected.index) { return selected }
     if system_outline_supported() && font_face_has_table(data, len, selected.index, 'hvgl') {

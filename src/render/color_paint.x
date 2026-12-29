@@ -523,15 +523,12 @@ fn cp_state_t.sorted_stops(*self, ptr<cp_resolved_t> p) {
     if p.var_line { size = 10 }
     // An array that does not fit reads as empty.
     if n > 0 && p.line + 3 + n * size <= c.end {
-        var i = 0
-        for i < n {
+        for var i = 0; i < n; i += 1 {
             var at = p.line + 3 + i * size
             stops.push(cp_stop_t{offset: c.f2dot14(at), palette_index: c.rd16(at + 2), alpha: c.f2dot14(at + 4)})
-            i += 1
         }
     }
-    var k = 1
-    for k < stops.len() {
+    for var k = 1; k < stops.len(); k += 1 {
         var key = (*stops)[k]
         var j = k
         for j > 0 && (*stops)[j - 1].offset > key.offset {
@@ -539,17 +536,14 @@ fn cp_state_t.sorted_stops(*self, ptr<cp_resolved_t> p) {
             j -= 1
         }
         (*stops)[j] = key
-        k += 1
     }
 }
 
 // The stops after a first stop at `first` and range `range`: shifted and scaled to 0..1.
 fn cp_state_t.normalize_stops(*self, f32 first, f32 range) {
     f32 scale = 1.0 / range
-    var i = 0
-    for i < self.stops.len() {
+    for var i = 0; i < self.stops.len(); i += 1 {
         self.stops[i].offset = (self.stops[i].offset - first) * scale
-        i += 1
     }
 }
 
@@ -679,17 +673,13 @@ fn cp_state_t.as_brush(*self, ptr<cp_resolved_t> p, ptr<cp_brush_t> out):int {
             start_scaled = end_scaled
             end_scaled = swap
             var n = self.stops.len()
-            var i = 0
-            for i < n / 2 {
+            for var i = 0; i < n / 2; i += 1 {
                 var t = self.stops[i]
                 self.stops[i] = self.stops[n - 1 - i]
                 self.stops[n - 1 - i] = t
-                i += 1
             }
-            i = 0
-            for i < n {
+            for var i = 0; i < n; i += 1 {
                 self.stops[i].offset = 1.0 - self.stops[i].offset
-                i += 1
             }
         }
         if start_scaled == end_scaled && p.extend != CG_EXTEND_PAD { return CP_BRUSH_NON_RENDERING }
@@ -713,14 +703,12 @@ fn cp_state_t.traverse(*self, ptr<cp_resolved_t> paint, ptr<cp_decycler_t> d, in
     var c = self.colr
     var kind = paint.kind
     if kind == CPK_LAYERS {
-        var i = paint.first
-        for i < paint.first + paint.count {
+        for var i = paint.first; i < paint.first + paint.count; i += 1 {
             var layer = c.v1_layer(i)
             if layer < 0 { return false }
             if !d.enter(layer) { return false }
             if !self.traverse_paint(layer, d, depth + 1) { return false }
             d.leave()
-            i += 1
         }
         return true
     }
@@ -801,8 +789,7 @@ fn cp_paint(ptr<cp_colr_t> c, int glyph, bool v0, int first, int count, int root
     if v0 {
         // traverse_v0_range: each layer a glyph filled with its palette color.
         var none = vec<cp_stop_t>.alloc(&ac.heap, cp_stop_t{}, 0)
-        var i = first
-        for i < first + count {
+        for var i = first; i < first + count; i += 1 {
             var layer = c.v0_layer(i)
             if !layer[0] {
                 none.deinit()
@@ -812,7 +799,6 @@ fn cp_paint(ptr<cp_colr_t> c, int glyph, bool v0, int first, int count, int root
             sink.push_clip_glyph(layer[1])
             sink.fill(&brush, &none)
             sink.pop_clip()
-            i += 1
         }
         none.deinit()
         return true
@@ -896,20 +882,16 @@ fn cp_clip_t.within(self, ptr<cp_clip_t> parent):cp_clip_t {
     if !both[0] { return cp_clip_empty() }
     var area = both[1]
     var cover = vec<u8>.alloc(&ac.heap, 0 as u8, area.width * area.height)
-    var row = 0
-    for row < area.height {
+    for var row = 0; row < area.height; row += 1 {
         var y = area.top - row
         var mine = (self.area.top - y) * self.area.width - self.area.left
         var theirs = (parent.area.top - y) * parent.area.width - parent.area.left
-        var column = 0
-        for column < area.width {
+        for var column = 0; column < area.width; column += 1 {
             var x = area.left + column
             var a = self.cover[mine + x] as int
             var b = parent.cover[theirs + x] as int
             cover[row * area.width + column] = ((a * b + 127) / 255) as u8
-            column += 1
         }
-        row += 1
     }
     return cp_clip_t{area: area, cover: cover}
 }
@@ -956,12 +938,10 @@ fn cp_palette(font_sfnt_t sfnt):vec<rgba4_t> {
     if palettes <= 0 || base + 12 + palettes * 2 > c.end || array < 0 || array + records * 4 > c.end { return colors }
     var start = c.rd16(base + 12)
     if start + entries > records { return colors }
-    var i = 0
-    for i < entries {
+    for var i = 0; i < entries; i += 1 {
         var at = array + (start + i) * 4
         // ColorRecord: blue, green, red, alpha.
         colors.push(rgba4_t{r: (c.rd8(at + 2) as f32) / 255.0, g: (c.rd8(at + 1) as f32) / 255.0, b: (c.rd8(at) as f32) / 255.0, a: (c.rd8(at + 3) as f32) / 255.0})
-        i += 1
     }
     return colors
 }
@@ -989,16 +969,12 @@ fn cp_painter_new(font_sfnt_t sfnt, cg_matrix_t base, f32 size, bool has_image, 
 fn cp_painter_t.free(*self) {
     self.palette.deinit()
     self.saved.deinit()
-    var i = 0
-    for i < self.clips.len() {
+    for var i = 0; i < self.clips.len(); i += 1 {
         self.clips[i].cover.deinit()
-        i += 1
     }
     self.clips.deinit()
-    i = 0
-    for i < self.layers.len() {
+    for var i = 0; i < self.layers.len(); i += 1 {
         self.layers[i].pixels.deinit()
-        i += 1
     }
     self.layers.deinit()
 }
@@ -1024,8 +1000,7 @@ fn cp_painter_t.outline(*self, int glyph):(bool, path_t) {
         return (false, path)
     }
     var m = self.transform
-    var i = 0
-    for i < got.commands.len() {
+    for var i = 0; i < got.commands.len(); i += 1 {
         var c = got.commands[i]
         if c.kind == OUTLINE_CMD_MOVE {
             cp_path_push(&path, PATH_VERB_MOVE_TO, m, c.x0, c.y0)
@@ -1043,7 +1018,6 @@ fn cp_painter_t.outline(*self, int glyph):(bool, path_t) {
         } else if c.kind == OUTLINE_CMD_CLOSE {
             path.verbs.push(PATH_VERB_CLOSE)
         }
-        i += 1
     }
     got.commands.deinit()
     return (true, path)
@@ -1066,14 +1040,12 @@ fn cp_painter_t.clip_to(*self, path_t path) {
     // given the memory.
     f32 limit = self.size * 2.0 + 64.0
     var far = false
-    var i = 0
-    for i < path.points.len() {
+    for var i = 0; i < path.points.len(); i += 1 {
         var p = path.points[i]
         if !(libc.fabsf(p.x) <= limit && libc.fabsf(p.y) <= limit) {
             far = true
             break
         }
-        i += 1
     }
     if far { self.supported = false }
     var clip = cp_clip_empty()
@@ -1184,22 +1156,18 @@ fn cp_painter_t.fill(*self, ptr<cp_brush_t> brush, ptr<vec<cp_stop_t>> stops) {
         gradient.end = brush.end
         gradient.extend = brush.extend
         gradient.inverse = inverse
-        var i = 0
-        for i < stops.len() {
+        for var i = 0; i < stops.len(); i += 1 {
             var s = (*stops)[i]
             var c2 = self.color(s.palette_index, s.alpha)
             gradient.add_stop(s.offset, rgba4_t{r: c2.r * c2.a, g: c2.g * c2.a, b: c2.b * c2.a, a: c2.a})
-            i += 1
         }
     }
     var layer = &self.layers[self.layers.len() - 1]
     var cover = &self.clips[n - 1].cover
-    var row = 0
-    for row < area.height {
+    for var row = 0; row < area.height; row += 1 {
         f32 y = ((area.top - row) as f32) - 0.5
         var line = image.top - area.top + row
-        var column = 0
-        for column < area.width {
+        for var column = 0; column < area.width; column += 1 {
             var share_byte = (*cover)[row * area.width + column]
             if share_byte != 0 {
                 f32 x = ((area.left + column) as f32) + 0.5
@@ -1210,9 +1178,7 @@ fn cp_painter_t.fill(*self, ptr<cp_brush_t> brush, ptr<vec<cp_stop_t>> stops) {
                 var under = layer.pixels[at]
                 layer.pixels[at] = composite(COMPOSITE_SRC_OVER, rgba4_t{r: source.r * share, g: source.g * share, b: source.b * share, a: source.a * share}, under)
             }
-            column += 1
         }
-        row += 1
     }
     if !solid { gradient.stops.deinit() }
 }
@@ -1230,10 +1196,8 @@ fn cp_painter_t.pop_layer(*self) {
     if n < 2 { return }
     var top = self.layers[n - 1]
     var below = &self.layers[n - 2]
-    var i = 0
-    for i < below.pixels.len() {
+    for var i = 0; i < below.pixels.len(); i += 1 {
         below.pixels[i] = composite(top.mode, top.pixels[i], below.pixels[i])
-        i += 1
     }
     top.pixels.deinit()
     vector_vec_pop_len(&self.layers as anyptr)
@@ -1249,10 +1213,8 @@ fn vector_vec_pop_len(anyptr v) {
 fn cp_straight_push(ptr<vec<u8>> out, rgba4_t c) {
     var a = c.a
     if a <= 0.0 {
-        var k = 0
-        for k < 4 {
+        for var k = 0; k < 4; k += 1 {
             out.push(0 as u8)
-            k += 1
         }
         return
     }
@@ -1308,10 +1270,8 @@ fn color_paint_layered(font_sfnt_t sfnt, u16 glyph, f32 size, f32 dx, f32 slant)
     }
     var pixels = painter.layers[0].pixels
     var data = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < pixels.len() {
+    for var i = 0; i < pixels.len(); i += 1 {
         cp_straight_push(&data, pixels[i])
-        i += 1
     }
     painter.free()
     return color_glyph_option_t{ok: true, value: glyph_sprite_t{width: area.width as u16, height: area.height as u16, left: area.left as i16, top: area.top as i16, format: GLYPH_FORMAT_COLOR, data: data}}

@@ -156,10 +156,8 @@ fn ui_core_t.rich_digit(*self, font_t font):f32 {
 }
 
 fn rich_has_tab(string text, int lo, int hi):bool {
-    var i = lo
-    for i < hi {
+    for var i = lo; i < hi; i += 1 {
         if text[i] == 9 { return true }
-        i += 1
     }
     return false
 }
@@ -184,13 +182,11 @@ pub fn rich_run_widths_t.measure(*self):text_wrap_measure_t {
     // The same text cut into the same runs has the same widths. The words of a tag stay together,
     // which the units kept do not know.
     var key = id_add(label_font_hash(self.font), (*self.ui).measure_rev)
-    var i = self.first
-    for i < self.end {
+    for var i = self.first; i < self.end; i += 1 {
         var run = &self.ui.runs[i]
         if run.kind == RUN_KIND_TAG { return out }
         key = id_add(key, ((run.text_start - self.base) as u64) | (((run.text_end - self.base) as u64) << 32))
         key = id_add(id_add(key, label_font_hash(run.look.font)), label_f32_bits(run.look.pad) as u64)
-        i += 1
     }
     out.key = key | (1 as u64)
     out.placed = true
@@ -372,8 +368,7 @@ pub fn ui_core_t.rich_lay_out(*self, int first_run, int end_run, font_t font, u3
         // The renderer's reordering of the whole line, merged into runs of one direction.
         var layout = self.ui_text_input_shape(font, text, dir)
         if layout.status == 1 {
-            var ci = 0
-            for ci < layout.line.clusters.len() {
+            for var ci = 0; ci < layout.line.clusters.len(); ci += 1 {
                 var c = layout.line.clusters[ci]
                 var lo = a + c.start
                 var hi = a + c.end
@@ -392,28 +387,24 @@ pub fn ui_core_t.rich_lay_out(*self, int first_run, int end_run, font_t font, u3
                         self.line_order.push(rich_order_t{lo: lo, hi: hi, rtl: c.rtl})
                     }
                 }
-                ci += 1
             }
         }
     } else {
         var from = a
-        var t = 0
-        for t < text.len() {
+        for var t = 0; t < text.len(); t += 1 {
             if text[t] == 9 {
                 var at = a + t as u32
                 if from < at { self.line_order.push(rich_order_t{lo: from, hi: at}) }
                 self.line_order.push(rich_order_t{lo: at, hi: at + 1})
                 from = at + 1
             }
-            t += 1
         }
         if from < b { self.line_order.push(rich_order_t{lo: from, hi: b}) }
     }
     var digit = 0.0 as f32
     if rich_has_tab(text, 0, text.len()) { digit = self.rich_digit(font) }
     var x = 0.0 as f32
-    var oi = 0
-    for oi < self.line_order.len() {
+    for var oi = 0; oi < self.line_order.len(); oi += 1 {
         var part = self.line_order[oi]
         var lo = part.lo
         var hi = part.hi
@@ -483,7 +474,6 @@ pub fn ui_core_t.rich_lay_out(*self, int first_run, int end_run, font_t font, u3
             }
             at = stop
         }
-        oi += 1
     }
     return x
 }
@@ -497,12 +487,10 @@ fn ui_core_t.rich_lay_out_group(*self, int first, int last, bool rtl, int at, in
     if rtl { dir = TEXT_DIRECTION_RTL }
     var g_lo = 0xffffffff as u32
     var g_hi = 0 as u32
-    var k = at
-    for k < stop {
+    for var k = at; k < stop; k += 1 {
         var run = &self.runs[rich_nth(first, last, rtl, k)]
         if run.text_start < g_lo { g_lo = run.text_start }
         if run.text_end > g_hi { g_hi = run.text_end }
-        k += 1
     }
     var header = vec_t{}
     var span = self.text_view(&header, ui_core_range_t{start: g_lo, end: g_hi})
@@ -511,8 +499,7 @@ fn ui_core_t.rich_lay_out_group(*self, int first, int last, bool rtl, int at, in
     var pos = at
     var band_lo = 3.4028235e38 as f32
     var band_hi = -3.4028235e38 as f32
-    var ci = 0
-    for ci < layout.line.clusters.len() {
+    for var ci = 0; ci < layout.line.clusters.len(); ci += 1 {
         var c = layout.line.clusters[ci]
         // Clusters come left to right, so a run of a right-to-left group is done once the cluster
         // reaches back past its first byte; a left-to-right one once the cluster moves past its
@@ -532,7 +519,6 @@ fn ui_core_t.rich_lay_out_group(*self, int first, int last, bool rtl, int at, in
         }
         if c.x < band_lo { band_lo = c.x }
         if c.x + c.w > band_hi { band_hi = c.x + c.w }
-        ci += 1
     }
     var last_at = rich_nth(first, last, rtl, pos)
     if band_hi > band_lo {
@@ -595,14 +581,12 @@ fn rich_laid_t.offset(*self, ptr<ui_core_t> ui, f32 x_in, f32 y):int {
     var x = x_in - self.left
     // The piece under x, else the nearest one.
     var found = -1
-    var k = span[0]
-    for k < span[1] {
+    for var k = span[0]; k < span[1]; k += 1 {
         var s = ui.pieces[k].span()
         if x < s[1] {
             found = k
             break
         }
-        k += 1
     }
     if found < 0 { found = span[1] - 1 }
     if found < span[0] { return (a - self.start) as int }
@@ -626,35 +610,29 @@ fn rich_laid_t.point(*self, ptr<ui_core_t> ui, int pos, bool end):touch_end_t {
     var count = (self.lines.end - self.lines.start) as int
     var row = count - 1
     if row < 0 { row = 0 }
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var b = ui.text_lines[self.lines.start as int + i].end
         if (end && at <= b) || (!end && at < b) {
             row = i
             break
         }
-        i += 1
     }
     var y = self.top + (row as f32) * self.advance
     var span = self.row_pieces(ui, row)
     var found = -1
-    var k = span[0]
-    for k < span[1] {
+    for var k = span[0]; k < span[1]; k += 1 {
         var p = &ui.pieces[k]
         if p.text_start < at && at <= p.text_end {
             found = k
             break
         }
-        k += 1
     }
     if found < 0 {
-        k = span[0]
-        for k < span[1] {
+        for var k = span[0]; k < span[1]; k += 1 {
             if ui.pieces[k].text_start == at {
                 found = k
                 break
             }
-            k += 1
         }
     }
     var x = 0.0 as f32
@@ -717,8 +695,7 @@ fn rich_line_cut(ptr<render.shaped_line_t> line, int lo, int hi):render.line_cut
     // The cluster with the least first byte at or past lo: where an empty range lies.
     var next = n
     var next_start = 0
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var start = line.clusters[i].start as int
         if start >= lo && start < hi {
             if i < low { low = i }
@@ -729,7 +706,6 @@ fn rich_line_cut(ptr<render.shaped_line_t> line, int lo, int hi):render.line_cut
             next = i
             next_start = start
         }
-        i += 1
     }
     if !found {
         low = next
@@ -761,10 +737,8 @@ fn rich_text_line_in(ptr<render.frame_t> f, ptr<paint_text_source_t> src, font_t
     render.text_system_rasterize(f, src.system, layout, origin, src.supersample)
     var part = layout
     part.line.glyphs = vec<render.line_glyph_t>.alloc(&ac.heap, render.line_glyph_t{}, 0)
-    var g = cut.glyph_start
-    for g < cut.glyph_end {
+    for var g = cut.glyph_start; g < cut.glyph_end; g += 1 {
         part.line.glyphs.push(layout.line.glyphs[g])
-        g += 1
     }
     (*f).draw_shaped_line(part.line, part.size, origin, y, color, clip)
     part.line.glyphs.deinit()
@@ -784,8 +758,7 @@ fn ui_core_t.rich_paint(*self, ptr<render.frame_t> f, ptr<paint_text_source_t> s
     var scale = (*f).scale
     var theme = self.theme
     // Backgrounds of runs cover the glyphs, not the room around them; then the selection.
-    var k = rich.pieces.start as int
-    for k < rich.pieces.end as int {
+    for var k = rich.pieces.start as int; k < rich.pieces.end as int; k += 1 {
         var piece = self.pieces[k]
         var look = self.runs[piece.run as int].look
         if look.has_background {
@@ -814,7 +787,6 @@ fn ui_core_t.rich_paint(*self, ptr<render.frame_t> f, ptr<paint_text_source_t> s
                 paint_sw_input_bands(f, &layout, s, (lo - piece.text_start) as int, (hi - piece.text_start) as int, inner.x + piece.x, row_top, lb.line, false, theme.selection, clip)
             }
         }
-        k += 1
     }
     // Neighbouring pieces that were shaped together are drawn together, so that letters joined
     // across a style change keep their joined forms; each is still drawn in its own color.
@@ -840,30 +812,25 @@ fn ui_core_t.rich_paint(*self, ptr<render.frame_t> f, ptr<paint_text_source_t> s
             // of it, placed exactly where that line puts it.
             var g_lo = piece2.text_start
             var g_hi = piece2.text_end
-            var q = i
-            for q < stop {
+            for var q = i; q < stop; q += 1 {
                 if self.pieces[q].text_start < g_lo { g_lo = self.pieces[q].text_start }
                 if self.pieces[q].text_end > g_hi { g_hi = self.pieces[q].text_end }
-                q += 1
             }
             var h3 = vec_t{}
             var span = self.text_view(&h3, ui_core_range_t{start: g_lo, end: g_hi})
             // In visual order, each range ends at the next drawing origin, even when punctuation
             // shares space across a color change.
             var gx = inner.x + piece2.x
-            q = i
-            for q < stop {
+            for var q = i; q < stop; q += 1 {
                 var qp = self.pieces[q]
                 var color = self.runs[qp.run as int].look.color
                 gx = rich_text_line_in(f, src, look2.font, gx, y, span, (qp.text_start - g_lo) as int, (qp.text_end - g_lo) as int, piece2.dir(), color, clip)
-                q += 1
             }
         }
         i = stop
     }
     // Underlines and lines through.
-    k = rich.pieces.start as int
-    for k < rich.pieces.end as int {
+    for var k = rich.pieces.start as int; k < rich.pieces.end as int; k += 1 {
         var piece3 = self.pieces[k]
         var look3 = self.runs[piece3.run as int].look
         var y3 = paint_baseline_of(top + (piece3.row as f32) * lb.advance, m, lb.line, scale)
@@ -883,11 +850,9 @@ fn ui_core_t.rich_paint(*self, ptr<render.frame_t> f, ptr<paint_text_source_t> s
             var through = paint_rule(render.rect_new(x3, mid, piece3.w, thickness), scale)
             (*f).rect_clipped(through, render.corners_all(0.0), look3.color, clip)
         }
-        k += 1
     }
     // Focus rings of links and tags.
-    k = rich.pieces.start as int
-    for k < rich.pieces.end as int {
+    for var k = rich.pieces.start as int; k < rich.pieces.end as int; k += 1 {
         var piece4 = self.pieces[k]
         var run = self.runs[piece4.run as int]
         if run.ring > 0.0 {
@@ -904,7 +869,6 @@ fn ui_core_t.rich_paint(*self, ptr<render.frame_t> f, ptr<paint_text_source_t> s
             render.stroke_rounded_rect(&path[0], rect.inset(-w / 2.0, -w / 2.0), render.corners_all(radius))
             (*f).stroke(&path[0], 8, w, ring, clip)
         }
-        k += 1
     }
     if rich.has_ellipsis {
         var ey = paint_baseline_of(top + ((lines - 1) as f32) * lb.advance, m, lb.line, scale)

@@ -114,13 +114,11 @@ pub fn ui_calendar_limits_t.clamp(*self, date_t date):date_t {
 // none (not valid) within a year.
 pub fn ui_calendar_limits_t.seek(*self, date_t from, i64 step, ptr<vec<date_t>> off):date_t {
     var date = from
-    var i = 0
-    for i <= 366 {
+    for var i = 0; i <= 366; i += 1 {
         if self.allows(date, off) { return date }
         var next = self.clamp(date.add_days(step))
         if next.key() == date.key() { break }
         date = next
-        i += 1
     }
     return date_t{}
 }
@@ -128,10 +126,8 @@ pub fn ui_calendar_limits_t.seek(*self, date_t from, i64 step, ptr<vec<date_t>> 
 // note_dates: notes `dates` among the frame's disabled ones; returns their run.
 fn ui_core_t.ui_calendar_note_dates(*self, vec<date_t> dates):(u32, u32) {
     var start = self.ctx.disabled_days.len() as u32
-    var i = 0
-    for i < dates.len() {
+    for var i = 0; i < dates.len(); i += 1 {
         self.ctx.disabled_days.push(dates[i])
-        i += 1
     }
     return (start, self.ctx.disabled_days.len() as u32)
 }
@@ -211,10 +207,8 @@ pub fn ui_core_t.ui_calendar_push_heading(*self, string pattern, string month, i
 fn ui_calendar_has_at(string s, int at, string part):bool {
     var m = part.len()
     if at + m > s.len() { return false }
-    var j = 0
-    for j < m {
+    for var j = 0; j < m; j += 1 {
         if s[at + j] != part[j] { return false }
-        j += 1
     }
     return true
 }
@@ -522,13 +516,11 @@ fn ui_core_t.ui_calendar_month(*self, ui_calendar_pick_t pick, ptr<ui_calendar_l
 
     self.open_plain(style_row())
     var name_style = style_row().w_px(side).h_px(weekdays).center()
-    var col = 0
-    for col < 7 {
+    for var col = 0; col < 7; col += 1 {
         var name = self.push_text(locale.weekdays[(first_weekday + col) % 7])
         self.open_box(&name_style, false)
         self.text_leaf_range(name, t.font_size_sm, t.muted_foreground, false)
         self.tree.close()
-        col += 1
     }
     self.tree.close()
     self.nested_leave()

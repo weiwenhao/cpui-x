@@ -47,10 +47,8 @@ fn ot_khmer_override_features(ptr<ot_planner_t> p):void {
 }
 
 fn ot_khmer_data_create(ptr<ot_plan_t> plan):void {
-    var i = 0
-    for i < 9 {
+    for var i = 0; i < 9; i += 1 {
         if i < 5 { plan.masks[i] = plan.map.get_1_mask(ot_khmer_feature_tag(i)) } else { plan.masks[i] = 0 }
-        i += 1
     }
 }
 
@@ -65,10 +63,8 @@ fn ot_khmer_compose(int a, int b):int {
 }
 
 fn ot_khmer_setup_masks(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):void {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         buffer.info[i].cat = (ot_indic_categories(buffer.info[i].glyph as int) & 0xFF) as u8
-        i += 1
     }
 }
 
@@ -93,14 +89,11 @@ fn ot_khmer_reorder(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t> b
 
 fn ot_khmer_reorder_consonant_syllable(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer, int start, int end):void {
     var mask = plan.masks[OT_KF_BLWF] | plan.masks[OT_KF_ABVF] | plan.masks[OT_KF_PSTF]
-    var i = start + 1
-    for i < end {
+    for var i = start + 1; i < end; i += 1 {
         buffer.info[i].mask = buffer.info[i].mask | mask
-        i += 1
     }
     var num_coengs = 0
-    i = start + 1
-    for i < end {
+    for var i = start + 1; i < end; i += 1 {
         var cat = buffer.info[i].cat as int
         if cat == OT_IC_H && num_coengs < 2 && i + 1 < end {
             num_coengs += 1
@@ -111,10 +104,8 @@ fn ot_khmer_reorder_consonant_syllable(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buf
                 ot_rotate_right(buffer, start, i + 2)
                 ot_rotate_right(buffer, start, i + 2)
                 if plan.masks[OT_KF_CFAR] != 0 {
-                    var k = i + 2
-                    for k < end {
+                    for var k = i + 2; k < end; k += 1 {
                         buffer.info[k].mask = buffer.info[k].mask | plan.masks[OT_KF_CFAR]
-                        k += 1
                     }
                 }
                 num_coengs = 2
@@ -123,7 +114,6 @@ fn ot_khmer_reorder_consonant_syllable(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buf
             buffer.merge_clusters(start, i + 1)
             ot_rotate_right(buffer, start, i + 1)
         }
-        i += 1
     }
 }
 
@@ -160,10 +150,8 @@ fn ot_myanmar_collect_features(ptr<ot_planner_t> p):void {
 }
 
 fn ot_myanmar_setup_masks(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):void {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         buffer.info[i].cat = (ot_indic_categories(buffer.info[i].glyph as int) & 0xFF) as u8
-        i += 1
     }
 }
 
@@ -257,13 +245,11 @@ fn ot_myanmar_reorder_consonant_syllable(ptr<ot_buffer_t> buffer, int start, int
     if first_left_matra < last_left_matra {
         buffer.reverse_range(first_left_matra, last_left_matra + 1)
         i = first_left_matra
-        var j = i
-        for j <= last_left_matra {
+        for var j = i; j <= last_left_matra; j += 1 {
             if (buffer.info[j].cat as int) == OT_IC_VPRE {
                 buffer.reverse_range(i, j + 1)
                 i = j + 1
             }
-            j += 1
         }
     }
 }
@@ -323,24 +309,18 @@ fn ot_use_collect_features(ptr<ot_planner_t> p):void {
     mp.enable_feature(ot_tg('pref'), OT_F_MANUAL_ZWJ | OT_F_PER_SYLLABLE, 1)
     mp.add_gsub_pause(OT_PAUSE_USE_RECORD_PREF)
     [u32; 7] basic = [ot_tg('rkrf'), ot_tg('abvf'), ot_tg('blwf'), ot_tg('half'), ot_tg('pstf'), ot_tg('vatu'), ot_tg('cjct')]
-    var i = 0
-    for i < 7 {
+    for var i = 0; i < 7; i += 1 {
         mp.enable_feature(basic[i], OT_F_MANUAL_ZWJ | OT_F_PER_SYLLABLE, 1)
-        i += 1
     }
     mp.add_gsub_pause(OT_PAUSE_USE_REORDER)
     mp.add_gsub_pause(OT_PAUSE_CLEAR_SYLLABLES)
-    i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         mp.add_feature(ot_use_topo_tag(i), OT_F_NONE, 1)
-        i += 1
     }
     mp.add_gsub_pause(OT_PAUSE_NONE)
     [u32; 5] other = [ot_tg('abvs'), ot_tg('blws'), ot_tg('haln'), ot_tg('pres'), ot_tg('psts')]
-    i = 0
-    for i < 5 {
+    for var i = 0; i < 5; i += 1 {
         mp.enable_feature(other[i], OT_F_MANUAL_ZWJ, 1)
-        i += 1
     }
 }
 
@@ -362,10 +342,8 @@ fn ot_use_compose(int a, int b):int {
 
 fn ot_use_setup_masks(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):void {
     if plan.use_arabic { ot_arabic_setup_masks(plan, buffer) }
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         buffer.info[i].cat = ot_use_category(buffer.info[i].glyph as int) as u8
-        i += 1
     }
 }
 
@@ -375,10 +353,8 @@ fn ot_use_included(ptr<ot_buffer_t> buffer, int i):bool {
     var c = buffer.info[i].cat as int
     if c == OT_UC_CGJ { return false }
     if c == OT_UC_ZWNJ {
-        var j = i + 1
-        for j < buffer.len {
+        for var j = i + 1; j < buffer.len; j += 1 {
             if (buffer.info[j].cat as int) != OT_UC_CGJ { return !buffer.info[j].is_unicode_mark() }
-            j += 1
         }
     }
     return true
@@ -422,10 +398,8 @@ fn ot_use_setup_syllables(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffe
             var limit = end - start
             if limit > 3 { limit = 3 }
             if (buffer.info[start].cat as int) == OT_UC_R { limit = 1 }
-            var k = start
-            for k < start + limit {
+            for var k = start; k < start + limit; k += 1 {
                 buffer.info[k].mask = buffer.info[k].mask | mask
-                k += 1
             }
             start = end
             end = buffer.next_syllable(start)
@@ -443,12 +417,10 @@ const OT_USE_TERMINAL = 3
 fn ot_use_topographical_masks(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):void {
     [u32; 4] masks = [0, 0, 0, 0]
     var all_masks = 0 as u32
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         masks[i] = plan.map.get_1_mask(ot_use_topo_tag(i))
         if masks[i] == plan.map.global_mask { masks[i] = 0 }
         all_masks = all_masks | masks[i]
-        i += 1
     }
     if all_masks == 0 { return }
     var other_masks = ~all_masks
@@ -470,28 +442,22 @@ fn ot_use_topographical_masks(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):void
             if join {
                 var form = OT_USE_INITIAL
                 if last_form == OT_USE_TERMINAL { form = OT_USE_MEDIAL }
-                var k = last_start
-                for k < start {
+                for var k = last_start; k < start; k += 1 {
                     buffer.info[k].mask = (buffer.info[k].mask & other_masks) | masks[form]
-                    k += 1
                 }
             }
             var form = OT_USE_ISOLATED
             if join { form = OT_USE_TERMINAL }
             last_form = form
-            var k = start
-            for k < end {
+            for var k = start; k < end; k += 1 {
                 buffer.info[k].mask = (buffer.info[k].mask & other_masks) | masks[form]
-                k += 1
             }
         }
-        var k = start
-        for k < end {
+        for var k = start; k < end; k += 1 {
             if (buffer.info[k].cat as int) == OT_UC_ZWNJ {
                 last_form = -1
                 break
             }
-            k += 1
         }
         last_start = start
         start = end
@@ -500,10 +466,8 @@ fn ot_use_topographical_masks(ptr<ot_plan_t> plan, ptr<ot_buffer_t> buffer):void
 }
 
 fn ot_use_clear_substitution_flags(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t> buffer):bool {
-    var i = 0
-    for i < buffer.len {
+    for var i = 0; i < buffer.len; i += 1 {
         buffer.info[i].clear_substituted()
-        i += 1
     }
     return false
 }
@@ -514,15 +478,13 @@ fn ot_use_record_rphf(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t>
     var start = 0
     var end = buffer.next_syllable(0)
     for start < buffer.len {
-        var k = start
-        for k < end {
+        for var k = start; k < end; k += 1 {
             var info = &buffer.info[k]
             if (info.mask & mask) == 0 { break }
             if info.substituted() {
                 info.cat = OT_UC_R as u8
                 break
             }
-            k += 1
         }
         start = end
         end = buffer.next_syllable(start)
@@ -534,13 +496,11 @@ fn ot_use_record_pref(ptr<ot_plan_t> plan, ptr<ot_font_t> font, ptr<ot_buffer_t>
     var start = 0
     var end = buffer.next_syllable(0)
     for start < buffer.len {
-        var k = start
-        for k < end {
+        for var k = start; k < end; k += 1 {
             if buffer.info[k].substituted() {
                 buffer.info[k].cat = OT_UC_VPRE as u8
                 break
             }
-            k += 1
         }
         start = end
         end = buffer.next_syllable(start)
@@ -565,8 +525,7 @@ fn ot_use_reorder_syllable(ptr<ot_buffer_t> buffer, int start, int end):void {
     // Virama-terminated (1), sakot-terminated (2), standard (3), symbol (6) and broken (8) clusters.
     if !(kind == 1 || kind == 2 || kind == 3 || kind == 6 || kind == 8) { return }
     if (buffer.info[start].cat as int) == OT_UC_R && end - start > 1 {
-        var i = start + 1
-        for i < end {
+        for var i = start + 1; i < end; i += 1 {
             var info = &buffer.info[i]
             var is_post_base = ot_use_post_base(info.cat as int) || info.use_is_halant()
             if is_post_base || i == end - 1 {
@@ -576,12 +535,10 @@ fn ot_use_reorder_syllable(ptr<ot_buffer_t> buffer, int start, int end):void {
                 ot_rotate_left(buffer, start, k + 1)
                 break
             }
-            i += 1
         }
     }
     var j = start
-    var i = start
-    for i < end {
+    for var i = start; i < end; i += 1 {
         var info = &buffer.info[i]
         var c = info.cat as int
         if info.use_is_halant() {
@@ -590,6 +547,5 @@ fn ot_use_reorder_syllable(ptr<ot_buffer_t> buffer, int start, int end):void {
             buffer.merge_clusters(j, i + 1)
             ot_rotate_right(buffer, j, i + 1)
         }
-        i += 1
     }
 }

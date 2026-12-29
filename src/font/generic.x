@@ -15,10 +15,8 @@ fn ascii_lower(u8 b):u8 {
 
 fn eq_ci(string name, int start, int end, string known):bool {
     if end - start != known.len() { return false }
-    var i = 0
-    for i < known.len() {
+    for var i = 0; i < known.len(); i += 1 {
         if ascii_lower(name[start + i]) != ascii_lower(known[i]) { return false }
-        i += 1
     }
     return true
 }

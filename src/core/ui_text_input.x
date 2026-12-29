@@ -192,28 +192,22 @@ pub fn context_core_t.ime_restarts(*self):bool {
 }
 
 fn ui_text_inputs_t.caret_index(*self, u64 id):int {
-    var i = 0
-    for i < self.carets.len() {
+    for var i = 0; i < self.carets.len(); i += 1 {
         if self.carets[i].id == id { return i }
-        i += 1
     }
     return -1
 }
 
 fn ui_text_inputs_t.history_index(*self, u64 id):int {
-    var i = 0
-    for i < self.histories.len() {
+    for var i = 0; i < self.histories.len(); i += 1 {
         if self.histories[i].id == id { return i }
-        i += 1
     }
     return -1
 }
 
 fn ui_text_inputs_t.wrap_index(*self, u64 id):int {
-    var i = 0
-    for i < self.wraps.len() {
+    for var i = 0; i < self.wraps.len(); i += 1 {
         if self.wraps[i].id == id { return i }
-        i += 1
     }
     return -1
 }
@@ -222,13 +216,11 @@ fn ui_text_inputs_t.wrap_index(*self, u64 id):int {
 // input followed, gone or without the focus.
 pub fn ui_text_inputs_t.retain(*self, u64 frame, bool has_focus, u64 focus):void {
     var kept = 0
-    var i = 0
-    for i < self.carets.len() {
+    for var i = 0; i < self.carets.len(); i += 1 {
         if self.carets[i].seen == frame {
             if kept != i { self.carets[kept] = self.carets[i] }
             kept += 1
         }
-        i += 1
     }
     frame_vec_truncate(&self.carets, kept)
     // Gone or without the focus, an input shows its caret again when it next has it.
@@ -236,20 +228,17 @@ pub fn ui_text_inputs_t.retain(*self, u64 frame, bool has_focus, u64 focus):void
         self.followed_set = false
     }
     kept = 0
-    i = 0
-    for i < self.histories.len() {
+    for var i = 0; i < self.histories.len(); i += 1 {
         if self.histories[i].seen == frame {
             if kept != i { self.histories[kept] = self.histories[i] }
             kept += 1
         } else {
             self.histories[i].history.deinit()
         }
-        i += 1
     }
     frame_vec_truncate(&self.histories, kept)
     kept = 0
-    i = 0
-    for i < self.wraps.len() {
+    for var i = 0; i < self.wraps.len(); i += 1 {
         if self.wraps[i].seen == frame {
             if kept != i { self.wraps[kept] = self.wraps[i] }
             kept += 1
@@ -257,7 +246,6 @@ pub fn ui_text_inputs_t.retain(*self, u64 frame, bool has_focus, u64 focus):void
             self.wraps[i].wrapped.deinit()
             self.wraps[i].lines.deinit()
         }
-        i += 1
     }
     frame_vec_truncate(&self.wraps, kept)
 }
@@ -269,13 +257,11 @@ pub fn ui_core_t.ui_text_input_after_layout(*self):void {
     var st = &self.ctx.text_inputs
     if st.reveal_set {
         st.reveal_set = false
-        var wi = 0
-        for wi < self.widgets.len() {
+        for var wi = 0; wi < self.widgets.len(); wi += 1 {
             if self.widgets[wi].id == st.reveal_id {
                 self.ctx.reveal_rect(self.widgets[wi].node, st.reveal_rect, false)
                 break
             }
-            wi += 1
         }
     }
     st.ime_area_set = false
@@ -342,10 +328,8 @@ fn ui_core_t.show_input_lines(*self):void {
 
 // The end of a frame: the requests that did not arrive expire with it.
 pub fn ui_text_inputs_t.end_frame(*self):void {
-    var i = 0
-    for i < self.requests.len() {
+    for var i = 0; i < self.requests.len(); i += 1 {
         self.requests[i].text.deinit()
-        i += 1
     }
     frame_vec_clear(&self.requests)
 }
@@ -970,10 +954,8 @@ fn ui_core_t.ui_text_input_show(*self, ui_text_input_t b):ui_core_response_t {
     var steered = false
     if focused {
         var keys = self.ctx.input.widget_keys()
-        var ki = 0
-        for ki < keys.len() {
+        for var ki = 0; ki < keys.len(); ki += 1 {
             if ui_text_input_moves_caret(keys[ki]) { steered = true }
-            ki += 1
         }
     }
     var shown_preedit = ''
@@ -1029,8 +1011,7 @@ fn ui_core_t.ui_text_input_show(*self, ui_text_input_t b):ui_core_response_t {
         var oy = last.y + pad_y - scroll_y
         var range = caret_cursor.selection()
         [touch_end_t; 2] ends = [touch_end_t{}, touch_end_t{}]
-        var e = 0
-        for e < 2 {
+        for var e = 0; e < 2; e += 1 {
             var pos = range[0]
             if e == 1 { pos = range[1] }
             // The caret's handle stays with the caret, on the side it is drawn against.
@@ -1040,7 +1021,6 @@ fn ui_core_t.ui_text_input_show(*self, ui_text_input_t b):ui_core_response_t {
             var y = oy + p[1]
             var inside = x >= last.x - 1.0 && x <= last.x + last.w + 1.0 && y >= last.y - 1.0 && y + line <= last.y + last.h + 1.0
             if inside { ends[e] = touch_end(transform.x + x * transform.scale, transform.y + y * transform.scale, transform.y + (y + line) * transform.scale) }
-            e += 1
         }
         touch.write(self.theme, true, ends[0], ends[1], collapsed)
     }
@@ -1262,23 +1242,19 @@ fn ui_core_t.ui_text_input_element(*self, ptr<ui_text_input_editor_t> editor, ui
     if placeholder_shown {
         st.lines.push(text)
     } else if password {
-        var li = 0
-        for li < lines.len() {
+        for var li = 0; li < lines.len(); li += 1 {
             var line = lines.at(li)
             st.lines.push(ui_text_input_shown_range(value, true, line.start, line.end))
             var pushed = &st.lines[st.lines.len() - 1]
             pushed.start += text.start
             pushed.end += text.start
-            li += 1
         }
     }
     var by_revision = !placeholder_shown && !password && editor.has_wrap
     if !by_revision && !placeholder_shown && !password {
-        var i = 0
-        for i < lines.len() {
+        for var i = 0; i < lines.len(); i += 1 {
             var line = lines.at(i)
             st.lines.push(ui_core_range_t{start: text.start + (line.start as u32), end: text.start + (line.end as u32)})
-            i += 1
         }
     }
     var kept = 0 as u64

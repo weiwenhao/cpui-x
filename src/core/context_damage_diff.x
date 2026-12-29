@@ -48,11 +48,9 @@ fn context_damage_strokes(ptr<vec<ui_core_content_t>> elements, ptr<vec<ui_draw_
         var el = &(*elements)[i]
         i += 1
         if el.kind != UI_CORE_CONTENT_DRAWING { continue }
-        var k = el.draw_start as int
-        for k < el.draw_end as int && k < commands.len() {
+        for var k = el.draw_start as int; k < el.draw_end as int && k < commands.len(); k += 1 {
             var kind = (*commands)[k].kind
             if kind == UI_DRAW_LINE || kind == UI_DRAW_CIRCLE || kind == UI_DRAW_ICON { return true }
-            k += 1
         }
     }
     return false
@@ -68,12 +66,10 @@ fn context_damage_draws(ptr<node_t> node, ptr<ui_core_content_t> el):bool {
 
 fn context_damage_state_t.next_agreement(*self, int i, int j, ptr<int> looks):damage_step_t {
     if *looks <= 0 { return damage_step_t{now: 1, before: 1} }
-    var d = 1
-    for d <= DAMAGE_DIFF_AHEAD {
+    for var d = 1; d <= DAMAGE_DIFF_AHEAD; d += 1 {
         if self.agree(i + d, j + d) { return damage_step_t{now: d, before: d} }
         if self.agree(i + d, j) { return damage_step_t{now: d} }
         if self.agree(i, j + d) { return damage_step_t{before: d} }
-        d += 1
     }
     *looks -= DAMAGE_DIFF_AHEAD * 3
     // As damage.rs goes on.

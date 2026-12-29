@@ -26,13 +26,11 @@ pub fn shaped_glyphs_new():shaped_glyphs_t {
 pub fn shaped_glyphs_t.advance(self):f32 {
     var pen = 0.0 as f32
     var right = 0.0 as f32
-    var i = 0
-    for i < self.glyphs.len() {
+    for var i = 0; i < self.glyphs.len(); i += 1 {
         var g = self.glyphs[i]
         var edge = pen + g.dx + g.advance
         if edge > right { right = edge }
         pen += g.advance
-        i += 1
     }
     return right
 }

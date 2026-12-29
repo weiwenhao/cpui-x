@@ -8,10 +8,8 @@ import libc
 // at-most-three-decimal, no-trailing-zero, no-negative-zero number rule.
 
 fn icon_svg_push_text(ptr<vec<u8>> out, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         out.push(s[i])
-        i += 1
     }
 }
 
@@ -68,8 +66,7 @@ pub fn icon_svg_into(int id, ptr<vec<u8>> out):bool {
         return false
     }
     icon_svg_push_text(out, '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">')
-    var i = 0
-    for i < shapes.len() {
+    for var i = 0; i < shapes.len(); i += 1 {
         var s = shapes[i]
         if s.kind == ICON_SHAPE_LINE {
             icon_svg_push_text(out, '<line x1="')
@@ -115,7 +112,6 @@ pub fn icon_svg_into(int id, ptr<vec<u8>> out):bool {
                 icon_svg_push_text(out, '"/>')
             }
         }
-        i += 1
     }
     icon_svg_push_text(out, '</svg>')
     shapes.deinit()

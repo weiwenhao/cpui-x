@@ -40,10 +40,8 @@ fn wl_text_t.byte(*self, int at):u8 {
 }
 
 fn wl_text_t.has(*self, int at, string what):bool {
-    var i = 0
-    for i < what.len() {
+    for var i = 0; i < what.len(); i += 1 {
         if self.byte(at + i) != what[i] { return false }
-        i += 1
     }
     return true
 }
@@ -93,12 +91,10 @@ fn wl_name_in(ptr<wl_text_t> t, int from, int to, string names, u32 first):u32 {
 
 fn wl_hex(ptr<wl_text_t> t, int from, int to):u32 {
     var v = 0 as u32
-    var i = from
-    for i < to {
+    for var i = from; i < to; i += 1 {
         var c = t.byte(i) as u32
         if c >= 48 && c <= 57 { c -= 48 } else if c >= 65 && c <= 70 { c -= 55 } else if c >= 97 && c <= 102 { c -= 87 } else { return 0 }
         v = v * 16 + c
-        i += 1
     }
     return v
 }

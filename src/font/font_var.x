@@ -103,12 +103,10 @@ fn fv_axis(font_sfnt_t f, int i):int {
 // The fvar index of the axis `tag`; -1 without one.
 pub fn font_var_axis_index(font_sfnt_t f, string tag):int {
     var count = font_var_axis_count(f)
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var at = fv_axis(f, i)
         if at < 0 { return -1 }
         if font_sfnt_tag_is(f.data, f.len, at, tag) { return i }
-        i += 1
     }
     return -1
 }
@@ -167,10 +165,8 @@ pub fn font_var_instance_coords(font_sfnt_t f, int i):font_coords_t {
     var coords = font_coords_t{}
     var count = font_var_axis_count(f)
     if count > FONT_VAR_MAX_AXES { count = FONT_VAR_MAX_AXES }
-    var axis = 0
-    for axis < count {
+    for var axis = 0; axis < count; axis += 1 {
         coords.v[axis] = font_var_normalized(f, axis, font_var_instance_value(f, i, axis))
-        axis += 1
     }
     coords.count = count
     coords.settle()
@@ -203,12 +199,10 @@ fn fv_avar_apply(font_sfnt_t f, int axis, int coord):int {
     var axis_count = fv_u16(f, f.avar_off + 6)
     if axis >= axis_count { return coord }
     var at = f.avar_off + 8
-    var i = 0
-    for i < axis {
+    for var i = 0; i < axis; i += 1 {
         var n = fv_u16(f, at)
         if n < 0 { return coord }
         at += 2 + n * 4
-        i += 1
     }
     var len = fv_u16(f, at)
     if len < 0 { return coord }
@@ -274,10 +268,8 @@ pub fn font_var_normalized(font_sfnt_t f, int axis, f32 value):i16 {
 
 // Clears coordinates that are all zero, the default location.
 pub fn font_coords_t.settle(*self) {
-    var i = 0
-    for i < self.count {
+    for var i = 0; i < self.count; i += 1 {
         if self.v[i] != 0 { return }
-        i += 1
     }
     self.count = 0
 }
@@ -288,10 +280,8 @@ pub fn font_coords_t.set(*self, font_sfnt_t f, int axis, i16 coord) {
     if count > FONT_VAR_MAX_AXES { count = FONT_VAR_MAX_AXES }
     if axis < 0 || axis >= count { return }
     if self.count < count {
-        var i = self.count
-        for i < count {
+        for var i = self.count; i < count; i += 1 {
             self.v[i] = 0
-            i += 1
         }
         self.count = count
     }
@@ -308,8 +298,7 @@ fn fv_region_scalar(font_sfnt_t f, int list, int region, font_coords_t coords):i
     var axes = fv_u16(f, list)
     var at = list + 4 + region * axes * 6
     var scalar = 65536
-    var i = 0
-    for i < axes {
+    for var i = 0; i < axes; i += 1 {
         var p = at + i * 6
         var peak_raw = fv_i16(f, p + 2)
         if peak_raw != 0 {
@@ -330,7 +319,6 @@ fn fv_region_scalar(font_sfnt_t f, int list, int region, font_coords_t coords):i
                 }
             }
         }
-        i += 1
     }
     return scalar
 }
@@ -407,8 +395,7 @@ pub fn font_var_store_delta(font_sfnt_t f, int store, int outer, int inner, font
     var accum = 0
     var pos = row
     var known = fv_regions_at(f, list, &coords)
-    var r = 0
-    for r < region_count {
+    for var r = 0; r < region_count; r += 1 {
         var delta = 0
         if r < word_count {
             if long_words { delta = fv_i32(f, pos) } else { delta = fv_i16(f, pos) }
@@ -428,7 +415,6 @@ pub fn font_var_store_delta(font_sfnt_t f, int store, int outer, int inner, font
             }
             accum += scalar * delta
         }
-        r += 1
     }
     return accum
 }
@@ -452,10 +438,8 @@ fn fv_index_map(font_sfnt_t f, int map, int index):int {
     var size = ((entry_format & 0x30) >> 4) + 1
     var p = entries + at * size
     var entry = 0
-    var b = 0
-    for b < size {
+    for var b = 0; b < size; b += 1 {
         entry = (entry << 8) | font_sfnt_u8(f.data, f.len, p + b)
-        b += 1
     }
     var bits = (entry_format & 0x0F) + 1
     var outer = entry >> bits
@@ -538,13 +522,11 @@ pub fn font_var_metric_delta(font_sfnt_t f, string tag, font_coords_t coords):in
     var count = fv_u16(f, f.mvar_off + 8)
     var store = fv_u16(f, f.mvar_off + 10)
     if store <= 0 || size < 8 { return 0 }
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var rec = f.mvar_off + 12 + i * size
         if font_sfnt_tag_is(f.data, f.len, rec, tag) {
             return font_var_store_delta(f, f.mvar_off + store, fv_u16(f, rec + 4), fv_u16(f, rec + 6), coords)
         }
-        i += 1
     }
     return 0
 }
@@ -595,8 +577,7 @@ fn fv_gvar_glyph(font_sfnt_t f, int gid):(int, int) {
 // at `start`/`end`, or -1) at `coords`; 0 where it does not apply.
 fn fv_tuple_scalar(font_sfnt_t f, int axes, int peak_at, int start_at, int end_at, font_coords_t coords):int {
     var scalar = 65536
-    var i = 0
-    for i < axes {
+    for var i = 0; i < axes; i += 1 {
         var peak = fv_i16(f, peak_at + i * 2)
         if peak != 0 {
             var coord = 0
@@ -624,7 +605,6 @@ fn fv_tuple_scalar(font_sfnt_t f, int axes, int peak_at, int start_at, int end_a
                 }
             }
         }
-        i += 1
     }
     return scalar
 }
@@ -649,8 +629,7 @@ fn fv_packed_points(font_sfnt_t f, int at, ptr<vec<int>> points):(int, int) {
         pos += 1
         var words = (control & 0x80) != 0
         var run = (control & 0x7F) + 1
-        var r = 0
-        for r < run {
+        for var r = 0; r < run; r += 1 {
             var v = 0
             if words {
                 v = fv_u16(f, pos)
@@ -664,7 +643,6 @@ fn fv_packed_points(font_sfnt_t f, int at, ptr<vec<int>> points):(int, int) {
                 (*points).push(last)
                 seen += 1
             }
-            r += 1
         }
     }
     return (count, pos)
@@ -683,8 +661,7 @@ fn fv_packed_deltas(font_sfnt_t f, int at, int n, ptr<vec<int>> out):int {
         if (control & 0xC0) == 0x80 { size = 0 }
         if (control & 0xC0) == 0x40 { size = 2 }
         if (control & 0xC0) == 0xC0 { size = 4 }
-        var r = 0
-        for r < run {
+        for var r = 0; r < run; r += 1 {
             var v = 0
             if size == 1 { v = fv_i8(f, pos) }
             if size == 2 { v = fv_i16(f, pos) }
@@ -694,7 +671,6 @@ fn fv_packed_deltas(font_sfnt_t f, int at, int n, ptr<vec<int>> out):int {
                 (*out).push(v)
                 got += 1
             }
-            r += 1
         }
     }
     return pos
@@ -711,8 +687,7 @@ fn fv_scaled(int delta, int scalar):int {
 fn fv_iup_contour(vec<int> px, vec<int> py, vec<int> ox, vec<int> oy, vec<u8> marked, int s, int e):void {
     var first = -1
     var last = -1
-    var i = s
-    for i <= e {
+    for var i = s; i <= e; i += 1 {
         if marked[i] != 0 {
             if first < 0 {
                 first = i
@@ -722,20 +697,17 @@ fn fv_iup_contour(vec<int> px, vec<int> py, vec<int> ox, vec<int> oy, vec<u8> ma
             }
             last = i
         }
-        i += 1
     }
     if first < 0 { return }
     if last == first {
         var dx = ox[first] - px[first]
         var dy = oy[first] - py[first]
         if dx == 0 && dy == 0 { return }
-        i = s
-        for i <= e {
+        for var i = s; i <= e; i += 1 {
             if i != first {
                 ox[i] = ox[i] + dx
                 oy[i] = oy[i] + dy
             }
-            i += 1
         }
         return
     }
@@ -762,8 +734,7 @@ fn fv_iup_range(vec<int> p, vec<int> o, int from, int to, int ref1, int ref2):vo
     if in1 != in2 { scale = fv_fixed_div(out2 - out1, in2 - in1) }
     var d1 = out1 - in1
     var d2 = out2 - in2
-    var i = from
-    for i < to {
+    for var i = from; i < to; i += 1 {
         var c = p[i]
         if c <= in1 {
             o[i] = c + d1
@@ -772,7 +743,6 @@ fn fv_iup_range(vec<int> p, vec<int> o, int from, int to, int ref1, int ref2):vo
         } else {
             o[i] = out1 + fv_fixed_mul(c - in1, scale)
         }
-        i += 1
     }
 }
 
@@ -809,11 +779,9 @@ fn fv_glyph_deltas(font_sfnt_t f, int gid, font_coords_t coords, int n, ptr<font
     var oy = vec<int>.alloc(&ac.heap, 0, room)
     var marked = vec<u8>.alloc(&ac.heap, 0 as u8, room)
     if simple {
-        var k = 0
-        for k < points.xs.len() {
+        for var k = 0; k < points.xs.len(); k += 1 {
             px[k] = (points.xs[k] as int) << 16
             py[k] = (points.ys[k] as int) << 16
-            k += 1
         }
     }
     var own = vec<int>.alloc(&ac.heap, 0, 0)
@@ -863,61 +831,49 @@ fn fv_glyph_deltas(font_sfnt_t f, int gid, font_coords_t coords, int n, ptr<font
         values = vec<int>.alloc(&ac.heap, 0, 0)
         if dense {
             fv_packed_deltas(f, at, n * 2, &values)
-            var k = 0
-            for k < n {
+            for var k = 0; k < n; k += 1 {
                 if k < values.len() { dx[k] = dx[k] + fv_scaled(values[k], scalar) }
                 if n + k < values.len() { dy[k] = dy[k] + fv_scaled(values[n + k], scalar) }
-                k += 1
             }
             continue
         }
         fv_packed_deltas(f, at, listed.len() * 2, &values)
         var m = listed.len()
         if !simple {
-            var k = 0
-            for k < m {
+            for var k = 0; k < m; k += 1 {
                 var ix = listed[k]
                 if ix < n {
                     if k < values.len() { dx[ix] = dx[ix] + fv_scaled(values[k], scalar) }
                     if m + k < values.len() { dy[ix] = dy[ix] + fv_scaled(values[m + k], scalar) }
                 }
-                k += 1
             }
             continue
         }
         // Sparse tuple of a simple glyph: move the listed points, infer the rest.
-        var k = 0
-        for k < n {
+        for var k = 0; k < n; k += 1 {
             ox[k] = px[k]
             oy[k] = py[k]
             marked[k] = 0 as u8
-            k += 1
         }
-        k = 0
-        for k < m {
+        for var k = 0; k < m; k += 1 {
             var ix = listed[k]
             if ix < n {
                 if k < values.len() { ox[ix] = ox[ix] + fv_scaled(values[k], scalar) }
                 marked[ix] = 1 as u8
                 if m + k < values.len() { oy[ix] = oy[ix] + fv_scaled(values[m + k], scalar) }
             }
-            k += 1
         }
         var s = 0
-        var c = 0
-        for c < points.ends.len() {
+        for var c = 0; c < points.ends.len(); c += 1 {
             var e = points.ends[c]
             if e >= s {
                 fv_iup_contour(px, py, ox, oy, marked, s, e)
                 s = e + 1
             }
-            c += 1
         }
-        k = 0
-        for k < n {
+        for var k = 0; k < n; k += 1 {
             dx[k] = dx[k] + ox[k] - px[k]
             dy[k] = dy[k] + oy[k] - py[k]
-            k += 1
         }
     }
     shared_points.deinit()
@@ -992,17 +948,13 @@ fn fv_load_simple(font_sfnt_t f, font_coords_t coords, int gid, int base, int li
         out.phantom = phantom + fv_phantom_delta(f, dx[n])
     }
     var point_base = out.xs.len()
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         out.xs.push(p.xs[i] + (((dx[i] as f64) / 65536.0) as f32))
         out.ys.push(p.ys[i] + (((dy[i] as f64) / 65536.0) as f32))
         out.flags.push(p.flags[i])
-        i += 1
     }
-    i = 0
-    for i < p.ends.len() {
+    for var i = 0; i < p.ends.len(); i += 1 {
         out.ends.push(p.ends[i] + point_base)
-        i += 1
     }
     p.release()
     dx.deinit()
@@ -1046,8 +998,7 @@ fn fv_load_composite(font_sfnt_t f, font_coords_t coords, int gid, int base, int
     if have { out.phantom = phantom + (fv_fixed_round(dx[count]) as f32) }
     var point_base = out.xs.len()
     pos = base + 10
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var flags = fv_u16(f, pos)
         var child = fv_u16(f, pos + 2)
         pos += 4
@@ -1111,13 +1062,11 @@ fn fv_load_composite(font_sfnt_t f, font_coords_t coords, int gid, int base, int
         var end = out.xs.len()
         if (flags & 0x200) == 0 { out.phantom = saved }
         if have_xform {
-            var k = start
-            for k < end {
+            for var k = start; k < end; k += 1 {
                 var x = out.xs[k]
                 var y = out.ys[k]
                 out.xs[k] = x * xx + y * xy
                 out.ys[k] = x * yx + y * yy
-                k += 1
             }
         }
         var ox = 0.0 as f32
@@ -1143,14 +1092,11 @@ fn fv_load_composite(font_sfnt_t f, font_coords_t coords, int gid, int base, int
             oy = out.ys[bp] - out.ys[cp]
         }
         if ox != 0.0 || oy != 0.0 {
-            var k = start
-            for k < end {
+            for var k = start; k < end; k += 1 {
                 out.xs[k] = out.xs[k] + ox
                 out.ys[k] = out.ys[k] + oy
-                k += 1
             }
         }
-        i += 1
     }
     dx.deinit()
     dy.deinit()
@@ -1170,10 +1116,8 @@ pub fn font_var_glyph_commands(font_sfnt_t f, u16 glyph, font_coords_t coords):f
     var ok = f.ok && f.glyf_off > 0 && f.loca_off > 0 && fv_load(f, coords, glyph as int, 0, &o)
     if ok {
         if o.phantom != 0.0 {
-            var i = 0
-            for i < o.xs.len() {
+            for var i = 0; i < o.xs.len(); i += 1 {
                 o.xs[i] = o.xs[i] - o.phantom
-                i += 1
             }
         }
         ok = font_sfnt_emit_points(o.xs, o.ys, o.flags, o.ends, &cmds)
@@ -1281,8 +1225,7 @@ fn fv26_load_simple(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int gid
         }
     }
     var point_base = out.xs.len()
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         var ux = p.xs[i] as int
         var uy = p.ys[i] as int
         if have {
@@ -1293,7 +1236,6 @@ fn fv26_load_simple(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int gid
             out.ys.push(fv26_mul(s, uy))
         }
         out.flags.push(p.flags[i])
-        i += 1
     }
     if have {
         if s.has_hvar {
@@ -1304,10 +1246,8 @@ fn fv26_load_simple(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int gid
     } else {
         out.phantom = fv26_mul(s, phantom_units)
     }
-    i = 0
-    for i < p.ends.len() {
+    for var i = 0; i < p.ends.len(); i += 1 {
         out.ends.push(p.ends[i] + point_base)
-        i += 1
     }
     p.release()
     dx.deinit()
@@ -1342,8 +1282,7 @@ fn fv26_load_composite(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int 
     out.phantom = fv26_mul(s, units)
     var point_base = out.xs.len()
     pos = base + 10
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var flags = fv_u16(f, pos)
         var child = fv_u16(f, pos + 2)
         pos += 4
@@ -1409,13 +1348,11 @@ fn fv26_load_composite(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int 
         var end = out.xs.len()
         if (flags & 0x200) == 0 { out.phantom = saved }
         if have_xform {
-            var k = start
-            for k < end {
+            for var k = start; k < end; k += 1 {
                 var x = out.xs[k]
                 var y = out.ys[k]
                 out.xs[k] = cff_wrap(cff_mul(x, xx) + cff_mul(y, xy))
                 out.ys[k] = cff_wrap(cff_mul(x, yx) + cff_mul(y, yy))
-                k += 1
             }
         }
         var ox = 0
@@ -1445,14 +1382,11 @@ fn fv26_load_composite(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int 
             oy = cff_wrap(out.ys[bp] - out.ys[cp])
         }
         if ox != 0 || oy != 0 {
-            var k2 = start
-            for k2 < end {
+            for var k2 = start; k2 < end; k2 += 1 {
                 out.xs[k2] = cff_wrap(out.xs[k2] + ox)
                 out.ys[k2] = cff_wrap(out.ys[k2] + oy)
-                k2 += 1
             }
         }
-        i += 1
     }
     dx.deinit()
     dy.deinit()
@@ -1577,12 +1511,10 @@ fn fv26_contour(fv26_outline_t o, int a, int b, ptr<vec<outline_command_t>> out)
     }
     fv26_move(out, sx, sy)
     var w = fv26_walk_t{}
-    var k = 0
-    for k < count {
+    for var k = 0; k < count; k += 1 {
         var idx = start + k
         if idx >= len { idx -= len }
         if !fv26_emit(&w, o.xs[a + idx], o.ys[a + idx], o.flags[a + idx], out) { return false }
-        k += 1
     }
     if w.state != 0 {
         if !fv26_emit(&w, sx, sy, 1 as u8, out) { return false }
@@ -1611,15 +1543,12 @@ pub fn font_var_outline_px(font_sfnt_t f, u16 glyph, font_coords_t coords, f32 p
     if ok {
         // Pass::finish: positioned by the first phantom point.
         if o.phantom != 0 {
-            var i = 0
-            for i < o.xs.len() {
+            for var i = 0; i < o.xs.len(); i += 1 {
                 o.xs[i] = cff_wrap(o.xs[i] - o.phantom)
-                i += 1
             }
         }
         var first = 0
-        var c = 0
-        for c < o.ends.len() && ok {
+        for var c = 0; c < o.ends.len() && ok; c += 1 {
             var end = o.ends[c]
             if end < first || end >= o.xs.len() {
                 ok = false
@@ -1627,7 +1556,6 @@ pub fn font_var_outline_px(font_sfnt_t f, u16 glyph, font_coords_t coords, f32 p
                 ok = fv26_contour(o, first, end, &cmds)
             }
             first = end + 1
-            c += 1
         }
     }
     o.xs.deinit()

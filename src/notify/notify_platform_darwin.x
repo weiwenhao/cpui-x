@@ -185,10 +185,8 @@ pub fn nm_request(string key, notification_t notification):un.un_notification_re
 
 // Whether `key` is among the keys to show in front; with g_nm_lock held.
 fn nm_front_index(ns.ns_string_t key):int {
-    var i = 0
-    for i < g_nm_front_n {
+    for var i = 0; i < g_nm_front_n; i += 1 {
         if g_nm_front[i].is_equal_to_string(key) { return i }
-        i += 1
     }
     return -1
 }
@@ -219,10 +217,8 @@ fn nm_front_add(ns.ns_string_t key):void {
 
 fn nm_front_clear():void {
     nm_lock(&g_nm_lock)
-    var i = 0
-    for i < g_nm_front_n {
+    for var i = 0; i < g_nm_front_n; i += 1 {
         objc.release(g_nm_front[i] as anyptr)
-        i += 1
     }
     g_nm_front_n = 0
     nm_unlock(&g_nm_lock)
@@ -336,11 +332,9 @@ pub fn notify_backend_poll(ptr<notify_shared_t> shared):void {
     var answer = g_nm_answer
     g_nm_answer = -1
     nm_unlock(&g_nm_lock)
-    var i = 0
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         shared.click(keys[i].to_string(&ac.heap))
         objc.release(keys[i] as anyptr)
-        i += 1
     }
     if answer >= 0 { shared.set_permission(notify_permission_decode(answer)) }
 }

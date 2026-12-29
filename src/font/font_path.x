@@ -36,10 +36,8 @@ pub fn font_normalize_equal(string a, string b):bool {
 // may omit.
 pub fn font_path_normalize(string name):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < name.len() {
+    for var i = 0; i < name.len(); i += 1 {
         if !font_norm_skip(name[i]) { out.push(font_lower(name[i])) }
-        i += 1
     }
     if out.len() == 0 { return '' }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
@@ -48,10 +46,8 @@ pub fn font_path_normalize(string name):string {
 // str::to_ascii_lowercase.
 fn font_path_ascii_lower(string name):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < name.len() {
+    for var i = 0; i < name.len(); i += 1 {
         out.push(font_lower(name[i]))
-        i += 1
     }
     if out.len() == 0 { return '' }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
@@ -89,10 +85,8 @@ pub fn font_sfnt_has_table(anyptr data, int len, u32 index, string tag):bool {
     if font_sfnt_u32(data, len, 0) == 0x74746366 { at = font_sfnt_u32(data, len, 12 + 4 * (index as int)) }
     if at < 0 { return false }
     var tables = font_sfnt_u16(data, len, at + 4)
-    var i = 0
-    for i < tables {
+    for var i = 0; i < tables; i += 1 {
         if font_sfnt_tag_is(data, len, at + 12 + 16 * i, tag) { return true }
-        i += 1
     }
     return false
 }
@@ -105,15 +99,13 @@ pub fn font_path_select(anyptr data, int len, font_file_t file):(bool, int, bool
     if count <= 0 { return (false, 0, false) }
     var index = -1
     if file.has_postscript && file.postscript.len() > 0 {
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             var f = font_sfnt_open(data, len, i as u32)
             var n = font_sfnt_name(f, 6)
             if f.ok && n.has && n.value == file.postscript {
                 index = i
                 break
             }
-            i += 1
         }
     }
     if index < 0 && file.has_index && (file.index as int) < count { index = file.index as int }
@@ -195,10 +187,8 @@ fn font_path_decimal(int value):string {
         v = v / 10
     }
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, digits.len())
-    var i = 0
-    for i < digits.len() {
+    for var i = 0; i < digits.len(); i += 1 {
         out[i] = digits[digits.len() - 1 - i]
-        i += 1
     }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
 }
@@ -215,11 +205,9 @@ pub fn font_spec_t.resolve(self):font_file_t {
     if self.kind == FONT_SPEC_GENERIC {
         var platform = font_path_platform()
         var count = font_candidates_generic_count(platform, self.generic)
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             var found = font_path_resolve_name(font_candidates_generic_name(platform, self.generic, i))
             if found.path.len() > 0 { return found }
-            i += 1
         }
     }
     return font_file_t{}

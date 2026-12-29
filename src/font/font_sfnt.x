@@ -129,10 +129,8 @@ fn font_sfnt_u32(anyptr data, int len, int off):int {
 
 fn font_sfnt_tag_is(anyptr data, int len, int off, string tag):bool {
     if off < 0 || off + 4 > len || tag.len() != 4 { return false }
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         if font_sfnt_u8(data, len, off + i) != (tag[i] as int) { return false }
-        i += 1
     }
     return true
 }
@@ -455,12 +453,10 @@ fn font_sfnt_decode_name(anyptr data, int len, int start, int n, int platform):s
             i += 2
         }
     } else {
-        var i = 0
-        for i < n {
+        for var i = 0; i < n; i += 1 {
             var b = font_sfnt_u8(data, len, start + i)
             if b < 0 { break }
             if b < 128 { buf.push(b as u8) } else { buf.push(63) }
-            i += 1
         }
     }
     if buf.len() == 0 {
@@ -562,13 +558,11 @@ fn font_sfnt_emit_contour(vec<f32> xs, vec<f32> ys, vec<u8> flags, int start, in
     var n = end - start + 1
     if n <= 0 { return true }
     var first_on = -1
-    var k = 0
-    for k < n {
+    for var k = 0; k < n; k += 1 {
         if ((flags[start + k] as int) & 1) != 0 {
             first_on = k
             break
         }
-        k += 1
     }
     var sx = (0.0 as f32)
     var sy = (0.0 as f32)
@@ -591,8 +585,7 @@ fn font_sfnt_emit_contour(vec<f32> xs, vec<f32> ys, vec<u8> flags, int start, in
     var have = false
     var cx = (0.0 as f32)
     var cy = (0.0 as f32)
-    k = 0
-    for k < count {
+    for var k = 0; k < count; k += 1 {
         var at = start + ((first_iter + k) % n)
         var px = xs[at]
         var py = ys[at]
@@ -617,7 +610,6 @@ fn font_sfnt_emit_contour(vec<f32> xs, vec<f32> ys, vec<u8> flags, int start, in
                 have = true
             }
         }
-        k += 1
     }
     if have { (*out).push(outline_quad(cx, cy, sx, sy)) }
     (*out).push(outline_close())
@@ -627,12 +619,10 @@ fn font_sfnt_emit_contour(vec<f32> xs, vec<f32> ys, vec<u8> flags, int start, in
 // Emits every contour of `points` (contour ends are indices into them).
 fn font_sfnt_emit_points(vec<f32> xs, vec<f32> ys, vec<u8> flags, vec<int> ends, ptr<vec<outline_command_t>> out):bool {
     var start = 0
-    var ci = 0
-    for ci < ends.len() {
+    for var ci = 0; ci < ends.len(); ci += 1 {
         var end = ends[ci]
         if !font_sfnt_emit_contour(xs, ys, flags, start, end, out) { return false }
         start = end + 1
-        ci += 1
     }
     return true
 }
@@ -668,13 +658,11 @@ fn font_sfnt_simple_points(font_sfnt_t f, int base, int limit, int ncont):font_s
     }
     if base + 10 + 2 * ncont + 2 > limit { return p }
     var prev = -1
-    var i = 0
-    for i < ncont {
+    for var i = 0; i < ncont; i += 1 {
         var e = font_sfnt_at_u16(f, base, limit, 10 + 2 * i)
         if e < 0 || e <= prev { return p }
         p.ends.push(e)
         prev = e
-        i += 1
     }
     var point_count = prev + 1
     if point_count <= 0 || point_count > 65536 { return p }
@@ -695,19 +683,16 @@ fn font_sfnt_simple_points(font_sfnt_t f, int base, int limit, int ncont):font_s
             pos += 1
             repeat = rv
         }
-        var r = 0
-        for r < repeat + 1 {
+        for var r = 0; r < repeat + 1; r += 1 {
             if p.flags.len() >= point_count { return p }
             p.flags.push(fl as u8)
-            r += 1
         }
     }
     if p.flags.len() != point_count { return p }
     p.xs = vec<f32>.alloc(&ac.heap, 0.0 as f32, point_count)
     p.ys = vec<f32>.alloc(&ac.heap, 0.0 as f32, point_count)
     var acc = 0
-    i = 0
-    for i < point_count {
+    for var i = 0; i < point_count; i += 1 {
         var fl = p.flags[i] as int
         if (fl & 2) != 0 {
             var d = font_sfnt_at_u8(f, base, limit, pos)
@@ -721,11 +706,9 @@ fn font_sfnt_simple_points(font_sfnt_t f, int base, int limit, int ncont):font_s
             acc += d2
         }
         p.xs[i] = acc as f32
-        i += 1
     }
     acc = 0
-    i = 0
-    for i < point_count {
+    for var i = 0; i < point_count; i += 1 {
         var fl2 = p.flags[i] as int
         if (fl2 & 4) != 0 {
             var d = font_sfnt_at_u8(f, base, limit, pos)
@@ -739,7 +722,6 @@ fn font_sfnt_simple_points(font_sfnt_t f, int base, int limit, int ncont):font_s
             acc += d2
         }
         p.ys[i] = acc as f32
-        i += 1
     }
     p.ok = true
     return p
@@ -758,8 +740,7 @@ fn font_sfnt_tx(f32 x, f32 y, f32 xx, f32 xy, f32 yx, f32 yy, f32 dx, f32 dy):(f
 }
 
 fn font_sfnt_append_transformed(ptr<vec<outline_command_t>> out, vec<outline_command_t> src, f32 xx, f32 xy, f32 yx, f32 yy, f32 dx, f32 dy):void {
-    var i = 0
-    for i < src.len() {
+    for var i = 0; i < src.len(); i += 1 {
         var c = src[i]
         if c.kind == OUTLINE_CMD_CLOSE {
             (*out).push(outline_close())
@@ -779,7 +760,6 @@ fn font_sfnt_append_transformed(ptr<vec<outline_command_t>> out, vec<outline_com
             var b2 = font_sfnt_tx(c.x2, c.y2, xx, xy, yx, yy, dx, dy)
             (*out).push(outline_cubic(b0[0], b0[1], b1[0], b1[1], b2[0], b2[1]))
         }
-        i += 1
     }
 }
 
@@ -923,11 +903,9 @@ pub fn font_sfnt_outline_metrics(font_sfnt_t f):outline_metrics_t {
 fn font_sfnt_value_size(int fmt):int {
     var n = 0
     var b = 1
-    var i = 0
-    for i < 8 {
+    for var i = 0; i < 8; i += 1 {
         if (fmt & b) != 0 { n += 2 }
         b = b << 1
-        i += 1
     }
     return n
 }
@@ -1060,15 +1038,12 @@ pub fn font_sfnt_metrics(font_sfnt_t f, f32 size):text_metrics_t {
 // Where the table `tag` lies and its length, (-1, 0) without it.
 pub fn font_sfnt_table_bounds(font_sfnt_t sfnt, string tag):(int, int) {
     if !sfnt.ok || sfnt.num_tables <= 0 { return (-1, 0) }
-    var i = 0
-    for i < sfnt.num_tables {
+    for var i = 0; i < sfnt.num_tables; i += 1 {
         var rec = sfnt.face_offset + 12 + 16 * i
         if rec < 0 || rec + 16 > sfnt.len { break }
         var same = true
-        var k = 0
-        for k < 4 {
+        for var k = 0; k < 4; k += 1 {
             if font_sfnt_u8(sfnt.data, sfnt.len, rec + k) != (tag[k] as int) { same = false }
-            k += 1
         }
         if same {
             var off = font_sfnt_u32(sfnt.data, sfnt.len, rec + 8)
@@ -1076,7 +1051,6 @@ pub fn font_sfnt_table_bounds(font_sfnt_t sfnt, string tag):(int, int) {
             if off >= 0 && tlen >= 0 && off + tlen <= sfnt.len { return (off, tlen) }
             return (-1, 0)
         }
-        i += 1
     }
     return (-1, 0)
 }

@@ -26,16 +26,13 @@ fn native_font_catalog_load_file(ptr<font_catalog_t> catalog, string path):void 
 }
 
 fn native_font_catalog_load_files(ptr<font_catalog_t> catalog, vec<font_file_t> files):void {
-    var i = 0
-    for i < files.len() {
+    for var i = 0; i < files.len(); i += 1 {
         native_font_catalog_load_file(catalog, files[i].path)
-        i += 1
     }
 }
 
 fn native_font_catalog_register(ptr<font_catalog_t> catalog, vec<font_spec_t> specs):void {
-    var index = 0
-    for index < specs.len() && index < FONT_SYSTEM_LISTED_FONTS {
+    for var index = 0; index < specs.len() && index < FONT_SYSTEM_LISTED_FONTS; index += 1 {
         var spec = specs[index]
         if spec.kind == FONT_SPEC_PATH {
             native_font_catalog_load_file(catalog, spec.name)
@@ -51,7 +48,6 @@ fn native_font_catalog_register(ptr<font_catalog_t> catalog, vec<font_spec_t> sp
                 if catalog.add_bytes(key, spec.bytes, spec.bytes_len) < 0 { key.deinit() }
             }
         }
-        index += 1
     }
 }
 
@@ -62,8 +58,7 @@ fn native_font_locale():string {
     names.push('LC_ALL')
     names.push('LC_CTYPE')
     names.push('LANG')
-    var i = 0
-    for i < names.len() {
+    for var i = 0; i < names.len(); i += 1 {
         var raw = libc.getenv(names[i].to_cstr()) as anyptr
         if raw != (0 as anyptr) {
             var n = 0
@@ -72,7 +67,6 @@ fn native_font_locale():string {
             }
             if n > 0 { return string.alloc(&ac.heap, raw, n) }
         }
-        i += 1
     }
     return ''
 }
@@ -100,10 +94,8 @@ fn native_font_resources_build(string backend, font_set_t fonts, font_catalog_t 
     // The files of the fallbacks are opened by the first character that needs them (font_system_set_loader below).
     native_font_catalog_register(&catalog, fonts.ui)
     native_font_catalog_register(&catalog, fonts.mono)
-    var stack_index = 0
-    for stack_index < fonts.stacks.len() && stack_index < FONT_SYSTEM_MAX_STACKS {
+    for var stack_index = 0; stack_index < fonts.stacks.len() && stack_index < FONT_SYSTEM_MAX_STACKS; stack_index += 1 {
         native_font_catalog_register(&catalog, fonts.stacks[stack_index].fonts)
-        stack_index += 1
     }
     font_system_set_siblings(native_font_siblings as font_system_siblings_fn_t)
     // Face::open_at for the fonts opened on demand: italics and the fonts the system names.
@@ -123,10 +115,8 @@ pub fn native_font_resources_load(string backend):native_font_resources_t {
 pub fn native_font_resources_load_set(string backend, font_set_t fonts):native_font_resources_t {
     var defaults = native_font_resources_load(backend)
     var catalog = font_catalog_new()
-    var index = 0
-    for index < defaults.catalog.entries.len() {
+    for var index = 0; index < defaults.catalog.entries.len(); index += 1 {
         catalog.entries.push(defaults.catalog.entries[index])
-        index += 1
     }
     return native_font_resources_build(backend, fonts, catalog)
 }

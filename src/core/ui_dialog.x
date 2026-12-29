@@ -182,11 +182,9 @@ fn ui_core_t.modal_end(*self, ptr<ui_modal_t> m):void {
 }
 
 fn ui_core_t.ui_dialog_find(*self, u64 id):int {
-    var i = 0
     var n = self.ctx.dialogs.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.ctx.dialogs[i].id == id { return i }
-        i += 1
     }
     return -1
 }

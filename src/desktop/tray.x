@@ -103,11 +103,9 @@ pub fn tray_image_scaled(core.bitmap_t bitmap, u32 size):vec<u8> {
     if fit_h > size { fit_h = size }
     var left = (size - fit_w) / 2
     var top = (size - fit_h) / 2
-    var y = 0 as u32
-    for y < fit_h {
+    for var y = 0 as u32; y < fit_h; y += 1 {
         var (y0, y1) = tray_span(y, fit_h, height)
-        var x = 0 as u32
-        for x < fit_w {
+        for var x = 0 as u32; x < fit_w; x += 1 {
             var (x0, x1) = tray_span(x, fit_w, width)
             [f64; 4] sum = [0.0, 0.0, 0.0, 0.0]
             var total = 0.0
@@ -123,10 +121,8 @@ pub fn tray_image_scaled(core.bitmap_t bitmap, u32 size):vec<u8> {
                     var weight = wy * tray_overlap(sx as f64, x0, x1)
                     var at = ((sy * width + sx) * 4) as int
                     var alpha = (bitmap.rgba[at + 3] as f64) / 255.0
-                    var c = 0
-                    for c < 3 {
+                    for var c = 0; c < 3; c += 1 {
                         sum[c] = sum[c] + (bitmap.rgba[at + c] as f64) * alpha * weight
-                        c += 1
                     }
                     sum[3] = sum[3] + alpha * weight
                     total = total + weight
@@ -136,16 +132,12 @@ pub fn tray_image_scaled(core.bitmap_t bitmap, u32 size):vec<u8> {
             }
             var to = (((top + y) * size + left + x) * 4) as int
             if sum[3] > 0.0 {
-                var c = 0
-                for c < 3 {
+                for var c = 0; c < 3; c += 1 {
                     out[to + c] = tray_clamp_u8(sum[c] / sum[3])
-                    c += 1
                 }
                 out[to + 3] = tray_clamp_u8(sum[3] / total * 255.0)
             }
-            x += 1
         }
-        y += 1
     }
     return out
 }

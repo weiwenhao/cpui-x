@@ -99,14 +99,12 @@ pub fn outline_fonts_t.face_count(*self):int { return self.faces.len() }
 
 fn outline_ascii_eq_ci(string a, string b):bool {
     if a.len() != b.len() { return false }
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         var x = a[i]
         var y = b[i]
         if x >= (65 as u8) && x <= (90 as u8) { x = (x + 32) as u8 }
         if y >= (65 as u8) && y <= (90 as u8) { y = (y + 32) as u8 }
         if x != y { return false }
-        i += 1
     }
     return true
 }
@@ -141,8 +139,7 @@ fn outline_fallback_files():vec<font_file_t> {
     names.push('LC_ALL')
     names.push('LC_CTYPE')
     names.push('LANG')
-    var i = 0
-    for i < names.len() && locale.len() == 0 {
+    for var i = 0; i < names.len() && locale.len() == 0; i += 1 {
         var raw = libc.getenv(names[i].to_cstr()) as anyptr
         if raw != (0 as anyptr) {
             var n = 0
@@ -151,7 +148,6 @@ fn outline_fallback_files():vec<font_file_t> {
             }
             if n > 0 { locale = string.alloc(&ac.heap, raw, n) }
         }
-        i += 1
     }
     var language = font_candidates_cjk_language(false, '', locale)
     var han = font_candidates_han_of(language)
@@ -232,11 +228,9 @@ fn outline_fonts_t.first(*self, outline_font_t font, bool has_c, int c, bool gly
         self.fallbacks = outline_fallback_files()
         self.has_fallbacks = true
     }
-    var f = 0
-    for f < self.fallbacks.len() {
+    for var f = 0; f < self.fallbacks.len(); f += 1 {
         var found2 = self.try_one(outline_wanted_t{kind: OUTLINE_FROM_FALLBACK, index: f}, font, weight, glyph, c)
         if found2 >= 0 { return found2 }
-        f += 1
     }
     if !has_c { return -1 }
     var (ok, file) = self.system_font(c)
@@ -248,13 +242,11 @@ fn outline_fonts_t.first(*self, outline_font_t font, bool has_c, int c, bool gly
 fn outline_fonts_t.system_font(*self, int c):(bool, font_file_t) {
     // char::is_control
     if c < 0x20 || (c >= 0x7f && c < 0xa0) { return (false, font_file_t{}) }
-    var i = 0
-    for i < self.system.len() {
+    for var i = 0; i < self.system.len(); i += 1 {
         if self.system[i].c == c {
             var known = self.system[i].file
             return (known.path.len() > 0, known)
         }
-        i += 1
     }
     if self.system.len() >= outline_cache_max_system_chars() {
         self.system.deinit()
@@ -268,11 +260,9 @@ fn outline_fonts_t.system_font(*self, int c):(bool, font_file_t) {
 // Inner::face: the index into `faces` of `wanted` at `weight`, opening it on first use. `listed`
 // are the fonts of the request.
 fn outline_fonts_t.face(*self, outline_wanted_t wanted, vec<font_spec_t> listed, u16 weight, bool italic):int {
-    var i = 0
-    for i < self.lookup.len() {
+    for var i = 0; i < self.lookup.len(); i += 1 {
         var known = self.lookup[i]
         if known.weight == weight && known.italic == italic && known.source.same_as(wanted) { return known.found }
-        i += 1
     }
     if self.lookup.len() >= outline_cache_max_lookups() {
         // Outline keys hold indices into `faces`, so they go too. An outline itself may still be in use.
@@ -286,10 +276,8 @@ fn outline_fonts_t.face(*self, outline_wanted_t wanted, vec<font_spec_t> listed,
         self.bytes = 0
     }
     // Fonts given as bytes find their other weights among those given so.
-    var k = 0
-    for k < listed.len() {
+    for var k = 0; k < listed.len(); k += 1 {
         if listed[k].kind == FONT_SPEC_BYTES { outline_built_in(listed[k].bytes, listed[k].bytes_len) }
-        k += 1
     }
     var (opened, face) = self.open(wanted, weight, italic)
     var found = -1
@@ -342,11 +330,9 @@ fn outline_fonts_t.open(*self, outline_wanted_t wanted, u16 weight, bool italic)
     // face.rs actual_style: the face's own italic.
     if !italic || face2.sfnt.italic { return (true, outline_face_t{face: face2}) }
     var candidates = font_italic_candidates(file, face2.sfnt, *font_face_catalog())
-    var c = 0
-    for c < candidates.len() {
+    for var c = 0; c < candidates.len(); c += 1 {
         var (ok3, own) = outline_face_opened(candidates[c], shift)
         if ok3 { return (true, outline_face_t{face: own}) }
-        c += 1
     }
     return (true, outline_face_t{face: face2, fake_italic: true})
 }
@@ -361,13 +347,11 @@ fn outline_fonts_t.cache_find(*self, int face, u16 glyph):int {
     if cap == 0 { return -1 }
     var mask = cap - 1
     var i = outline_cache_slot(face, glyph, mask)
-    var probes = 0
-    for probes < cap {
+    for var probes = 0; probes < cap; probes += 1 {
         var e = &self.glyphs[i]
         if !e.used { return -1 }
         if e.face == face && e.glyph == glyph { return i }
         i = (i + 1) & mask
-        probes += 1
     }
     return -1
 }
@@ -379,10 +363,8 @@ fn outline_fonts_t.cache_put(*self, outline_cached_t entry):void {
         if cap < 64 { cap = 64 }
         self.glyphs = vec<outline_cached_t>.alloc(&ac.heap, outline_cached_t{}, cap)
         self.glyph_count = 0
-        var j = 0
-        for j < old.len() {
+        for var j = 0; j < old.len(); j += 1 {
             if old[j].used { self.cache_put(old[j]) }
-            j += 1
         }
         old.deinit()
     }

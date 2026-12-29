@@ -159,13 +159,11 @@ pub fn frame_t.draw_shaped_line(*self, shaped_line_t line, f32 size, f32 x, f32 
     var quarters = frame_text_size_quarters(size, self.scale)
     var optical_any = self.glyphs.opticals.len() > 0
     var logical = font_quantize(size)[0]
-    var i = 0
-    for i < line.glyphs.len() {
+    for var i = 0; i < line.glyphs.len(); i += 1 {
         var g = &line.glyphs[i]
         var optical = 0 as i16
         if optical_any { optical = self.glyphs.optical_of(g.slot, logical) }
         self.draw_positioned_glyph(g.base, g.slot, g.id, quarters, optical, x + g.x, baseline - g.y, g.oblique, g.widen, argb, faded.a, pixels)
-        i += 1
     }
     return x + line.width
 }
@@ -365,24 +363,20 @@ fn frame_t.try_cached_line(*self, shaped_line_t line, f32 size, f32 origin, f32 
 // line looks up the masks of its own coordinate. Most faces have none.
 fn frame_text_note_opticals(ptr<frame_t> frame, ptr<font_system_t> system, text_pipeline_layout_t layout) {
     var axes = false
-    var s = 0
-    for s < system.slots.len() {
+    for var s = 0; s < system.slots.len(); s += 1 {
         if system.slots[s].has_loaded && system.slots[s].optical_axis >= 0 {
             axes = true
             break
         }
-        s += 1
     }
     if !axes { return }
     var last = -1
-    var i = 0
-    for i < layout.line.glyphs.len() {
+    for var i = 0; i < layout.line.glyphs.len(); i += 1 {
         var slot = layout.line.glyphs[i].slot
         if slot as int != last {
             last = slot as int
             frame.glyphs.optical(system, slot, layout.size)
         }
-        i += 1
     }
 }
 

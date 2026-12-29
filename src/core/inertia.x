@@ -98,13 +98,11 @@ fn inertia_speed(inertia_drag_t drag, f64 now):f32 {
     if n < 2 { return 0.0 }
     var newest = drag.samples[(drag.count - 1) % INERTIA_SAMPLES]
     if inertia_secs(now, newest.at) > inertia_c_stopped() { return 0.0 }
-    var back = 1
     var found = false
     var oldest = inertia_sample_t{}
-    for back < n {
+    for var back = 1; back < n; back += 1 {
         var s = drag.samples[(drag.count - 1 - back) % INERTIA_SAMPLES]
         if inertia_secs(now, s.at) <= inertia_c_horizon() { found = true; oldest = s; break }
-        back += 1
     }
     if !found { return 0.0 }
     var elapsed = inertia_secs(newest.at, oldest.at)

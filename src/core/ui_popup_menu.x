@@ -24,11 +24,9 @@ pub type ui_context_menu_at_t = struct {
 }
 
 fn ui_core_t.ui_context_menu_find(*self, u64 id):int {
-    var i = 0
     var n = self.popup.menus.len()
-    for i < n {
+    for var i = 0; i < n; i += 1 {
         if self.popup.menus[i].id == id { return i }
-        i += 1
     }
     return -1
 }

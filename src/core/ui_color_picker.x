@@ -197,12 +197,10 @@ pub fn ui_color_picker_parse(string text):ui_color_picker_parsed_t {
     var n = b - a
     if n != 3 && n != 6 && n != 8 { return ui_color_picker_parsed_t{} }
     u32 value = 0
-    var i = a
-    for i < b {
+    for var i = a; i < b; i += 1 {
         var d = ui_color_picker_hex_value(text[i] as int)
         if d < 0 { return ui_color_picker_parsed_t{} }
         value = (value << 4) | (d as u32)
-        i += 1
     }
     var out = ui_color_picker_parsed_t{ok: true}
     if n == 3 {
@@ -229,10 +227,8 @@ fn ui_color_picker_hex(render.color_t color, bool has_opacity, f32 opacity, ptr<
     var rgb = ui_color_picker_key(color)
     var b = out as anyptr as int
     *(b as anyptr as ptr<u8>) = 35 as u8
-    var i = 0
-    for i < 6 {
+    for var i = 0; i < 6; i += 1 {
         *((b + 1 + i) as anyptr as ptr<u8>) = ui_color_picker_nibble(rgb >> ((20 - 4 * i) as u32))
-        i += 1
     }
     if !has_opacity { return 7 }
     var a = ui_color_picker_byte(opacity)
@@ -441,10 +437,8 @@ pub fn ui_color_picker_paint_strip(ptr<painter_t> p, int count, ui_color_picker_
     if count <= 0 { return }
     var ui = p.ui
     var start = ui.draw_cmds.len()
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         frame_vec_append_zero(&ui.draw_cmds)
-        i += 1
     }
     p.hasher.hash = ui_color_picker_strip_asm(&ui.draw_cmds[start] as anyptr, count as i64, &strip as anyptr, p.hasher.hash)
 }
@@ -570,11 +564,9 @@ fn ui_core_t.ui_color_picker_bar(*self, f32 at_in, int kind, render.color_t soli
         var clear = solid.alpha(0.0)
         ui_color_picker_paint_strip(p, columns, ui_color_picker_strip_t{y: top, step_x: 1.0, w: 1.0, h: h, last: last as f32, from: clear, delta: render.color_t{a: 1.0}})
     } else {
-        var i = 0
-        for i < columns {
+        for var i = 0; i < columns; i += 1 {
             var along = (i as f32) / (last as f32)
             p.rect(render.rect_new(i as f32, top, 1.0, h), ui_color_picker_column(kind, solid, along))
-            i += 1
         }
     }
     ui_color_picker_round_corners(p, render.rect_new(0.0, top, w, h), h / 2.0, surface)

@@ -45,8 +45,7 @@ fn tth_ascii_name(font_sfnt_t f, int id, ptr<vec<u8>> out):bool {
     var windows = -1
     var unicode = -1
     var windows_is_english = false
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var rec = f.name_off + 6 + 12 * i
         if rec + 12 > f.name_off + f.name_len { break }
         var platform = font_sfnt_u16(f.data, f.len, rec)
@@ -69,7 +68,6 @@ fn tth_ascii_name(font_sfnt_t f, int id, ptr<vec<u8>> out):bool {
                 }
             }
         }
-        i += 1
     }
     var apple = apple_english
     if apple < 0 { apple = apple_roman }
@@ -112,11 +110,9 @@ fn tth_hint_reliant_name_list(vec<u8> name):bool {
     var skip = 0
     if name.len() >= 8 && (name[6] as int) == 43 {
         var tagged = true
-        var i = 0
-        for i < 6 {
+        for var i = 0; i < 6; i += 1 {
             var c = name[i] as int
             if c < 65 || c > 90 { tagged = false }
-            i += 1
         }
         if tagged { skip = 7 }
     }

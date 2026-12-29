@@ -40,10 +40,8 @@ fn look_gradient_shape_eq(render.gradient_shape_t a, render.gradient_shape_t b):
 }
 fn look_gradient_eq(style_gradient_t a, style_gradient_t b):bool {
     if !look_gradient_shape_eq(a.shape, b.shape) || a.has_via != b.has_via { return false }
-    var i = 0
-    for i < 3 {
+    for var i = 0; i < 3; i += 1 {
         if a.colors[i] != b.colors[i] || a.at[i] != b.at[i] { return false }
-        i += 1
     }
     return true
 }
@@ -91,10 +89,8 @@ pub fn look_t.is_empty(self):bool {
 
 fn look_gradient_clear(style_gradient_t g):style_gradient_t {
     var out = g
-    var i = 0
-    for i < 3 {
+    for var i = 0; i < 3; i += 1 {
         out.colors[i] = out.colors[i] & 0x00ffffff
-        i += 1
     }
     return out
 }
@@ -145,14 +141,12 @@ pub fn style_blend_gradient(bool from_has, style_gradient_t from, bool to_has, s
     var bb = look_gradient_with_middle(b)
     var out = aa
     out.shape = shape
-    var i = 0
-    for i < 3 {
+    for var i = 0; i < 3; i += 1 {
         var ca = style_gradient_unpack(aa.colors[i])
         var cb = style_gradient_unpack(bb.colors[i])
         out.colors[i] = ca.mix(cb, t).argb()
         var at = (aa.at[i] as f32) + ((bb.at[i] as f32) - (aa.at[i] as f32)) * t
         out.at[i] = (at + (0.5 as f32)) as u16
-        i += 1
     }
     return look_gradient_option_t{has: true, value: out}
 }

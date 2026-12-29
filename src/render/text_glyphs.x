@@ -278,10 +278,8 @@ pub fn glyph_cache_t.cached(*self):int {
 // The entries of `generation` not taken out of it.
 fn glyph_generation_live(ptr<glyph_generation_t> generation):int {
     var n = 0
-    var i = 0
-    for i < generation.entries.len() {
+    for var i = 0; i < generation.entries.len(); i += 1 {
         if !generation.entries[i].gone { n += 1 }
-        i += 1
     }
     return n
 }
@@ -377,10 +375,8 @@ pub fn glyph_cache_t.optical(*self, ptr<font_system_t> system, u8 slot, f32 size
     var sid = slot as int
     if sid < 0 || sid >= system.slots.len() || !system.slots[sid].has_loaded || system.slots[sid].optical_axis < 0 { return 0 as i16 }
     var quarters = font_quantize(size)[0]
-    var i = 0
-    for i < self.opticals.len() {
+    for var i = 0; i < self.opticals.len(); i += 1 {
         if self.opticals[i].slot == slot && self.opticals[i].quarters == quarters { return self.opticals[i].optical }
-        i += 1
     }
     if self.opticals.len() >= glyph_optical_entries() {
         self.opticals.deinit()
@@ -395,10 +391,8 @@ pub fn glyph_cache_t.optical(*self, ptr<font_system_t> system, u8 slot, f32 size
 // (GlyphCache::optical); 0 when none was, as for faces without the axis. Glyph sprites are kept
 // per coordinate, so the same pixel size at another logical size is not taken for it.
 pub fn glyph_cache_t.optical_of(*self, u8 slot, u32 quarters):i16 {
-    var i = 0
-    for i < self.opticals.len() {
+    for var i = 0; i < self.opticals.len(); i += 1 {
         if self.opticals[i].slot == slot && self.opticals[i].quarters == quarters { return self.opticals[i].optical }
-        i += 1
     }
     return 0 as i16
 }
@@ -409,8 +403,7 @@ pub fn glyph_cache_t.grid_fits_for(*self, u8 slot, u32 ppem, anyptr gasp, int ga
     if self.has_last_grid_fit && self.last_grid_fit_slot == slot && self.last_grid_fit_ppem == ppem {
         return self.last_grid_fit_value
     }
-    var i = 0
-    for i < self.grid_fits.len() {
+    for var i = 0; i < self.grid_fits.len(); i += 1 {
         if self.grid_fits[i].slot == slot && self.grid_fits[i].ppem == ppem {
             var known = self.grid_fits[i].fits
             self.has_last_grid_fit = true
@@ -419,7 +412,6 @@ pub fn glyph_cache_t.grid_fits_for(*self, u8 slot, u32 ppem, anyptr gasp, int ga
             self.last_grid_fit_value = known
             return known
         }
-        i += 1
     }
     if self.grid_fits.len() >= 1024 {
         self.grid_fits.deinit()
@@ -557,10 +549,8 @@ fn glyph_generation_t.add_entry(*self, glyph_sprite_entry_t entry):void {
         self.buckets.deinit()
         self.buckets = vec<u32>.alloc(&ac.heap, 0, (self.bucket_mask + 1) * 2)
         self.bucket_mask = (self.bucket_mask * 2) + 1
-        var k = 0
-        for k < self.entries.len() {
+        for var k = 0; k < self.entries.len(); k += 1 {
             self.bucket_insert(k)
-            k += 1
         }
     }
     var idx = self.entries.len()
@@ -745,15 +735,11 @@ pub fn shaped_line_clone(shaped_line_t line):shaped_line_t {
     var out = shaped_line_new(line.dir)
     out.width = line.width
     out.rtl = line.rtl
-    var i = 0
-    for i < line.glyphs.len() {
+    for var i = 0; i < line.glyphs.len(); i += 1 {
         out.glyphs.push(line.glyphs[i])
-        i += 1
     }
-    i = 0
-    for i < line.clusters.len() {
+    for var i = 0; i < line.clusters.len(); i += 1 {
         out.clusters.push(line.clusters[i])
-        i += 1
     }
     return out
 }

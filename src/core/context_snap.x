@@ -115,13 +115,11 @@ fn ui_core_t.settle_snaps(*self):void {
         i += 1
         var id = snap.id
         var found = -1
-        var k = 0
-        for k < self.scroll_areas.len() {
+        for var k = 0; k < self.scroll_areas.len(); k += 1 {
             if self.scroll_areas[k].id == id {
                 found = k
                 break
             }
-            k += 1
         }
         if found < 0 { continue }
         var node = self.scroll_areas[found].node
@@ -139,12 +137,10 @@ fn ui_core_t.settle_snaps(*self):void {
             continue
         }
         var moving = false
-        var a = 0
-        for a < 2 {
+        for var a = 0; a < 2; a += 1 {
             var target = ctx.inertia[a].target()
             var gliding = ctx.inertia[a].gliding()
             if (target[0] && target[1] == id) || (gliding[0] && gliding[1] == id) { moving = true }
-            a += 1
         }
         if moving || (ctx.has_active && ctx.active == context_scroll_thumb(id)) { continue }
         var has_gesture = ctx.has_gesture_y

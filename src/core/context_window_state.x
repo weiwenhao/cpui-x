@@ -80,18 +80,14 @@ pub fn context_window_state_t.set_window_maximized(*self, bool maximized):void {
 pub fn context_window_state_t.set_windows(*self, window_t window, vec<window_t> open):void {
     self.window = window
     frame_vec_clear(&self.windows)
-    var i = 0
-    for i < open.len() {
+    for var i = 0; i < open.len(); i += 1 {
         self.windows.push(open[i])
-        i += 1
     }
 }
 
 pub fn context_window_state_t.is_open(*self, window_t window):bool {
-    var i = 0
-    for i < self.windows.len() {
+    for var i = 0; i < self.windows.len(); i += 1 {
         if self.windows[i].id == window.id { return true }
-        i += 1
     }
     return false
 }
@@ -158,11 +154,9 @@ pub fn context_core_t.set_monitors(*self, vec<monitor_t> monitors, vec<render.re
     s.monitors_read = true
     frame_vec_clear(&s.monitors)
     frame_vec_clear(&s.monitor_bounds)
-    var i = 0
-    for i < monitors.len() {
+    for var i = 0; i < monitors.len(); i += 1 {
         s.monitors.push(monitors[i])
         s.monitor_bounds.push(physical[i])
-        i += 1
     }
     s.has_current_monitor = has_current
     s.current_monitor = current
@@ -184,11 +178,9 @@ pub fn context_window_state_t.screens(*self):bool {
     frame_vec_clear(&self.monitor_bounds)
     var found = read[0]
     var bounds = read[1]
-    var i = 0
-    for i < found.len() {
+    for var i = 0; i < found.len(); i += 1 {
         self.monitors.push(found[i])
         self.monitor_bounds.push(bounds[i])
-        i += 1
     }
     self.monitors_read = true
     return true

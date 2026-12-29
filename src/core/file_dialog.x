@@ -114,10 +114,8 @@ fn file_dialog_hash_str(u64 id, string s):u64 {
     var i = 0
     for i + 8 <= n {
         u64 word = 0
-        var j = 0
-        for j < 8 {
+        for var j = 0; j < 8; j += 1 {
             word = word | ((s[i + j] as u64) << ((j * 8) as u64))
-            j += 1
         }
         h = id_add(h, word)
         i += 8

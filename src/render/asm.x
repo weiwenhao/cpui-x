@@ -203,10 +203,8 @@ done:
 // `rows` rows of fill_u32, `stride` bytes apart.
 #target riscv64
 pub fn fill_rows(anyptr dst, int count, u32 value, int rows, int stride):int {
-    var y = 0
-    for y < rows {
+    for var y = 0; y < rows; y += 1 {
         fill_row((dst as int + y * stride) as anyptr, count, value)
-        y += 1
     }
     return count
 }

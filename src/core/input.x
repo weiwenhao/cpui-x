@@ -43,10 +43,8 @@ pub const KEY_F12 = 33
 fn input_lower(u8 b):u8 { if b >= 65 && b <= 90 { return (b + 32) as u8 }; return b }
 fn input_eq_ci(string s, int start, int end, string known):bool {
     if end - start != known.len() { return false }
-    var i = 0
-    for i < known.len() {
+    for var i = 0; i < known.len(); i += 1 {
         if input_lower(s[start + i]) != input_lower(known[i]) { return false }
-        i += 1
     }
     return true
 }
@@ -206,10 +204,8 @@ pub fn shortcut_parse(string text, bool is_apple):shortcut_option_t {
         key_end = end
     } else {
         var last = -1
-        var i = start
-        for i < end {
+        for var i = start; i < end; i += 1 {
             if text[i] == 45 { last = i }
-            i += 1
         }
         if last >= 0 {
             mods_end = last
@@ -273,10 +269,8 @@ fn input_key_name(int key):string {
 }
 
 fn input_push_str(ptr<vec<u8>> out, string s):void {
-    var i = 0
-    for i < s.len() {
+    for var i = 0; i < s.len(); i += 1 {
         out.push(s[i])
-        i += 1
     }
 }
 
@@ -327,10 +321,8 @@ pub fn shortcut_t.to_text(self, bool is_apple):(bool, string) {
     if ctrl { input_push_str(&out, 'ctrl-') }
     if self.mods.alt { input_push_str(&out, 'alt-') }
     if self.mods.shift { input_push_str(&out, 'shift-') }
-    var i = 0
-    for i < key.len() {
+    for var i = 0; i < key.len(); i += 1 {
         out.push(key[i])
-        i += 1
     }
     key.deinit()
     var text = string.alloc(&ac.heap, &out[0] as anyptr, out.len())

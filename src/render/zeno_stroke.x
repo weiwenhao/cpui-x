@@ -89,13 +89,11 @@ fn zs_curve_length(zs_curve_t zc):f32 {
     var steps = 64
     var step = (1.0 as f32) / (steps as f32)
     var t = 0.0 as f32
-    var i = 0
-    for i <= steps {
+    for var i = 0; i <= steps; i += 1 {
         t += step
         var next = zs_curve_evaluate(zc, t)
         len += zs_len(zs_sub(next, prev))
         prev = next
-        i += 1
     }
     return len
 }
@@ -277,23 +275,19 @@ fn zs_curve_split_at_max(zs_curve_t zc, ptr<vec<zs_curve_t>> splits):int {
     var count1 = zs_curve_solve(c0, c1, c2, c3, &ts[0])
     [f32; 4] ts4 = [0.0 as f32, 0.0, 0.0, 0.0]
     var count = 0
-    var i = 0
-    for i < count1 {
+    for var i = 0; i < count1; i += 1 {
         if ts[i] > 0.0 as f32 && ts[i] < 1.0 as f32 {
             ts4[count] = ts[i]
             count += 1
         }
-        i += 1
     }
     if count == 0 {
         (*splits)[0] = zc
     } else {
         var last_t = 0.0 as f32
-        var j = 0
-        for j < count {
+        for var j = 0; j < count; j += 1 {
             (*splits)[j] = zs_curve_slice(zc, last_t, ts4[j])
             last_t = ts4[j]
-            j += 1
         }
         (*splits)[count] = zs_curve_slice(zc, last_t, 1.0 as f32)
     }
@@ -398,8 +392,7 @@ fn zs_split_curve(u8 id, zs_curve_t c, ptr<vec<zs_curve_t>> out, ptr<vec<zs_curv
         return res
     }
     var count = zs_curve_split_at_max(c, curves)
-    var j = 0
-    for j < count {
+    for var j = 0; j < count; j += 1 {
         var curve = (*curves)[j]
         if zs_curve_needs_split(curve) {
             var p = zs_curve_split_at(curve, 0.5 as f32)
@@ -420,7 +413,6 @@ fn zs_split_curve(u8 id, zs_curve_t c, ptr<vec<zs_curve_t>> out, ptr<vec<zs_curv
         } else {
             out.push(curve)
         }
-        j += 1
     }
     res.count = out.len()
     res.index = 1
@@ -615,9 +607,8 @@ fn zs_arc(ptr<path_t> sink, zs_v_t from, f32 rx_in, f32 ry_in, f32 angle, int la
     ang2 /= segments_f
     var a = (4.0 as f32) / (3.0 as f32) * libc.tanf(ang2 / (4.0 as f32))
     if ang2 == ZS_FRAC_PI_2 { a = 0.551915024494 as f32 } else if ang2 == -ZS_FRAC_PI_2 { a = -0.551915024494 as f32 }
-    var k = 0
     var segcount = segments_f as int
-    for k < segcount {
+    for var k = 0; k < segcount; k += 1 {
         // (y1, x1) = ang1.sin_cos(), (y2, x2) = (ang1 + ang2).sin_cos(): one sincos call each, as
         // Rust compiles them (see sin_cos_darwin.x).
         var sc1 = sin_cos(ang1)
@@ -634,7 +625,6 @@ fn zs_arc(ptr<path_t> sink, zs_v_t from, f32 rx_in, f32 ry_in, f32 angle, int la
         var epr = zs_v(cx + (cosphi * ep.x - sinphi * ep.y), cy + (sinphi * ep.x + cosphi * ep.y))
         zs_sink_curve(sink, c1r, c2r, epr)
         ang1 += ang2
-        k += 1
     }
 }
 
@@ -845,8 +835,7 @@ fn zs_stroker_stroke_segments(ptr<zs_stroker_t> st, ptr<vec<zs_segment_t>> segs,
         zs_sink_move((*st).sink, last_point)
     }
     var is_first = !is_closed
-    var i = 0
-    for i < len {
+    for var i = 0; i < len; i += 1 {
         var o = zs_offset_segment((*segs)[i], radius)
         var id = o.id
         var start = o.start
@@ -861,7 +850,6 @@ fn zs_stroker_stroke_segments(ptr<zs_stroker_t> st, ptr<vec<zs_segment_t>> segs,
         last_dir = o.end_normal
         pivot = o.end_pivot
         last_point = zs_stroker_emit(st, o.segment)
-        i += 1
     }
     is_first = true
     var j = len - 1
@@ -914,8 +902,7 @@ fn zs_validate_dashes(ptr<f32> dashes, int count, f32 offset, ptr<f32> out_offse
         var small_count = 0
         var gap_sum = 0.0 as f32
         var is_odd = (count & 1) != 0
-        var i = 0
-        for i < count {
+        for var i = 0; i < count; i += 1 {
             var dash = zs_dash_at(dashes, i)
             var is_gap = (i & 1) == 1
             if dash < 1.0 as f32 {
@@ -925,7 +912,6 @@ fn zs_validate_dashes(ptr<f32> dashes, int count, f32 offset, ptr<f32> out_offse
             } else if is_gap {
                 gap_sum += dash
             }
-            i += 1
         }
         if count == 1 { gap_sum = 1.0 as f32 }
         if small_count < count && gap_sum > 0.0 as f32 {
@@ -933,10 +919,8 @@ fn zs_validate_dashes(ptr<f32> dashes, int count, f32 offset, ptr<f32> out_offse
             var off = 0.0 as f32
             if offset != 0.0 as f32 {
                 var s = 0.0 as f32
-                var k = 0
-                for k < count {
+                for var k = 0; k < count; k += 1 {
                     s += zs_dash_at(dashes, k)
-                    k += 1
                 }
                 if is_odd { s *= 2.0 as f32 }
                 if offset < 0.0 as f32 {
@@ -983,12 +967,10 @@ fn zs_dasher_init(ptr<zs_dasher_t> d, bool is_closed, ptr<f32> dashes, int count
     var first_dash = zs_dasher_next_dash(d, dashes, count)
     if offset > 0.0 as f32 {
         var accum = first_dash
-        var guard = 0
-        for guard < 1000000 {
+        for var guard = 0; guard < 1000000; guard += 1 {
             if accum >= offset { break }
             (*d).on = !(*d).on
             accum += zs_dasher_next_dash(d, dashes, count)
-            guard += 1
         }
         (*d).first_on = (*d).on
         first_dash = accum - offset
@@ -999,13 +981,11 @@ fn zs_dasher_init(ptr<zs_dasher_t> d, bool is_closed, ptr<f32> dashes, int count
 fn zs_dasher_next_dash(ptr<zs_dasher_t> d, ptr<f32> dashes, int count):f32 {
     var dash = zs_dash_at(dashes, (*d).index % count)
     if (*d).on && (*d).empty_gaps {
-        var guard = 0
-        for guard < 1000000 {
+        for var guard = 0; guard < 1000000; guard += 1 {
             var next_dash = zs_dash_at(dashes, ((*d).index + 1) % count)
             if next_dash != 0.0 as f32 { break }
             (*d).index += 2
             dash += zs_dash_at(dashes, (*d).index % count)
-            guard += 1
         }
     }
     (*d).index += 1
@@ -1026,8 +1006,7 @@ fn zs_dasher_next_segments(f32 dash, ptr<vec<zs_segment_t>> segs, int limit, int
     var cur = start
     var goal = dash + start_offset
     var segment = zs_seg_get(segs, cur)
-    var guard = 0
-    for guard < 1000000 {
+    for var guard = 0; guard < 1000000; guard += 1 {
         var td = zs_seg_time(segment, goal, 1.0 as f32)
         var dist = td[0]
         var t2 = td[1]
@@ -1048,7 +1027,6 @@ fn zs_dasher_next_segments(f32 dash, ptr<vec<zs_segment_t>> segs, int limit, int
         }
         cur += 1
         segment = zs_seg_get(segs, cur)
-        guard += 1
     }
     return out
 }
@@ -1216,8 +1194,7 @@ fn zs_stroke_one_group(ptr<zs_stroker_t> st, ptr<vec<zs_segment_t>> segs, bool i
     var dasher = zs_dasher_t{}
     dasher.empty_gaps = empty_gaps
     zs_dasher_init(&dasher, is_closed, dashes, count, dash_offset)
-    var guard = 0
-    for guard < 1000000 {
+    for var guard = 0; guard < 1000000; guard += 1 {
         var op = zs_dasher_next(&dasher, segs, dashes, count)
         if op == ZS_DASH_DONE { break }
         if op == ZS_DASH_EMIT {
@@ -1226,7 +1203,6 @@ fn zs_stroke_one_group(ptr<zs_stroker_t> st, ptr<vec<zs_segment_t>> segs, bool i
             zs_stroker_stroke_segments(st, segs, true)
             break
         }
-        guard += 1
     }
 }
 

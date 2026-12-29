@@ -137,8 +137,7 @@ pub fn renderer_stroke_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f
     var sin0 = s0
     var cos0 = c0
     var p0 = start
-    var i = 0
-    for i < segments {
+    for var i = 0; i < segments; i += 1 {
         var last = i + 1 == segments
         var a1 = from_mod + ((i + 1) as f32) * step
         var sin1 = s0
@@ -161,7 +160,6 @@ pub fn renderer_stroke_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f
         sin0 = sin1
         cos0 = cos1
         p0 = p3
-        i += 1
     }
     if full && close_full {
         (*verbs).push(PATH_VERB_CLOSE)
@@ -262,8 +260,7 @@ pub fn renderer_stroke_cache_key(ptr<stroke_t> shapes, int count, f32 width, f32
     var key = key_out
     vector_vec_empty(key as anyptr)
     key.push(renderer_stroke_q(width * scale))
-    var i = 0
-    for i < count {
+    for var i = 0; i < count; i += 1 {
         var s = renderer_stroke_at(shapes, i).wrapped()
         if s.kind == STROKE_LINE {
             key.push(0)
@@ -288,7 +285,6 @@ pub fn renderer_stroke_cache_key(ptr<stroke_t> shapes, int count, f32 width, f32
             key.push(renderer_stroke_a(s.from))
             key.push(renderer_stroke_a(span))
         }
-        i += 1
     }
     var hasher = fx_hasher_new()
     hasher.write_usize(key.len())
@@ -359,10 +355,8 @@ fn renderer_stroke_index_t.add(*self, ptr<vec<renderer_stroke_cache_entry_t>> en
         self.slots.deinit()
         self.slots = vec<i32>.alloc(&ac.heap, 0 as i32, n)
         self.used = 0
-        var i = 0
-        for i < last {
+        for var i = 0; i < last; i += 1 {
             self.place((*entries)[i].hash, i)
-            i += 1
         }
     }
     self.place((*entries)[last].hash, last)
@@ -404,12 +398,10 @@ pub fn renderer_stroke_cache_new():renderer_stroke_cache_t {
 }
 
 fn renderer_stroke_cache_clear_vec(ptr<vec<renderer_stroke_cache_entry_t>> v) {
-    var i = 0
-    for i < (*v).len() {
+    for var i = 0; i < (*v).len(); i += 1 {
         var e = (*v)[i]
         e.key.deinit()
         e.data.deinit()
-        i += 1
     }
     (*v).deinit()
     *v = vec<renderer_stroke_cache_entry_t>.alloc(&ac.heap, renderer_stroke_cache_entry_t{}, 0)
@@ -435,10 +427,8 @@ fn renderer_stroke_cache_swap(ptr<renderer_stroke_cache_t> cache) {
 
 fn renderer_stroke_key_eq(ptr<vec<i32>> a, ptr<vec<i32>> b):bool {
     if (*a).len() != (*b).len() { return false }
-    var i = 0
-    for i < (*a).len() {
+    for var i = 0; i < (*a).len(); i += 1 {
         if (*a)[i] != (*b)[i] { return false }
-        i += 1
     }
     return true
 }
@@ -514,10 +504,8 @@ pub fn renderer_stroke_cache_get(ptr<renderer_stroke_cache_t> cache, ptr<stroke_
         var data = vec<u8>.alloc(&ac.heap, 0 as u8, w * h)
         if w > 0 && h > 0 { frame_stroke_shapes_mask(vector, shapes, count, width, scale, area, &data[0]) }
         var copy = vec<i32>.alloc(&ac.heap, 0 as i32, key.len())
-        var k = 0
-        for k < key.len() {
+        for var k = 0; k < key.len(); k += 1 {
             copy[k] = (*key)[k]
-            k += 1
         }
         var entry = renderer_stroke_cache_entry_t{}
         entry.hash = hash

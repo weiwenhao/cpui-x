@@ -279,12 +279,10 @@ fn text_wrap_tables():ptr<text_wrap_tables_t> {
     t.pairs = vec<u8>.alloc(&ac.heap, 0 as u8, (TEXT_WRAP_LB_CLASSES + 1) * TEXT_WRAP_LB_COLUMNS)
     [text_wrap_unit_t; 2] pair = [text_wrap_unit_t{cp: 0x4E00}, text_wrap_unit_t{cp: 0x4E00}]
     var units = &pair[0] as anyptr as ptr<text_wrap_unit_t>
-    var a = 0
-    for a <= TEXT_WRAP_LB_ROW_SPACE {
+    for var a = 0; a <= TEXT_WRAP_LB_ROW_SPACE; a += 1 {
         var cls = a
         if a == TEXT_WRAP_LB_ROW_SPACE { cls = TEXT_WRAP_LB_SP }
-        var b = 0
-        for b < TEXT_WRAP_LB_CLASSES {
+        for var b = 0; b < TEXT_WRAP_LB_CLASSES; b += 1 {
             var known = false
             if a == TEXT_WRAP_LB_ROW_SPACE {
                 // LB15b and LB15d look at what follows.
@@ -299,16 +297,12 @@ fn text_wrap_tables():ptr<text_wrap_tables_t> {
                 if text_wrap_lb_break_between(units, 2, 0) { v = 1 as u8 }
                 t.pairs[a * TEXT_WRAP_LB_COLUMNS + b] = v
             }
-            b += 1
         }
         if a < TEXT_WRAP_LB_CLASSES && text_wrap_lb_plain(a) { t.pairs[a * TEXT_WRAP_LB_COLUMNS + TEXT_WRAP_LB_CLASSES] = 1 as u8 }
-        a += 1
     }
     t.ascii = vec<u8>.alloc(&ac.heap, 0 as u8, 128)
-    var c = 0
-    for c < 128 {
+    for var c = 0; c < 128; c += 1 {
         t.ascii[c] = text_edit_lb_class(c) as u8
-        c += 1
     }
     t.ready = true
     return t
@@ -419,14 +413,12 @@ fn text_wrap_memo_start(ptr<text_wrap_memo_t> memo):void {
 pub fn text_wrap_forget():void {
     text_wrap_known_forget()
     var memos = text_wrap_memos()
-    var i = 0
-    for i <= TEXT_WRAP_MEMO_EMPTY {
+    for var i = 0; i <= TEXT_WRAP_MEMO_EMPTY; i += 1 {
         var memo = &memos.all[i]
         text_wrap_memo_start(memo)
         text_wrap_keep(&memo.text, 0)
         text_wrap_keep(&memo.breaks, 0)
         text_wrap_keep(&memo.rows, 0)
-        i += 1
     }
 }
 
@@ -638,10 +630,8 @@ fn text_wrap_find_breaks(ptr<text_wrap_memo_t> memo, int len, int from, bool use
 pub fn text_wrap_breaks(string paragraph):vec<int> {
     var out = vec<int>.alloc(&ac.heap, 0, 0)
     var memo = text_wrap_memo(paragraph, 0)
-    var i = 0
-    for i < memo.breaks.len() {
+    for var i = 0; i < memo.breaks.len(); i += 1 {
         out.push(memo.breaks[i])
-        i += 1
     }
     return out
 }
@@ -662,10 +652,8 @@ pub fn text_wrap_breaks_by_rules(string paragraph):vec<int> {
 pub fn text_wrap_break_ranges(string paragraph, int base):vec<text_wrap_range_t> {
     var memo = text_wrap_memo(paragraph, 0)
     var out = vec<text_wrap_range_t>.alloc(&ac.heap, text_wrap_range_t{}, 0)
-    var i = 1
-    for i < memo.breaks.len() {
+    for var i = 1; i < memo.breaks.len(); i += 1 {
         out.push(text_wrap_range_t{start: base + memo.breaks[i - 1], end: base + memo.breaks[i]})
-        i += 1
     }
     return out
 }

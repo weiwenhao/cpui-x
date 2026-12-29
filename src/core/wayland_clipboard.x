@@ -49,10 +49,8 @@ fn wl_clipboard_start():void {
 }
 
 fn wl_offer_at(u32 id):ptr<wl_offer_t> {
-    var i = 0
-    for i < 4 {
+    for var i = 0; i < 4; i += 1 {
         if g_wl_offers[i].id == id { return &g_wl_offers[i] }
-        i += 1
     }
     return null
 }
@@ -84,10 +82,8 @@ fn wl_data_event(int opcode, int at):void {
 
 fn wl_offer_event(ptr<wl_offer_t> offer, int opcode, int at):void {
     if opcode != 0 { return }
-    var i = 0
-    for i < offer.best {
+    for var i = 0; i < offer.best; i += 1 {
         if wl_is(at, wl_text_type(i)) { offer.best = i }
-        i += 1
     }
 }
 
@@ -158,11 +154,9 @@ fn wl_clipboard_read():(bool, string) {
             whole = got == 0
             break
         }
-        var i = 0
-        for i < got {
+        for var i = 0; i < got; i += 1 {
             // Lines end as here, whatever the other program ends them with (smithay-clipboard normalize_to_lf).
             if part[i] == 10 && bytes.len() > 0 && bytes[bytes.len() - 1] == 13 { bytes[bytes.len() - 1] = 10 } else { bytes.push(part[i]) }
-            i += 1
         }
     }
     libc.close(ends[0])
@@ -178,10 +172,8 @@ fn wl_clipboard_write(string text):bool {
     g_wl_copied = string.alloc(&ac.heap, text.ref(), text.len())
     g_wl_source = wl_new_id()
     wl_call1(g_wl_data_manager, 0, g_wl_source)
-    var i = 0
-    for i < WL_TEXT_TYPES {
+    for var i = 0; i < WL_TEXT_TYPES; i += 1 {
         wl_call_string(g_wl_source, 0, wl_text_type(i))
-        i += 1
     }
     wl_call2(g_wl_data_device, 1, g_wl_source, g_wl_input_serial)
     wl_flush()

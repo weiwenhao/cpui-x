@@ -135,10 +135,8 @@ pub fn bitmap_t.rgba_len(self):int { return self.rgba.len() }
 pub fn bitmap_t.rgba_at(self, int i):u8 { return self.rgba[i] }
 pub fn bitmap_t.equals(self, bitmap_t other):bool {
     if self.width != other.width || self.height != other.height || self.rgba.len() != other.rgba.len() { return false }
-    var i = 0
-    for i < self.rgba.len() {
+    for var i = 0; i < self.rgba.len(); i += 1 {
         if self.rgba[i] != other.rgba[i] { return false }
-        i += 1
     }
     return true
 }

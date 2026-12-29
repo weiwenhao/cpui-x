@@ -70,10 +70,8 @@ pub fn tray_menu_new():tray_menu_t {
 
 fn tray_clone_nodes(vec<tray_node_t> src):vec<tray_node_t> {
     var out = vec<tray_node_t>.alloc(&ac.heap, tray_node_t{}, 0)
-    var i = 0
-    for i < src.len() {
+    for var i = 0; i < src.len(); i += 1 {
         out.push(src[i])
-        i += 1
     }
     return out
 }
@@ -114,13 +112,11 @@ pub fn tray_menu_t.with_submenu(self, string label, tray_menu_t child):tray_menu
     var offset = nodes.len()
     var child_root = -1
     if child.root >= 0 { child_root = child.root + offset }
-    var i = 0
-    for i < child.nodes.len() {
+    for var i = 0; i < child.nodes.len(); i += 1 {
         var c = child.nodes[i]
         if c.next >= 0 { c.next = c.next + offset }
         if c.child >= 0 { c.child = c.child + offset }
         nodes.push(c)
-        i += 1
     }
     var at = nodes.len()
     nodes.push(tray_node_t{kind: TRAY_ENTRY_SUBMENU, label: label, child: child_root, next: -1})
@@ -169,15 +165,11 @@ pub type desktop_error_t = struct {
 
 fn desktop_concat(string a, string b):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    var i = 0
-    for i < a.len() {
+    for var i = 0; i < a.len(); i += 1 {
         out.push(a[i])
-        i += 1
     }
-    i = 0
-    for i < b.len() {
+    for var i = 0; i < b.len(); i += 1 {
         out.push(b[i])
-        i += 1
     }
     if out.len() == 0 { out.deinit(); return '' }
     var text = string.alloc(&ac.heap, &out[0] as anyptr, out.len())
