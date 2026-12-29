@@ -9,7 +9,7 @@ protocols="$(pkg-config --variable=pkgdatadir wayland-protocols)"
 names=()
 for path in stable/xdg-shell/xdg-shell stable/viewporter/viewporter stable/tablet/tablet-v2 staging/fractional-scale/fractional-scale-v1 \
     staging/cursor-shape/cursor-shape-v1 unstable/xdg-decoration/xdg-decoration-unstable-v1 unstable/text-input/text-input-unstable-v3 \
-    unstable/xdg-foreign/xdg-foreign-unstable-v2 staging/ext-background-effect/ext-background-effect-v1 "$ROOT"/tests/tools/wayland/protocols/*.xml; do
+    unstable/xdg-foreign/xdg-foreign-unstable-v2 unstable/xdg-output/xdg-output-unstable-v1 staging/ext-background-effect/ext-background-effect-v1 "$ROOT"/tests/tools/wayland/protocols/*.xml; do
     name="$(basename "$path" .xml)"
     names+=("$OUT/$name.c")
     [ -f "$path" ] || path="$protocols/$path.xml"
@@ -48,6 +48,7 @@ nax="${NAX_BIN:-nax}"
 "$nax" build -o "$OUT/windows" tests/tools/wayland/windows.x
 "$nax" build -o "$OUT/dialogs" tests/tools/wayland/dialogs.x
 "$nax" build -o "$OUT/layer" tests/tools/wayland/layer.x
+"$nax" build -o "$OUT/screens" tests/tools/wayland/screens.x
 failed=0
 # check <what> <times> <line> <program> <step>...: the line comes so many times, and nothing goes wrong.
 check() {
@@ -82,6 +83,24 @@ DECORATION=1 check "a window as small as its title bar" 1 "window 160x1 in 160x1
     counter size,160,35,4 wait,100 save,/dev/null close
 check "input methods in a second window" 2 "text on" windows focus close focus close
 check "what was meant for a closed window" 1 "window 2 focus" windows close,2 focus close
+
+# The screens: what the program says is these lines and no other.
+screens() {
+    local what="$1" lines="$2" log="$OUT/case.log"
+    shift 2
+    run "$OUT/screens" "$@" >"$log" 2>&1 || true
+    if diff <(echo "$lines") <(grep '^screen\|^on \|^changed\|ERROR\|the program ended' "$log"); then echo "passed: $what"; else echo "FAILED: $what"; failed=1; fi
+}
+screens "two screens, the second comes and goes" "screen 0 0 2400 1500 scale 1.500000
+changed
+screen 0 0 2400 1500 scale 1.500000
+screen 1600 0 1080 1920 scale 1.000000
+screen 0 0 2400 1500 scale 1.500000
+screen 1600 0 1080 1920 scale 1.000000
+on the one at 1600 0
+changed
+screen 0 0 2400 1500 scale 1.500000" screen wait,100 on,1 enter,10,10 click screen wait,100 close
+HIDE=zxdg_output_manager_v1 screens "a compositor that tells no size in points" "screen 0 0 2400 1500 scale 2.000000" wait,50 close
 
 # A window over all others: lines <what> <the lines that must come, in this order> <step>...
 over() {

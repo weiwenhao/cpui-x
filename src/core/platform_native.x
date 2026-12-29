@@ -336,20 +336,29 @@ pub fn platform_native_window_set_input_area(platform_native_handle_t h, bool ha
     wl_input_changed(w)
     return true
 }
-// Blurs what is behind `area` of the window, whose corners are round, from the next frame on. False if the compositor does not do
-// that, or only by rules of its user. Linux only.
-pub fn platform_native_window_set_blur(platform_native_handle_t h, bool has, render.rect_t area, f32 radius):bool {
+// A part of a window, and how round its corners are.
+pub type platform_native_blur_t = struct {
+    render.rect_t area
+    f32 radius
+}
+// In how many parts at most.
+pub const PLATFORM_NATIVE_BLURS = 8
+// Blurs what is behind these parts of the window, `areas`' first `n`, from the next frame on; nothing if there are none. False if the
+// compositor does not do that, or only by rules of its user. Linux only.
+pub fn platform_native_window_set_blur(platform_native_handle_t h, ptr<[platform_native_blur_t; PLATFORM_NATIVE_BLURS]> areas, int n):bool {
     var w = wl_window_at(h)
     if w == null || g_wl_effects == 0 || !g_wl_blurs { return false }
-    [i32; 4] to = [area.x as i32, area.y as i32, area.w as i32, area.h as i32]
-    var same = has == w.has_blur && radius as i32 == w.blur_radius
-    for i in 0..4 {
-        if to[i] != w.blur_area[i] { same = false }
+    var same = n == w.blurs
+    for i in 0..n {
+        var a = areas[i]
+        [i32; 5] to = [a.area.x as i32, a.area.y as i32, a.area.w as i32, a.area.h as i32, a.radius as i32]
+        for k in 0..5 {
+            if to[k] != w.blur_areas[i][k] { same = false }
+        }
+        w.blur_areas[i] = to
     }
     if same { return true }
-    w.has_blur = has
-    w.blur_area = to
-    w.blur_radius = radius as i32
+    w.blurs = n
     if w.surface != 0 { wl_blur(w) }
     return true
 }
@@ -469,11 +478,11 @@ pub fn platform_native_set_app_id(string id):bool {
 pub fn platform_native_window_set_icon(platform_native_handle_t h, bitmap_t icon):bool { return false }
 
 pub fn platform_native_monitors(platform_native_handle_t h):vec<platform_native_monitor_t> {
-    return vec<platform_native_monitor_t>.alloc(&ac.heap, platform_native_monitor_t{}, 0)
+    return wl_monitors()
 }
 
 pub fn platform_native_window_current_monitor(platform_native_handle_t h):(bool, render.rect_t) {
-    return (false, render.rect_t{})
+    return wl_monitor_of(wl_window_at(h))
 }
 
 pub fn platform_native_show_file_dialog(platform_native_handle_t h, u64 request, file_dialog_t dialog):bool {
@@ -487,7 +496,7 @@ pub fn platform_native_test_file_dialog_panel(file_dialog_t dialog):platform_nat
     return platform_native_panel_info_t{}
 }
 
-pub fn platform_native_watch_screens():bool { return false }
+pub fn platform_native_watch_screens():bool { return wl_outputs_ask() }
 pub fn platform_native_test_post_screens_changed():bool { return false }
 
 // DropTarget (Windows and macOS): no window here, so no drops.

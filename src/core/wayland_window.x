@@ -93,16 +93,17 @@ type wl_window_t = struct {
     i32 layer_height
     i32 x
     i32 y
+    // The screen it came to last, 0 while the program has not asked for screens.
+    u32 output
     // It does not take the keyboard; if it does, what keeps it there.
     bool unfocused
     u32 grab
     bool click_through
     bool has_input_area
     [i32; 4] input_area
-    // What is behind this part, whose corners are round, is blurred.
-    bool has_blur
-    [i32; 4] blur_area
-    i32 blur_radius
+    // What is behind these parts is blurred: how many, and of each where it is and how round its corners are.
+    int blurs
+    [[i32; 5]; PLATFORM_NATIVE_BLURS] blur_areas
     u32 blur
     // The file dialog over it, or null: core/file_dialog_portal.x.
     ptr<portal_dialog_t> dialog
@@ -214,12 +215,18 @@ fn wl_string(int at):string {
 }
 
 fn wl_bind(int at, string kind, u32 most):u32 {
-    var words = at + 4 + 4 + (wl_word(at + 4) as int + 3) / 4 * 4
-    var version = wl_word(words)
+    var version = wl_global_version(at)
     if version > most { version = most }
+    return wl_bind_global(wl_word(at), kind, version)
+}
+
+// The version of the global that wl_registry.global at `at` tells of.
+fn wl_global_version(int at):u32 { return wl_word(at + 8 + (wl_word(at + 4) as int + 3) / 4 * 4) }
+
+fn wl_bind_global(u32 name, string kind, u32 version):u32 {
     var id = wl_new_id()
     wl_begin(g_wl_registry, 0, 64)
-    wl_put(wl_word(at))
+    wl_put(name)
     wl_put_string(kind)
     wl_put(version)
     wl_put(id)
@@ -242,10 +249,12 @@ fn wl_global(int at):void {
     if wl_is(name, 'zxdg_exporter_v2') { g_wl_exporter = wl_bind(at, 'zxdg_exporter_v2', 1) }
     if wl_is(name, 'zwlr_layer_shell_v1') {
         g_wl_layers = wl_bind(at, 'zwlr_layer_shell_v1', 4)
-        g_wl_layers_version = wl_word(name + 4 + (wl_word(name) as int + 3) / 4 * 4)
+        g_wl_layers_version = wl_global_version(at)
     }
     if wl_is(name, 'ext_background_effect_manager_v1') { g_wl_effects = wl_bind(at, 'ext_background_effect_manager_v1', 1) }
     if wl_is(name, 'hyprland_focus_grab_manager_v1') { g_wl_grabs = wl_bind(at, 'hyprland_focus_grab_manager_v1', 1) }
+    if wl_is(name, 'wl_output') { wl_output_global(wl_word(at), wl_global_version(at)) }
+    if wl_is(name, 'zxdg_output_manager_v1') { g_wl_xdg_outputs_name = wl_word(at) }
     if wl_is(name, 'wp_cursor_shape_manager_v1') { g_wl_cursors = wl_bind(at, 'wp_cursor_shape_manager_v1', 1) }
 }
 
@@ -258,7 +267,7 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
         return
     }
     if object == g_wl_registry {
-        if opcode == 0 { wl_global(at) }
+        if opcode == 0 { wl_global(at) } else { wl_output_gone(wl_word(at)) }
         return
     }
     if object == g_wl_sync && g_wl_sync != 0 {
@@ -305,6 +314,7 @@ fn wl_event(u32 object, int opcode, int at, int size):void {
     for var i = 0; i < WL_WINDOWS; i += 1 {
         if g_wl_windows[i].surface != 0 && wl_window_event(i, &g_wl_windows[i], object, opcode, at) { return }
     }
+    if wl_output_event(object, opcode, at) { return }
     wl_zombie_event(object, opcode)
 }
 
@@ -379,6 +389,7 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
         return true
     }
     if object == w.surface {
+        if opcode == 0 { w.output = wl_word(at) }
         // wl_surface.preferred_buffer_scale, where there is nothing finer.
         if opcode == 2 && w.fraction == 0 && w.viewport != 0 { wl_scale(i, wl_word(at) * 120) }
         return true
@@ -658,7 +669,7 @@ fn wl_window_open(ptr<wl_window_t> w):void {
         }
     }
     if w.click_through || w.has_input_area { wl_input_area(w) }
-    if w.has_blur { wl_blur(w) }
+    if w.blurs > 0 { wl_blur(w) }
     // Asks for the first configure, which comes while the first frame is laid out.
     wl_call(w.surface, 6)
     wl_flush()

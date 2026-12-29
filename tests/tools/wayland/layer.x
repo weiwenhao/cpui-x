@@ -23,7 +23,9 @@ fn main() {
     core.platform_native_window_set_transparent(window, true)
     core.platform_native_window_set_always_on_top(window, true)
     core.platform_native_window_set_position(window, core.PLATFORM_CENTERED, 40)
-    core.platform_native_window_set_blur(window, true, render.rect_new(0.0, 0.0, 200.0, 100.0), 8.0)
+    [core.platform_native_blur_t; core.PLATFORM_NATIVE_BLURS] blur = []
+    blur[0] = core.platform_native_blur_t{area: render.rect_new(0.0, 0.0, 200.0, 100.0), radius: 8.0}
+    core.platform_native_window_set_blur(window, &blur, 1)
     core.platform_native_window_show_focused(window, true)
     [i32; 2] ends = []
     libc.pipe(&ends[0] as anyptr)

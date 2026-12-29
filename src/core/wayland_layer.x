@@ -123,26 +123,14 @@ fn wl_input_area(ptr<wl_window_t> w):void {
     wl_call(region, 0)
 }
 
-// Asks for the blur of what is behind the window (ext-background-effect), or for none.
-fn wl_blur(ptr<wl_window_t> w):void {
-    if g_wl_effects == 0 { return }
-    if w.blur == 0 {
-        w.blur = wl_new_id()
-        wl_call2(g_wl_effects, 1, w.blur, w.surface)
-    }
-    if !w.has_blur {
-        wl_call1(w.blur, 1, 0)
-        return
-    }
-    var region = wl_new_id()
-    wl_call1(g_wl_compositor, 1, region)
-    var x = w.blur_area[0]
-    var y = w.blur_area[1]
-    var width = w.blur_area[2]
-    var height = w.blur_area[3]
-    var radius = w.blur_radius
+// A region is made of rectangles: a row each where the corners are.
+fn wl_add_rounded(u32 region, [i32; 5] area):void {
+    var x = area[0]
+    var y = area[1]
+    var width = area[2]
+    var height = area[3]
+    var radius = area[4]
     if radius * 2 > height { radius = height / 2 }
-    // A region is made of rectangles: a row each where the corners are.
     for var row = 0 as i32; row < radius; row += 1 {
         var up = (radius - row) as f32 - 0.5
         var inset = radius - libc.sqrtf((radius * radius) as f32 - up * up) as i32
@@ -150,6 +138,24 @@ fn wl_blur(ptr<wl_window_t> w):void {
         wl_call4(region, 1, (x + inset) as u32, (y + height - 1 - row) as u32, (width - inset * 2) as u32, 1)
     }
     wl_call4(region, 1, x as u32, (y + radius) as u32, width as u32, (height - radius * 2) as u32)
+}
+
+// Asks for the blur of what is behind the window (ext-background-effect), or for none.
+fn wl_blur(ptr<wl_window_t> w):void {
+    if g_wl_effects == 0 { return }
+    if w.blur == 0 {
+        w.blur = wl_new_id()
+        wl_call2(g_wl_effects, 1, w.blur, w.surface)
+    }
+    if w.blurs == 0 {
+        wl_call1(w.blur, 1, 0)
+        return
+    }
+    var region = wl_new_id()
+    wl_call1(g_wl_compositor, 1, region)
+    for i in 0..w.blurs {
+        wl_add_rounded(region, w.blur_areas[i])
+    }
     wl_call1(w.blur, 1, region)
     wl_call(region, 0)
 }
