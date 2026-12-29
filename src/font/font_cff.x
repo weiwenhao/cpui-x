@@ -1144,39 +1144,38 @@ type cff_sub_t = struct {
     cff_matrix_t matrix
 }
 
-// CffFontRef::subfont (FontDict::new, Subfont::new).
-fn cff_subfont(font_sfnt_t f, cff_font_t c, int index, font_coords_t coords, vec<int> values, vec<bool> fixed):cff_sub_t {
-    var data = f.data
-    var len = f.len
-    var table_len = c.limit - c.table
-    var sub = cff_sub_t{}
-    var start = c.private_start
-    var end = c.private_end
-    if c.kind != 0 {
-        var dict = cff_index_get(data, len, c.fdarray, index)
-        if dict[0] < 0 { return cff_sub_t{} }
-        var has_range = false
-        var pstart = 0
-        var psize = 0
-        var d = cff_dict_open(data, len, dict[0], dict[1] - dict[0], values, fixed, false)
-        for true {
-            var op = d.next()
-            if op == CFF_DICT_DONE { break }
-            if op == CFF_DICT_ERR { return cff_sub_t{} }
-            if op == 18 {
-                has_range = true
-                pstart = d.b
-                psize = d.a
-            } else if op == 1207 {
-                sub.has_matrix = true
-                sub.matrix = d.matrix
-            }
+// FontDict::new: where the private DICT of a font DICT is, (-1, -1) when it has none; its matrix goes in `sub`.
+fn cff_private_range(font_sfnt_t f, cff_font_t c, int index, vec<int> values, vec<bool> fixed, ptr<cff_sub_t> sub):(int, int) {
+    if c.kind == 0 { return (c.private_start, c.private_end) }
+    var dict = cff_index_get(f.data, f.len, c.fdarray, index)
+    if dict[0] < 0 { return (-1, -1) }
+    var has_range = false
+    var pstart = 0
+    var psize = 0
+    var d = cff_dict_open(f.data, f.len, dict[0], dict[1] - dict[0], values, fixed, false)
+    for true {
+        var op = d.next()
+        if op == CFF_DICT_DONE { break }
+        if op == CFF_DICT_ERR { return (-1, -1) }
+        if op == 18 {
+            has_range = true
+            pstart = d.b
+            psize = d.a
+        } else if op == 1207 {
+            sub.has_matrix = true
+            sub.matrix = d.matrix
         }
-        if !has_range || pstart < 0 || psize < 0 || pstart + psize > table_len { return cff_sub_t{} }
-        start = c.table + pstart
-        end = start + psize
     }
-    var p = cff_dict_open(data, len, start, end - start, values, fixed, true)
+    if !has_range || pstart < 0 || psize < 0 || pstart + psize > c.limit - c.table { return (-1, -1) }
+    return (c.table + pstart, c.table + pstart + psize)
+}
+
+// CffFontRef::subfont (Subfont::new).
+fn cff_subfont(font_sfnt_t f, cff_font_t c, int index, font_coords_t coords, vec<int> values, vec<bool> fixed):cff_sub_t {
+    var sub = cff_sub_t{}
+    var (start, end) = cff_private_range(f, c, index, values, fixed, &sub)
+    if start < 0 { return cff_sub_t{} }
+    var p = cff_dict_open(f.data, f.len, start, end - start, values, fixed, true)
     p.blend = cff_blend_state(f, c, 0, coords)
     p.has_blend = p.blend.ok
     var rel = start - c.table

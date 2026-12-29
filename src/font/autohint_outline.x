@@ -212,11 +212,6 @@ fn ah_outline_t.mark_near_points(*self, int near_limit) {
     }
 }
 
-fn ah_abs(int v):int {
-    if v < 0 { return -v }
-    return v
-}
-
 fn ah_outline_t.compute_directions(*self, int near_limit) {
     var near_limit2 = 2 * near_limit - 1
     var pts = self.points
@@ -231,7 +226,7 @@ fn ah_outline_t.compute_directions(*self, int near_limit) {
             var prev = pts[prev_ix]
             var ox = point.fx - prev.fx
             var oy = point.fy - prev.fy
-            if ah_abs(ox) + ah_abs(oy) >= near_limit2 { break }
+            if cff_abs64(ox) + cff_abs64(oy) >= near_limit2 { break }
             point = prev
             ix = prev_ix
             prev_ix = ah_contour_prev(cf, cl, prev_ix)
@@ -250,7 +245,7 @@ fn ah_outline_t.compute_directions(*self, int near_limit) {
             var next = &pts[next_ix]
             out_x += next.fx - pt.fx
             out_y += next.fy - pt.fy
-            if ah_abs(out_x) + ah_abs(out_y) < near_limit {
+            if cff_abs64(out_x) + cff_abs64(out_y) < near_limit {
                 next.flags = next.flags | AH_WEAK_INTERPOLATION
                 if next_ix == first_ix { break }
                 continue
@@ -302,8 +297,8 @@ fn ah_outline_t.simplify_topology(*self) {
 
 // hypot of is_corner_flat_jit.
 fn ah_hypot_jit(int x0, int y0):int {
-    var x = ah_abs(x0)
-    var y = ah_abs(y0)
+    var x = cff_abs64(x0)
+    var y = cff_abs64(y0)
     if x > y { return x + ((3 * y) >> 3) }
     return y + ((3 * x) >> 3)
 }

@@ -124,16 +124,16 @@ fn ah_align_stem_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, int g
                         u_off = 32
                         d_off = 32
                     }
-                    var delta1 = ah_abs(original_center - (cur_pos1 - u_off))
-                    var delta2 = ah_abs(original_center - (cur_pos1 + d_off))
+                    var delta1 = cff_abs64(original_center - (cur_pos1 - u_off))
+                    var delta2 = cff_abs64(original_center - (cur_pos1 + d_off))
                     if delta1 < delta2 { cur_pos1 = cur_pos1 - u_off } else { cur_pos1 = cur_pos1 + d_off }
                     edges[edge_ix].pos = cur_pos1 - cur_len / 2
                     edges[edge2_ix].pos = cur_pos1 + cur_len / 2
                 } else {
                     var cur_pos1 = ah_pix_round(original_pos)
-                    var delta1 = ah_abs(cur_pos1 + (cur_len >> 1) - original_center)
+                    var delta1 = cff_abs64(cur_pos1 + (cur_len >> 1) - original_center)
                     var cur_pos2 = ah_pix_round(original_pos + original_len) - cur_len
-                    var delta2 = ah_abs(cur_pos2 + (cur_len >> 1) - original_center)
+                    var delta2 = cff_abs64(cur_pos2 + (cur_len >> 1) - original_center)
                     var new_pos = cur_pos2
                     if delta1 < delta2 { new_pos = cur_pos1 }
                     edges[edge_ix].pos = new_pos
@@ -155,8 +155,8 @@ fn ah_align_stem_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, int g
                 if cur_len < 96 {
                     var original_center = edge.opos + (original_len >> 1)
                     var cur_pos1 = ah_pix_round(original_center)
-                    var error1 = ah_abs(original_center - (cur_pos1 - u_off))
-                    var error2 = ah_abs(original_center - (cur_pos1 + d_off))
+                    var error1 = cff_abs64(original_center - (cur_pos1 - u_off))
+                    var error2 = cff_abs64(original_center - (cur_pos1 + d_off))
                     if error1 < error2 { cur_pos1 -= u_off } else { cur_pos1 += d_off }
                     var edge_pos = cur_pos1 - cur_len / 2
                     edges[edge_ix].pos = edge_pos
@@ -206,7 +206,7 @@ fn ah_hint_lowercase_m(vec<ah_edge_t> edges, int group) {
     var edge3 = edges[edge3_ix]
     var dist1 = edge2.opos - edge1.opos
     var dist2 = edge3.opos - edge2.opos
-    var span = ah_abs(dist1 - dist2)
+    var span = cff_abs64(dist1 - dist2)
     if group != AH_GROUP_DEFAULT {
         if edge1.link_ix != edge1_ix + 1 || edge2.link_ix != edge2_ix + 1 || edge3.link_ix != edge3_ix + 1 { return }
     }
@@ -259,7 +259,7 @@ fn ah_align_remaining_edges(ptr<ah_axis_t> axis, int group, bool top_to_bottom_h
             var edge = edges[edge_ix]
             if (edge.flags & AH_TOPO_DONE) != 0 { continue }
             var delta = 1000
-            if edge.serif_ix >= 0 && edge.serif_ix < edges.len() { delta = ah_abs(edges[edge.serif_ix].opos - edge.opos) }
+            if edge.serif_ix >= 0 && edge.serif_ix < edges.len() { delta = cff_abs64(edges[edge.serif_ix].opos - edge.opos) }
             if delta < 64 + 16 {
                 ah_align_serif_edge(axis, edge.serif_ix, edge_ix)
             } else if anchor_ix >= 0 {
@@ -342,14 +342,14 @@ fn ah_adjust_link(vec<ah_edge_t> edges, int edge_ix, bool next, bool top_to_bott
     if !order_check { return }
     if edge.link_ix < 0 || edge.link_ix >= n { return }
     var link = edges[edge.link_ix]
-    if ah_abs(link.pos - prev_edge.pos) > 16 { edges[edge_ix].pos = edge2.pos }
+    if cff_abs64(link.pos - prev_edge.pos) > 16 { edges[edge_ix].pos = edge2.pos }
 }
 
 fn ah_snap_width(vec<ah_scaled_width_t> widths, int width):int {
     var best_dist = 64 + 32 + 2
     var ref_width = width
     for var i = 0; i < widths.len(); i += 1 {
-        var dist = ah_abs(width - widths[i].scaled)
+        var dist = cff_abs64(width - widths[i].scaled)
         if dist < best_dist {
             best_dist = dist
             ref_width = widths[i].scaled
@@ -369,7 +369,7 @@ fn ah_stem_width(ptr<ah_scaled_axis_t> metrics, int group, ah_scale_t scale, int
     var is_vertical = metrics.dim == AH_DIM_VERTICAL
     var sign = 1
     if width < 0 { sign = -1 }
-    var dist = ah_abs(width)
+    var dist = cff_abs64(width)
     if (is_vertical && (scale.flags & AH_SCALE_VERTICAL_SNAP) == 0) || (!is_vertical && (scale.flags & AH_SCALE_HORIZONTAL_SNAP) == 0) {
         if group == AH_GROUP_DEFAULT {
             if (stem_flags & AH_TOPO_SERIF) != 0 && is_vertical && (dist < 3 * 64) {
@@ -382,7 +382,7 @@ fn ah_stem_width(ptr<ah_scaled_axis_t> metrics, int group, ah_scale_t scale, int
         }
         if metrics.widths.len() > 0 {
             var min_width = metrics.widths[0].scaled
-            var delta = ah_abs(dist - min_width)
+            var delta = cff_abs64(dist - min_width)
             if delta < 40 {
                 dist = min_width
                 if dist < 48 { dist = 48 }
@@ -410,7 +410,7 @@ fn ah_stem_width(ptr<ah_scaled_axis_t> metrics, int group, ah_scale_t scale, int
                             new_base_delta = (base_delta * (((30.0 as f32) - scale.size) as int)) / 20
                         }
                     }
-                    dist = (dist - ah_abs(new_base_delta) + 32) & -64
+                    dist = (dist - cff_abs64(new_base_delta) + 32) & -64
                 }
             }
         }
@@ -454,7 +454,7 @@ fn ah_stem_width(ptr<ah_scaled_axis_t> metrics, int group, ah_scale_t scale, int
             } else if dist < 128 {
                 dist = (dist + 22) & -64
                 if group == AH_GROUP_DEFAULT {
-                    var d = ah_abs(dist - original_dist)
+                    var d = cff_abs64(dist - original_dist)
                     if d >= 16 {
                         dist = original_dist
                         if dist < 48 { dist = (dist + 64) >> 1 }
@@ -555,6 +555,6 @@ fn ah_hint_normal_stem_cjk(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, i
     d_off2 = d_off2 - offset
     if d_off1 <= u_off1 { u_off1 = -d_off1 }
     if d_off2 <= u_off2 { u_off2 = -d_off2 }
-    if ah_abs(u_off1) <= ah_abs(u_off2) { delta = u_off1 } else { delta = u_off2 }
+    if cff_abs64(u_off1) <= cff_abs64(u_off2) { delta = u_off1 } else { delta = u_off2 }
     return ah_cjk_finish(axis, do_stem_adjust, edge, edge2, edge_ix, edge2_ix, cur_pos1, cur_len, delta)
 }

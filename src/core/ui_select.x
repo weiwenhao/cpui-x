@@ -4,6 +4,7 @@ import libc
 import reflect.{vec_t}
 import cpui.src.font.{font_ui}
 import cpui.src.simd
+import cpui.src.render
 
 // Port of crates/cpui/src/ui/select.rs: a button that lists its options under it to choose one.
 // Rust's value type V is generic; here an option is an int value and its text, as Rust's
@@ -207,7 +208,7 @@ type ui_select_widest_t = struct {
 // (select, combobox), and widest_ends the two ends of a number input.
 pub fn ui_core_t.widest(*self, u64 id, vec<select_option_t> options, f32 font):f32 {
     var hash = 0 as u64
-    hash = id_add(hash, label_f32_bits(font) as u64)
+    hash = id_add(hash, render.f32_bits(font) as u64)
     hash = select_labels_hash_asm(hash, select_options_data(&options), options.len())
     hash = id_add(hash, self.font_revision())
     var kept = self.local_mut_pair(id, 'widest', ui_select_widest_t{})
@@ -227,7 +228,7 @@ pub fn ui_core_t.widest(*self, u64 id, vec<select_option_t> options, f32 font):f
 // select.rs widest over number.rs's two ends (End's Display, written out as text).
 pub fn ui_core_t.widest_ends(*self, u64 id, ptr<ui_number_text_t> lo, ptr<ui_number_text_t> hi, f32 font):f32 {
     var hash = 0 as u64
-    hash = id_add(hash, label_f32_bits(font) as u64)
+    hash = id_add(hash, render.f32_bits(font) as u64)
     hash = select_bytes_hash_asm(hash, &lo.bytes[0] as anyptr, lo.len)
     hash = select_bytes_hash_asm(hash, &hi.bytes[0] as anyptr, hi.len)
     hash = id_add(hash, self.font_revision())

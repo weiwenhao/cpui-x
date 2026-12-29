@@ -100,13 +100,8 @@ fn si_errno():i32 {
     return *(si_errno_at() as ptr<i32>)
 }
 
-fn si_cstr(string s):anyptr {
-    var c = s.to_cstr()
-    return c as anyptr
-}
-
 fn si_env(string name):string {
-    var value = si_getenv(si_cstr(name))
+    var value = si_getenv(gs_cstr(name))
     if value == (0 as anyptr) { return '' }
     var n = si_strlen(value) as int
     if n == 0 { return '' }
@@ -167,7 +162,7 @@ fn si_itoa(u32 v):string {
 // st_mode (u16) at 4, st_uid (u32) at 16.
 fn si_is_private(string path):bool {
     [u64; 32] st = []
-    if si_lstat(si_cstr(path), &st[0] as anyptr) != 0 { return false }
+    if si_lstat(gs_cstr(path), &st[0] as anyptr) != 0 { return false }
     var mode = *((&st[0] as anyptr as int + 4) as anyptr as ptr<u16>) as int
     var uid = *((&st[0] as anyptr as int + 16) as anyptr as ptr<u32>)
     return (mode & 0xF000) == 0x4000 && uid == si_geteuid() && (mode & 63) == 0
@@ -181,7 +176,7 @@ fn si_directory():(bool, string) {
     var temp = si_env('TMPDIR')
     if temp.len() == 0 { temp = '/tmp' }
     var path = si_join(temp, si_cat('cpui-', si_itoa(si_geteuid())))
-    if si_mkdir(si_cstr(path), 448 as u16) != 0 && si_errno() != SI_EEXIST { return (false, 'cannot make the directory') }
+    if si_mkdir(gs_cstr(path), 448 as u16) != 0 && si_errno() != SI_EEXIST { return (false, 'cannot make the directory') }
     if !si_is_private(path) { return (false, si_cat(path, ' is not private to the user')) }
     return (true, path)
 }
@@ -297,7 +292,7 @@ fn si_claim(string id):si_acquired_t {
     if !ok { return si_failed(DESKTOP_ERROR_UNAVAILABLE, lock) }
     var slot = si_free_slot()
     if slot < 0 { return si_failed(DESKTOP_ERROR_UNAVAILABLE, 'too many instances held') }
-    var file = si_creat(si_cstr(lock), 384 as u16)
+    var file = si_creat(gs_cstr(lock), 384 as u16)
     if file < 0 { return si_failed(DESKTOP_ERROR_UNAVAILABLE, 'cannot open the lock file') }
     if si_flock(file, (SI_LOCK_EX | SI_LOCK_NB) as i32) != 0 {
         var error = si_errno()
@@ -305,7 +300,7 @@ fn si_claim(string id):si_acquired_t {
         if error == SI_EWOULDBLOCK { return si_acquired_t{kind: SI_TAKEN} }
         return si_failed(DESKTOP_ERROR_UNAVAILABLE, 'cannot lock the lock file')
     }
-    si_unlink(si_cstr(socket))
+    si_unlink(gs_cstr(socket))
     [u8; 106] addr = []
     var listener = si_socket(1, 1, 0)
     if listener < 0 || !si_address(socket, &addr) || si_bind(listener, &addr[0] as anyptr, 106 as u32) != 0 || si_listen(listener, 16) != 0 {
@@ -320,7 +315,7 @@ fn si_claim(string id):si_acquired_t {
     if si_pthread_create(&ep.thread as anyptr, 0 as anyptr, libc.to_cfn(si_serve as anyptr), ep as anyptr) != 0 {
         si_close(listener)
         si_close(file)
-        si_unlink(si_cstr(socket))
+        si_unlink(gs_cstr(socket))
         return si_failed(DESKTOP_ERROR_UNAVAILABLE, 'cannot start the thread')
     }
     g_si_endpoints[slot] = ep as anyptr as u64
@@ -413,7 +408,7 @@ pub fn single_instance_t.drop(*self):void {
         }
     }
     si_pthread_join(ep.thread, 0 as anyptr)
-    si_unlink(si_cstr(self.socket))
+    si_unlink(gs_cstr(self.socket))
     si_close(ep.listener)
     si_close(ep.lock_fd)
     for var i = 0; i < ep.count; i += 1 {

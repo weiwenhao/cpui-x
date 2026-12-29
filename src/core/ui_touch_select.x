@@ -28,9 +28,9 @@ pub fn ui_core_t.touch_selection(*self):void {
     // A finger down elsewhere hides the menu.
     var on_menu = false
     if ctx.has_active {
-        on_menu = ui_touch_in(&ctx.touch.menu, ctx.active)
+        on_menu = action_listed(&ctx.touch.menu, ctx.active)
     } else if ctx.has_hot {
-        on_menu = ui_touch_in(&ctx.touch.menu, ctx.hot)
+        on_menu = action_listed(&ctx.touch.menu, ctx.hot)
     }
     var showing_menu = !ctx.touch.has_drag && (!ctx.input.down || on_menu)
     var touch = &ctx.touch
@@ -76,13 +76,6 @@ pub fn ui_core_t.touch_selection(*self):void {
     if showing_menu { self.touch_edit_menu(front, back, editable, collapsed) }
     self.key_leave()
     self.with_theme_end(scope)
-}
-
-fn ui_touch_in(ptr<vec<u64>> ids, u64 id):bool {
-    for var i = 0; i < ids.len(); i += 1 {
-        if (*ids)[i] == id { return true }
-    }
-    return false
 }
 
 // Ui::edit_menu: the edit menu above or below the selection; sends the command to the selection's
@@ -149,7 +142,7 @@ fn ui_core_t.touch_edit_menu(*self, touch_end_t front, touch_end_t back, bool ed
     for var i = widgets; i < self.widgets.len(); i += 1 {
         touch.menu.push(self.widgets[i].id)
     }
-    if self.ctx.focus.focus_set && ui_touch_in(&touch.menu, self.ctx.focus.focus) {
+    if self.ctx.focus.focus_set && action_listed(&touch.menu, self.ctx.focus.focus) {
         self.ctx.focus.focus_set = focus_set
         self.ctx.focus.focus = focus
     }

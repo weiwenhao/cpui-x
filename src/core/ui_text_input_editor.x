@@ -77,11 +77,6 @@ fn ui_text_input_put(string s, int i, u8 b):void {
     *p = b
 }
 
-// text[start..end] borrowed.
-fn ui_text_input_view(ptr<vec_t> header, string text, int start, int end):string {
-    return text_view(header, (text.ref() as int + start) as anyptr, end - start)
-}
-
 // wrap::paragraph_dir: the direction of the paragraph holding byte `at`.
 pub fn ui_text_input_paragraph_dir(string text, int at_in):int {
     var at = at_in
@@ -90,7 +85,7 @@ pub fn ui_text_input_paragraph_dir(string text, int at_in):int {
     var end = ui_text_input_line_end(text.ref(), at, text.len())
     if end <= start { return TEXT_DIRECTION_LTR }
     var header = vec_t{}
-    return text_direction_of(ui_text_input_view(&header, text, start, end))
+    return text_direction_of(render.text_row_slice(&header, text, start, end))
 }
 
 fn ui_text_input_is_rtl(int dir):bool { return dir == TEXT_DIRECTION_RTL }
@@ -227,7 +222,7 @@ fn ui_text_input_layout_t.caret_x(*self, string line, int dir, int at, int affin
 // The graphemes of `s[a..b]`.
 fn ui_text_input_grapheme_count(string s, int a, int b):int {
     var header = vec_t{}
-    var part = ui_text_input_view(&header, s, a, b)
+    var part = render.text_row_slice(&header, s, a, b)
     var n = 0
     var at = 0
     for at < part.len() {
@@ -256,7 +251,7 @@ fn ui_text_input_stops(string line, bool right, bool word):vec<int> {
                 end += nx.len
             }
             var header = vec_t{}
-            var part = ui_text_input_view(&header, line, at, end)
+            var part = render.text_row_slice(&header, line, at, end)
             if text_edit_word_is_word_approx(part) {
                 var stop = at
                 if right != ui_text_input_is_rtl(text_direction_of(part)) { stop = end }
@@ -406,7 +401,7 @@ fn ui_text_input_layout_t.horizontal(*self, string text, ptr<text_wrap_rows_t> l
         var start = lines.at(row).start
         var end = lines.at(row).end
         var header = vec_t{}
-        var line = ui_text_input_view(&header, text, start, end)
+        var line = render.text_row_slice(&header, text, start, end)
         var dir = ui_text_input_paragraph_dir(text, start)
         var at = pos
         if at < start { at = start }
@@ -467,7 +462,7 @@ fn ui_text_input_layout_t.point(*self, string text, ptr<text_wrap_rows_t> lines,
     if at < start { at = start }
     if at > end { at = end }
     var header2 = vec_t{}
-    var line = ui_text_input_view(&header2, text, start, end)
+    var line = render.text_row_slice(&header2, text, start, end)
     var left = self.align_left(line, dir)
     return (left + self.caret_x(line, dir, at - start, affinity), (i as f32) * self.advance)
 }
@@ -489,7 +484,7 @@ fn ui_text_input_layout_t.offset(*self, string text, ptr<text_wrap_rows_t> lines
     var start = lines.at(i).start
     var end = lines.at(i).end
     var header2 = vec_t{}
-    var line = ui_text_input_view(&header2, text, start, end)
+    var line = render.text_row_slice(&header2, text, start, end)
     var dir = ui_text_input_paragraph_dir(text, start)
     // A right-to-left line is drawn inset from the left edge; measure from where it starts.
     var x = x_in - self.align_left(line, dir)
@@ -540,7 +535,7 @@ fn ui_text_input_wrap_width(anyptr ctx, string text, int start, int end):f32 {
     if end <= start { return 0.0 as f32 }
     var wc = ctx as ptr<ui_text_input_wrap_ctx_t>
     var header = vec_t{}
-    return wc.layout.width(ui_text_input_view(&header, text, start, end))
+    return wc.layout.width(render.text_row_slice(&header, text, start, end))
 }
 
 // Editor: the text of an input being edited this frame, its caret, its lines and its limits.

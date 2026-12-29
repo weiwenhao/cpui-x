@@ -313,10 +313,6 @@ pub fn font_catalog_find_styled(font_catalog_t catalog, string family, bool bold
     return best
 }
 
-fn font_catalog_empty_files():vec<font_file_t> {
-    return vec<font_file_t>.alloc(&ac.heap, font_file_t{}, 0)
-}
-
 // FontSpec::resolve against the catalog.
 pub fn font_catalog_resolve_spec(font_catalog_t catalog, font_spec_t spec, int platform):font_file_t {
     if spec.kind == FONT_SPEC_PATH {
@@ -350,7 +346,7 @@ pub fn font_catalog_resolve_spec(font_catalog_t catalog, font_spec_t spec, int p
 }
 
 pub fn font_catalog_resolve_list(font_catalog_t catalog, vec<font_spec_t> specs, int platform):vec<font_file_t> {
-    var out = font_catalog_empty_files()
+    var out = font_system_files_new()
     var limit = specs.len()
     if limit > FONT_SYSTEM_LISTED_FONTS { limit = FONT_SYSTEM_LISTED_FONTS }
     for var i = 0; i < limit; i += 1 {

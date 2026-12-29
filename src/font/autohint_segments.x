@@ -293,7 +293,7 @@ fn ah_build_segments(ptr<ah_outline_t> outline, ptr<ah_axis_t> axis):bool {
                             prev_segment.last_ix = point_ix
                             state.apply_to_segment(prev_segment, flat_threshold)
                         } else {
-                            if ah_abs(prev_state.max_coord - prev_state.min_coord) > ah_abs(state.max_coord - state.min_coord) {
+                            if cff_abs64(prev_state.max_coord - prev_state.min_coord) > cff_abs64(state.max_coord - state.min_coord) {
                                 if state.min_pos < prev_state.min_pos { prev_state.min_pos = state.min_pos }
                                 if state.max_pos > prev_state.max_pos { prev_state.max_pos = state.max_pos }
                                 prev_segment.last_ix = point_ix

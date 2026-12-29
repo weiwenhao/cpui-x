@@ -36,139 +36,13 @@ pub const RENDERER_STROKE_CACHE_ANGLE_QUANTUM = 4096
 // pixels, are dots (vector.rs::DOT).
 pub fn renderer_stroke_dot_reach():f32 { return 0.05 }
 
-fn renderer_stroke_tau():f32 { return 6.2831855 }
-fn renderer_stroke_frac_pi_2():f32 { return 1.5707964 }
-
-fn renderer_stroke_abs(f32 v):f32 {
-    if v < 0.0 { return -v }
-    return v
-}
-
-fn renderer_stroke_f32_bits(f32 v):u32 {
-    var p = &v as anyptr as ptr<u32>
-    return *p
-}
-
-fn renderer_stroke_finite(f32 v):bool {
-    var bits = renderer_stroke_f32_bits(v)
-    return (bits & 0x7f800000) != 0x7f800000
-}
-
-fn renderer_stroke_rem_euclid(f32 a, f32 b):f32 {
-    var r = libc.fmodf(a, b)
-    if r < 0.0 { r += b }
-    return r
-}
-
-// vector.rs::near: within `reach` in both axes.
-fn renderer_stroke_near(vpoint_t a, vpoint_t b, f32 reach):bool {
-    return renderer_stroke_abs(a.x - b.x) <= reach && renderer_stroke_abs(a.y - b.y) <= reach
-}
-
-// vector.rs::push_dot: a subpath of no length, closed, which strokes as its
-// caps: a dot with round ones, a square with square ones and nothing with
-// butt ones. The rasterizer drops segments shorter than a hundredth of a
-// pixel, and the caps of a subpath made of them.
-pub fn renderer_stroke_push_dot(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, vpoint_t at) {
-    (*verbs).push(PATH_VERB_MOVE_TO)
-    (*verbs).push(PATH_VERB_CLOSE)
-    (*points).push(at)
-}
-
-// Appends a circular arc approximated with at most 4 cubic Bezier segments
-// (max 90 degrees each), exactly as vector.rs::push_arc (also used by
-// Path::arc and rounded rectangles in vector.x).
-//
-// When `connect` is true, connects with LineTo from the current point;
-// otherwise starts a new subpath with MoveTo. When `close_full` is true and
-// the arc covers a full turn, closes the loop so stroked circles have no cap
-// seam.
-pub fn renderer_stroke_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy, f32 radius, f32 from, f32 to, bool connect, bool close_full) {
-    if !renderer_stroke_finite(radius) || radius < 0.0 || !renderer_stroke_finite(from) || !renderer_stroke_finite(to) {
-        return
-    }
-    if radius == 0.0 {
-        var p = vpoint_new(cx, cy)
-        if connect {
-            (*verbs).push(PATH_VERB_LINE_TO)
-            (*points).push(p)
-        } else {
-            (*verbs).push(PATH_VERB_MOVE_TO)
-            (*points).push(p)
-            (*verbs).push(PATH_VERB_LINE_TO)
-            (*points).push(p)
-        }
-        return
-    }
-    var tau = renderer_stroke_tau()
-    var span = to - from
-    var from_mod = renderer_stroke_rem_euclid(renderer_stroke_rem_euclid(from, tau), tau)
-    var full = renderer_stroke_abs(span) >= tau - 0.0001
-    if full {
-        if span >= 0.0 { span = tau } else { span = -tau }
-    }
-    var sc0 = sin_cos(from_mod)
-    var s0 = sc0[0]
-    var c0 = sc0[1]
-    var start = vpoint_new(cx + radius * c0, cy + radius * s0)
-    if connect {
-        (*verbs).push(PATH_VERB_LINE_TO)
-    } else {
-        (*verbs).push(PATH_VERB_MOVE_TO)
-    }
-    (*points).push(start)
-
-    if span == 0.0 {
-        if !connect {
-            (*verbs).push(PATH_VERB_LINE_TO)
-            (*points).push(start)
-        }
-        return
-    }
-
-    // ceil of a positive value; the expression is positive here.
-    var fseg = renderer_stroke_abs(span) / renderer_stroke_frac_pi_2() - 0.0001
-    var cseg = libc.ceilf(fseg) as int
-    if cseg < 1 { cseg = 1 }
-    var segments = cseg
-    var step = span / (segments as f32)
-    f32 k = (4.0 / 3.0) * libc.tanf(step / 4.0)
-
-    var sin0 = s0
-    var cos0 = c0
-    var p0 = start
-    for var i = 0; i < segments; i += 1 {
-        var last = i + 1 == segments
-        var a1 = from_mod + ((i + 1) as f32) * step
-        var sin1 = s0
-        var cos1 = c0
-        if !(full && last) {
-            var sc1 = sin_cos(a1)
-            sin1 = sc1[0]
-            cos1 = sc1[1]
-        }
-        var p3 = vpoint_new(cx + radius * cos1, cy + radius * sin1)
-        if full && last { p3 = start }
-        var cp1 = vpoint_new(p0.x - k * radius * sin0, p0.y + k * radius * cos0)
-        var cp2 = vpoint_new(p3.x + k * radius * sin1, p3.y - k * radius * cos1)
-        (*verbs).push(PATH_VERB_CURVE_TO)
-        (*points).push(cp1)
-        (*points).push(cp2)
-        (*points).push(p3)
-        sin0 = sin1
-        cos0 = cos1
-        p0 = p3
-    }
-    if full && close_full { (*verbs).push(PATH_VERB_CLOSE) }
-}
-
 // vector.rs::dot: the point of `shape` if it is no more than `reach` across.
 // Returns (found, point); `point` is meaningless when found is false.
 pub fn renderer_stroke_dot(stroke_t shape, f32 reach):(bool, vpoint_t) {
     if shape.kind == STROKE_LINE {
         var from = vpoint_new(shape.x0, shape.y0)
         var to = vpoint_new(shape.x1, shape.y1)
-        if renderer_stroke_near(from, to, reach) { return (true, from) }
+        if vector_near(from, to, reach) { return (true, from) }
         return (false, vpoint_t{})
     }
     if shape.kind == STROKE_CIRCLE {
@@ -183,11 +57,6 @@ pub fn renderer_stroke_dot(stroke_t shape, f32 reach):(bool, vpoint_t) {
     var at = vpoint_new(shape.x0 + shape.r * c, shape.y0 + shape.r * s)
     if shape.to >= shape.from && shape.r >= 0.0 && small { return (true, at) }
     return (false, vpoint_t{})
-}
-
-fn renderer_stroke_at(ptr<stroke_t> shapes, int i):stroke_t {
-    var p = (shapes as anyptr as int + i * @sizeof(stroke_t)) as anyptr as ptr<stroke_t>
-    return *p
 }
 
 // Vec::clear: emptied, the storage kept.
@@ -207,7 +76,7 @@ pub fn renderer_stroke_write(stroke_t shape, f32 scale, ptr<vec<u8>> verbs, ptr<
     renderer_stroke_clear_points(points)
     var dot = renderer_stroke_dot(shape, renderer_stroke_dot_reach() / scale)
     if dot[0] {
-        renderer_stroke_push_dot(verbs, points, dot[1])
+        vector_push_dot(verbs, points, dot[1])
         return
     }
     if shape.kind == STROKE_LINE {
@@ -218,11 +87,11 @@ pub fn renderer_stroke_write(stroke_t shape, f32 scale, ptr<vec<u8>> verbs, ptr<
         return
     }
     if shape.kind == STROKE_CIRCLE {
-        renderer_stroke_push_arc(verbs, points, shape.x0, shape.y0, shape.r, 0.0, renderer_stroke_tau(), false, true)
+        vector_push_arc(verbs, points, shape.x0, shape.y0, shape.r, 0.0, VECTOR_TAU, false, true)
         return
     }
     if shape.to >= shape.from {
-        renderer_stroke_push_arc(verbs, points, shape.x0, shape.y0, shape.r, shape.from, shape.to, false, true)
+        vector_push_arc(verbs, points, shape.x0, shape.y0, shape.r, shape.from, shape.to, false, true)
     }
 }
 
@@ -257,7 +126,7 @@ pub fn renderer_stroke_cache_key(ptr<stroke_t> shapes, int count, f32 width, f32
     vector_vec_empty(key as anyptr)
     key.push(renderer_stroke_q(width * scale))
     for var i = 0; i < count; i += 1 {
-        var s = renderer_stroke_at(shapes, i).wrapped()
+        var s = stroke_at(shapes, i).wrapped()
         if s.kind == STROKE_LINE {
             key.push(0)
             key.push(renderer_stroke_q(s.x0 * scale - ox))
@@ -270,7 +139,7 @@ pub fn renderer_stroke_cache_key(ptr<stroke_t> shapes, int count, f32 width, f32
             key.push(renderer_stroke_q(s.y0 * scale - oy))
             key.push(renderer_stroke_q(s.r * scale))
         } else {
-            var tau = renderer_stroke_tau()
+            var tau = VECTOR_TAU
             var span = s.to - s.from
             if span < 0.0 { span = 0.0 }
             if span > tau { span = tau }
@@ -469,8 +338,8 @@ fn renderer_stroke_cache_exact(ptr<renderer_stroke_cache_t> cache, ptr<stroke_t>
     if (*cache).bytes > (*cache).hard { renderer_stroke_cache_swap(cache) }
     var hasher = fx_hasher_new()
     hasher.write(shapes as anyptr, count * @sizeof(stroke_t))
-    hasher.write_u32(renderer_stroke_f32_bits(width))
-    hasher.write_u32(renderer_stroke_f32_bits(scale))
+    hasher.write_u32(f32_bits(width))
+    hasher.write_u32(f32_bits(scale))
     var hash = hasher.finish()
     var key = vec<i32>.alloc(&ac.heap, -1 as i32, 1)
     var data = vec<u8>.alloc(&ac.heap, 0 as u8, area.width() * area.height())

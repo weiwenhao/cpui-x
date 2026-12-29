@@ -1,6 +1,7 @@
 mod core
 
 import libc
+import cpui.src.render
 
 // Port of crates/cpui/src/inertia.rs. Instant is f64 seconds (CPUI's platform
 // Instant); Options are has_* flags. `Option<(Id, f32)>` returns are tuples with
@@ -55,16 +56,14 @@ pub type inertia_t = struct {
     f64 notch_at
 }
 
-fn inertia_abs(f32 v):f32 { if v < 0.0 { return -v }; return v }
-fn inertia_clamp(f32 v, f32 lo, f32 hi):f32 { if v < lo { return lo }; if v > hi { return hi }; return v }
 fn inertia_secs(f64 now, f64 before):f32 { var d = now - before; if d < 0.0 { d = 0.0 }; return d as f32 }
 fn inertia_ease_out(f32 t, f32 start):f32 {
-    var x = inertia_clamp(t, 0.0, 1.0)
+    var x = render.clamp_f32(t, 0.0, 1.0)
     var v = start
     return x * (v + x * x * ((10.0 - 6.0 * v) + x * ((8.0 * v - 15.0) + x * (6.0 - 3.0 * v))))
 }
 fn inertia_ease_out_slope(f32 t, f32 start):f32 {
-    var x = inertia_clamp(t, 0.0, 1.0)
+    var x = render.clamp_f32(t, 0.0, 1.0)
     var v = start
     return v + x * x * (3.0 * (10.0 - 6.0 * v) + x * (4.0 * (8.0 * v - 15.0) + x * 5.0 * (6.0 - 3.0 * v)))
 }
@@ -115,10 +114,10 @@ pub fn inertia_t.release(*self, f64 now) {
     var drag = self.drag_state
     self.has_drag = false
     var speed = inertia_speed(drag, now)
-    if inertia_abs(speed) >= inertia_c_min_speed() {
+    if render.fabs_f32(speed) >= inertia_c_min_speed() {
         self.has_fling = true
         self.fling_id = drag.id
-        self.fling_speed = inertia_clamp(speed, -inertia_c_max_speed(), inertia_c_max_speed())
+        self.fling_speed = render.clamp_f32(speed, -inertia_c_max_speed(), inertia_c_max_speed())
         self.aimed = false
         self.has_left = false
     }
@@ -182,7 +181,7 @@ pub fn inertia_t.notch(*self, u64 id, f32 delta, f64 at, f64 now, f32 dt) {
     var start = inertia_c_start()
     if has_speed {
         var ratio = speed * duration / distance
-        start = inertia_clamp(ratio, inertia_c_resume(), inertia_c_start())
+        start = render.clamp_f32(ratio, inertia_c_resume(), inertia_c_start())
     }
     var g2 = inertia_glide_t{}
     g2.id = id
@@ -223,7 +222,7 @@ pub fn inertia_t.unaimed_fling(self):(bool, u64, f32) {
     var s = self.fling_speed
     f32 sign = 1.0
     if s < 0.0 { sign = -1.0 }
-    return (true, self.fling_id, sign * (inertia_abs(s) - inertia_c_min_speed()) / inertia_decay())
+    return (true, self.fling_id, sign * (render.fabs_f32(s) - inertia_c_min_speed()) / inertia_decay())
 }
 
 pub fn inertia_t.aim(*self, f32 distance):void {
@@ -231,12 +230,12 @@ pub fn inertia_t.aim(*self, f32 distance):void {
     self.has_left = true
     self.left = distance
     if !self.has_fling { return }
-    if inertia_abs(distance) < 1.0 || distance * self.fling_speed < 0.0 {
+    if render.fabs_f32(distance) < 1.0 || distance * self.fling_speed < 0.0 {
         self.has_fling = false
         self.has_left = false
         return
     }
-    var wanted = inertia_abs(distance) * inertia_decay() + inertia_c_min_speed()
+    var wanted = render.fabs_f32(distance) * inertia_decay() + inertia_c_min_speed()
     if wanted > inertia_c_max_speed() { wanted = inertia_c_max_speed() }
     if distance < 0.0 { self.fling_speed = -wanted } else { self.fling_speed = wanted }
 }
@@ -245,9 +244,9 @@ pub fn inertia_t.step(*self, f32 dt):(bool, u64, f32) {
     if !self.has_fling { return (false, 0, 0.0) }
     var delta = self.fling_speed * dt
     self.fling_speed = self.fling_speed * libc.powf(inertia_c_deceleration(), dt * 1000.0)
-    var done = inertia_abs(self.fling_speed) < inertia_c_min_speed()
+    var done = render.fabs_f32(self.fling_speed) < inertia_c_min_speed()
     if self.has_left {
-        if inertia_abs(delta) >= inertia_abs(self.left) { delta = self.left; done = true }
+        if render.fabs_f32(delta) >= render.fabs_f32(self.left) { delta = self.left; done = true }
         self.left -= delta
     }
     var id = self.fling_id

@@ -18,13 +18,6 @@ fn ui_resizable_is_finite(f32 v):bool {
     return v == v && v <= (3.4028235e38 as f32) && v >= -(3.4028235e38 as f32)
 }
 
-fn ui_resizable_clamp(f32 v, f32 lo, f32 hi):f32 {
-    var out = v
-    if out < lo { out = lo }
-    if out > hi { out = hi }
-    return out
-}
-
 // Two panes with a draggable divider, created by Ui::resizable.
 pub type ui_resizable_t = struct {
     ptr<ui_core_t> ui
@@ -116,9 +109,9 @@ pub fn ui_resizable_t.first(self, fn(ptr<ui_core_t>):void f):ui_resizable_second
             k += 1
             // Steps from where the divider is shown, not from a size beyond the limits.
             if key == KEY_LEFT || key == KEY_UP {
-                value = ui_resizable_clamp(value, min, limit) - step
+                value = context_core_clampf(value, min, limit) - step
             } else if key == KEY_RIGHT || key == KEY_DOWN {
-                value = ui_resizable_clamp(value, min, limit) + step
+                value = context_core_clampf(value, min, limit) + step
             } else if key == KEY_HOME {
                 value = min
             } else if key == KEY_END && ui_resizable_is_finite(limit) {
@@ -161,8 +154,8 @@ pub fn ui_resizable_t.first(self, fn(ptr<ui_core_t>):void f):ui_resizable_second
         }
     }
     // Write only user moves; fitting a smaller window affects display, not the caller's value.
-    if value != *self.size { *self.size = ui_resizable_clamp(value, min, limit) }
-    var shown = ui_resizable_clamp(*self.size, min, limit)
+    if value != *self.size { *self.size = context_core_clampf(value, min, limit) }
+    var shown = context_core_clampf(*self.size, min, limit)
 
     var outer = style_row()
     if vertical { outer = style_column() }

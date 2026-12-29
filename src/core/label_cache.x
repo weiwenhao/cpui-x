@@ -96,11 +96,6 @@ pub fn label_cache_new():label_cache_t {
     }
 }
 
-fn label_f32_bits(f32 x):u32 {
-    var p = &x as anyptr as ptr<u32>
-    return *p
-}
-
 // The bits of a float that is already in memory, read as an integer load.
 fn label_f32_bits_at(ptr<f32> x):u32 {
     return *(x as anyptr as ptr<u32>)
@@ -113,13 +108,13 @@ fn label_font_eq(ptr<font_t> a, ptr<font_t> b):bool {
 fn label_font_hash(font_t f):u64 {
     var h = id_add(id_root(), f.kind as u64)
     h = id_add(h, f.custom_index as u64)
-    h = id_add(h, label_f32_bits(f.size) as u64)
+    h = id_add(h, render.f32_bits(f.size) as u64)
     h = id_add(h, f.weight as u64)
     var flags = 0 as u64
     if f.italic { flags = flags | (1 as u64) }
     if f.tabular_nums { flags = flags | (2 as u64) }
     h = id_add(h, flags)
-    return id_add(h, label_f32_bits(f.letter_spacing) as u64)
+    return id_add(h, render.f32_bits(f.letter_spacing) as u64)
 }
 
 fn label_text_hash(u64 h, anyptr data, int len):u64 {
@@ -337,7 +332,7 @@ pub fn label_cache_t.insert_widths(*self, u64 hash, font_t font, anyptr data, in
 
 pub fn label_cache_t.find_lines(*self, int entry_idx, f32 width, bool has_clamp, u32 clamp):int {
     if entry_idx < 0 || entry_idx >= self.entries.len() { return -1 }
-    var wb = label_f32_bits(width)
+    var wb = render.f32_bits(width)
     var e = &self.entries[entry_idx]
     e.seen = self.pass
     var n = e.lines.len()
@@ -359,7 +354,7 @@ pub fn label_cache_t.store_lines(*self, int entry_idx, f32 width, bool has_clamp
     var e = &self.entries[entry_idx]
     e.seen = self.pass
     var le = label_lines_entry_t{
-        width_bits: label_f32_bits(width),
+        width_bits: render.f32_bits(width),
         has_clamp: has_clamp,
         clamp: clamp,
         ranges: ranges,

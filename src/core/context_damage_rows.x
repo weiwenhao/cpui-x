@@ -174,7 +174,7 @@ fn damage_rows_look_t.across(*self, ptr<damage_rows_t> now, ptr<damage_rows_t> t
     *from = -em
     *to = 0.0 as f32
     if !damage_marks_same(now, a, then, b) { return true }
-    var none = context_damage_maxf(layout.width, layout_then.width) + em
+    var none = render.max_f32(layout.width, layout_then.width) + em
     var (first, last) = context_damage_glyphs_differ(&layout.line, &layout_then.line, em, none)
     var p = now.selected(a)
     var q = then.selected(b)

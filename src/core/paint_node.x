@@ -24,10 +24,10 @@ fn paint_corners_clamp(render.corners_t c, f32 lo, f32 hi):render.corners_t {
 
 fn paint_corners_sub(render.corners_t c, f32 amount):render.corners_t {
     return render.corners_from(
-        paint_float_max(c.top_left - amount, 0.0 as f32),
-        paint_float_max(c.top_right - amount, 0.0 as f32),
-        paint_float_max(c.bottom_right - amount, 0.0 as f32),
-        paint_float_max(c.bottom_left - amount, 0.0 as f32),
+        render.max_f32(c.top_left - amount, 0.0 as f32),
+        render.max_f32(c.top_right - amount, 0.0 as f32),
+        render.max_f32(c.bottom_right - amount, 0.0 as f32),
+        render.max_f32(c.bottom_left - amount, 0.0 as f32),
     )
 }
 
@@ -39,9 +39,6 @@ fn paint_corners_add(render.corners_t c, f32 amount):render.corners_t {
         c.bottom_left + amount,
     )
 }
-
-fn paint_float_max(f32 a, f32 b):f32 { if a > b { return a }; return b }
-fn paint_float_min(f32 a, f32 b):f32 { if a < b { return a }; return b }
 
 // paint.rs ring_inside: a ring goes inside when the edge of what the node is
 // shown in would cut it and there is room for it. `has_parent=false` is
@@ -115,7 +112,7 @@ pub fn paint_broken_border_plan(render.rect_t rect, render.corners_t radius, f32
     if width <= 0.0 as f32 { return out }
     var middle = rect.inset(width / 2.0 as f32, width / 2.0 as f32)
     if middle.w <= 0.0 as f32 || middle.h <= 0.0 as f32 { return out }
-    var limit = paint_float_min(middle.w, middle.h) / 2.0 as f32
+    var limit = render.min_f32(middle.w, middle.h) / 2.0 as f32
     out.radius = paint_corners_clamp(paint_corners_sub(radius, width / 2.0 as f32), 0.0 as f32, limit)
     var arcs = out.radius.top_left + out.radius.top_right + out.radius.bottom_right + out.radius.bottom_left
     var quarter = 1.5707963267948966 as f32

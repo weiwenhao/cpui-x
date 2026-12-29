@@ -129,7 +129,7 @@ pub fn punctuation_letter_or_digit(int c):bool {
 // punctuation.rs cjk: non-ASCII and is_cjk.
 fn punctuation_cjk(int c):bool { return c >= 0x80 && punctuation_is_cjk(c) }
 
-fn punctuation_utf8_len(int c):int {
+pub fn text_utf8_len(int c):int {
     if c < 0x80 { return 1 }
     if c < 0x800 { return 2 }
     if c < 0x10000 { return 3 }
@@ -278,7 +278,7 @@ fn punctuation_from_font(ptr<font_system_t> system, int kind, int custom_index, 
 // none for the first font with it, in `kind` upright or `italic`.
 pub fn punctuation_context_t.glyph(*self, ptr<font_system_t> system, int kind, int custom_index, bool italic, int step, int at, int c):punctuation_glyph_t {
     if self.repeated_start <= at && at < self.repeated_end { return self.repeated_glyph }
-    var end = at + punctuation_utf8_len(c)
+    var end = at + text_utf8_len(c)
     var other = 0
     var opening = false
     if c == 0x2018 {
@@ -299,10 +299,10 @@ pub fn punctuation_context_t.glyph(*self, ptr<font_system_t> system, int kind, i
             var left = at
             var inside_start = end
             var inside_end = mate
-            var right = mate + punctuation_utf8_len(other)
+            var right = mate + text_utf8_len(other)
             if !opening {
                 left = mate
-                inside_start = mate + punctuation_utf8_len(other)
+                inside_start = mate + text_utf8_len(other)
                 inside_end = at
                 right = end
             }
@@ -364,7 +364,7 @@ pub fn punctuation_context_t.glyph(*self, ptr<font_system_t> system, int kind, i
         var extra = after.repeated
         if extra > room { extra = room }
         self.repeated_start = at
-        self.repeated_end = end + extra * punctuation_utf8_len(c)
+        self.repeated_end = end + extra * text_utf8_len(c)
         self.repeated_glyph = glyph
     }
     return glyph

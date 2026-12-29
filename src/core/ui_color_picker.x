@@ -91,12 +91,6 @@ fn ui_color_picker_rem_euclid(f32 x, f32 m):f32 {
     return r
 }
 
-fn ui_color_picker_clamp01(f32 v):f32 {
-    if v < 0.0 { return 0.0 }
-    if v > 1.0 { return 1.0 }
-    return v
-}
-
 // hsv(): the color of a hue in degrees, a saturation and a brightness.
 pub fn ui_color_picker_hsv(f32 h, f32 s, f32 v):render.color_t {
     var c = v * s
@@ -130,7 +124,7 @@ pub fn ui_color_picker_hsv(f32 h, f32 s, f32 v):render.color_t {
 
 // byte(): a channel as 0 to 255.
 pub fn ui_color_picker_byte(f32 channel):u32 {
-    return libc.roundf(ui_color_picker_clamp01(channel) * 255.0) as u32
+    return libc.roundf(render.clamp01(channel) * 255.0) as u32
 }
 
 // key(): the color's RGB as one number, 0xRRGGBB.
@@ -239,10 +233,6 @@ fn ui_core_t.ui_color_picker_push_hex(*self, render.color_t color, bool has_opac
     var n = ui_color_picker_hex(color, has_opacity, opacity, &bytes[0])
     self.write_bytes(&bytes[0] as anyptr, n)
     return ui_core_range_t{start: start, end: self.text_mark()}
-}
-
-fn ui_color_picker_same(render.color_t a, render.color_t b):bool {
-    return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a
 }
 
 // ---------------------------------------------------------------------------
@@ -479,8 +469,8 @@ fn ui_core_t.ui_color_picker_nudged(*self, f32 at_x, f32 at_y, f32 steps, bool b
             x = 1.0
         }
     }
-    x = ui_color_picker_clamp01(x)
-    y = ui_color_picker_clamp01(y)
+    x = render.clamp01(x)
+    y = render.clamp01(y)
     return (x != at_x || y != at_y, x, y)
 }
 
@@ -516,7 +506,7 @@ fn ui_core_t.ui_color_picker_bar(*self, f32 at_in, int kind, render.color_t soli
     var rect = before.last_rect
     if before.pressed && rect.w > 0.0 && self.ctx.input.has_pointer {
         moved = true
-        at = ui_color_picker_clamp01((self.ctx.input.pointer_x - rect.x) / rect.w)
+        at = render.clamp01((self.ctx.input.pointer_x - rect.x) / rect.w)
     }
     var knob = UI_COLOR_PICKER_KNOB as f32
     // The ring goes around the whole bar, knob included, as a drawing cannot draw past its edges.
@@ -609,8 +599,8 @@ fn ui_core_t.ui_color_picker_panel(*self, ptr<ui_color_picker_t> c, u64 button, 
     }
     var rect = area.last_rect
     if area.pressed && rect.w > 0.0 && rect.h > 0.0 && self.ctx.input.has_pointer {
-        state.s = ui_color_picker_clamp01((self.ctx.input.pointer_x - rect.x) / rect.w)
-        state.v = 1.0 - ui_color_picker_clamp01((self.ctx.input.pointer_y - rect.y) / rect.h)
+        state.s = render.clamp01((self.ctx.input.pointer_x - rect.x) / rect.w)
+        state.v = 1.0 - render.clamp01((self.ctx.input.pointer_y - rect.y) / rect.h)
         touched = true
     }
     var pure = ui_color_picker_hsv(state.h, 1.0, 1.0)
@@ -796,7 +786,7 @@ fn ui_core_t.color_picker_show(*self, ptr<ui_color_picker_t> c):ui_core_response
     if chosen && open { color = picked }
     self.popup_describe(&button, node, code, false, ui_core_range_t{})
     // Written only when chosen, so a color the picker cannot show exactly stays as it is.
-    button.response.changed = chosen && !ui_color_picker_same(color, before)
+    button.response.changed = chosen && !look_color_eq(color, before)
     if button.response.changed { *c.value = color }
     return button.response
 }

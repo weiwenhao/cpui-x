@@ -40,7 +40,7 @@ fn context_damage_state_t.shifted_by(*self, ptr<ui_core_t> ui, int i, int j, i32
     var rest = dy - (a.drawn_dy - b.drawn_dy)
     // Where it lies between pixels tells where the lines of a text come to lie, and how round corners, rings, shadows and
     // drawings look.
-    if context_damage_absf((a.drawn_y - b.drawn_y) * scale - rest as f32) > DAMAGE_SHIFT_SLACK { return false }
+    if render.fabs_f32((a.drawn_y - b.drawn_y) * scale - rest as f32) > DAMAGE_SHIFT_SLACK { return false }
     var ra = render.rect_new(a.drawn_x, a.drawn_y, a.w, a.h).to_pixels(scale)
     var rb = render.rect_new(b.drawn_x, b.drawn_y, b.w, b.h).to_pixels(scale)
     if ra.y0 - rb.y0 != rest || ra.y1 - rb.y1 != rest { return false }
@@ -81,7 +81,7 @@ fn context_damage_has_path(ptr<ui_core_t> ui, int i):bool {
 }
 
 // Whether `v` is so near to the middle of a pixel that it may be put on either.
-fn context_damage_half(f32 v):bool { return context_damage_absf(v - libc.floorf(v) - 0.5 as f32) < DAMAGE_SHIFT_SLACK * 2.0 }
+fn context_damage_half(f32 v):bool { return render.fabs_f32(v - libc.floorf(v) - 0.5 as f32) < DAMAGE_SHIFT_SLACK * 2.0 }
 
 // Whether node i, which lay `by_x`, `by_y` further left and up under node `parent`, drew its ring on the other side of its
 // edge: it goes inside where the edge of what shows the box would cut it (paint_ring_inside). damage.rs moves the pixels
@@ -144,7 +144,7 @@ fn context_damage_state_t.find_shift(*self, ptr<ui_core_t> ui, int from, int to,
         var i = from + (to - from) * (2 * q + 1) / (2 * DAMAGE_SHIFT_PROBES)
         q += 1
         // Something with contents: boxes look like each other.
-        for i < to && ((*ui).elements[i].kind == UI_CORE_CONTENT_BOX || !context_damage_visible(self.paints[i].ink)) {
+        for i < to && ((*ui).elements[i].kind == UI_CORE_CONTENT_BOX || !damage_visible(self.paints[i].ink)) {
             i += 1
         }
         if i >= to { break }
@@ -220,13 +220,13 @@ fn context_damage_state_t.declare_shifted(*self, ptr<ui_core_t> ui, ptr<render.r
     var outer = r.intersect(window).to_pixels_outer(scale)
     r = render.rect_new((outer.x0 as f32) / scale, (outer.y0 as f32) / scale, (outer.width() as f32) / scale, (outer.height() as f32) / scale).intersect(window)
     var by = (shift.dy as f32) / scale
-    if !context_damage_visible(r) || context_damage_absf(by) >= r.h { return no }
+    if !damage_visible(r) || render.fabs_f32(by) >= r.h { return no }
     // Where the pixels that move come to lie.
     var landed = r.intersect(render.rect_new(r.x, r.y + by, r.w, r.h))
 
     // Collected first: the move has to be worth it.
     frame_vec_clear(&self.shift_damage)
-    var area = context_damage_absf(by) * r.w
+    var area = render.fabs_f32(by) * r.w
     i = 0
     for i < n {
         var ink = self.paints[i].ink
@@ -235,7 +235,7 @@ fn context_damage_state_t.declare_shifted(*self, ptr<ui_core_t> ui, ptr<render.r
             var here = ink.intersect(landed)
             var there = shift_down(self.painted[i + shift.by].ink, by).intersect(landed)
             // A part of it that was cut off before.
-            if !context_damage_rect_same(here, there) && (context_damage_visible(here) || context_damage_visible(there)) {
+            if !context_core_rect_eq(here, there) && (damage_visible(here) || damage_visible(there)) {
                 area += self.add_shift_damage(here) + self.add_shift_damage(there)
             }
         } else {
@@ -255,7 +255,7 @@ fn context_damage_state_t.declare_shifted(*self, ptr<ui_core_t> ui, ptr<render.r
         if !(i >= from && i < to && self.shifted[i]) && (node.style.has_background || !context_damage_even(node, &before.elements[j], r)) {
             // Where it was lies what moved there, but for what sticks out.
             var was = self.painted[j].ink
-            if !context_damage_contains(r, was) { area += self.add_shift_damage(was) }
+            if !damage_contains(r, was) { area += self.add_shift_damage(was) }
             area += self.add_shift_damage(shift_down(was, by).intersect(r))
         }
     }
@@ -272,13 +272,13 @@ fn context_damage_state_t.declare_shifted(*self, ptr<ui_core_t> ui, ptr<render.r
 fn shift_down(render.rect_t rect, f32 by):render.rect_t { return render.rect_new(rect.x, rect.y + by, rect.w, rect.h) }
 
 fn shift_around(render.rect_t all, render.rect_t rect):render.rect_t {
-    if !context_damage_visible(rect) { return all }
-    if !context_damage_visible(all) { return rect }
-    return context_damage_union(all, rect)
+    if !damage_visible(rect) { return all }
+    if !damage_visible(all) { return rect }
+    return context_rect_union(all, rect)
 }
 
 fn context_damage_state_t.add_shift_damage(*self, render.rect_t rect):f32 {
-    if !context_damage_visible(rect) { return 0.0 as f32 }
+    if !damage_visible(rect) { return 0.0 as f32 }
     self.shift_damage.push(rect)
     return rect.w * rect.h
 }

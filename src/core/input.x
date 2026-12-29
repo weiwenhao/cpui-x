@@ -268,7 +268,7 @@ fn input_key_name(int key):string {
     return ''
 }
 
-fn input_push_str(ptr<vec<u8>> out, string s):void {
+fn push_text(ptr<vec<u8>> out, string s):void {
     for var i = 0; i < s.len(); i += 1 {
         out.push(s[i])
     }
@@ -311,16 +311,16 @@ pub fn shortcut_t.to_text(self, bool is_apple):(bool, string) {
             key.deinit()
             return (false, '')
         }
-        input_push_str(&key, name)
+        push_text(&key, name)
     }
     var cmd = self.mods.cmd
     var ctrl = self.mods.ctrl
     if is_apple { cmd = false } else { ctrl = false }
-    if self.mods.command(is_apple) { input_push_str(&out, 'mod-') }
-    if cmd { input_push_str(&out, 'cmd-') }
-    if ctrl { input_push_str(&out, 'ctrl-') }
-    if self.mods.alt { input_push_str(&out, 'alt-') }
-    if self.mods.shift { input_push_str(&out, 'shift-') }
+    if self.mods.command(is_apple) { push_text(&out, 'mod-') }
+    if cmd { push_text(&out, 'cmd-') }
+    if ctrl { push_text(&out, 'ctrl-') }
+    if self.mods.alt { push_text(&out, 'alt-') }
+    if self.mods.shift { push_text(&out, 'shift-') }
     for var i = 0; i < key.len(); i += 1 {
         out.push(key[i])
     }

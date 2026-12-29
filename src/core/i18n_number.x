@@ -100,12 +100,6 @@ fn i18n_push_zero(ptr<vec<u8>> buf, int n):void {
     }
 }
 
-fn i18n_append_str(ptr<vec<u8>> buf, string s):void {
-    for var i = 0; i < s.len(); i += 1 {
-        (*buf).push(s[i])
-    }
-}
-
 // Formats a prefix of significant digits with decimal exponent `exp` (the
 // power of ten of its first digit) as Rust Display fixed notation, trimming
 // trailing fraction zeros.
@@ -341,7 +335,7 @@ pub fn i18n_f64_fixed0(f64 v):string {
     if point_pos <= 0 {
         buf.push(48 as u8)
     } else if point_pos >= digits.len() {
-        i18n_append_str(&buf, digits)
+        push_text(&buf, digits)
         i18n_push_zero(&buf, point_pos - digits.len())
     } else {
         for var p = 0; p < point_pos; p += 1 {

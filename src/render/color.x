@@ -22,12 +22,6 @@ pub fn color_t.alpha(self, f32 a):color_t {
     return color_t{r: self.r, g: self.g, b: self.b, a: a}
 }
 
-fn clamp01(f32 v):f32 {
-    if v < 0.0 { return 0.0 }
-    if v > 1.0 { return 1.0 }
-    return v
-}
-
 pub fn color_t.mix(self, color_t other, f32 t):color_t {
     var k = clamp01(t)
     return color_t{

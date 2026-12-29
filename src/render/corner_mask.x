@@ -32,11 +32,6 @@ type corner_masks_t = struct {
 
 corner_masks_t g_corner_masks = corner_masks_t{}
 
-fn corner_mask_bits(f32 radius):u32 {
-    var p = &radius as anyptr as ptr<u32>
-    return *p
-}
-
 // Coverage (0-255) of the pixel `column`, `row` from the outer edges of a corner of `radius`: rounded_coverage's.
 fn corner_mask_at(f32 radius, int column, int row):u32 {
     var side = (libc.ceilf(radius) as i32) * 2
@@ -80,7 +75,7 @@ fn corner_masks_begin():void {
 
 // The mask of a corner of `radius`, more than 0 and at most CORNER_MASK_MAX.
 fn corner_mask_of(f32 radius):ptr<corner_mask_t> {
-    var bits = corner_mask_bits(radius)
+    var bits = f32_bits(radius)
     var slot = ((bits * (2654435761 as u32)) >> 26) as int
     var mask = &g_corner_masks.places[slot]
     for mask.n > 0 {

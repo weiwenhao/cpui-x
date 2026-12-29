@@ -39,11 +39,6 @@ fn fb_f48_from(f64 x):int {
     return (x * 65536.0 + frac) as int
 }
 
-fn fb_abs(int v):int {
-    if v < 0 { return -v }
-    return v
-}
-
 // ---------------------------------------------------------------------------
 // Line and stated heights (Metrics::from_sfnt, Metrics::h_line)
 // ---------------------------------------------------------------------------
@@ -58,10 +53,10 @@ fn fb_units_per_em(int stated):int {
 // (0, 0) when the font states no line (unwrap_or_default).
 fn fb_h_line(font_system_face_metrics_t face, int hasc, int hdsc, int hcla, int hcld):(int, int) {
     // line_box: the ascender above the baseline and the descender below it.
-    var ha = fb_abs((face.hhea_ascender << 16) + hasc)
-    var hd = -fb_abs((face.hhea_descender << 16) + hdsc)
-    var ta = fb_abs((face.typo_ascender << 16) + hasc)
-    var td = -fb_abs((face.typo_descender << 16) + hdsc)
+    var ha = cff_abs64((face.hhea_ascender << 16) + hasc)
+    var hd = -cff_abs64((face.hhea_descender << 16) + hdsc)
+    var ta = cff_abs64((face.typo_ascender << 16) + hasc)
+    var td = -cff_abs64((face.typo_descender << 16) + hdsc)
     if face.has_os2 && face.use_typo { return (ta, td) }
     if face.has_hhea && (ha != 0 || hd != 0) { return (ha, hd) }
     if face.has_os2 && (ta != 0 || td != 0) { return (ta, td) }
@@ -358,19 +353,9 @@ fn fb_load_simple(font_sfnt_t f, font_coords_t coords, bool varies, int gid, int
 }
 
 fn fb_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int gid, int base, int limit, int depth, ptr<fb_outline_t> out):bool {
-    var count = 0
-    var pos = base + 10
-    var more = true
-    for more {
-        if pos + 4 > limit { return false }
-        var flags = fv_u16(f, pos)
-        pos += 4
-        if (flags & 1) != 0 { pos += 4 } else { pos += 2 }
-        if (flags & 8) != 0 { pos += 2 } else if (flags & 0x40) != 0 { pos += 4 } else if (flags & 0x80) != 0 { pos += 8 }
-        count += 1
-        if (flags & 0x20) == 0 { more = false }
-    }
-    if pos > limit { return false }
+    var list = glyf_components(f, base + 10, limit)
+    var count = list.count
+    if count < 0 || list.end > limit { return false }
     var dx = vec<f32>.alloc(&ac.heap, 0.0 as f32, count + 4)
     var dy = vec<f32>.alloc(&ac.heap, 0.0 as f32, count + 4)
     var have = false
@@ -380,61 +365,20 @@ fn fb_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int gid, 
     }
     var point_base = out.xs.len()
     var ok = true
-    pos = base + 10
+    var pos = base + 10
     for var i = 0; i < count && ok; i += 1 {
-        var flags = fv_u16(f, pos)
-        var child = fv_u16(f, pos + 2)
-        pos += 4
-        var arg1 = 0
-        var arg2 = 0
-        if (flags & 1) != 0 {
-            if (flags & 2) != 0 {
-                arg1 = fv_i16(f, pos)
-                arg2 = fv_i16(f, pos + 2)
-            } else {
-                arg1 = fv_u16(f, pos)
-                arg2 = fv_u16(f, pos + 2)
-            }
-            pos += 4
-        } else {
-            if (flags & 2) != 0 {
-                arg1 = fv_i8(f, pos)
-                arg2 = fv_i8(f, pos + 1)
-            } else {
-                arg1 = font_sfnt_u8(f.data, f.len, pos)
-                arg2 = font_sfnt_u8(f.data, f.len, pos + 1)
-            }
-            pos += 2
-        }
-        var xx = 1.0 as f32
-        var yx = 0.0 as f32
-        var xy = 0.0 as f32
-        var yy = 1.0 as f32
-        var have_xform = true
-        if (flags & 8) != 0 {
-            xx = fv_f2dot14(f, pos)
-            yy = xx
-            pos += 2
-        } else if (flags & 0x40) != 0 {
-            xx = fv_f2dot14(f, pos)
-            yy = fv_f2dot14(f, pos + 2)
-            pos += 4
-        } else if (flags & 0x80) != 0 {
-            xx = fv_f2dot14(f, pos)
-            yx = fv_f2dot14(f, pos + 2)
-            xy = fv_f2dot14(f, pos + 4)
-            yy = fv_f2dot14(f, pos + 6)
-            pos += 8
-        } else {
-            have_xform = false
-        }
+        var c = glyf_component(f, &pos)
+        var xx = fv_from_fixed(c.xx)
+        var xy = fv_from_fixed(c.xy)
+        var yx = fv_from_fixed(c.yx)
+        var yy = fv_from_fixed(c.yy)
         var start = out.xs.len()
-        if !fb_load(f, coords, varies, child, depth + 1, out) {
+        if !fb_load(f, coords, varies, c.glyph, depth + 1, out) {
             ok = false
             break
         }
         var end = out.xs.len()
-        if have_xform {
+        if c.has_xform {
             for var k = start; k < end; k += 1 {
                 var x = out.xs[k]
                 var y = out.ys[k]
@@ -444,11 +388,11 @@ fn fb_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int gid, 
         }
         var ox = 0.0 as f32
         var oy = 0.0 as f32
-        if (flags & 2) != 0 {
-            ox = arg1 as f32
-            oy = arg2 as f32
+        if (c.flags & 2) != 0 {
+            ox = c.arg1 as f32
+            oy = c.arg2 as f32
             // SCALED_COMPONENT_OFFSET without UNSCALED_COMPONENT_OFFSET.
-            if have_xform && (flags & 0x1800) == 0x800 {
+            if c.has_xform && (c.flags & 0x1800) == 0x800 {
                 ox = fb_mul(ox, libc.hypotf(xx, xy))
                 oy = fb_mul(oy, libc.hypotf(yx, yy))
             }
@@ -457,8 +401,8 @@ fn fb_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int gid, 
                 oy = oy + dy[i]
             }
         } else {
-            var bp = point_base + arg1
-            var cp = start + arg2
+            var bp = point_base + c.arg1
+            var cp = start + c.arg2
             if bp >= out.xs.len() || cp >= out.xs.len() {
                 ok = false
                 break

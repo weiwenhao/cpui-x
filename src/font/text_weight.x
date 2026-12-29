@@ -5,8 +5,6 @@ import allocator as ac
 // Port of cpui-render/src/text/font/weight.rs name_prefix helper.
 // Returns the lowercase shared sibling prefix length written to out, or -1.
 
-fn weight_lower(u8 b):u8 { if b >= 65 && b <= 90 { return (b + 32) as u8 }; return b }
-
 pub fn font_weight_name_prefix(string path, anyptr out, int cap):int {
     var base = 0
     var i = 0
@@ -30,7 +28,7 @@ pub fn font_weight_name_prefix(string path, anyptr out, int cap):int {
     var dash = -1
     i = base
     for i < path.len() {
-        if weight_lower(path[i]) == 45 { dash = i - base; break }
+        if font_lower(path[i]) == 45 { dash = i - base; break }
         i += 1
     }
     var outn = short
@@ -38,7 +36,7 @@ pub fn font_weight_name_prefix(string path, anyptr out, int cap):int {
     if outn > cap { return -1 }
     for var k = 0; k < outn; k += 1 {
         var p = (out as int + k) as anyptr as ptr<u8>
-        *p = weight_lower(path[base + k])
+        *p = font_lower(path[base + k])
     }
     return outn
 }
@@ -79,13 +77,13 @@ pub fn font_weight_sibling_named(string name, string prefix):bool {
         if name[i] == 46 { dot = i }
     }
     if dot < 0 || name.len() - dot - 1 != 3 { return false }
-    var e0 = weight_lower(name[dot + 1])
-    var e1 = weight_lower(name[dot + 2])
-    var e2 = weight_lower(name[dot + 3])
+    var e0 = font_lower(name[dot + 1])
+    var e1 = font_lower(name[dot + 2])
+    var e2 = font_lower(name[dot + 3])
     var known = (e0 == 116 && e1 == 116 && e2 == 102) || (e0 == 111 && e1 == 116 && e2 == 102) || (e0 == 116 && e1 == 116 && e2 == 99) || (e0 == 111 && e1 == 116 && e2 == 99)
     if !known { return false }
     for var i = 0; i < prefix.len(); i += 1 {
-        if weight_lower(name[base + i]) != prefix[i] { return false }
+        if font_lower(name[base + i]) != prefix[i] { return false }
     }
     return true
 }

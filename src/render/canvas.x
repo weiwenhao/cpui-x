@@ -75,10 +75,6 @@ pub fn lerp_alpha(u32 d, u32 s, u32 a):u32 {
     return c0 | (c1 << 8) | (c2 << 16) | (c3 << 24)
 }
 
-pub fn fabs_f32(f32 v):f32 { if v < 0.0 { return -v }; return v }
-pub fn max_f32(f32 a, f32 b):f32 { if a > b { return a }; return b }
-pub fn min_f32(f32 a, f32 b):f32 { if a < b { return a }; return b }
-
 // Signed distance to the rounded rectangle's edge, negative inside.
 pub fn rounded_distance(irect_t area, f32 r, f32 px, f32 py):f32 {
     var half_w = ((area.x1 - area.x0) as f32) / 2.0
@@ -192,12 +188,6 @@ fn canvas_stroke_set(ptr<stroke_t> base, int offset, stroke_t v) {
 
 fn canvas_fill_u32(ptr<u32> row, int len, u32 v) {
     fill_u32(row as anyptr, len, v)
-}
-
-fn clamp_f32(f32 v, f32 lo, f32 hi):f32 {
-    if v < lo { return lo }
-    if v > hi { return hi }
-    return v
 }
 
 fn clamp_i32(i32 v, i32 lo, i32 hi):i32 {

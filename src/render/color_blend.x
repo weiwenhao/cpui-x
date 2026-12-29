@@ -47,10 +47,8 @@ pub type rgb3_t = struct {
     f32 b
 }
 
-fn max2(f32 a, f32 b):f32 { if a > b { return a }; return b }
-fn min2(f32 a, f32 b):f32 { if a < b { return a }; return b }
-fn max3(rgb3_t c):f32 { return max2(max2(c.r, c.g), c.b) }
-fn min3(rgb3_t c):f32 { return min2(min2(c.r, c.g), c.b) }
+fn max3(rgb3_t c):f32 { return max_f32(max_f32(c.r, c.g), c.b) }
+fn min3(rgb3_t c):f32 { return min_f32(min_f32(c.r, c.g), c.b) }
 
 pub fn kept_rgba(ptr<rgba4_t> s, ptr<rgba4_t> d, f32 fs, f32 fd):rgba4_t {
     return rgba4_t{r: clamp01(s.r * fs + d.r * fd), g: clamp01(s.g * fs + d.g * fd), b: clamp01(s.b * fs + d.b * fd), a: clamp01(s.a * fs + d.a * fd)}
@@ -97,17 +95,17 @@ fn set_sat(rgb3_t c, f32 s):rgb3_t {
 fn blend_channel(int mode, f32 b, f32 s):f32 {
     if mode == COMPOSITE_SCREEN { return screen(b, s) }
     if mode == COMPOSITE_OVERLAY { return hard_light(s, b) }
-    if mode == COMPOSITE_DARKEN { return min2(b, s) }
-    if mode == COMPOSITE_LIGHTEN { return max2(b, s) }
+    if mode == COMPOSITE_DARKEN { return min_f32(b, s) }
+    if mode == COMPOSITE_LIGHTEN { return max_f32(b, s) }
     if mode == COMPOSITE_COLOR_DODGE {
         if b == 0.0 { return 0.0 }
         if s >= 1.0 { return 1.0 }
-        return min2(b / (1.0 - s), 1.0)
+        return min_f32(b / (1.0 - s), 1.0)
     }
     if mode == COMPOSITE_COLOR_BURN {
         if b >= 1.0 { return 1.0 }
         if s <= 0.0 { return 0.0 }
-        return 1.0 - min2((1.0 - b) / s, 1.0)
+        return 1.0 - min_f32((1.0 - b) / s, 1.0)
     }
     if mode == COMPOSITE_HARD_LIGHT { return hard_light(b, s) }
     if mode == COMPOSITE_SOFT_LIGHT {

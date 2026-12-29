@@ -30,36 +30,32 @@ fn wp_fancy(int a, int b, int c, int d):int {
     return (9 * a + 3 * b + 3 * c + d + 8) >> 4
 }
 
-fn wp_ldb(int p, int i):int {
-    return *((p + i) as anyptr as ptr<u8>) as int
-}
-
 // fill_row_fancy_with_1_uv_row on a row of `width` pixels.
 fn wp_yuv_row1_scalar(int dst, int y, int u, int v, int width) {
-    wp_set_pixel(dst, wp_ldb(y, 0), wp_ldb(u, 0), wp_ldb(v, 0))
+    wp_set_pixel(dst, wp_b(y, 0), wp_b(u, 0), wp_b(v, 0))
     var pairs = (width - 1) / 2
     for var k = 0; k < pairs; k += 1 {
-        var u0 = wp_ldb(u, k)
-        var u1 = wp_ldb(u, k + 1)
-        var v0 = wp_ldb(v, k)
-        var v1 = wp_ldb(v, k + 1)
+        var u0 = wp_b(u, k)
+        var u1 = wp_b(u, k + 1)
+        var v0 = wp_b(v, k)
+        var v1 = wp_b(v, k + 1)
         var p = dst + 4 + k * 8
-        wp_set_pixel(p, wp_ldb(y, 1 + 2 * k), wp_fancy(u0, u1, u0, u1), wp_fancy(v0, v1, v0, v1))
-        wp_set_pixel(p + 4, wp_ldb(y, 2 + 2 * k), wp_fancy(u1, u0, u1, u0), wp_fancy(v1, v0, v1, v0))
+        wp_set_pixel(p, wp_b(y, 1 + 2 * k), wp_fancy(u0, u1, u0, u1), wp_fancy(v0, v1, v0, v1))
+        wp_set_pixel(p + 4, wp_b(y, 2 + 2 * k), wp_fancy(u1, u0, u1, u0), wp_fancy(v1, v0, v1, v0))
     }
     if (width - 1) % 2 == 1 {
         var cw = (width + 1) / 2
-        wp_set_pixel(dst + (width - 1) * 4, wp_ldb(y, width - 1), wp_ldb(u, cw - 1), wp_ldb(v, cw - 1))
+        wp_set_pixel(dst + (width - 1) * 4, wp_b(y, width - 1), wp_b(u, cw - 1), wp_b(v, cw - 1))
     }
 }
 
 // fill_row_fancy_with_2_uv_rows on a row of `width` pixels: u1/v1 the nearer chroma row.
 fn wp_yuv_row2_scalar(int dst, int y, int u1, int u2, int v1, int v2, int width) {
-    var a = wp_ldb(u1, 0)
-    var b = wp_ldb(u2, 0)
-    var c = wp_ldb(v1, 0)
-    var d = wp_ldb(v2, 0)
-    wp_set_pixel(dst, wp_ldb(y, 0), wp_fancy(a, a, b, b), wp_fancy(c, c, d, d))
+    var a = wp_b(u1, 0)
+    var b = wp_b(u2, 0)
+    var c = wp_b(v1, 0)
+    var d = wp_b(v2, 0)
+    wp_set_pixel(dst, wp_b(y, 0), wp_fancy(a, a, b, b), wp_fancy(c, c, d, d))
     wp_yuv_row2_from(dst, y, u1, u2, v1, v2, width, 0)
 }
 
@@ -67,25 +63,25 @@ fn wp_yuv_row2_scalar(int dst, int y, int u1, int u2, int v1, int v2, int width)
 fn wp_yuv_row2_from(int dst, int y, int u1, int u2, int v1, int v2, int width, int k0) {
     var pairs = (width - 1) / 2
     for var k = k0; k < pairs; k += 1 {
-        var u10 = wp_ldb(u1, k)
-        var u11 = wp_ldb(u1, k + 1)
-        var u20 = wp_ldb(u2, k)
-        var u21 = wp_ldb(u2, k + 1)
-        var v10 = wp_ldb(v1, k)
-        var v11 = wp_ldb(v1, k + 1)
-        var v20 = wp_ldb(v2, k)
-        var v21 = wp_ldb(v2, k + 1)
+        var u10 = wp_b(u1, k)
+        var u11 = wp_b(u1, k + 1)
+        var u20 = wp_b(u2, k)
+        var u21 = wp_b(u2, k + 1)
+        var v10 = wp_b(v1, k)
+        var v11 = wp_b(v1, k + 1)
+        var v20 = wp_b(v2, k)
+        var v21 = wp_b(v2, k + 1)
         var p = dst + 4 + k * 8
-        wp_set_pixel(p, wp_ldb(y, 1 + 2 * k), wp_fancy(u10, u11, u20, u21), wp_fancy(v10, v11, v20, v21))
-        wp_set_pixel(p + 4, wp_ldb(y, 2 + 2 * k), wp_fancy(u11, u10, u21, u20), wp_fancy(v11, v10, v21, v20))
+        wp_set_pixel(p, wp_b(y, 1 + 2 * k), wp_fancy(u10, u11, u20, u21), wp_fancy(v10, v11, v20, v21))
+        wp_set_pixel(p + 4, wp_b(y, 2 + 2 * k), wp_fancy(u11, u10, u21, u20), wp_fancy(v11, v10, v21, v20))
     }
     if (width - 1) % 2 == 1 {
         var cw = (width + 1) / 2
-        var e = wp_ldb(u1, cw - 1)
-        var f = wp_ldb(u2, cw - 1)
-        var g = wp_ldb(v1, cw - 1)
-        var h = wp_ldb(v2, cw - 1)
-        wp_set_pixel(dst + (width - 1) * 4, wp_ldb(y, width - 1), wp_fancy(e, e, f, f), wp_fancy(g, g, h, h))
+        var e = wp_b(u1, cw - 1)
+        var f = wp_b(u2, cw - 1)
+        var g = wp_b(v1, cw - 1)
+        var h = wp_b(v2, cw - 1)
+        wp_set_pixel(dst + (width - 1) * 4, wp_b(y, width - 1), wp_fancy(e, e, f, f), wp_fancy(g, g, h, h))
     }
 }
 
@@ -173,25 +169,25 @@ pub fn wp_fill_rgba_general(ptr<wp_frame_t> f, anyptr buf, int len):bool {
 // fill_row_fancy_with_1_uv_row on a row buffer of `len` bytes.
 fn wp_row1_general(int dst, int len, int y, int u, int v, int width, int cw):bool {
     if len < 4 { return false }
-    wp_set_pixel(dst, wp_ldb(y, 0), wp_ldb(u, 0), wp_ldb(v, 0))
+    wp_set_pixel(dst, wp_b(y, 0), wp_b(u, 0), wp_b(v, 0))
     var chunks = (len - 4) / 8
     var pairs = (width - 1) / 2
     if cw - 1 < pairs { pairs = cw - 1 }
     if chunks < pairs { pairs = chunks }
     for var k = 0; k < pairs; k += 1 {
-        var u0 = wp_ldb(u, k)
-        var u1 = wp_ldb(u, k + 1)
-        var v0 = wp_ldb(v, k)
-        var v1 = wp_ldb(v, k + 1)
+        var u0 = wp_b(u, k)
+        var u1 = wp_b(u, k + 1)
+        var v0 = wp_b(v, k)
+        var v1 = wp_b(v, k + 1)
         var p = dst + 4 + k * 8
-        wp_set_pixel(p, wp_ldb(y, 1 + 2 * k), wp_fancy(u0, u1, u0, u1), wp_fancy(v0, v1, v0, v1))
-        wp_set_pixel(p + 4, wp_ldb(y, 2 + 2 * k), wp_fancy(u1, u0, u1, u0), wp_fancy(v1, v0, v1, v0))
+        wp_set_pixel(p, wp_b(y, 1 + 2 * k), wp_fancy(u0, u1, u0, u1), wp_fancy(v0, v1, v0, v1))
+        wp_set_pixel(p + 4, wp_b(y, 2 + 2 * k), wp_fancy(u1, u0, u1, u0), wp_fancy(v1, v0, v1, v0))
     }
     if (width - 1) % 2 == 1 {
         // into_remainder of the row's pixel pairs, which must hold the three bytes written
         var tail = (len - 4) % 8
         if tail < 3 { return false }
-        wp_set_pixel(dst + 4 + chunks * 8, wp_ldb(y, width - 1), wp_ldb(u, cw - 1), wp_ldb(v, cw - 1))
+        wp_set_pixel(dst + 4 + chunks * 8, wp_b(y, width - 1), wp_b(u, cw - 1), wp_b(v, cw - 1))
     }
     return true
 }

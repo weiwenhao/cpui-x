@@ -144,12 +144,8 @@ fn i18n_is_space(u8 c):bool {
     return c == 32 || c == 9 || c == 10 || c == 13
 }
 
-fn fluent_is_id_start(u8 c):bool {
-    return (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
-}
-
 fn fluent_is_id_char(u8 c):bool {
-    if fluent_is_id_start(c) { return true }
+    if i18n_lang_alpha(c) { return true }
     if c >= 48 && c <= 57 { return true }
     return c == 95 || c == 45
 }
@@ -194,7 +190,7 @@ fn fluent_reset_buf(ptr<vec<u8>> buf):void {
 
 fn fluent_valid_id(string s):bool {
     if s.len() == 0 { return false }
-    if !fluent_is_id_start(s[0]) { return false }
+    if !i18n_lang_alpha(s[0]) { return false }
     for var i = 1; i < s.len(); i += 1 {
         if !fluent_is_id_char(s[i]) { return false }
     }
@@ -211,27 +207,6 @@ pub fn fluent_str_cmp(string a, string b):int {
     if a.len() < b.len() { return -1 }
     if a.len() > b.len() { return 1 }
     return 0
-}
-
-fn fluent_vars_insert(ptr<vec<string>> vars, string name):void {
-    for var i = 0; i < (*vars).len(); i += 1 {
-        var c = fluent_str_cmp((*vars)[i], name)
-        if c == 0 { return }
-        if c > 0 {
-            var next = vec<string>.alloc(&ac.heap, '', 0)
-            for var j = 0; j < i; j += 1 {
-                next.push((*vars)[j])
-            }
-            next.push(name)
-            for var j = i; j < (*vars).len(); j += 1 {
-                next.push((*vars)[j])
-            }
-            (*vars).deinit()
-            *vars = next
-            return
-        }
-    }
-    (*vars).push(name)
 }
 
 pub fn fluent_vars_equal(vec<string> a, vec<string> b):bool {
@@ -631,7 +606,7 @@ fn fluent_id_parse(string s, int a, int b, ptr<int> out_next, ptr<string> out_id
     *out_next = a
     *out_id = ''
     if a >= b { return }
-    if !fluent_is_id_start(s[a]) { return }
+    if !i18n_lang_alpha(s[a]) { return }
     var i = a + 1
     for i < b {
         if !fluent_is_id_char(s[i]) { break }
@@ -739,7 +714,7 @@ fn fluent_validate_call_args(string s, int open, int close, ptr<vec<string>> var
                 if colon >= 0 {
                     var nr = fluent_trim_range(s, tr[0], colon)
                     var valid_name = false
-                    if nr[0] < nr[1] && fluent_is_id_start(s[nr[0]]) {
+                    if nr[0] < nr[1] && i18n_lang_alpha(s[nr[0]]) {
                         var q = nr[0] + 1
                         for q < nr[1] {
                             if !fluent_is_id_char(s[q]) { break }
@@ -789,7 +764,7 @@ fn fluent_validate_inline(string s, int a, int b, ptr<vec<string>> vars, ptr<vec
         }
         var rr = fluent_trim_range(s, next2, t[1])
         if rr[0] < rr[1] { fluent_error(errors, line, 'expected end of placeable') }
-        fluent_vars_insert(vars, name)
+        i18n_ids_insert(vars, name)
         return
     }
     if c == 45 && !(t[0] + 1 < t[1] && fluent_is_digit(s[t[0] + 1])) {
@@ -858,7 +833,7 @@ fn fluent_validate_inline(string s, int a, int b, ptr<vec<string>> vars, ptr<vec
         fluent_validate_inline(s, inner[0], inner[1], vars, errors, line)
         return
     }
-    if fluent_is_id_start(c) {
+    if i18n_lang_alpha(c) {
         var next5 = 0
         var name3 = ''
         fluent_id_parse(s, t[0], t[1], &next5, &name3)
@@ -1213,7 +1188,7 @@ fn fluent_error_placeholder(string expr):string {
         }
         return i18n_concat3('{', t, '}')
     }
-    if fluent_is_id_start(c) {
+    if i18n_lang_alpha(c) {
         var next3 = 0
         var name3 = ''
         fluent_id_parse(t, 0, t.len(), &next3, &name3)
@@ -1567,7 +1542,7 @@ fn fluent_eval_inline(vec<fluent_message_t> messages, string s, int a, int b, ve
         *ok = true
         return fluent_value_text(text2)
     }
-    if fluent_is_id_start(c) {
+    if i18n_lang_alpha(c) {
         var next5 = 0
         var name3 = ''
         fluent_id_parse(s, t[0], t[1], &next5, &name3)

@@ -113,8 +113,8 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
                         var k = clen - 1
                         for k >= 0 {
                             var ix = (k + best_point_ix) % clen
-                            var dist = ah_abs(ys[c0 + ix] - best_y)
-                            if dist > 5 && (ah_abs(xs[c0 + ix] - best_x) <= 20 * dist) { break }
+                            var dist = cff_abs64(ys[c0 + ix] - best_y)
+                            if dist > 5 && (cff_abs64(xs[c0 + ix] - best_x) <= 20 * dist) { break }
                             segment_first = ix
                             if ((fl[c0 + ix] as int) & 1) != 0 {
                                 on_point_first = ix
@@ -128,8 +128,8 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
                         for k < clen {
                             var ix = (k + best_point_ix + 1) % clen
                             next_ix = ix
-                            var dist = ah_abs(ys[c0 + ix] - best_y)
-                            if dist > 5 && (ah_abs(xs[c0 + ix] - best_x) <= 20 * dist) { break }
+                            var dist = cff_abs64(ys[c0 + ix] - best_y)
+                            if dist > 5 && (cff_abs64(xs[c0 + ix] - best_x) <= 20 * dist) { break }
                             segment_last = ix
                             if ((fl[c0 + ix] as int) & 1) != 0 {
                                 on_point_last = ix
@@ -140,7 +140,7 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
                         var skip_glyph = false
                         if (blue_zones & AH_BLUE_LONG) != 0 {
                             var length_threshold = units_per_em / 25
-                            var dist = ah_abs(xs[c0 + segment_last] - xs[c0 + segment_first])
+                            var dist = cff_abs64(xs[c0 + segment_last] - xs[c0 + segment_first])
                             if dist < length_threshold && ah_satisfies_min_long_segment_len(segment_first, segment_last, clen - 1) {
                                 var height_threshold = units_per_em / 4
                                 var prev_ix = best_point_ix
@@ -175,13 +175,13 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
                                             hit = true
                                         }
                                         last = ah_wrap_next(last, clen)
-                                        if ah_abs(best_y - ys[c0 + first]) > height_threshold {
+                                        if cff_abs64(best_y - ys[c0 + first]) > height_threshold {
                                             hit = false
                                             if last == segment_first { break }
                                             continue
                                         }
-                                        var d2 = ah_abs(ys[c0 + last] - ys[c0 + first])
-                                        if d2 > 5 && ah_abs(xs[c0 + last] - xs[c0 + first]) <= 20 * d2 {
+                                        var d2 = cff_abs64(ys[c0 + last] - ys[c0 + first])
+                                        if d2 > 5 && cff_abs64(xs[c0 + last] - xs[c0 + first]) <= 20 * d2 {
                                             hit = false
                                             if last == segment_first { break }
                                             continue
@@ -193,12 +193,12 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
                                         var first_x = xs[c0 + first]
                                         var last_x = xs[c0 + last]
                                         var is_cur_ltr = first_x < last_x
-                                        var dx = ah_abs(last_x - first_x)
+                                        var dx = cff_abs64(last_x - first_x)
                                         if is_cur_ltr == is_ltr && dx >= length_threshold {
                                             for true {
                                                 last = ah_wrap_next(last, clen)
-                                                var dy = ah_abs(ys[c0 + last] - ys[c0 + first])
-                                                if dy > 5 && ah_abs(xs[c0 + next_ix] - xs[c0 + first]) <= 20 * d2 {
+                                                var dy = cff_abs64(ys[c0 + last] - ys[c0 + first])
+                                                if dy > 5 && cff_abs64(xs[c0 + next_ix] - xs[c0 + first]) <= 20 * d2 {
                                                     if last > 0 { last -= 1 } else { last = clen - 1 }
                                                     break
                                                 }
@@ -224,7 +224,7 @@ fn ah_compute_default_blues(ptr<ah_shaper_t> shaper, int style, ptr<vec<ah_blue_
                         if !skip_glyph {
                             best_y += y_offset
                             var is_round = false
-                            if on_point_first >= 0 && on_point_last >= 0 && ah_abs(xs[c0 + on_point_last] - xs[c0 + on_point_first]) > flat_threshold {
+                            if on_point_first >= 0 && on_point_last >= 0 && cff_abs64(xs[c0 + on_point_last] - xs[c0 + on_point_first]) > flat_threshold {
                                 is_round = false
                             } else {
                                 is_round = ((fl[c0 + segment_first] as int) & 1) == 0 || ((fl[c0 + segment_last] as int) & 1) == 0

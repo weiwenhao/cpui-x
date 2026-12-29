@@ -1,6 +1,7 @@
 mod icons
 
 import allocator as ac
+import cpui.src.render
 
 // Port of crates/cpui-icons/src/place.rs: placing an icon on the physical
 // pixel grid so straight strokes land on whole pixels. All result structs are
@@ -28,8 +29,6 @@ pub type icon_stem_t = struct {
     f32 length
 }
 
-
-fn icons_abs_f32(f32 v):f32 { if v < 0.0 as f32 { return -v }; return v }
 
 // place.rs Pixels: truncating floor/ceil without std, halves away from zero.
 pub fn icon_floor_px(f32 v):f32 {
@@ -81,7 +80,7 @@ fn icons_stems_place(vec<icon_stem_t> stems, f32 unit, f32 width, f32 room0, f32
             var by = icon_round_px(edge) - edge
             if by >= room0 && by <= room1 {
                 var blurred = icons_stems_blur(stems, unit, width, by)
-                var nearer = blurred < best_blur + 0.001 as f32 && icons_abs_f32(by) < icons_abs_f32(best_by)
+                var nearer = blurred < best_blur + 0.001 as f32 && render.fabs_f32(by) < render.fabs_f32(best_by)
                 if blurred < best_blur - 0.001 as f32 || nearer {
                     best_by = by
                     best_blur = blurred
@@ -115,10 +114,10 @@ pub fn icon_fit_shapes(vec<icon_shape_t> shapes, f32 side, f32 width, ptr<icon_f
             icons_reach_extend(&min_x, &max_x, &min_y, &max_y, s.ax, s.ay)
             icons_reach_extend(&min_x, &max_x, &min_y, &max_y, s.bx, s.by)
             if s.ax == s.bx {
-                across.push(icon_stem_t{at: s.ax, length: icons_abs_f32(s.by - s.ay)})
+                across.push(icon_stem_t{at: s.ax, length: render.fabs_f32(s.by - s.ay)})
             }
             if s.ay == s.by {
-                down.push(icon_stem_t{at: s.ay, length: icons_abs_f32(s.bx - s.ax)})
+                down.push(icon_stem_t{at: s.ay, length: render.fabs_f32(s.bx - s.ax)})
             }
         } else {
             if s.kind == ICON_SHAPE_CIRCLE {
@@ -158,7 +157,7 @@ pub fn icon_fit_shapes(vec<icon_shape_t> shapes, f32 side, f32 width, ptr<icon_f
     var best_blur = (3.4028235e38 as f32)
     for var si = 0; si < 5; si += 1 {
         var size = icon_size_at(si)
-        if icons_abs_f32(size - 1.0 as f32) * side <= 1.0 as f32 {
+        if render.fabs_f32(size - 1.0 as f32) * side <= 1.0 as f32 {
             var unit = size * side / ICON_GRID
             var inset = (1.0 as f32 - size) * side / 2.0 as f32
             var shift = inset / unit

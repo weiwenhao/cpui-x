@@ -99,7 +99,7 @@ fn context_damage_box_changed(ptr<render.renderer_software_t> rr, ptr<context_da
     if a.clip != b.clip || !context_damage_corners_same(&a.radius, &b.radius) { return no }
     var moved = !context_damage_area_same(&now.area, &was.area)
     // Rings and gradients go by where the box lies between pixels.
-    var same_place = !moved && context_damage_rect_eq(now.rect, was.rect)
+    var same_place = !moved && context_core_rect_eq(now.rect, was.rect)
     var round = context_damage_round(&a.radius, &now.area, scale)
     if moved && round != context_damage_round(&b.radius, &was.area, scale) { return no }
 
@@ -125,7 +125,7 @@ fn context_damage_box_changed(ptr<render.renderer_software_t> rr, ptr<context_da
             var radii_was = box_shadow_caster_radii(*t, rect_was, b.radius)
             var r = context_damage_round(&radii, &cast, scale)
             if !context_damage_corners_same(&radii, &radii_was) || r != context_damage_round(&radii_was, &cast_was, scale) { return no }
-            cast_deep = context_damage_ceil(context_damage_maxf(r, s.blur * scale)) + 1
+            cast_deep = context_damage_ceil(render.max_f32(r, s.blur * scale)) + 1
         }
     }
 
@@ -134,8 +134,8 @@ fn context_damage_box_changed(ptr<render.renderer_software_t> rr, ptr<context_da
     if a.has_border { line = a.border_width }
     if b.has_border && b.border_width > line { line = b.border_width }
     // A line is a pixel wide at least.
-    var edge = context_damage_maxf(line * scale, 1.0 as f32)
-    var deep = context_damage_ceil(context_damage_maxf(round, edge)) + 1
+    var edge = render.max_f32(line * scale, 1.0 as f32)
+    var deep = context_damage_ceil(render.max_f32(round, edge)) + 1
 
     var clear = a.background.a <= 0.0 || !a.has_background
     var clear_was = b.background.a <= 0.0 || !b.has_background
@@ -161,7 +161,7 @@ fn context_damage_box_changed(ptr<render.renderer_software_t> rr, ptr<context_da
             var w = a.ring_width
             if b.ring_width > w { w = b.ring_width }
             var ring = context_damage_ceil(w * scale) + 1
-            area += context_damage_edges(rr, &now.area, &was.area, context_damage_ceil(context_damage_maxf(round, w * scale)) + 1, ring, true, within)
+            area += context_damage_edges(rr, &now.area, &was.area, context_damage_ceil(render.max_f32(round, w * scale)) + 1, ring, true, within)
         }
     }
     return (true, area)
@@ -253,20 +253,20 @@ fn context_damage_drawing_changed(ptr<ui_core_t> ui, ptr<render.renderer_softwar
 
 // The pixels a clip lets through.
 fn context_damage_shown(render.rect_t clip, f32 scale):render.irect_t {
-    if !context_damage_visible(clip) { return render.irect_t{} }
+    if !damage_visible(clip) { return render.irect_t{} }
     return clip.to_pixels_outer(scale)
 }
 
 // Around two rectangles, of which one may be empty.
 fn context_damage_around(render.rect_t a, render.rect_t b):render.rect_t {
-    if !context_damage_visible(a) { return b }
-    if !context_damage_visible(b) { return a }
-    return context_damage_union(a, b)
+    if !damage_visible(a) { return b }
+    if !damage_visible(b) { return a }
+    return context_rect_union(a, b)
 }
 
 // Declares what of node i, painted as node j before, was cut off and is not any more, or is now.
 fn context_damage_state_t.reveal(*self, ptr<render.renderer_software_t> rr, int i, int j):f32 {
-    if context_damage_rect_eq(self.clip_cache[i], self.clip_before[j]) { return 0.0 as f32 }
+    if context_core_rect_eq(self.clip_cache[i], self.clip_before[j]) { return 0.0 as f32 }
     var within = context_damage_around(self.paints[i].ink, self.painted[j].ink)
     var now = context_damage_shown(self.clip_cache[i].intersect(within), rr.state.scale)
     var was = context_damage_shown(self.clip_before[j].intersect(within), rr.state.scale)
@@ -294,7 +294,7 @@ fn context_damage_state_t.parts_changed(*self, ptr<ui_core_t> ui, ptr<render.ren
     var drawn = &(*ui).tree.drawn[i]
     var drawn_was = &before.drawn[j]
     if drawing {
-        if !context_damage_rect_eq(self.clip_cache[i], self.clip_before[j]) || node.rect.w != node_was.rect.w || node.rect.h != node_was.rect.h || !context_damage_bare(&node.style) || !context_damage_bare(&node_was.style) { return no }
+        if !context_core_rect_eq(self.clip_cache[i], self.clip_before[j]) || node.rect.w != node_was.rect.w || node.rect.h != node_was.rect.h || !context_damage_bare(&node.style) || !context_damage_bare(&node_was.style) { return no }
         if drawn.x != drawn_was.x || drawn.y != drawn_was.y || drawn.shift_x != drawn_was.shift_x || drawn.shift_y != drawn_was.shift_y { return no }
         if !bytes_same(&node.style as anyptr, &node_was.style as anyptr, @offsetof(style_t, padding), @offsetof(style_t, margin)) { return no }
         return context_damage_drawing_changed(ui, rr, node, drawn, el, eb, &within)

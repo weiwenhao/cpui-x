@@ -38,7 +38,7 @@ fn paint_sw_outline_direct(ptr<render.frame_t> f, ptr<render.rect_t> rect_p, ptr
     var rect = *rect_p
     var radius = *radius_p
     var clip = *clip_p
-    var limit = paint_float_min(rect.w / (2.0 as f32), rect.h / (2.0 as f32))
+    var limit = render.min_f32(rect.w / (2.0 as f32), rect.h / (2.0 as f32))
     if width >= limit {
         (*f).fill(rect, radius, color, true, clip, false)
         return
@@ -53,14 +53,14 @@ fn paint_sw_outline_direct(ptr<render.frame_t> f, ptr<render.rect_t> rect_p, ptr
     var br = rad.bottom_right
     var bl = rad.bottom_left
     var nudge = (0.25 as f32) / scale
-    var left = libc.floorf((x0 + paint_float_max(tl, width)) * scale) / scale
-    var right = libc.ceilf((x1 - paint_float_max(tr, width)) * scale) / scale
-    var left_b = libc.floorf((x0 + paint_float_max(bl, width)) * scale) / scale
-    var right_b = libc.ceilf((x1 - paint_float_max(br, width)) * scale) / scale
-    var top = libc.floorf((y0 + paint_float_max(tl, width)) * scale) / scale
-    var bottom = libc.ceilf((y1 - paint_float_max(bl, width)) * scale) / scale
-    var top_r = libc.floorf((y0 + paint_float_max(tr, width)) * scale) / scale
-    var bottom_r = libc.ceilf((y1 - paint_float_max(br, width)) * scale) / scale
+    var left = libc.floorf((x0 + render.max_f32(tl, width)) * scale) / scale
+    var right = libc.ceilf((x1 - render.max_f32(tr, width)) * scale) / scale
+    var left_b = libc.floorf((x0 + render.max_f32(bl, width)) * scale) / scale
+    var right_b = libc.ceilf((x1 - render.max_f32(br, width)) * scale) / scale
+    var top = libc.floorf((y0 + render.max_f32(tl, width)) * scale) / scale
+    var bottom = libc.ceilf((y1 - render.max_f32(bl, width)) * scale) / scale
+    var top_r = libc.floorf((y0 + render.max_f32(tr, width)) * scale) / scale
+    var bottom_r = libc.ceilf((y1 - render.max_f32(br, width)) * scale) / scale
     var zero = render.corners_all(0.0 as f32)
     (*f).fill(render.rect_new(left, y0, right - left, width), zero, color, true, clip, false)
     (*f).fill(render.rect_new(left_b, y1 - width, right_b - left_b, width), zero, color, true, clip, false)

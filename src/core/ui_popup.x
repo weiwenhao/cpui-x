@@ -201,16 +201,12 @@ fn ui_core_t.popup_after_layout(*self):void {
                 now = self.ctx.rects[at].full
             }
         }
-        if has != a.has_rect || (has && !ui_popup_rect_eq(now, a.rect)) {
+        if has != a.has_rect || (has && !context_core_rect_eq(now, a.rect)) {
             self.ctx.relayout = true
             return
         }
         i += 1
     }
-}
-
-fn ui_popup_rect_eq(render.rect_t a, render.rect_t b):bool {
-    return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h
 }
 
 // ---------------------------------------------------------------------------
@@ -272,7 +268,7 @@ fn ui_core_t.track_overlay_anchor(*self, place_t place, bool has_widget, u64 wid
     // Legacy rect-only placement has no id: match only exact previous full bounds.
     for var i = 0; i < self.ctx.rects.len(); i += 1 {
         var e = &self.ctx.rects[i]
-        if ui_popup_rect_eq(e.full, r) {
+        if context_core_rect_eq(e.full, r) {
             self.popup.overlay_anchors.push(ui_overlay_anchor_t{id: e.id, rect: e.full, has_rect: true})
         }
     }

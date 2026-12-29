@@ -1125,11 +1125,11 @@ fn wp_yuv_row1(int dst, int y, int u, int v, int width) {
 
 #target arm64
 fn wp_yuv_row2(int dst, int y, int u1, int u2, int v1, int v2, int width) {
-    var a = wp_ldb(u1, 0)
-    var b = wp_ldb(u2, 0)
-    var c = wp_ldb(v1, 0)
-    var d = wp_ldb(v2, 0)
-    wp_set_pixel(dst, wp_ldb(y, 0), wp_fancy(a, a, b, b), wp_fancy(c, c, d, d))
+    var a = wp_b(u1, 0)
+    var b = wp_b(u2, 0)
+    var c = wp_b(v1, 0)
+    var d = wp_b(v2, 0)
+    wp_set_pixel(dst, wp_b(y, 0), wp_fancy(a, a, b, b), wp_fancy(c, c, d, d))
     *((dst + 3) as anyptr as ptr<u8>) = 255
     // pixels 1 .. 16n; pixel 16n reads chroma 8n, which is below the chroma width
     var n = (width - 1) / 16

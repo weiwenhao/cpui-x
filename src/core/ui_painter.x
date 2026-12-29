@@ -64,7 +64,7 @@ pub type painter_t = struct {
 }
 
 fn painter_hash_f32(ptr<render.fx_hasher_t> h, f32 v):void {
-    h.write_u32(context_damage_f32_bits(v))
+    h.write_u32(render.f32_bits(v))
 }
 
 fn painter_hash_rect(ptr<render.fx_hasher_t> h, render.rect_t r):void {

@@ -243,8 +243,6 @@ pub type gradient_layout_t = struct {
     f32 ky
 }
 
-fn fabs(f32 v):f32 { if v < 0.0 { return -v }; return v }
-
 pub fn gradient_layout_new(gradient_shape_t shape, rect_t area):gradient_layout_t {
     var cx = area.x + area.w / 2.0
     var cy = area.y + area.h / 2.0
@@ -257,7 +255,7 @@ pub fn gradient_layout_new(gradient_shape_t shape, rect_t area):gradient_layout_
         var cos = sc[1]
         var ux = sin
         var uy = -cos
-        var length = fabs(area.w * sin) + fabs(area.h * cos)
+        var length = fabs_f32(area.w * sin) + fabs_f32(area.h * cos)
         f32 scale = 0.0
         if length > 0.0 { scale = 1.0 / length }
         var dx = ux * scale

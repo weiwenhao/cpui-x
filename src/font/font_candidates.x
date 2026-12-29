@@ -43,10 +43,6 @@ pub type font_candidates_t = struct {
     int emoji
 }
 
-fn font_candidates_empty_files():vec<font_file_t> {
-    return vec<font_file_t>.alloc(&ac.heap, font_file_t{}, 0)
-}
-
 pub fn font_candidates_file(string path):font_file_t {
     return font_file_first(path)
 }
@@ -79,7 +75,7 @@ pub fn font_candidates_file_in(vec<font_file_t> files, font_file_t file):bool {
 }
 
 pub fn font_choices_new():font_choices_t {
-    return font_choices_t{has_query: false, query: '', files: font_candidates_empty_files(), has_probe: false, probe: 0}
+    return font_choices_t{has_query: false, query: '', files: font_system_files_new(), has_probe: false, probe: 0}
 }
 
 fn font_choices_with_query(string query, vec<font_file_t> files, int probe):font_choices_t {
@@ -88,18 +84,18 @@ fn font_choices_with_query(string query, vec<font_file_t> files, int probe):font
 
 pub fn font_candidates_new():font_candidates_t {
     return font_candidates_t{
-        mono: font_candidates_empty_files(),
-        ui: font_candidates_empty_files(),
-        math: font_candidates_empty_files(),
-        mono_rest: font_candidates_empty_files(),
-        ui_rest: font_candidates_empty_files(),
+        mono: font_system_files_new(),
+        ui: font_system_files_new(),
+        math: font_system_files_new(),
+        mono_rest: font_system_files_new(),
+        ui_rest: font_system_files_new(),
         fallbacks: vec<font_choices_t>.alloc(&ac.heap, font_choices_t{}, 0),
         emoji: 0,
     }
 }
 
 fn font_candidates_concat_files(vec<font_file_t> a, vec<font_file_t> b):vec<font_file_t> {
-    var out = font_candidates_empty_files()
+    var out = font_system_files_new()
     for var i = 0; i < a.len(); i += 1 {
         out.push(a[i])
     }
@@ -358,7 +354,7 @@ fn font_candidates_apple_generic_one(string path):font_choices_t {
 
 // apple::defaults: the font with the forms of `han`; none for simplified ones, which PingFang SC, always there, draws.
 fn font_candidates_apple_han(int han):vec<font_file_t> {
-    var files = font_candidates_empty_files()
+    var files = font_system_files_new()
     if han == FONT_HAN_TRADITIONAL {
         font_files_add_face(&files, '/System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc', 'PingFangTC-Regular')
     } else if han == FONT_HAN_HONGKONG {
@@ -442,18 +438,18 @@ pub fn font_candidates_windows(int han, string fonts_dir):font_candidates_t {
     cand.emoji = 3
 
     if han == FONT_HAN_TRADITIONAL || han == FONT_HAN_HONGKONG {
-        var f = font_candidates_empty_files()
+        var f = font_system_files_new()
         font_files_add(&f, font_candidates_windows_join(fonts_dir, 'msjh.ttc'))
         font_files_add(&f, font_candidates_windows_join(fonts_dir, 'mingliu.ttc'))
         cand.prefer(f)
     } else if han == FONT_HAN_JAPANESE {
-        var f = font_candidates_empty_files()
+        var f = font_system_files_new()
         font_files_add(&f, font_candidates_windows_join(fonts_dir, 'YuGothM.ttc'))
         font_files_add(&f, font_candidates_windows_join(fonts_dir, 'meiryo.ttc'))
         font_files_add(&f, font_candidates_windows_join(fonts_dir, 'msgothic.ttc'))
         cand.prefer(f)
     } else if han == FONT_HAN_KOREAN {
-        var f = font_candidates_empty_files()
+        var f = font_system_files_new()
         font_files_add(&f, font_candidates_windows_join(fonts_dir, 'malgun.ttf'))
         cand.prefer(f)
     }
@@ -576,7 +572,7 @@ fn font_candidates_t.put_configured(*self, vec<font_file_t> mono, vec<font_file_
 // candidates::fallback_files: UI fonts, then all fallbacks, deduplicated.
 // Fontconfig query results are expected to already sit in each choice's files.
 pub fn font_candidates_fallback_files(font_candidates_t found):vec<font_file_t> {
-    var out = font_candidates_empty_files()
+    var out = font_system_files_new()
     for var i = 0; i < found.ui.len(); i += 1 {
         if !font_candidates_file_in(out, found.ui[i]) { out.push(found.ui[i]) }
     }

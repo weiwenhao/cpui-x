@@ -21,7 +21,6 @@ fn context_core_double_click_time():f32 { return 0.5 as f32 }
 fn context_core_double_click_distance():f32 { return 4.0 as f32 }
 fn context_core_end_slack():f32 { return 1.0 as f32 }
 
-fn context_core_absf(f32 x):f32 { if x < 0.0 { return -x }; return x }
 fn context_core_clampf(f32 v, f32 lo, f32 hi):f32 {
     var out = v
     if out < lo { out = lo }
@@ -1425,8 +1424,8 @@ pub fn context_core_t.count_click(*self, f64 now):void {
     var near = false
     if self.has_last_press {
         if now - self.last_press_time <= context_core_double_click_time() as f64 {
-            if context_core_absf(at_x - self.last_press_x) <= context_core_double_click_distance() {
-                if context_core_absf(at_y - self.last_press_y) <= context_core_double_click_distance() { near = true }
+            if render.fabs_f32(at_x - self.last_press_x) <= context_core_double_click_distance() {
+                if render.fabs_f32(at_y - self.last_press_y) <= context_core_double_click_distance() { near = true }
             }
         }
     }
@@ -1439,7 +1438,7 @@ pub fn context_core_t.count_click(*self, f64 now):void {
 
 pub fn context_core_t.moved_from_press(*self):bool {
     if !self.has_last_press || !self.input.has_pointer { return false }
-    return context_core_absf(self.input.pointer_x - self.last_press_x) > context_core_double_click_distance() || context_core_absf(self.input.pointer_y - self.last_press_y) > context_core_double_click_distance()
+    return render.fabs_f32(self.input.pointer_x - self.last_press_x) > context_core_double_click_distance() || render.fabs_f32(self.input.pointer_y - self.last_press_y) > context_core_double_click_distance()
 }
 
 // Context::dragged: held and moved from the press position.
@@ -2480,7 +2479,7 @@ fn context_core_t.drag_axes(*self, bool has_down, u64 down, bool has_across, u64
     var dragging_across = self.inertia[1].has_drag
     if dragging_down || dragging_across { return (dragging_down, dragging_across) }
     if has_down && has_across && across == context_across(down) { return (true, true) }
-    var sideways = has_across && (context_core_absf(dx) > context_core_absf(dy) || !has_down)
+    var sideways = has_across && (render.fabs_f32(dx) > render.fabs_f32(dy) || !has_down)
     return (!sideways, sideways)
 }
 

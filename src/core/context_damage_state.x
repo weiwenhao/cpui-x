@@ -160,37 +160,14 @@ pub fn context_damage_state_new():context_damage_state_t {
 }
 
 fn context_damage_bool_word(bool v):u64 { if v { return 1 as u64 }; return 0 as u64 }
-fn context_damage_f32_bits(f32 v):u32 {
-    var p = &v as anyptr as ptr<u32>
-    return *p
-}
-fn context_damage_visible(render.rect_t r):bool { return r.w > 0.0 as f32 && r.h > 0.0 as f32 }
-fn context_damage_contains(render.rect_t outer, render.rect_t inner):bool {
-    return inner.x >= outer.x && inner.y >= outer.y && inner.right() <= outer.right() && inner.bottom() <= outer.bottom()
-}
-fn context_damage_rect_eq(render.rect_t a, render.rect_t b):bool {
-    return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h
-}
-fn context_damage_union(render.rect_t a, render.rect_t b):render.rect_t {
-    var x = a.x
-    if b.x < x { x = b.x }
-    var y = a.y
-    if b.y < y { y = b.y }
-    var r = a.right()
-    if b.right() > r { r = b.right() }
-    var bt = a.bottom()
-    if b.bottom() > bt { bt = b.bottom() }
-    return render.rect_new(x, y, r - x, bt - y)
-}
-fn context_damage_maxf(f32 a, f32 b):f32 { if a > b { return a }; return b }
 
 // hash_font: the font's kind, family, size, weight, italic and tabular digits; letter spacing
 // counts only when not zero.
 fn context_damage_hash_font(ptr<render.fx_hasher_t> h, font_t font):void {
     h.write_u64((font.kind as u64) | ((font.custom_index as u64) << 32))
-    h.write_u32(context_damage_f32_bits(font.size))
+    h.write_u32(render.f32_bits(font.size))
     h.write_u64((font.weight as u64) | (context_damage_bool_word(font.italic) << 16) | (context_damage_bool_word(font.tabular_nums) << 17))
-    if font.letter_spacing != 0.0 as f32 { h.write_u32(context_damage_f32_bits(font.letter_spacing)) }
+    if font.letter_spacing != 0.0 as f32 { h.write_u32(render.f32_bits(font.letter_spacing)) }
 }
 
 fn context_damage_hash_color(ptr<render.fx_hasher_t> h, render.color_t c):void {
@@ -300,10 +277,10 @@ fn context_damage_reach_slow(ptr<ui_core_t> ui, int i, f32 pad, render.rect_t cl
     var reach = t.rect(r.inset(-out, -out))
     if style.has_shadow {
         var sh = context_damage_shadow_ink_slow(ui, i)
-        if sh[0] { reach = context_damage_union(reach, sh[1]) }
+        if sh[0] { reach = context_rect_union(reach, sh[1]) }
     }
     var clipped = reach.intersect(clip)
-    if context_damage_visible(clipped) { return clipped }
+    if damage_visible(clipped) { return clipped }
     return render.rect_new(0.0, 0.0, 0.0, 0.0)
 }
 
@@ -352,7 +329,7 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
     h.write_u64(context_damage_bool_word(style.has_gradient))
     if style.has_gradient {
         h.write_u64(style.gradient.shape.kind as u64)
-        h.write_u32(context_damage_f32_bits(style.gradient.shape.angle))
+        h.write_u32(render.f32_bits(style.gradient.shape.angle))
         for var gi = 0; gi < 3; gi += 1 {
             h.write_u32(style.gradient.colors[gi])
             h.write_u32(style.gradient.at[gi] as u32)
@@ -362,23 +339,23 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
     h.write_u64(context_damage_bool_word(style.has_border))
     h.write_u64(style.border_style as u64)
     if style.has_border {
-        h.write_u32(context_damage_f32_bits(style.border_width))
+        h.write_u32(render.f32_bits(style.border_width))
         context_damage_hash_color(h, style.border_color)
     }
     h.write_u64(context_damage_bool_word(style.has_ring))
     if style.has_ring {
-        h.write_u32(context_damage_f32_bits(style.ring_width))
+        h.write_u32(render.f32_bits(style.ring_width))
         context_damage_hash_color(h, style.ring_color)
     }
     // the visible shadow's blur, offset, spread and color, read where outer_shadow takes them
     if style.shadow_visible() {
-        h.write_u32(context_damage_f32_bits(style.shadow.blur))
-        h.write_u32(context_damage_f32_bits(style.shadow_offset_x))
-        h.write_u32(context_damage_f32_bits(style.shadow.offset))
-        h.write_u32(context_damage_f32_bits(style.shadow_spread))
+        h.write_u32(render.f32_bits(style.shadow.blur))
+        h.write_u32(render.f32_bits(style.shadow_offset_x))
+        h.write_u32(render.f32_bits(style.shadow.offset))
+        h.write_u32(render.f32_bits(style.shadow_spread))
         context_damage_hash_color(h, style.shadow.color)
     }
-    h.write_u32(context_damage_f32_bits(opacity))
+    h.write_u32(render.f32_bits(opacity))
     h.write_u8(it.kind as u8)
     if it.kind == UI_CORE_CONTENT_INPUT {
         context_damage_hash_input(h, ui, it)
@@ -393,19 +370,19 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
         if b < a { b = a }
         // hash_font: letter spacing counts only when not zero
         var spacing = 0 as u64
-        if it.font.letter_spacing != 0.0 as f32 { spacing = context_damage_f32_bits(it.font.letter_spacing) as u64 }
+        if it.font.letter_spacing != 0.0 as f32 { spacing = render.f32_bits(it.font.letter_spacing) as u64 }
         // The selection is folded into the length's word, as the asm hash does.
         var selection = (it.selection.start as u64) | ((it.selection.end as u64) << 32)
         [u64; 14] fields = [
-            ((b - a) as u64) ^ selection, context_damage_f32_bits(it.font.size) as u64,
+            ((b - a) as u64) ^ selection, render.f32_bits(it.font.size) as u64,
             it.font.weight as u64, it.font.kind as u64, it.font.custom_index as u64,
             context_damage_bool_word(it.font.italic), context_damage_bool_word(it.font.tabular_nums), spacing,
-            context_damage_f32_bits(it.text_line_box.line) as u64, context_damage_f32_bits(it.text_line_box.advance) as u64,
-            context_damage_f32_bits(it.text_line_box.glyphs) as u64,
+            render.f32_bits(it.text_line_box.line) as u64, render.f32_bits(it.text_line_box.advance) as u64,
+            render.f32_bits(it.text_line_box.glyphs) as u64,
             context_damage_bool_word(it.text_ellipsis) | ((it.align as u64) << 32),
             // hash_color: the bits of r, g, b and a
-            (context_damage_f32_bits(it.color.r) as u64) | ((context_damage_f32_bits(it.color.g) as u64) << 32),
-            (context_damage_f32_bits(it.color.b) as u64) | ((context_damage_f32_bits(it.color.a) as u64) << 32),
+            (render.f32_bits(it.color.r) as u64) | ((render.f32_bits(it.color.g) as u64) << 32),
+            (render.f32_bits(it.color.b) as u64) | ((render.f32_bits(it.color.a) as u64) << 32),
         ]
         h.hash = render.fx_hash_u64s(h.hash, &fields[0] as anyptr, 14)
         var li = it.text_lines_start as int
@@ -418,17 +395,17 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
         }
         if b > a { h.write(&s[a] as anyptr, b - a) }
     } else if it.kind == UI_CORE_CONTENT_CHECK {
-        h.write_u32(context_damage_f32_bits(it.check_checked))
-        h.write_u32(context_damage_f32_bits(it.check_mixed))
-        h.write_u32(context_damage_f32_bits(it.check_hover))
+        h.write_u32(render.f32_bits(it.check_checked))
+        h.write_u32(render.f32_bits(it.check_mixed))
+        h.write_u32(render.f32_bits(it.check_hover))
     } else if it.kind == UI_CORE_CONTENT_SWITCH {
-        h.write_u32(context_damage_f32_bits(it.switch_on))
-        h.write_u32(context_damage_f32_bits(it.switch_hover))
-        h.write_u32(context_damage_f32_bits(it.switch_press))
+        h.write_u32(render.f32_bits(it.switch_on))
+        h.write_u32(render.f32_bits(it.switch_hover))
+        h.write_u32(render.f32_bits(it.switch_press))
         context_damage_hash_color(h, it.thumb)
     } else if it.kind == UI_CORE_CONTENT_RADIO {
-        h.write_u32(context_damage_f32_bits(it.radio_on))
-        h.write_u32(context_damage_f32_bits(it.radio_hover))
+        h.write_u32(render.f32_bits(it.radio_on))
+        h.write_u32(render.f32_bits(it.radio_hover))
     } else if it.kind == UI_CORE_CONTENT_IMAGE {
         // damage.rs: (7u8, bitmap.key(), bitmap.size()); the alt text draws nothing.
         var image = ui.image_of(it)
@@ -447,12 +424,12 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
         h.write_u64((it.selection.start as u64) | ((it.selection.end as u64) << 32))
         h.write_u64(it.align as u64)
         context_damage_hash_font(h, it.font)
-        h.write_u32(context_damage_f32_bits(it.text_line_box.line))
-        h.write_u32(context_damage_f32_bits(it.text_line_box.advance))
-        h.write_u32(context_damage_f32_bits(it.text_line_box.glyphs))
+        h.write_u32(render.f32_bits(it.text_line_box.line))
+        h.write_u32(render.f32_bits(it.text_line_box.advance))
+        h.write_u32(render.f32_bits(it.text_line_box.glyphs))
         context_damage_hash_color(h, it.color)
         h.write_u64(context_damage_bool_word(rich.has_ellipsis))
-        if rich.has_ellipsis { h.write_u32(context_damage_f32_bits(rich.ellipsis)) }
+        if rich.has_ellipsis { h.write_u32(render.f32_bits(rich.ellipsis)) }
         for var run_index = rich.runs.start as int; run_index < rich.runs.end as int; run_index += 1 {
             var run = &(*ui).runs[run_index]
             var look = &run.look
@@ -461,20 +438,20 @@ fn context_damage_hash_item(ptr<render.fx_hasher_t> h, ptr<ui_core_t> ui, int in
             context_damage_hash_color(h, look.color)
             h.write_u64(context_damage_bool_word(look.has_background))
             if look.has_background { context_damage_hash_color(h, look.background) }
-            h.write_u32(context_damage_f32_bits(look.pad))
-            h.write_u32(context_damage_f32_bits(look.radius))
-            h.write_u32(context_damage_f32_bits(look.underline))
-            h.write_u32(context_damage_f32_bits(run.ring))
+            h.write_u32(render.f32_bits(look.pad))
+            h.write_u32(render.f32_bits(look.radius))
+            h.write_u32(render.f32_bits(look.underline))
+            h.write_u32(render.f32_bits(run.ring))
             h.write_u64(context_damage_bool_word(look.line_through))
         }
         for var piece_index = rich.pieces.start as int; piece_index < rich.pieces.end as int; piece_index += 1 {
             var piece = &(*ui).pieces[piece_index]
             h.write_u64(((piece.text_start - it.text.start) as u64) | (((piece.text_end - it.text.start) as u64) << 32))
             h.write_u64((piece.row as u64) | (context_damage_bool_word(piece.rtl) << 32))
-            h.write_u32(context_damage_f32_bits(piece.x))
-            h.write_u32(context_damage_f32_bits(piece.w))
-            h.write_u32(context_damage_f32_bits(piece.pad_left))
-            h.write_u32(context_damage_f32_bits(piece.pad_right))
+            h.write_u32(render.f32_bits(piece.x))
+            h.write_u32(render.f32_bits(piece.w))
+            h.write_u32(render.f32_bits(piece.pad_left))
+            h.write_u32(render.f32_bits(piece.pad_right))
         }
     } else if it.kind == UI_CORE_CONTENT_DRAWING {
         h.write_u64(it.draw_hash)
@@ -497,7 +474,7 @@ fn context_damage_state_t.build_paint_slow(*self, ptr<ui_core_t> ui, int ni):voi
     context_damage_hash_item(&h, ui, ni, self.opacity_cache[ni])
     var t = (*ui).tree.transform_of(ni)
     var transformed = !t.is_identity()
-    if transformed { h.write_u32(context_damage_f32_bits(t.scale)) }
+    if transformed { h.write_u32(render.f32_bits(t.scale)) }
     var look = h.finish()
     var drawn = layout_drawn_t{}
     if ni < (*ui).tree.drawn.len() { drawn = (*ui).tree.drawn[ni] }
@@ -630,10 +607,6 @@ fn context_damage_state_t.under_rounded_clip(*self, ptr<ui_core_t> ui, int i):bo
     return false
 }
 
-fn context_damage_rect_same(render.rect_t a, render.rect_t b):bool {
-    return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h
-}
-
 fn context_damage_moved_ink(context_damage_paint_t p, f32 by_x, f32 by_y, render.rect_t clip):render.rect_t {
     return render.rect_new(p.ink.x + by_x, p.ink.y + by_y, p.ink.w, p.ink.h).intersect(clip)
 }
@@ -682,7 +655,7 @@ fn context_damage_state_t.moved_area(*self, ptr<ui_core_t> ui, ptr<render.render
     var now = self.scrolled[now_idx]
     var before = self.scrolled_before[before_idx]
     // Its own node must be drawn as before: same rect, clip and look.
-    if !context_damage_rect_same(now.rect, before.rect) || !context_damage_rect_same(now.clip, before.clip) || now.look != before.look {
+    if !context_core_rect_eq(now.rect, before.rect) || !context_core_rect_eq(now.clip, before.clip) || now.look != before.look {
         return (false, none)
     }
     var start = now.node_start as int
@@ -695,7 +668,7 @@ fn context_damage_state_t.moved_area(*self, ptr<ui_core_t> ui, ptr<render.render
     var clip = now.clip.intersect(render.rect_new(0.0 as f32, 0.0 as f32, lw[0], lw[1]))
     var by_px_x = before.offset_x - now.offset_x
     var by_px_y = before.offset_y - now.offset_y
-    if !plain || !context_damage_visible(clip) || (by_px_x == 0 && by_px_y == 0) || !self.corners_over(ui, start, clip, &none) {
+    if !plain || !damage_visible(clip) || (by_px_x == 0 && by_px_y == 0) || !self.corners_over(ui, start, clip, &none) {
         return (false, context_damage_moved_t{})
     }
     if (*ui).tree.transforms.len() > 0 {
@@ -715,14 +688,14 @@ fn context_damage_state_t.moved_area(*self, ptr<ui_core_t> ui, ptr<render.render
     // Nothing drawn after the area may cover its clip.
     for var i = end; i < (*ui).tree.nodes.len(); i += 1 {
         var r = context_damage_reach(ui, self, i, context_damage_text_pad(ui, i)).intersect(clip)
-        if context_damage_visible(r) { return (false, none) }
+        if damage_visible(r) { return (false, none) }
     }
     // Behind the area (if it is not opaque itself) only boxes may cover it, of one color but for round corners.
     var opaque_bg = style.has_background && style.background.a >= 1.0 as f32
     if !opaque_bg {
         for var i = 0; i < start; i += 1 {
             var kreach = context_damage_reach(ui, self, i, context_damage_text_pad(ui, i)).intersect(clip)
-            if context_damage_visible(kreach) {
+            if damage_visible(kreach) {
                 if !none.lies_under(&(*ui).tree.nodes[i], ui.elements[i].kind, clip, rr.state.scale) { return (false, none) }
             }
         }
@@ -736,7 +709,7 @@ fn context_damage_state_t.moved_area(*self, ptr<ui_core_t> ui, ptr<render.render
             if sh[0] {
                 var sclip = self.clip_cache[i]
                 var sr = sh[1].intersect(sclip).intersect(clip)
-                if context_damage_visible(sr) { shadowed += sr.w * sr.h }
+                if damage_visible(sr) { shadowed += sr.w * sr.h }
             }
         }
         var area = clip.w * clip.h
@@ -787,7 +760,7 @@ fn context_damage_moved_t.add_corners(*self, render.rect_t rect, f32 radius, ren
         if k >= 2 { y = rect.y + rect.h - r }
         var corner = render.rect_new(x, y, r + 1.0 as f32, r + 1.0 as f32).intersect(clip)
         k += 1
-        if !context_damage_visible(corner) { continue }
+        if !damage_visible(corner) { continue }
         if self.corner_count == 8 { return false }
         self.corners[self.corner_count] = corner
         self.corner_count += 1
@@ -836,7 +809,7 @@ fn context_damage_state_t.declare_carried(*self, ptr<render.renderer_software_t>
 
 fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.renderer_software_t> rr, context_damage_moved_t m):f32 {
     rr.state.scroll_next_frame(m.clip, m.by_x, m.by_y)
-    var area = (context_damage_absf(m.by_x) * m.clip.h) + (context_damage_absf(m.by_y) * m.clip.w) + m.declare_corners(rr)
+    var area = (render.fabs_f32(m.by_x) * m.clip.h) + (render.fabs_f32(m.by_y) * m.clip.w) + m.declare_corners(rr)
     var now_start = m.now_start as int
     var now_end = m.now_end as int
     var before_start = m.before_start as int
@@ -850,7 +823,7 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
         if a_ok && b_ok {
             if self.paints[i].hash != self.painted[i].hash { area += self.declare_changed(ui, rr, i, i) + self.declare_carried(rr, i, &m) }
         } else if a_ok {
-            if context_damage_visible(self.paints[i].ink) { rr.state.damage_next_frame(self.paints[i].ink); area += self.paints[i].ink.w * self.paints[i].ink.h }
+            if damage_visible(self.paints[i].ink) { rr.state.damage_next_frame(self.paints[i].ink); area += self.paints[i].ink.w * self.paints[i].ink.h }
         } else if b_ok {
             area += context_damage_add(rr, self.painted[i].ink) + self.declare_carried(rr, i, &m)
         }
@@ -869,7 +842,7 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
             }
         } else if a_ok2 {
             var a2 = self.paints[now_end + k]
-            if context_damage_visible(a2.ink) { rr.state.damage_next_frame(a2.ink); area += a2.ink.w * a2.ink.h }
+            if damage_visible(a2.ink) { rr.state.damage_next_frame(a2.ink); area += a2.ink.w * a2.ink.h }
         } else if b_ok2 {
             area += context_damage_add(rr, self.painted[before_end + k].ink) + self.declare_carried(rr, before_end + k, &m)
         }
@@ -890,7 +863,7 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
         var from = inner_now_start + inner_now_len * quarter / 4
         for var pi = from; pi < now_end; pi += 1 {
             var p = &self.paints[pi]
-            if context_damage_visible(p.ink) && !context_damage_pinned(p, m.now_start) {
+            if damage_visible(p.ink) && !context_damage_pinned(p, m.now_start) {
                 probes[probe_count] = pi
                 probe_count += 1
                 break
@@ -924,10 +897,10 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
         if paired && self.moved_along(ui, ii, j2, &m, scale) {
             // Moved unchanged: pixels come from scroll_next_frame.
         } else {
-            if context_damage_visible(self.paints[ii].ink) { rr.state.damage_next_frame(self.paints[ii].ink); area += self.paints[ii].ink.w * self.paints[ii].ink.h }
+            if damage_visible(self.paints[ii].ink) { rr.state.damage_next_frame(self.paints[ii].ink); area += self.paints[ii].ink.w * self.paints[ii].ink.h }
             if paired {
                 var mi = context_damage_moved_ink(self.painted[j2], m.by_x, m.by_y, m.clip)
-                if context_damage_visible(mi) { rr.state.damage_next_frame(mi); area += mi.w * mi.h }
+                if damage_visible(mi) { rr.state.damage_next_frame(mi); area += mi.w * mi.h }
             }
         }
     }
@@ -936,13 +909,11 @@ fn context_damage_state_t.declare_moved(*self, ptr<ui_core_t> ui, ptr<render.ren
         var inside = i3 >= inner_now_start && i3 < now_end
         if !inside {
             var mi2 = context_damage_moved_ink(self.painted[bj], m.by_x, m.by_y, m.clip)
-            if context_damage_visible(mi2) { rr.state.damage_next_frame(mi2); area += mi2.w * mi2.h }
+            if damage_visible(mi2) { rr.state.damage_next_frame(mi2); area += mi2.w * mi2.h }
         }
     }
     return area
 }
-
-fn context_damage_absf(f32 v):f32 { if v < 0.0 { return -v }; return v }
 
 fn context_damage_state_t.moved_along(*self, ptr<ui_core_t> ui, int i, int j, ptr<context_damage_moved_t> m, f32 scale):bool {
     if i < 0 || i >= self.paints.len() || j < 0 || j >= self.painted.len() { return false }
@@ -1000,14 +971,14 @@ fn context_damage_state_t.gather_inks(*self, ptr<ui_core_t> ui, ptr<context_dama
         var pad = 0.0 as f32
         if kind == UI_CORE_CONTENT_TEXT || kind == UI_CORE_CONTENT_RICH || kind == UI_CORE_CONTENT_INPUT { pad = 2.0 as f32 }
         var ink = context_damage_reach(ui, self, at, pad).intersect(window)
-        if !context_damage_visible(ink) { continue }
+        if !damage_visible(ink) { continue }
         var count = self.non_base.len()
         if count > 0 {
             var last = &self.non_base[count - 1]
             if ink.x >= last.x && ink.y >= last.y && ink.x + ink.w <= last.x + last.w && ink.y + ink.h <= last.y + last.h { continue }
         }
         if count == CONTEXT_DAMAGE_INKS {
-            if inks.has_more { inks.more = context_damage_union(inks.more, ink) } else { inks.more = ink }
+            if inks.has_more { inks.more = context_rect_union(inks.more, ink) } else { inks.more = ink }
             inks.has_more = true
             continue
         }
@@ -1021,7 +992,7 @@ fn context_damage_state_t.gather_inks(*self, ptr<ui_core_t> ui, ptr<context_dama
 
 // Whether `rect` lies over something gathered.
 fn context_damage_state_t.over_inks(*self, ptr<context_damage_inks_t> inks, render.rect_t rect):bool {
-    if inks.has_more && context_damage_visible(inks.more.intersect(rect)) { return true }
+    if inks.has_more && damage_visible(inks.more.intersect(rect)) { return true }
     var x1 = rect.x + rect.w
     var y1 = rect.y + rect.h
     // Rows of a list come one below the other: most lie clear of all that was drawn before them.
@@ -1073,7 +1044,7 @@ fn context_damage_state_t.scan_hints(*self, ptr<ui_core_t> ui, ptr<render.render
             // damage.rs also leaves out a node under a transform; such a node has an ancestor with a child transform,
             // which nothing in is looked at.
             var rect = context_damage_drawn_rect(ui, i, self.clip_cache[i], scale).intersect(window)
-            if context_damage_visible(rect) {
+            if damage_visible(rect) {
                 self.gather_inks(ui, &inks, i, window)
                 take = !self.over_inks(&inks, rect)
                 if take {
@@ -1111,7 +1082,7 @@ fn context_damage_state_t.scan_hints(*self, ptr<ui_core_t> ui, ptr<render.render
         if oi >= 0 && oi < n {
             if self.opacity_cache[oi] >= 1.0 as f32 && ((*ui).tree.transforms.len() == 0 || (*ui).tree.transforms[oi].is_identity()) && !self.under_rounded_clip(ui, oi) {
                 var cr = (*ui).tree.nodes[oi].rect.intersect(self.clip_cache[oi]).intersect(window)
-                if context_damage_visible(cr) && cr.w * cr.h > cover_area {
+                if damage_visible(cr) && cr.w * cr.h > cover_area {
                     cover_ok = true
                     cover_rect = cr
                     cover_area = cr.w * cr.h

@@ -126,11 +126,6 @@ fn ui_reorder_move_item<T>(ptr<vec<T>> v, int from, int to):void {
     *(b as anyptr as ptr<T>) = moved
 }
 
-fn ui_reorder_absf(f32 v):f32 {
-    if v < (0.0 as f32) { return -v }
-    return v
-}
-
 // keyboard_step: -1 or 1 for Alt with an arrow back or forward along the list, claiming it; else 0.
 fn ui_core_t.reorder_keyboard_step(*self, bool row):int {
     var back = KEY_UP
@@ -377,7 +372,7 @@ pub fn ui_reorderable_t.show<T>(self, ptr<vec<T>> items, fn(ptr<T>):u64 key, fn(
             } else {
                 at = ui.animate_length_effect(item, 0, slot, reveal, MOTION_EFFECT_REORDER)
             }
-            var landed = !carried && ui_reorder_absf(at - slot) <= (0.5 as f32)
+            var landed = !carried && render.fabs_f32(at - slot) <= (0.5 as f32)
             sliding = sliding || (!carried && !landed)
             if landed { order.has_landing = false }
             // Raised while carried, settling as it lands.
@@ -401,7 +396,7 @@ pub fn ui_reorderable_t.show<T>(self, ptr<vec<T>> items, fn(ptr<T>):u64 key, fn(
         } else {
             ui.hold_length(item, 0, slot)
         }
-        sliding = sliding || ui_reorder_absf(at - slot) > (0.5 as f32)
+        sliding = sliding || render.fabs_f32(at - slot) > (0.5 as f32)
         var response = ui.respond(item, !ui.disabled)
         var tf = ui.take_focus(item, keyset_activate())
         var focused = tf[0]

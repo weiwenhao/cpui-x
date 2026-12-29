@@ -72,7 +72,7 @@ fn ah_scale_default_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_
                 if blues[k].ascender > max_height { max_height = blues[k].ascender }
                 if -blues[k].descender > max_height { max_height = -blues[k].descender }
             }
-            var dist = ah_abs(ah_fixed_mul(max_height, new_scale - axis.scale))
+            var dist = cff_abs64(ah_fixed_mul(max_height, new_scale - axis.scale))
             dist = dist & ~127
             if dist == 0 {
                 axis.scale = new_scale
@@ -98,7 +98,7 @@ fn ah_scale_default_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_
             }
             var dist = ah_fixed_mul(unscaled_blue.position - unscaled_blue.overshoot, axis.scale)
             if dist >= -48 && dist <= 48 {
-                var delta = ah_abs(dist)
+                var delta = cff_abs64(dist)
                 if delta < 32 {
                     delta = 0
                 } else if delta < 48 {
@@ -155,7 +155,7 @@ fn ah_scale_cjk_axis_metrics(ptr<ah_unscaled_axis_t> unscaled, ptr<ah_scale_t> s
         if dist >= -48 && dist <= 48 {
             blue.position.fitted = ah_pix_round(blue.position.scaled)
             var delta1 = ah_fixed_div(blue.position.fitted, scale) - unscaled_blue.overshoot
-            var delta2 = ah_fixed_mul(ah_abs(delta1), scale)
+            var delta2 = ah_fixed_mul(cff_abs64(delta1), scale)
             if delta2 < 32 {
                 delta2 = 0
             } else {

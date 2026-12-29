@@ -960,34 +960,10 @@ fn fv_load_simple(font_sfnt_t f, font_coords_t coords, int gid, int base, int li
     return true
 }
 
-fn fv_f2dot14(font_sfnt_t f, int at):f32 { return (fv_i16(f, at) as f32) / (16384.0 as f32) }
-
-// FreeType's estimate of a basis vector's length (hypot_fixed), in 2.14.
-fn fv_hypot(font_sfnt_t f, int a_at, int b_at):f32 {
-    var a = fv_i16(f, a_at) * 4
-    var b = fv_i16(f, b_at) * 4
-    if a < 0 { a = -a }
-    if b < 0 { b = -b }
-    var h = b + ((3 * a) >> 3)
-    if a > b { h = a + ((3 * b) >> 3) }
-    return ((h as f64) / 65536.0) as f32
-}
-
 fn fv_load_composite(font_sfnt_t f, font_coords_t coords, int gid, int base, int limit, int depth, f32 phantom, ptr<fv_outline_t> out):bool {
-    // Count the components first: the deltas are one per component plus four.
-    var count = 0
-    var pos = base + 10
-    var more = true
-    for more {
-        if pos + 4 > limit { return false }
-        var flags = fv_u16(f, pos)
-        pos += 4
-        if (flags & 1) != 0 { pos += 4 } else { pos += 2 }
-        if (flags & 8) != 0 { pos += 2 } else if (flags & 0x40) != 0 { pos += 4 } else if (flags & 0x80) != 0 { pos += 8 }
-        count += 1
-        if count > 64 { return false }
-        if (flags & 0x20) == 0 { more = false }
-    }
+    // The deltas are one per component plus four.
+    var count = glyf_components(f, base + 10, limit).count
+    if count < 0 || count > 64 { return false }
     var dx = vec<int>.alloc(&ac.heap, 0, count + 4)
     var dy = vec<int>.alloc(&ac.heap, 0, count + 4)
     var none = font_sfnt_points_t{}
@@ -995,71 +971,19 @@ fn fv_load_composite(font_sfnt_t f, font_coords_t coords, int gid, int base, int
     out.phantom = phantom
     if have { out.phantom = phantom + (fv_fixed_round(dx[count]) as f32) }
     var point_base = out.xs.len()
-    pos = base + 10
+    var pos = base + 10
     for var i = 0; i < count; i += 1 {
-        var flags = fv_u16(f, pos)
-        var child = fv_u16(f, pos + 2)
-        pos += 4
-        var arg1 = 0
-        var arg2 = 0
-        if (flags & 1) != 0 {
-            if (flags & 2) != 0 {
-                arg1 = fv_i16(f, pos)
-                arg2 = fv_i16(f, pos + 2)
-            } else {
-                arg1 = fv_u16(f, pos)
-                arg2 = fv_u16(f, pos + 2)
-            }
-            pos += 4
-        } else {
-            if (flags & 2) != 0 {
-                arg1 = fv_i8(f, pos)
-                arg2 = fv_i8(f, pos + 1)
-            } else {
-                arg1 = font_sfnt_u8(f.data, f.len, pos)
-                arg2 = font_sfnt_u8(f.data, f.len, pos + 1)
-            }
-            pos += 2
-        }
-        var xx = 1.0 as f32
-        var xy = 0.0 as f32
-        var yx = 0.0 as f32
-        var yy = 1.0 as f32
-        var have_xform = true
-        var hx = 1.0 as f32
-        var hy = 1.0 as f32
-        if (flags & 8) != 0 {
-            xx = fv_f2dot14(f, pos)
-            yy = xx
-            hx = xx
-            if hx < 0.0 { hx = -hx }
-            hy = hx
-            pos += 2
-        } else if (flags & 0x40) != 0 {
-            xx = fv_f2dot14(f, pos)
-            yy = fv_f2dot14(f, pos + 2)
-            hx = xx
-            if hx < 0.0 { hx = -hx }
-            hy = yy
-            if hy < 0.0 { hy = -hy }
-            pos += 4
-        } else if (flags & 0x80) != 0 {
-            xx = fv_f2dot14(f, pos)
-            yx = fv_f2dot14(f, pos + 2)
-            xy = fv_f2dot14(f, pos + 4)
-            yy = fv_f2dot14(f, pos + 6)
-            hx = fv_hypot(f, pos, pos + 4)
-            hy = fv_hypot(f, pos + 6, pos + 2)
-            pos += 8
-        } else {
-            have_xform = false
-        }
+        var c = glyf_component(f, &pos)
+        var xx = fv_from_fixed(c.xx)
+        var xy = fv_from_fixed(c.xy)
+        var yx = fv_from_fixed(c.yx)
+        var yy = fv_from_fixed(c.yy)
         var saved = out.phantom
         var start = out.xs.len()
-        if !fv_load(f, coords, child, depth + 1, out) { return false }
+        if !fv_load(f, coords, c.glyph, depth + 1, out) { return false }
         var end = out.xs.len()
-        if (flags & 0x200) == 0 { out.phantom = saved }
-        if have_xform {
+        if (c.flags & 0x200) == 0 { out.phantom = saved }
+        if c.has_xform {
             for var k = start; k < end; k += 1 {
                 var x = out.xs[k]
                 var y = out.ys[k]
@@ -1069,12 +993,12 @@ fn fv_load_composite(font_sfnt_t f, font_coords_t coords, int gid, int base, int
         }
         var ox = 0.0 as f32
         var oy = 0.0 as f32
-        if (flags & 2) != 0 {
-            var x = arg1 as f32
-            var y = arg2 as f32
-            if have_xform && (flags & 0x1800) == 0x800 {
-                x = x * hx
-                y = y * hy
+        if (c.flags & 2) != 0 {
+            var x = c.arg1 as f32
+            var y = c.arg2 as f32
+            if c.has_xform && (c.flags & 0x1800) == 0x800 {
+                x = x * fv_from_fixed(c.hx)
+                y = y * fv_from_fixed(c.hy)
             }
             if have {
                 x = x + (fv_fixed_round(dx[i]) as f32)
@@ -1083,8 +1007,8 @@ fn fv_load_composite(font_sfnt_t f, font_coords_t coords, int gid, int base, int
             ox = x
             oy = y
         } else {
-            var bp = point_base + arg1
-            var cp = start + arg2
+            var bp = point_base + c.arg1
+            var cp = start + c.arg2
             if bp >= out.xs.len() || cp >= out.xs.len() { return false }
             ox = out.xs[bp] - out.xs[cp]
             oy = out.ys[bp] - out.ys[cp]
@@ -1161,16 +1085,6 @@ fn fv26_mul_delta(fv26_scale_t s, int units, int delta26):int {
 
 // Fixed::to_f26dot6.
 fn fv26_from_fixed(int v):int { return cff_wrap(v + 0x200) >> 10 }
-
-// hypot_fixed over two F2Dot14 read as 16.16.
-fn fv26_hypot(font_sfnt_t f, int a_at, int b_at):int {
-    var a = fv_i16(f, a_at) * 4
-    var b = fv_i16(f, b_at) * 4
-    if a < 0 { a = -a }
-    if b < 0 { b = -b }
-    if a > b { return a + ((3 * b) >> 3) }
-    return b + ((3 * a) >> 3)
-}
 
 fn fv26_load(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int gid, int depth, ptr<fv26_outline_t> out):bool {
     if depth > 16 || gid < 0 || gid >= f.num_glyphs { return false }
@@ -1254,19 +1168,8 @@ fn fv26_load_simple(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int gid
 }
 
 fn fv26_load_composite(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int gid, int base, int limit, int depth, int phantom_units, ptr<fv26_outline_t> out):bool {
-    var count = 0
-    var pos = base + 10
-    var more = true
-    for more {
-        if pos + 4 > limit { return false }
-        var flags = fv_u16(f, pos)
-        pos += 4
-        if (flags & 1) != 0 { pos += 4 } else { pos += 2 }
-        if (flags & 8) != 0 { pos += 2 } else if (flags & 0x40) != 0 { pos += 4 } else if (flags & 0x80) != 0 { pos += 8 }
-        count += 1
-        if count > 64 { return false }
-        if (flags & 0x20) == 0 { more = false }
-    }
+    var count = glyf_components(f, base + 10, limit).count
+    if count < 0 || count > 64 { return false }
     var dx = vec<int>.alloc(&ac.heap, 0, count + 4)
     var dy = vec<int>.alloc(&ac.heap, 0, count + 4)
     var have = false
@@ -1279,88 +1182,34 @@ fn fv26_load_composite(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int 
     }
     out.phantom = fv26_mul(s, units)
     var point_base = out.xs.len()
-    pos = base + 10
+    var pos = base + 10
     for var i = 0; i < count; i += 1 {
-        var flags = fv_u16(f, pos)
-        var child = fv_u16(f, pos + 2)
-        pos += 4
-        var arg1 = 0
-        var arg2 = 0
-        if (flags & 1) != 0 {
-            if (flags & 2) != 0 {
-                arg1 = fv_i16(f, pos)
-                arg2 = fv_i16(f, pos + 2)
-            } else {
-                arg1 = fv_u16(f, pos)
-                arg2 = fv_u16(f, pos + 2)
-            }
-            pos += 4
-        } else {
-            if (flags & 2) != 0 {
-                arg1 = fv_i8(f, pos)
-                arg2 = fv_i8(f, pos + 1)
-            } else {
-                arg1 = font_sfnt_u8(f.data, f.len, pos)
-                arg2 = font_sfnt_u8(f.data, f.len, pos + 1)
-            }
-            pos += 2
-        }
-        // FixedTransform: F2Dot14 widened to 16.16.
-        var xx = 65536
-        var xy = 0
-        var yx = 0
-        var yy = 65536
-        var have_xform = true
-        var hx = 65536
-        var hy = 65536
-        if (flags & 8) != 0 {
-            xx = fv_i16(f, pos) * 4
-            yy = xx
-            hx = cff_abs(xx)
-            hy = hx
-            pos += 2
-        } else if (flags & 0x40) != 0 {
-            xx = fv_i16(f, pos) * 4
-            yy = fv_i16(f, pos + 2) * 4
-            hx = cff_abs(xx)
-            hy = cff_abs(yy)
-            pos += 4
-        } else if (flags & 0x80) != 0 {
-            xx = fv_i16(f, pos) * 4
-            yx = fv_i16(f, pos + 2) * 4
-            xy = fv_i16(f, pos + 4) * 4
-            yy = fv_i16(f, pos + 6) * 4
-            hx = fv26_hypot(f, pos, pos + 4)
-            hy = fv26_hypot(f, pos + 6, pos + 2)
-            pos += 8
-        } else {
-            have_xform = false
-        }
+        var c = glyf_component(f, &pos)
         var saved = out.phantom
         var start = out.xs.len()
-        if !fv26_load(f, coords, s, child, depth + 1, out) {
+        if !fv26_load(f, coords, s, c.glyph, depth + 1, out) {
             dx.deinit()
             dy.deinit()
             return false
         }
         var end = out.xs.len()
-        if (flags & 0x200) == 0 { out.phantom = saved }
-        if have_xform {
+        if (c.flags & 0x200) == 0 { out.phantom = saved }
+        if c.has_xform {
             for var k = start; k < end; k += 1 {
                 var x = out.xs[k]
                 var y = out.ys[k]
-                out.xs[k] = cff_wrap(cff_mul(x, xx) + cff_mul(y, xy))
-                out.ys[k] = cff_wrap(cff_mul(x, yx) + cff_mul(y, yy))
+                out.xs[k] = cff_wrap(cff_mul(x, c.xx) + cff_mul(y, c.xy))
+                out.ys[k] = cff_wrap(cff_mul(x, c.yx) + cff_mul(y, c.yy))
             }
         }
         var ox = 0
         var oy = 0
-        if (flags & 2) != 0 {
-            var x2 = arg1
-            var y2 = arg2
-            if have_xform && (flags & 0x1800) == 0x800 {
-                x2 = cff_mul(x2, hx)
-                y2 = cff_mul(y2, hy)
+        if (c.flags & 2) != 0 {
+            var x2 = c.arg1
+            var y2 = c.arg2
+            if c.has_xform && (c.flags & 0x1800) == 0x800 {
+                x2 = cff_mul(x2, c.hx)
+                y2 = cff_mul(y2, c.hy)
             }
             if have {
                 x2 += fv_fixed_round(dx[i])
@@ -1369,8 +1218,8 @@ fn fv26_load_composite(font_sfnt_t f, font_coords_t coords, fv26_scale_t s, int 
             ox = fv26_mul(s, x2)
             oy = fv26_mul(s, y2)
         } else {
-            var bp = point_base + arg1
-            var cp = start + arg2
+            var bp = point_base + c.arg1
+            var cp = start + c.arg2
             if bp >= out.xs.len() || cp >= out.xs.len() {
                 dx.deinit()
                 dy.deinit()

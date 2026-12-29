@@ -48,7 +48,7 @@ pub fn ah_compute_widths(ptr<ah_shaper_t> shaper, int style, ptr<ah_unscaled_axi
                 if link_ix >= 0 {
                     var link = segments[link_ix]
                     if link_ix > segment_ix && link.link_ix == segment_ix {
-                        var dist = ah_abs(segment.pos - link.pos)
+                        var dist = cff_abs64(segment.pos - link.pos)
                         if (*widths).len() < AH_MAX_WIDTHS {
                             (*widths).push(dist)
                         } else {

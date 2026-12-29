@@ -46,7 +46,7 @@ pub fn ah_compute_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, bool
             var edges = axis.edges
             for var edge_ix = 0; edge_ix < edges.len(); edge_ix += 1 {
                 var edge = edges[edge_ix]
-                var dist = ah_abs(segment.pos - edge.fpos)
+                var dist = cff_abs64(segment.pos - edge.fpos)
                 if dist < edge_distance_threshold && edge.dir == segment.dir && dist < best_dist {
                     if group == AH_GROUP_DEFAULT {
                         best_edge_ix = edge_ix
@@ -61,7 +61,7 @@ pub fn ah_compute_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, bool
                         for true {
                             if seg1.link_ix >= 0 && seg1.link_ix < nseg {
                                 var link1 = segments[seg1.link_ix]
-                                dist2 = ah_abs(link.pos - link1.pos)
+                                dist2 = cff_abs64(link.pos - link1.pos)
                                 if dist2 >= edge_distance_threshold { break }
                             }
                             if seg1.edge_next_ix == first_ix { break }
@@ -103,7 +103,7 @@ pub fn ah_compute_edges(ptr<ah_axis_t> axis, ptr<ah_scaled_axis_t> metrics, bool
                 var edges = axis.edges
                 var found = -1
                 for var e = 0; e < edges.len() && found < 0; e += 1 {
-                    if ah_abs(segment.pos - edges[e].fpos) < edge_distance_threshold { found = e }
+                    if cff_abs64(segment.pos - edges[e].fpos) < edge_distance_threshold { found = e }
                 }
                 if found >= 0 { axis.append_segment_to_edge(segment_ix, found) }
             }
@@ -160,9 +160,9 @@ fn ah_compute_edge_properties(ptr<ah_axis_t> axis) {
                 }
                 if edge2_ix >= 0 && segment2_ix >= 0 {
                     var edge2 = edges[edge2_ix]
-                    var edge_delta = ah_abs(edge.fpos - edge2.fpos)
+                    var edge_delta = cff_abs64(edge.fpos - edge2.fpos)
                     var segment2 = segments[segment2_ix]
-                    var segment_delta = ah_abs(segment.pos - segment2.pos)
+                    var segment_delta = cff_abs64(segment.pos - segment2.pos)
                     if segment_delta < edge_delta { edge2_ix = segment2.edge_ix }
                 } else if segment2_ix >= 0 {
                     edge2_ix = segments[segment2_ix].edge_ix
@@ -213,12 +213,12 @@ pub fn ah_compute_blue_edges(ptr<ah_axis_t> axis, ah_scale_t scale, ptr<vec<ah_b
                     var ref_pos = unscaled_blue.position
                     var matching_blue = blue.position
                     if group != AH_GROUP_DEFAULT {
-                        if ah_abs(edge.fpos - unscaled_blue.position) > ah_abs(edge.fpos - unscaled_blue.overshoot) {
+                        if cff_abs64(edge.fpos - unscaled_blue.position) > cff_abs64(edge.fpos - unscaled_blue.overshoot) {
                             ref_pos = unscaled_blue.overshoot
                             matching_blue = blue.overshoot
                         }
                     }
-                    var dist = ah_fixed_mul(ah_abs(edge.fpos - ref_pos), axis_scale)
+                    var dist = ah_fixed_mul(cff_abs64(edge.fpos - ref_pos), axis_scale)
                     if dist < best_dist {
                         best_dist = dist
                         has_best = true
@@ -229,7 +229,7 @@ pub fn ah_compute_blue_edges(ptr<ah_axis_t> axis, ah_scale_t scale, ptr<vec<ah_b
                         if (edge.flags & AH_TOPO_ROUND) != 0 && dist != 0 && !is_neutral {
                             var is_under_ref = edge.fpos < unscaled_blue.position
                             if is_top != is_under_ref {
-                                var dist2 = ah_fixed_mul(ah_abs(edge.fpos - unscaled_blue.overshoot), axis_scale)
+                                var dist2 = ah_fixed_mul(cff_abs64(edge.fpos - unscaled_blue.overshoot), axis_scale)
                                 if dist2 < best_dist {
                                     best_dist = dist2
                                     has_best = true

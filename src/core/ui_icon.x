@@ -123,10 +123,10 @@ pub fn ui_core_t.icon_leaf(*self, int name, f32 size, render.color_t color):u32 
     var h = render.fx_hasher_new()
     h.write_u8(UI_DRAW_ICON as u8)
     h.write_u64(name as u64)
-    h.write_u32(context_damage_f32_bits(rect.x))
-    h.write_u32(context_damage_f32_bits(rect.y))
-    h.write_u32(context_damage_f32_bits(rect.w))
-    h.write_u32(context_damage_f32_bits(rect.h))
+    h.write_u32(render.f32_bits(rect.x))
+    h.write_u32(render.f32_bits(rect.y))
+    h.write_u32(render.f32_bits(rect.w))
+    h.write_u32(render.f32_bits(rect.h))
     context_damage_hash_color(&h, color)
     var content = ui_core_content_t{}
     content.kind = UI_CORE_CONTENT_DRAWING
@@ -202,7 +202,7 @@ fn ui_icon_cache():ptr<ui_icon_cache_t> {
 // same in every frame, and takes several times as long to find as the strokes take to place.
 pub fn ui_icon_placement(int name, f32 side):icons.icon_placement_t {
     var cache = ui_icon_cache()
-    var key = ((name as u64) << 32) | (context_damage_f32_bits(side) as u64)
+    var key = ((name as u64) << 32) | (render.f32_bits(side) as u64)
     var at = cache.index.find(key)
     if at >= 0 { return cache.known[at].place }
     var place = icons.icon_placement_t{}
@@ -259,10 +259,10 @@ pub fn ui_icon_paint(ptr<render.frame_t> f, ptr<ui_draw_cmd_t> cmd, f32 ox, f32 
     // Painted there before, it is drawn from its mask without its shapes.
     var h = render.fx_hasher_new()
     h.write_u64(name as u64)
-    h.write_u32(context_damage_f32_bits(spot.x))
-    h.write_u32(context_damage_f32_bits(spot.y))
-    h.write_u32(context_damage_f32_bits(spot.w))
-    h.write_u32(context_damage_f32_bits(scale))
+    h.write_u32(render.f32_bits(spot.x))
+    h.write_u32(render.f32_bits(spot.y))
+    h.write_u32(render.f32_bits(spot.w))
+    h.write_u32(render.f32_bits(scale))
     spot.key = h.finish()
     var cache = ui_icon_cache()
     var at = cache.spot_index.find(spot.key)

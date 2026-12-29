@@ -186,7 +186,7 @@ pub fn rich_run_widths_t.measure(*self):text_wrap_measure_t {
         var run = &self.ui.runs[i]
         if run.kind == RUN_KIND_TAG { return out }
         key = id_add(key, ((run.text_start - self.base) as u64) | (((run.text_end - self.base) as u64) << 32))
-        key = id_add(id_add(key, label_font_hash(run.look.font)), label_f32_bits(run.look.pad) as u64)
+        key = id_add(id_add(key, label_font_hash(run.look.font)), render.f32_bits(run.look.pad) as u64)
     }
     out.key = key | (1 as u64)
     out.placed = true

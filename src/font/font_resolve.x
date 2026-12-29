@@ -384,7 +384,7 @@ pub fn font_system_t.load_italic(*self, int family):bool {
 // ---------------------------------------------------------------------------
 
 // char::is_control: general category Cc.
-fn font_system_is_control(int c):bool {
+pub fn font_system_is_control(int c):bool {
     return (c >= 0 && c < 0x20) || (c >= 0x7f && c < 0xa0)
 }
 

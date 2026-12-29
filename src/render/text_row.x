@@ -301,7 +301,7 @@ pub fn text_system_layout_row(ptr<font_system_t> system, font_t font, string tex
     return (true, text_layout_cache_insert_chosen(h, 3, font_id, system.slots.len(), step, code, dir, font.kind, font.custom_index, qz[0], slice, out, chosen))
 }
 
-fn text_row_slice(ptr<vec_t> header, string text, int start, int end):string {
+pub fn text_row_slice(ptr<vec_t> header, string text, int start, int end):string {
     return text_view(header, (text.ref() as int + start) as anyptr, end - start)
 }
 

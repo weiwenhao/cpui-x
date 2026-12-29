@@ -4,8 +4,8 @@ import allocator as ac
 import libc
 import cpui.src.font.{
     OT_SCRIPT_COMMON, RASTER_GRAYSCALE, TEXT_DIRECTION_LTR, TEXT_DIRECTION_RTL, char_is_alphanumeric, font_feature_t,
-    font_parts_t, font_quantize, font_sfnt_glyph, font_system_t, font_t, glyph_char_is_whitespace, shaper_glyph_info_t,
-    shaper_settings_t, text_script_of, text_utf8_at,
+    font_parts_t, font_quantize, font_sfnt_glyph, font_system_is_control, font_system_t, font_t,
+    glyph_char_is_whitespace, shaper_glyph_info_t, shaper_settings_t, text_script_of, text_utf8_at,
 }
 
 // Port of cpui-render/src/draw/frame/cells.rs: drawing in monospaced cells, single characters,
@@ -37,11 +37,6 @@ pub fn cell_span_new(int cells):cell_span_t {
 // right.
 pub fn cell_span_t.with_spare(self, int spare):cell_span_t {
     return cell_span_t{cells: self.cells, spare: spare}
-}
-
-// char::is_control: general category Cc.
-fn cell_is_control(int c):bool {
-    return (c >= 0 && c < 0x20) || (c >= 0x7f && c < 0xa0)
 }
 
 // Whether `c` is a letter or digit that stays itself when narrowed. East Asian wide characters
@@ -341,7 +336,7 @@ fn frame_t.paint_cell_glyph(*self, glyph_key_t key, f32 size_px, f32 optical_siz
 pub fn frame_t.draw_glyph_at_size(*self, bool oblique, u8 widen, u8 squeeze, u16 fit, f32 size, f32 optical_size, f32 x, f32 baseline, int c, u8 slot, u16 glyph, color_t color_in, rect_t clip) {
     if !self.has_glyphs { return }
     var color = self.faded(color_in)
-    if color.a <= 0.0 || glyph_char_is_whitespace(c) || cell_is_control(c) { return }
+    if color.a <= 0.0 || glyph_char_is_whitespace(c) || font_system_is_control(c) { return }
     var scale = self.scale
     var quarters = frame_text_size_quarters(size, scale)
     var size_px = (quarters as f32) / 4.0
@@ -455,7 +450,7 @@ pub fn frame_t.cell_ascii_run(*self, font_t font, f32 x, f32 baseline, f32 cell,
             self.cell_char(font, at, baseline, cell, 1, c, color, clip)
             continue
         }
-        if glyph_char_is_whitespace(c) || cell_is_control(c) { continue }
+        if glyph_char_is_whitespace(c) || font_system_is_control(c) { continue }
         var resolved = self.fonts.lookup_styled(parts, c)
         if cached_slot != resolved.slot as int {
             var oblique = self.slanted(parts.italic, resolved.slot)
@@ -484,7 +479,7 @@ pub fn frame_t.cell_ascii_run(*self, font_t font, f32 x, f32 baseline, f32 cell,
 // of their ink.
 fn frame_t.draw_wide_cell_char(*self, bool oblique, u8 widen, f32 size, f32 x, f32 baseline, f32 width, bool borrowed, int c, u8 slot, u16 glyph, color_t color, rect_t clip) {
     if !self.has_glyphs { return }
-    if self.faded(color).a <= 0.0 || glyph_char_is_whitespace(c) || cell_is_control(c) { return }
+    if self.faded(color).a <= 0.0 || glyph_char_is_whitespace(c) || font_system_is_control(c) { return }
     var s = self.scale
     var cell_x0 = pixel_round(x * s)
     // The width of the cells in whole pixels, the same wherever they fall: measured between

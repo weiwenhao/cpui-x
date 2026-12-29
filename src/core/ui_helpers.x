@@ -1,6 +1,7 @@
 mod core
 
 import cpui.src.render
+import cpui.src.font.{text_utf8_at}
 
 // Pure helper functions from cpui ui widgets: slider geometry, text_input
 // moves_caret, time_input digit_of, drag is_outside.
@@ -43,15 +44,6 @@ pub fn ui_drag_is_outside(bool has_pointer, f32 x, f32 y, f32 w, f32 h):bool {
     return x < (0.0 as f32) || y < (0.0 as f32) || x > w || y > h
 }
 
-fn ui_utf8_at(string s, int i):(int, int) {
-    var b = s[i] as int
-    if b < 128 { return (b, i + 1) }
-    if (b & 224) == 192 && i + 1 < s.len() { return (((b & 31) << 6) | (s[i + 1] as int & 63), i + 2) }
-    if (b & 240) == 224 && i + 2 < s.len() { return (((b & 15) << 12) | ((s[i + 1] as int & 63) << 6) | (s[i + 2] as int & 63), i + 3) }
-    if (b & 248) == 240 && i + 3 < s.len() { return (((b & 7) << 18) | ((s[i + 1] as int & 63) << 12) | ((s[i + 2] as int & 63) << 6) | (s[i + 3] as int & 63), i + 4) }
-    return (b, i + 1)
-}
-
 // calendar.rs mask(weekdays): a bit per weekday (Monday = bit 0), ignoring >= 7.
 pub fn ui_calendar_weekday_mask(vec<int> weekdays):u8 {
     var bits = 0
@@ -67,7 +59,7 @@ pub fn ui_combobox_is_han(int c):bool { return c >= 0x4e00 && c <= 0x9fff }
 fn ui_string_contains_cp(string text, int c):bool {
     var i = 0
     for i < text.len() {
-        var cp = ui_utf8_at(text, i)
+        var cp = text_utf8_at(text, i)
         if cp[0] == c { return true }
         i = cp[1]
     }

@@ -32,10 +32,6 @@ fn cfh_half(int v):int {
 }
 fn cfh_twice(int v):int { return cff_wrap(v * 2) }
 fn cfh_midpoint(int a, int b):int { return cff_wrap(a + cfh_half(cff_wrap(b - a))) }
-fn cfh_abs(int v):int {
-    if v < 0 { return cff_wrap(-v) }
-    return v
-}
 fn cfh_min(int a, int b):int {
     if a < b { return a }
     return b
@@ -175,7 +171,7 @@ fn cff_hint_state_t.build_zones(*self, cff_hint_params_t params) {
         if zb[z] {
             for var k = 0; k < params.family_other_blues.len; k += 1 {
                 var family_flat = params.family_other_blues.v[2 * k + 1]
-                var diff = cfh_abs(cff_wrap(flat - family_flat))
+                var diff = cff_abs(cff_wrap(flat - family_flat))
                 if diff < min_diff && diff < units_per_pixel {
                     zflat[z] = family_flat
                     min_diff = diff
@@ -184,13 +180,13 @@ fn cff_hint_state_t.build_zones(*self, cff_hint_params_t params) {
             }
             if params.family_blues.len > 0 {
                 var family_flat = params.family_blues.v[1]
-                var diff = cfh_abs(cff_wrap(flat - family_flat))
+                var diff = cff_abs(cff_wrap(flat - family_flat))
                 if diff < min_diff && diff < units_per_pixel { zflat[z] = family_flat }
             }
         } else {
             for var k = 1; k < params.family_blues.len; k += 1 {
                 var family_flat = cff_wrap(params.family_blues.v[2 * k] + cfh_twice(self.darken_y))
-                var diff = cfh_abs(cff_wrap(flat - family_flat))
+                var diff = cff_abs(cff_wrap(flat - family_flat))
                 if diff < min_diff && diff < units_per_pixel {
                     zflat[z] = family_flat
                     min_diff = diff
@@ -795,38 +791,10 @@ pub fn cff_ps_hinter_t.release(*self) {
 
 // CffFontRef::subfont_hinted: the subfont and its private dict's hinting parameters.
 fn cff_subfont_hinted(font_sfnt_t f, cff_font_t c, int index, font_coords_t coords, vec<int> values, vec<bool> fixed, ptr<cff_hint_params_t> params):cff_sub_t {
-    var data = f.data
-    var len = f.len
-    var table_len = c.limit - c.table
     var sub = cff_sub_t{}
-    var start = c.private_start
-    var end = c.private_end
-    if c.kind != 0 {
-        var dict = cff_index_get(data, len, c.fdarray, index)
-        if dict[0] < 0 { return cff_sub_t{} }
-        var has_range = false
-        var pstart = 0
-        var psize = 0
-        var d = cff_dict_open(data, len, dict[0], dict[1] - dict[0], values, fixed, false)
-        for true {
-            var op = d.next()
-            if op == CFF_DICT_DONE { break }
-            if op == CFF_DICT_ERR { return cff_sub_t{} }
-            if op == 18 {
-                has_range = true
-                pstart = d.b
-                psize = d.a
-            } else if op == 1207 {
-                sub.has_matrix = true
-                sub.matrix = d.matrix
-            }
-        }
-        if !has_range || pstart < 0 || psize < 0 || pstart + psize > table_len { return cff_sub_t{} }
-        start = c.table + pstart
-        end = start + psize
-    }
+    var (start, end) = cff_private_range(f, c, index, values, fixed, &sub)
     if start < c.table || end > c.limit || end < start { return cff_sub_t{} }
-    var p = cff_dict_open(data, len, start, end - start, values, fixed, false)
+    var p = cff_dict_open(f.data, f.len, start, end - start, values, fixed, false)
     p.blend = cff_blend_state(f, c, 0, coords)
     p.has_blend = p.blend.ok
     var rel = start - c.table

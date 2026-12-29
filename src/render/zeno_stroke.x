@@ -51,14 +51,9 @@ fn zs_normalize(zs_v_t a):zs_v_t {
     return zs_v(a.x * inv, a.y * inv)
 }
 fn zs_nearly_by(zs_v_t a, zs_v_t b, f32 eps):bool {
-    return zs_absf(a.x - b.x) < eps && zs_absf(a.y - b.y) < eps
+    return fabs_f32(a.x - b.x) < eps && fabs_f32(a.y - b.y) < eps
 }
 fn zs_nearly(zs_v_t a, zs_v_t b):bool { return zs_nearly_by(a, b, ZS_EPSILON) }
-fn zs_absf(f32 v):f32 { if v < 0.0 as f32 { return -v }; return v }
-fn zs_f32_set(ptr<f32> p, int i, f32 v) {
-    var q = (p as anyptr as int + i * 4) as anyptr as ptr<f32>
-    *q = v
-}
 fn zs_normal(zs_v_t start, zs_v_t end):zs_v_t {
     return zs_normalize(zs_v(end.y - start.y, -(end.x - start.x)))
 }
@@ -153,10 +148,10 @@ fn zs_satf32(f32 x):f32 {
 pub type zs_curve_pair_t = struct { zs_curve_t a; zs_curve_t b }
 
 fn zs_curve_too_curvy(zs_curve_t zc, f32 tolerance):bool {
-    if zs_absf((2.0 as f32) * zc.d.x - (3.0 as f32) * zc.c.x + zc.a.x) > tolerance { return true }
-    if zs_absf((2.0 as f32) * zc.d.y - (3.0 as f32) * zc.c.y + zc.a.y) > tolerance { return true }
-    if zs_absf(zc.d.x - (3.0 as f32) * zc.b.x + (2.0 as f32) * zc.a.x) > tolerance { return true }
-    return zs_absf(zc.d.y - (3.0 as f32) * zc.b.y + (2.0 as f32) * zc.a.y) > tolerance
+    if fabs_f32((2.0 as f32) * zc.d.x - (3.0 as f32) * zc.c.x + zc.a.x) > tolerance { return true }
+    if fabs_f32((2.0 as f32) * zc.d.y - (3.0 as f32) * zc.c.y + zc.a.y) > tolerance { return true }
+    if fabs_f32(zc.d.x - (3.0 as f32) * zc.b.x + (2.0 as f32) * zc.a.x) > tolerance { return true }
+    return fabs_f32(zc.d.y - (3.0 as f32) * zc.b.y + (2.0 as f32) * zc.a.y) > tolerance
 }
 
 pub type zs_f32_pair_t = struct { f32 a; f32 b }
@@ -244,16 +239,16 @@ fn zs_curve_solve(f32 c0, f32 c1, f32 c2, f32 c3, ptr<f32> ts):int {
         var count = 3
         if a0 == a1 { a1 = a2; count -= 1 }
         if a1 == a2 { count -= 1 }
-        zs_f32_set(ts, 0, a0)
-        zs_f32_set(ts, 1, a1)
-        zs_f32_set(ts, 2, a2)
+        canvas_f32_set(ts, 0, a0)
+        canvas_f32_set(ts, 1, a1)
+        canvas_f32_set(ts, 2, a2)
         return count
     }
-    var aa0 = zs_absf(r) + libc.sqrtf(r2_sub_q3)
+    var aa0 = fabs_f32(r) + libc.sqrtf(r2_sub_q3)
     var aa = libc.powf(aa0, 0.3333333 as f32)
     if r > 0.0 as f32 { aa = -aa }
     if aa != 0.0 as f32 { aa += q / aa }
-    zs_f32_set(ts, 0, zs_satf32(aa - adiv3))
+    canvas_f32_set(ts, 0, zs_satf32(aa - adiv3))
     return 1
 }
 fn zs_curve_split_at_max(zs_curve_t zc, ptr<vec<zs_curve_t>> splits):int {
@@ -553,8 +548,8 @@ fn zs_arc(ptr<path_t> sink, zs_v_t from, f32 rx_in, f32 ry_in, f32 angle, int la
     var pxp = cosphi * (px - to.x) / (2.0 as f32) + sinphi * (py - to.y) / (2.0 as f32)
     var pyp = -sinphi * (px - to.x) / (2.0 as f32) + cosphi * (py - to.y) / (2.0 as f32)
     if pxp == 0.0 as f32 && pyp == 0.0 as f32 { return }
-    var rx = zs_absf(rx_in)
-    var ry = zs_absf(ry_in)
+    var rx = fabs_f32(rx_in)
+    var ry = fabs_f32(ry_in)
     var lambda = pxp * pxp / (rx * rx) + pyp * pyp / (ry * ry)
     if lambda > 1.0 as f32 {
         var s = libc.sqrtf(lambda)
@@ -598,8 +593,8 @@ fn zs_arc(ptr<path_t> sink, zs_v_t from, f32 rx_in, f32 ry_in, f32 angle, int la
     var ang2 = sign2 * libc.acosf(dot2)
     if !sweep && ang2 > 0.0 as f32 { ang2 -= ZS_TAU }
     if sweep && ang2 < 0.0 as f32 { ang2 += ZS_TAU }
-    var ratio = zs_absf(ang2) / (ZS_TAU / (4.0 as f32))
-    if zs_absf((1.0 as f32) - ratio) < 0.0000001 as f32 { ratio = 1.0 as f32 }
+    var ratio = fabs_f32(ang2) / (ZS_TAU / (4.0 as f32))
+    if fabs_f32((1.0 as f32) - ratio) < 0.0000001 as f32 { ratio = 1.0 as f32 }
     var segments_f = libc.ceilf(ratio)
     if segments_f < 1.0 as f32 { segments_f = 1.0 as f32 }
     ang2 /= segments_f
@@ -720,7 +715,7 @@ fn zs_stroker_new(ptr<path_t> sink, f32 width, int join, f32 miter_limit, int st
     var w = width
     if w < 0.01 as f32 { w = 0.01 as f32 }
     s.radius = w * (0.5 as f32)
-    s.radius_abs = zs_absf(s.radius)
+    s.radius_abs = fabs_f32(s.radius)
     s.join = join
     if miter_limit >= 1.0 as f32 { s.inv_miter_limit = (1.0 as f32) / miter_limit } else { s.inv_miter_limit = 1.0 as f32 }
     s.start_cap = start_cap
@@ -885,11 +880,6 @@ fn zs_stroker_stroke_segments(ptr<zs_stroker_t> st, ptr<vec<zs_segment_t>> segs,
 
 // --- Dasher ----------------------------------------------------------------
 
-fn zs_dash_at(ptr<f32> dashes, int i):f32 {
-    var p = (dashes as anyptr as int + i * @sizeof(f32)) as anyptr as ptr<f32>
-    return *p
-}
-
 fn zs_validate_dashes(ptr<f32> dashes, int count, f32 offset, ptr<f32> out_offset):(bool, bool) {
     var active = false
     var empty_gaps = false
@@ -899,7 +889,7 @@ fn zs_validate_dashes(ptr<f32> dashes, int count, f32 offset, ptr<f32> out_offse
         var gap_sum = 0.0 as f32
         var is_odd = (count & 1) != 0
         for var i = 0; i < count; i += 1 {
-            var dash = zs_dash_at(dashes, i)
+            var dash = vector_dash_at(dashes, i)
             var is_gap = (i & 1) == 1
             if dash < 1.0 as f32 {
                 small_count += 1
@@ -916,7 +906,7 @@ fn zs_validate_dashes(ptr<f32> dashes, int count, f32 offset, ptr<f32> out_offse
             if offset != 0.0 as f32 {
                 var s = 0.0 as f32
                 for var k = 0; k < count; k += 1 {
-                    s += zs_dash_at(dashes, k)
+                    s += vector_dash_at(dashes, k)
                 }
                 if is_odd { s *= 2.0 as f32 }
                 if offset < 0.0 as f32 {
@@ -975,13 +965,13 @@ fn zs_dasher_init(ptr<zs_dasher_t> d, bool is_closed, ptr<f32> dashes, int count
 }
 
 fn zs_dasher_next_dash(ptr<zs_dasher_t> d, ptr<f32> dashes, int count):f32 {
-    var dash = zs_dash_at(dashes, (*d).index % count)
+    var dash = vector_dash_at(dashes, (*d).index % count)
     if (*d).on && (*d).empty_gaps {
         for var guard = 0; guard < 1000000; guard += 1 {
-            var next_dash = zs_dash_at(dashes, ((*d).index + 1) % count)
+            var next_dash = vector_dash_at(dashes, ((*d).index + 1) % count)
             if next_dash != 0.0 as f32 { break }
             (*d).index += 2
-            dash += zs_dash_at(dashes, (*d).index % count)
+            dash += vector_dash_at(dashes, (*d).index % count)
         }
     }
     (*d).index += 1

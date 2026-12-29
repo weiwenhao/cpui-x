@@ -4,6 +4,7 @@ import allocator as ac
 import libc
 import reflect.{vec_t}
 import cpui.src.font.{text_view}
+import cpui.src.render
 
 // Port of crates/cpui/src/wrap.rs Wrapped: the text and width a list of lines was wrapped from,
 // so that wrapping a changed text again redoes only the paragraphs the change touches. The lines
@@ -37,11 +38,6 @@ pub fn text_wrap_wrapped_t.deinit(*self):void {
     self.text.deinit()
     self.text = ''
     self.widths.deinit()
-}
-
-fn text_wrap_f32_bits(f32 v):u32 {
-    var x = v
-    return *(&x as anyptr as ptr<u32>)
 }
 
 // widths.splice(from..to, redone widths)
@@ -78,7 +74,7 @@ pub fn text_wrap_wrapped_t.rewrap(*self, string text, f32 width, u32 measure_a, 
 // rewrap of lines kept in rows. The first `head` and the last `foot` bytes are known to be those of the text this saw,
 // and are not compared again.
 pub fn text_wrap_wrapped_t.rewrap_rows(*self, string text, f32 width, u32 measure_a, u64 measure_b, text_wrap_measure_t m, ptr<text_wrap_rows_t> lines, int head, int foot):void {
-    var key_width = text_wrap_f32_bits(width)
+    var key_width = render.f32_bits(width)
     var old = self.text
     var shortest = old.len()
     if text.len() < shortest { shortest = text.len() }

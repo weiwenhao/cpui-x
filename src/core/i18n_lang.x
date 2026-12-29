@@ -112,21 +112,6 @@ fn i18n_lang_split(string tag):vec<string> {
     return out
 }
 
-fn i18n_lang_variants_contains(vec<string> vs, string v):bool {
-    for var i = 0; i < vs.len(); i += 1 {
-        if vs[i] == v { return true }
-    }
-    return false
-}
-
-fn i18n_lang_variants_equal(vec<string> a, vec<string> b):bool {
-    if a.len() != b.len() { return false }
-    for var i = 0; i < a.len(); i += 1 {
-        if a[i] != b[i] { return false }
-    }
-    return true
-}
-
 fn i18n_lang_sort_variants(ptr<vec<string>> vs):void {
     for var i = 1; i < (*vs).len(); i += 1 {
         var v = (*vs)[i]
@@ -197,7 +182,7 @@ pub fn i18n_lang_parse(string tag):(bool, langid_t) {
     if out.variants.len() > 1 {
         var ded = vec<string>.alloc(&ac.heap, '', 0)
         for var k = 0; k < out.variants.len(); k += 1 {
-            if !i18n_lang_variants_contains(ded, out.variants[k]) { ded.push(out.variants[k]) }
+            if !i18n_ids_has(ded, out.variants[k]) { ded.push(out.variants[k]) }
         }
         out.variants.deinit()
         out.variants = ded
@@ -214,20 +199,14 @@ fn i18n_lang_split_count(string tag):int {
     return count
 }
 
-fn i18n_lang_append(ptr<vec<u8>> b, string s):void {
-    for var i = 0; i < s.len(); i += 1 {
-        (*b).push(s[i])
-    }
-}
-
 pub fn i18n_lang_to_string(langid_t li):string {
     var b = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    if li.language.len() == 0 { i18n_lang_append(&b, 'und') } else { i18n_lang_append(&b, li.language) }
-    if li.script.len() > 0 { b.push(45 as u8); i18n_lang_append(&b, li.script) }
-    if li.region.len() > 0 { b.push(45 as u8); i18n_lang_append(&b, li.region) }
+    if li.language.len() == 0 { push_text(&b, 'und') } else { push_text(&b, li.language) }
+    if li.script.len() > 0 { b.push(45 as u8); push_text(&b, li.script) }
+    if li.region.len() > 0 { b.push(45 as u8); push_text(&b, li.region) }
     for var i = 0; i < li.variants.len(); i += 1 {
         b.push(45 as u8)
-        i18n_lang_append(&b, li.variants[i])
+        push_text(&b, li.variants[i])
     }
     var out = string.alloc(&ac.heap, &b[0] as anyptr, b.len())
     b.deinit()
@@ -246,7 +225,7 @@ pub fn i18n_lang_matches(langid_t a, langid_t b, bool a_range, bool b_range):boo
     if !i18n_lang_opt_matches(a.script, b.script, a_range, b_range) { return false }
     if !i18n_lang_opt_matches(a.region, b.region, a_range, b_range) { return false }
     if (a_range && a.variants.len() == 0) || (b_range && b.variants.len() == 0) { return true }
-    return i18n_lang_variants_equal(a.variants, b.variants)
+    return fluent_vars_equal(a.variants, b.variants)
 }
 
 fn i18n_lang_set_parts(ptr<langid_t> li, string language, string script, string region):void {

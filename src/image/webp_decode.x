@@ -326,28 +326,28 @@ fn wp_unfilter_alpha(anyptr buf, anyptr alpha, int width, int height, int filter
             var pred = 0
             if filtering == 1 {
                 if x > 0 {
-                    pred = wp_ldb(row, (x - 1) * 4)
+                    pred = wp_b(row, (x - 1) * 4)
                 } else if y > 0 {
-                    pred = wp_ldb(up, 0)
+                    pred = wp_b(up, 0)
                 }
             } else if filtering == 2 {
                 if y > 0 {
-                    pred = wp_ldb(up, x * 4)
+                    pred = wp_b(up, x * 4)
                 } else if x > 0 {
-                    pred = wp_ldb(row, (x - 1) * 4)
+                    pred = wp_b(row, (x - 1) * 4)
                 }
             } else if filtering == 3 {
                 if x > 0 && y > 0 {
-                    pred = wp_ldb(row, (x - 1) * 4) + wp_ldb(up, x * 4) - wp_ldb(up, (x - 1) * 4)
+                    pred = wp_b(row, (x - 1) * 4) + wp_b(up, x * 4) - wp_b(up, (x - 1) * 4)
                     if pred < 0 { pred = 0 }
                     if pred > 255 { pred = 255 }
                 } else if y > 0 {
-                    pred = wp_ldb(up, 0)
+                    pred = wp_b(up, 0)
                 } else if x > 0 {
-                    pred = wp_ldb(row, (x - 1) * 4)
+                    pred = wp_b(row, (x - 1) * 4)
                 }
             }
-            *((row + x * 4) as anyptr as ptr<u8>) = ((pred + wp_ldb(a, x)) & 0xff) as u8
+            *((row + x * 4) as anyptr as ptr<u8>) = ((pred + wp_b(a, x)) & 0xff) as u8
         }
     }
 }

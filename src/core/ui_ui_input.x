@@ -20,7 +20,7 @@ pub fn ui_core_t.pointer(*self):(bool, f32, f32) {
 // canvas that takes keys, and for any widget with keys it does not handle itself.
 pub fn ui_core_t.key_pressed_on(*self, ui_core_response_t response, int key):bool {
     if !response.focused || !self.ctx.has_focus(response.id) { return false }
-    return ui_input_has_key(self.ctx.input.widget_keys(), key)
+    return ui_menu_has_key(self.ctx.input.widget_keys(), key)
 }
 
 // Ui::back_pressed: the Back button of a mouse or a keyboard was pressed, for going back in a
@@ -95,7 +95,7 @@ pub fn ui_core_t.input(*self):ptr<input_frame_t> {
 // Ui::key_pressed: whether `key` was pressed and not handled by the focused widget or an open
 // popup. Text editing keys, button Space/Enter and popup Escape are excluded in any call order.
 pub fn ui_core_t.key_pressed(*self, int key):bool {
-    return ui_input_has_key(self.ctx.input.keys, key) && !self.ctx.key_claimed(key)
+    return ui_menu_has_key(self.ctx.input.keys, key) && !self.ctx.key_claimed(key)
 }
 
 // Ui::take_key: whether `key` was pressed, and takes it, even from the focused widget: widgets
@@ -103,7 +103,7 @@ pub fn ui_core_t.key_pressed(*self, int key):bool {
 // it already handled it.
 pub fn ui_core_t.take_key(*self, int key):bool {
     var input = &self.ctx.input
-    var pressed = ui_input_has_key(input.keys, key)
+    var pressed = ui_menu_has_key(input.keys, key)
     // keys.retain(|&k| k != key)
     var kept = 0
     for var i = 0; i < input.keys.len(); i += 1 {
@@ -137,10 +137,3 @@ pub fn ui_core_t.shortcut_pressed(*self, shortcut_t shortcut, bool is_apple):boo
     return false
 }
 
-// `keys` contains `key`.
-fn ui_input_has_key(vec<int> keys, int key):bool {
-    for var i = 0; i < keys.len(); i += 1 {
-        if keys[i] == key { return true }
-    }
-    return false
-}

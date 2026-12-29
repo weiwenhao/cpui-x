@@ -369,24 +369,13 @@ fn tth_loader_t.load_composite(*self, int gid, int base, int limit, int depth):b
     var f = self.f
     var point_base = self.point_count
     var contour_base = self.contour_count
-    // Count the components, finding the instructions after the last.
-    var count = 0
-    var pos = base + 10
-    var more = true
-    var has_instructions = false
-    for more {
-        if pos + 4 > limit { return false }
-        var flags = fv_u16(f, pos)
-        pos += 4
-        if (flags & 1) != 0 { pos += 4 } else { pos += 2 }
-        if (flags & 8) != 0 { pos += 2 } else if (flags & 0x40) != 0 { pos += 4 } else if (flags & 0x80) != 0 { pos += 8 }
-        if (flags & 0x100) != 0 { has_instructions = true }
-        count += 1
-        if (flags & 0x20) == 0 { more = false }
-    }
+    var list = glyf_components(f, base + 10, limit)
+    var count = list.count
+    var pos = list.end
+    if count < 0 { return false }
     var code = null as anyptr
     var code_len = 0
-    if has_instructions && pos + 2 <= limit {
+    if list.has_instructions && pos + 2 <= limit {
         var ilen = fv_u16(f, pos)
         if ilen >= 0 && pos + 2 + ilen <= limit {
             code = (f.data as int + pos + 2) as anyptr
@@ -412,84 +401,31 @@ fn tth_loader_t.load_composite(*self, int gid, int base, int limit, int depth):b
     }
     pos = base + 10
     for var ci = 0; ci < count; ci += 1 {
-        var flags = fv_u16(f, pos)
-        var child = fv_u16(f, pos + 2)
-        pos += 4
-        var arg1 = 0
-        var arg2 = 0
-        if (flags & 1) != 0 {
-            if (flags & 2) != 0 {
-                arg1 = fv_i16(f, pos)
-                arg2 = fv_i16(f, pos + 2)
-            } else {
-                arg1 = fv_u16(f, pos)
-                arg2 = fv_u16(f, pos + 2)
-            }
-            pos += 4
-        } else {
-            if (flags & 2) != 0 {
-                arg1 = fv_i8(f, pos)
-                arg2 = fv_i8(f, pos + 1)
-            } else {
-                arg1 = font_sfnt_u8(f.data, f.len, pos)
-                arg2 = font_sfnt_u8(f.data, f.len, pos + 1)
-            }
-            pos += 2
-        }
-        var xx = 65536
-        var xy = 0
-        var yx = 0
-        var yy = 65536
-        var have_xform = true
-        var hx = 65536
-        var hy = 65536
-        if (flags & 8) != 0 {
-            xx = fv_i16(f, pos) * 4
-            yy = xx
-            hx = cff_abs(xx)
-            hy = hx
-            pos += 2
-        } else if (flags & 0x40) != 0 {
-            xx = fv_i16(f, pos) * 4
-            yy = fv_i16(f, pos + 2) * 4
-            hx = cff_abs(xx)
-            hy = cff_abs(yy)
-            pos += 4
-        } else if (flags & 0x80) != 0 {
-            xx = fv_i16(f, pos) * 4
-            yx = fv_i16(f, pos + 2) * 4
-            xy = fv_i16(f, pos + 4) * 4
-            yy = fv_i16(f, pos + 6) * 4
-            hx = fv26_hypot(f, pos, pos + 4)
-            hy = fv26_hypot(f, pos + 6, pos + 2)
-            pos += 8
-        } else {
-            have_xform = false
-        }
+        var c = glyf_component(f, &pos)
         // Loading a component overwrites the phantom points: kept unless it gives its metrics.
         var saved = self.phantom
         var start = self.point_count
-        if !self.load(child, depth + 1) {
+        if !self.load(c.glyph, depth + 1) {
             dx.deinit()
             dy.deinit()
             return false
         }
         var end = self.point_count
-        if (flags & 0x200) == 0 { self.phantom = saved }
-        if have_xform {
+        if (c.flags & 0x200) == 0 { self.phantom = saved }
+        if c.has_xform {
             for var k = start; k < end; k += 1 {
                 var q = self.points[k]
-                self.points[k] = tth_point_t{x: cff_wrap(cff_mul(q.x, xx) + cff_mul(q.y, xy)), y: cff_wrap(cff_mul(q.x, yx) + cff_mul(q.y, yy))}
+                self.points[k] = tth_point_t{x: cff_wrap(cff_mul(q.x, c.xx) + cff_mul(q.y, c.xy)), y: cff_wrap(cff_mul(q.x, c.yx) + cff_mul(q.y, c.yy))}
             }
         }
         var ox = 0
         var oy = 0
-        if (flags & 2) != 0 {
-            var x2 = arg1
-            var y2 = arg2
-            if have_xform && (flags & 0x1800) == 0x800 {
-                x2 = cff_mul(x2, hx)
-                y2 = cff_mul(y2, hy)
+        if (c.flags & 2) != 0 {
+            var x2 = c.arg1
+            var y2 = c.arg2
+            if c.has_xform && (c.flags & 0x1800) == 0x800 {
+                x2 = cff_mul(x2, c.hx)
+                y2 = cff_mul(y2, c.hy)
             }
             if have {
                 x2 += fv_fixed_round(dx[ci])
@@ -498,13 +434,13 @@ fn tth_loader_t.load_composite(*self, int gid, int base, int limit, int depth):b
             ox = fv26_mul(self.s, x2)
             oy = fv26_mul(self.s, y2)
             // Only a hinted outline lands on the grid; the hinter says whether x does.
-            if self.is_hinted && (flags & 4) != 0 {
+            if self.is_hinted && (c.flags & 4) != 0 {
                 if self.hinter != null && self.hinter.instance.round_composite_x_offset() { ox = tth_round(ox) }
                 oy = tth_round(oy)
             }
         } else {
-            var bp = point_base + arg1
-            var cp = start + arg2
+            var bp = point_base + c.arg1
+            var cp = start + c.arg2
             if bp >= self.points.len() || cp >= self.points.len() || bp < 0 || cp < 0 {
                 dx.deinit()
                 dy.deinit()

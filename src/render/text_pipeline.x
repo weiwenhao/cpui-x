@@ -10,8 +10,9 @@ import cpui.src.font.{
     font_feature_t, font_quantize, font_sfnt_glyph, font_sfnt_t, font_style_t, font_system_slot_t, font_system_t,
     font_t, font_var_advance, font_weight_step, glyph_char_is_whitespace, ot_gc, ot_gc_is_mark, ot_script_is_complex,
     ot_script_is_shared, outline_command_t, outline_glyph_make, punctuation_context_new, punctuation_contextual,
-    punctuation_is_cjk, shaper_glyph_info_t, shaper_glyph_position_t, shaper_settings_t, system_outline_ink_x,
-    text_bidi_base_direction, text_direction_of, text_metrics_t, text_script_of, text_utf8_at, text_view,
+    punctuation_is_cjk, shaper_glyph_info_t, shaper_glyph_position_t, shaper_settings_t,
+    system_outline_ink_x, text_bidi_base_direction, text_direction_of, text_metrics_t, text_script_of, text_utf8_at,
+    text_utf8_len, text_view,
 }
 
 // A line of text from the string to the pixels:
@@ -585,7 +586,7 @@ pub fn text_system_char_advance(ptr<font_system_t> system, u8 slot, u16 glyph, f
     // Cached per (slot, glyph, size).
     if system.advances.len() == 0 { return text_system_char_advance_of(system, slot, glyph, size) }
     var cache = &system.advances[0]
-    var key = ((text_word_f32_bits(size) as u64) << 24) | ((glyph as u64) << 8) | (slot as u64) | (1 as u64 << 63)
+    var key = ((f32_bits(size) as u64) << 24) | ((glyph as u64) << 8) | (slot as u64) | (1 as u64 << 63)
     var at = cache.find(key)
     if at >= 0 { return cache.values[at] }
     var advance = text_system_char_advance_of(system, slot, glyph, size)
@@ -701,14 +702,6 @@ pub fn text_char_default_ignorable(int c):bool {
 fn text_char_continues(int c):bool {
     if text_pipeline_is_mark(c) { return true }
     return c == 0x200d || (c >= 0xff9e && c <= 0xff9f) || (c >= 0xe0020 && c <= 0xe007f)
-}
-
-// The UTF-8 length of `c`.
-fn text_utf8_len(int c):int {
-    if c < 0x80 { return 1 }
-    if c < 0x800 { return 2 }
-    if c < 0x10000 { return 3 }
-    return 4
 }
 
 // line.rs shape_clusters: shapes `infos` (one piece or word, logical order,
@@ -901,11 +894,6 @@ int g_text_frames = 0
 const TEXT_WORD_MAX_BYTES = 256
 // A font may make many of each character; the counts have 16 bits.
 const TEXT_WORD_MAX_GLYPHS = 65535
-
-fn text_word_f32_bits(f32 v):u32 {
-    var p = &v as anyptr as ptr<u32>
-    return *p
-}
 
 fn text_word_entry_t.glyph(*self, int i):ptr<text_word_glyph_t> {
     return (self as anyptr as int + @sizeof(text_word_entry_t) + i * @sizeof(text_word_glyph_t)) as anyptr as ptr<text_word_glyph_t>
@@ -1812,7 +1800,7 @@ fn text_system_layout_cached(ptr<font_system_t> system, font_t font, int step, i
 fn text_system_style_code(font_t font):int {
     var spacing = finite_spacing(font.letter_spacing)
     if !font.italic && !font.tabular_nums && spacing == (0.0 as f32) { return 0 }
-    var code = (text_word_f32_bits(spacing) as int) * 4 + 4
+    var code = (f32_bits(spacing) as int) * 4 + 4
     if font.italic { code += 1 }
     if font.tabular_nums { code += 2 }
     return code

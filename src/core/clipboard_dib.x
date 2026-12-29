@@ -5,84 +5,31 @@ import allocator as ac
 // Port of crates/cpui/src/clipboard.rs rgba_dib: uncompressed BITMAPV5 header
 // with alpha masks + bottom-up BGRA rows. Used by the Windows clipboard adapter.
 
+fn dib_push(ptr<vec<u8>> dib, u32 v) {
+    for var shift = 0 as u32; shift < 32; shift += 8 { dib.push(((v >> shift) & 255) as u8) }
+}
+
 pub fn clipboard_rgba_dib(u32 width, u32 height, anyptr rgba):vec<u8> {
     var dib = vec<u8>.alloc(&ac.heap, 0, 0)
-    dib.push(((124) & 255) as u8)
-    dib.push((((124) >> 8) & 255) as u8)
-    dib.push((((124) >> 16) & 255) as u8)
-    dib.push((((124) >> 24) & 255) as u8)
-    dib.push(((width) & 255) as u8)
-    dib.push((((width) >> 8) & 255) as u8)
-    dib.push((((width) >> 16) & 255) as u8)
-    dib.push((((width) >> 24) & 255) as u8)
-    dib.push(((height) & 255) as u8)
-    dib.push((((height) >> 8) & 255) as u8)
-    dib.push((((height) >> 16) & 255) as u8)
-    dib.push((((height) >> 24) & 255) as u8)
-    dib.push(1); dib.push(0); dib.push(32); dib.push(0)
-    dib.push(((3) & 255) as u8)
-    dib.push((((3) >> 8) & 255) as u8)
-    dib.push((((3) >> 16) & 255) as u8)
-    dib.push((((3) >> 24) & 255) as u8)
-    dib.push(((width * height * 4) & 255) as u8)
-    dib.push((((width * height * 4) >> 8) & 255) as u8)
-    dib.push((((width * height * 4) >> 16) & 255) as u8)
-    dib.push((((width * height * 4) >> 24) & 255) as u8)
-    dib.push(((0) & 255) as u8)
-    dib.push((((0) >> 8) & 255) as u8)
-    dib.push((((0) >> 16) & 255) as u8)
-    dib.push((((0) >> 24) & 255) as u8)
-    dib.push(((0) & 255) as u8)
-    dib.push((((0) >> 8) & 255) as u8)
-    dib.push((((0) >> 16) & 255) as u8)
-    dib.push((((0) >> 24) & 255) as u8)
-    dib.push(((0) & 255) as u8)
-    dib.push((((0) >> 8) & 255) as u8)
-    dib.push((((0) >> 16) & 255) as u8)
-    dib.push((((0) >> 24) & 255) as u8)
-    dib.push(((0) & 255) as u8)
-    dib.push((((0) >> 8) & 255) as u8)
-    dib.push((((0) >> 16) & 255) as u8)
-    dib.push((((0) >> 24) & 255) as u8)
-    dib.push(((0xff0000) & 255) as u8)
-    dib.push((((0xff0000) >> 8) & 255) as u8)
-    dib.push((((0xff0000) >> 16) & 255) as u8)
-    dib.push((((0xff0000) >> 24) & 255) as u8)
-    dib.push(((0xff00) & 255) as u8)
-    dib.push((((0xff00) >> 8) & 255) as u8)
-    dib.push((((0xff00) >> 16) & 255) as u8)
-    dib.push((((0xff00) >> 24) & 255) as u8)
-    dib.push(((0xff) & 255) as u8)
-    dib.push((((0xff) >> 8) & 255) as u8)
-    dib.push((((0xff) >> 16) & 255) as u8)
-    dib.push((((0xff) >> 24) & 255) as u8)
-    dib.push(((0xff000000) & 255) as u8)
-    dib.push((((0xff000000) >> 8) & 255) as u8)
-    dib.push((((0xff000000) >> 16) & 255) as u8)
-    dib.push((((0xff000000) >> 24) & 255) as u8)
-    dib.push(((0x73524742) & 255) as u8)
-    dib.push((((0x73524742) >> 8) & 255) as u8)
-    dib.push((((0x73524742) >> 16) & 255) as u8)
-    dib.push((((0x73524742) >> 24) & 255) as u8)
-    for var z = 0; z < 48; z += 1 {
-        dib.push(0)
-    }
-    dib.push(((4) & 255) as u8)
-    dib.push((((4) >> 8) & 255) as u8)
-    dib.push((((4) >> 16) & 255) as u8)
-    dib.push((((4) >> 24) & 255) as u8)
-    dib.push(((0) & 255) as u8)
-    dib.push((((0) >> 8) & 255) as u8)
-    dib.push((((0) >> 16) & 255) as u8)
-    dib.push((((0) >> 24) & 255) as u8)
-    dib.push(((0) & 255) as u8)
-    dib.push((((0) >> 8) & 255) as u8)
-    dib.push((((0) >> 16) & 255) as u8)
-    dib.push((((0) >> 24) & 255) as u8)
-    dib.push(((0) & 255) as u8)
-    dib.push((((0) >> 8) & 255) as u8)
-    dib.push((((0) >> 16) & 255) as u8)
-    dib.push((((0) >> 24) & 255) as u8)
+    dib_push(&dib, 124)
+    dib_push(&dib, width)
+    dib_push(&dib, height)
+    // One plane, 32 bits a pixel.
+    dib_push(&dib, 1 | (32 << 16))
+    // BI_BITFIELDS, the bytes of the pixels, no resolution, no palette.
+    dib_push(&dib, 3)
+    dib_push(&dib, width * height * 4)
+    for var i = 0; i < 4; i += 1 { dib_push(&dib, 0) }
+    // The masks of red, green, blue and alpha, and "sRGB".
+    dib_push(&dib, 0xff0000)
+    dib_push(&dib, 0xff00)
+    dib_push(&dib, 0xff)
+    dib_push(&dib, 0xff000000)
+    dib_push(&dib, 0x73524742)
+    // No end points, no gamma; LCS_GM_IMAGES, no profile.
+    for var i = 0; i < 12; i += 1 { dib_push(&dib, 0) }
+    dib_push(&dib, 4)
+    for var i = 0; i < 3; i += 1 { dib_push(&dib, 0) }
     var roww = height as int
     for roww > 0 {
         roww -= 1

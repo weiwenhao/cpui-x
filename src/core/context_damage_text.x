@@ -229,7 +229,7 @@ fn context_damage_state_t.edited(*self, ptr<ui_core_t> ui, int i, int j, ptr<ren
     from -= em
     var inner = nd.content_in(nd.rect)
     var origin = inner.x
-    var ink = context_damage_union(a.ink, b.ink)
+    var ink = context_rect_union(a.ink, b.ink)
     if input {
         // Only its content changes, and that is clipped to the box inside its padding.
         ink = ink.intersect(inner)
@@ -280,11 +280,11 @@ fn context_damage_state_t.declare_changed(*self, ptr<ui_core_t> ui, ptr<render.r
     var area = 0.0 as f32
     var a = &self.paints[i]
     var b = &self.painted[j]
-    if context_damage_visible(a.ink) {
+    if damage_visible(a.ink) {
         rr.state.damage_next_frame(a.ink)
         area += a.ink.w * a.ink.h
     }
-    if !context_damage_rect_eq(a.ink, b.ink) && context_damage_visible(b.ink) {
+    if !context_core_rect_eq(a.ink, b.ink) && damage_visible(b.ink) {
         rr.state.damage_next_frame(b.ink)
         area += b.ink.w * b.ink.h
     }

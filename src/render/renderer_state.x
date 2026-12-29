@@ -131,21 +131,6 @@ pub type renderer_t = struct {
     vec<u32> wall_row
 }
 
-fn renderer_f32_bits(f32 v):u32 {
-    var p = &v as anyptr as ptr<u32>
-    return *p
-}
-
-fn renderer_f32_finite(f32 v):bool {
-    var bits = renderer_f32_bits(v)
-    return (bits & 0x7f800000) != 0x7f800000
-}
-
-fn renderer_abs_f32(f32 v):f32 {
-    if v < 0.0 { return -v }
-    return v
-}
-
 fn renderer_abs_i32(i32 v):int {
     if v < 0 { return (-v) as int }
     return v as int
@@ -265,7 +250,7 @@ pub fn renderer_t.zoom_factor(self):f32 { return self.zoom }
 // Renderer::set_zoom: scales everything drawn; glyphs at the new size.
 pub fn renderer_t.set_zoom(*self, f32 zoom) {
     var v = zoom
-    if !renderer_f32_finite(v) || v <= 0.0 { v = 1.0 }
+    if !f32_finite(v) || v <= 0.0 { v = 1.0 }
     if v == self.zoom { return }
     self.stale = true
     self.scale = self.display * v
@@ -381,8 +366,8 @@ pub fn renderer_t.scroll_next_frame(*self, rect_t area, f32 dx, f32 dy) {
     var scale = self.scale
     var sx = dx * scale
     var sy = dy * scale
-    var whole_x = renderer_abs_f32(sx - libc.roundf(sx)) < 0.001
-    var whole_y = renderer_abs_f32(sy - libc.roundf(sy)) < 0.001
+    var whole_x = fabs_f32(sx - libc.roundf(sx)) < 0.001
+    var whole_y = fabs_f32(sy - libc.roundf(sy)) < 0.001
     // Edges between pixels, within rounding error, or the nearest one inside
     // the area.
     var x0 = renderer_scroll_edge(area.x, scale, true)
@@ -430,7 +415,7 @@ fn renderer_t.add_damage(*self, irect_t strip) {
 // floor for the end).
 fn renderer_scroll_edge(f32 v, f32 scale, bool ceil_in):i32 {
     var scaled = v * scale
-    if renderer_abs_f32(scaled - libc.roundf(scaled)) < 0.001 { return pixel_round(scaled) }
+    if fabs_f32(scaled - libc.roundf(scaled)) < 0.001 { return pixel_round(scaled) }
     if ceil_in { return pixel(libc.ceilf(scaled)) }
     return pixel(libc.floorf(scaled))
 }

@@ -136,7 +136,7 @@ fn context_damage_state_t.declare_again(*self, ptr<ui_core_t> ui, ptr<render.ren
     var area = 0.0 as f32
     if scrolls {
         rr.state.scroll_next_frame(m.clip, m.by_x, m.by_y)
-        area = context_damage_absf(m.by_x) * m.clip.h + context_damage_absf(m.by_y) * m.clip.w + m.declare_corners(rr)
+        area = render.fabs_f32(m.by_x) * m.clip.h + render.fabs_f32(m.by_y) * m.clip.w + m.declare_corners(rr)
         i = m.now_start as int + 1
         for i < m.now_end as int {
             var node = &(*ui).tree.nodes[i]
@@ -211,7 +211,7 @@ fn context_damage_ground(ptr<style_t> style):int {
 }
 
 fn context_damage_add(ptr<render.renderer_software_t> rr, render.rect_t ink):f32 {
-    if !context_damage_visible(ink) { return 0.0 as f32 }
+    if !damage_visible(ink) { return 0.0 as f32 }
     rr.state.damage_next_frame(ink)
     return ink.w * ink.h
 }

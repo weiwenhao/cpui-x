@@ -7,8 +7,7 @@ import allocator as ac
 // Input frame state (core/input_frame.x). Coordinate values are in physical
 // window pixels here; the UI layer applies its logical scale.
 //
-// This file is target-neutral: the platform_native_event_t type and event
-// constants come from the active core/platform_native variant.
+// This file is the same on every system: the type of an event and its constants are in core/platform_events.x.
 
 fn platform_event_set_pointer(ptr<input_frame_t> input, i32 x, i32 y):void {
     (*input).has_pointer = true

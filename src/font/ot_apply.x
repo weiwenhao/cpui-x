@@ -764,10 +764,8 @@ fn ot_apply_t.apply_rule(*self, bool chained, int rule, int kind, int back_table
     }
     var input_len = input_count - 1
     if input_len < 0 { input_len = 0 }
-    var input_kind = kind
-    var input_tab = input_table
     var match_end = 0
-    if !self.match_input(input_len, input_at, false, input_kind, input_tab, 0, &match_end, null) { return false }
+    if !self.match_input(input_len, input_at, false, kind, input_table, 0, &match_end, null) { return false }
     if !chained {
         self.apply_lookup(input_len, match_end, records, record_count)
         return true
@@ -821,73 +819,11 @@ fn ot_apply_t.apply_context(*self, bool chained, int format, int target, int ind
         if klass >= count { return false }
         var set = self.rel(target, sets + 2 + 2 * klass)
         if set == 0 { return false }
-        return self.apply_class_rule_set(chained, set, back_cd, input_cd, ahead_cd)
+        // Each sequence is matched against its own class definition.
+        return self.apply_rule_set(chained, set, OT_MATCH_CLASS, back_cd, input_cd, ahead_cd)
     }
     if format == 3 { return self.apply_context3(chained, target) }
     return false
-}
-
-// Format 2 rule sets match each sequence against its own class definition.
-fn ot_apply_t.apply_class_rule_set(*self, bool chained, int set, int back_cd, int input_cd, int ahead_cd):bool {
-    var n = self.r16(set)
-    var k = 0
-    for k < n {
-        var rule = self.rel(set, set + 2 + 2 * k)
-        k += 1
-        if rule == 0 { continue }
-        if self.apply_class_rule(chained, rule, back_cd, input_cd, ahead_cd) { return true }
-    }
-    return false
-}
-
-fn ot_apply_t.apply_class_rule(*self, bool chained, int rule, int back_cd, int input_cd, int ahead_cd):bool {
-    if !self.buffer.successful { return false }
-    var back_count = 0
-    var back_at = 0
-    var input_count = 0
-    var input_at = 0
-    var ahead_count = 0
-    var ahead_at = 0
-    var record_count = 0
-    var records = 0
-    if chained {
-        back_count = self.r16(rule)
-        back_at = rule + 2
-        var input_field = back_at + 2 * back_count
-        input_count = self.r16(input_field)
-        input_at = input_field + 2
-        var n = input_count - 1
-        if n < 0 { n = 0 }
-        var ahead_field = input_at + 2 * n
-        ahead_count = self.r16(ahead_field)
-        ahead_at = ahead_field + 2
-        var record_field = ahead_at + 2 * ahead_count
-        record_count = self.r16(record_field)
-        records = record_field + 2
-        if back_count < 0 || input_count < 0 || ahead_count < 0 || record_count < 0 { return false }
-    } else {
-        input_count = self.r16(rule)
-        record_count = self.r16(rule + 2)
-        input_at = rule + 4
-        var n2 = input_count - 1
-        if n2 < 0 { n2 = 0 }
-        records = input_at + 2 * n2
-        if input_count < 0 || record_count < 0 { return false }
-    }
-    var input_len = input_count - 1
-    if input_len < 0 { input_len = 0 }
-    var match_end = 0
-    if !self.match_input(input_len, input_at, false, OT_MATCH_CLASS, input_cd, 0, &match_end, null) { return false }
-    if !chained {
-        self.apply_lookup(input_len, match_end, records, record_count)
-        return true
-    }
-    var end_index = match_end
-    if !self.match_lookahead(ahead_count, ahead_at, false, OT_MATCH_CLASS, ahead_cd, 0, match_end, &end_index) { return false }
-    var start_index = self.buffer.out_len
-    if !self.match_backtrack(back_count, back_at, false, OT_MATCH_CLASS, back_cd, 0, &start_index) { return false }
-    self.apply_lookup(input_len, match_end, records, record_count)
-    return true
 }
 
 fn ot_apply_t.apply_context3(*self, bool chained, int target):bool {

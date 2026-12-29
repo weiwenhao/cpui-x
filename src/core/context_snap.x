@@ -1,6 +1,7 @@
 mod core
 
 import libc
+import cpui.src.render
 
 // Port of context/snap.rs::snap_target's virtual-list row branch (and the
 // Align part helper). Child-tree/row-height tables need Context/layout lists.
@@ -10,8 +11,6 @@ pub fn snap_part(int align):f32 {
     if align == ALIGN_END { return 1.0 as f32 }
     return 0.0 as f32
 }
-
-fn snap_abs(f32 x):f32 { if x < 0.0 { return -x }; return x }
 
 pub fn snap_row_near(f32 offset, f32 view, f32 extent, f32 row, int align):f32 {
     if row <= 0.0 { return offset }
@@ -25,10 +24,10 @@ pub fn snap_row_near(f32 offset, f32 view, f32 extent, f32 row, int align):f32 {
     if k > last { k = last }
     var point = k * row + part * (row - view)
     f32 best = 0.0 as f32
-    var bestd = snap_abs(best - offset)
-    var d1 = snap_abs(max - offset)
+    var bestd = render.fabs_f32(best - offset)
+    var d1 = render.fabs_f32(max - offset)
     if d1 < bestd { bestd = d1; best = max }
-    var dp = snap_abs(point - offset)
+    var dp = render.fabs_f32(point - offset)
     if dp < bestd { best = point }
     if best < 0.0 { best = 0.0 }
     if best > max { best = max }
@@ -45,8 +44,8 @@ pub fn layout_tree_t.snap_tree_near(*self, u32 node, bool horizontal, int align,
     var laid = (n.scroll_y as f32) / scale
     if horizontal { start = n.rect.x + pad.left; laid = (n.scroll_x as f32) / scale }
     f32 best = 0.0 as f32
-    var bestd = snap_abs(best - offset)
-    var d1 = snap_abs(max - offset)
+    var bestd = render.fabs_f32(best - offset)
+    var d1 = render.fabs_f32(max - offset)
     if d1 < bestd { bestd = d1; best = max }
     var child = n.first
     for child != layout_none() {
@@ -56,7 +55,7 @@ pub fn layout_tree_t.snap_tree_near(*self, u32 node, bool horizontal, int align,
             var len = c.rect.h
             if horizontal { at = c.rect.x; len = c.rect.w }
             var point = laid + at - start + part * (len - view)
-            var dd = snap_abs(point - offset)
+            var dd = render.fabs_f32(point - offset)
             if dd < bestd { bestd = dd; best = point }
         }
         child = c.next

@@ -137,32 +137,26 @@ pub type keymap_problem_t = struct {
 // Display for KeymapProblem.
 pub fn keymap_problem_t.to_string(self):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    action_push_str(&out, 'line ')
+    push_text(&out, 'line ')
     action_push_int(&out, self.line)
     if self.kind == KEYMAP_PROBLEM_SYNTAX {
-        action_push_str(&out, ': expected `name = keys`')
+        push_text(&out, ': expected `name = keys`')
     } else if self.kind == KEYMAP_PROBLEM_UNKNOWN_ACTION {
-        action_push_str(&out, ': unknown action `')
-        action_push_str(&out, self.text)
-        action_push_str(&out, '`')
+        push_text(&out, ': unknown action `')
+        push_text(&out, self.text)
+        push_text(&out, '`')
     } else if self.kind == KEYMAP_PROBLEM_UNKNOWN_KEY {
-        action_push_str(&out, ': unknown key `')
-        action_push_str(&out, self.text)
-        action_push_str(&out, '`')
+        push_text(&out, ': unknown key `')
+        push_text(&out, self.text)
+        push_text(&out, '`')
     } else {
-        action_push_str(&out, ': `')
-        action_push_str(&out, self.text)
-        action_push_str(&out, '` was bound to `')
-        action_push_str(&out, self.other)
-        action_push_str(&out, '`')
+        push_text(&out, ': `')
+        push_text(&out, self.text)
+        push_text(&out, '` was bound to `')
+        push_text(&out, self.other)
+        push_text(&out, '`')
     }
     return action_bytes_string(&out)
-}
-
-fn action_push_str(ptr<vec<u8>> out, string s):void {
-    for var i = 0; i < s.len(); i += 1 {
-        out.push(s[i])
-    }
 }
 
 fn action_push_int(ptr<vec<u8>> out, int v):void {
@@ -360,20 +354,20 @@ pub fn action_keymap_t.to_text(*self, vec<string> actions, bool is_apple):string
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     for var a = 0; a < actions.len(); a += 1 {
         var key = action_key(actions[a])
-        action_push_str(&out, actions[a])
-        action_push_str(&out, ' =')
+        push_text(&out, actions[a])
+        push_text(&out, ' =')
         var first = true
         for var i = 0; i < self.bindings.len(); i += 1 {
             if self.bindings[i].key == key {
                 if first {
                     out.push(32)
                 } else {
-                    action_push_str(&out, ', ')
+                    push_text(&out, ', ')
                 }
                 // Bound from text, so its key has a name.
                 var written = self.bindings[i].shortcut.to_text(is_apple)
                 if written[0] {
-                    action_push_str(&out, written[1])
+                    push_text(&out, written[1])
                     written[1].deinit()
                 }
                 first = false

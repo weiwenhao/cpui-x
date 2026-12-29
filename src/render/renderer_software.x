@@ -275,14 +275,8 @@ pub fn renderer_software_t.pixel_at(*self, int x, int y):u32 {
     return self.pixels[y * self.stride() + x]
 }
 
-// Starts a frame: takes the renderer's per-frame declarations and plans the
-// frame through renderer_state. With declared
-// damage on an up-to-date target (single-buffer age 1) the partial plan clips
-// background/base/painting to the dirty region; a declared scroll/move copies
-// pixels with canvas.move_rect before the dirty region is repainted. Without
-// damage (or when the plan chooses a full redraw) the whole buffer is cleared
-// and repainted as before.
-pub fn renderer_software_t.begin(*self):frame_t {
+// Plans the frame from what was declared of it, for the buffer it is drawn to (-1: the only one), and how old that is.
+fn renderer_software_t.take_plan(*self):int {
     self.wake()
     var target_buffer = self.next_buffer()
     var use_age = false
@@ -307,6 +301,18 @@ pub fn renderer_software_t.begin(*self):frame_t {
     } else {
         self.plan = self.state.take_frame_plan(self.width, self.height, self.has_wall(), false, 0 as u32, false)
     }
+    return target_buffer
+}
+
+// Starts a frame: takes the renderer's per-frame declarations and plans the
+// frame through renderer_state. With declared
+// damage on an up-to-date target (single-buffer age 1) the partial plan clips
+// background/base/painting to the dirty region; a declared scroll/move copies
+// pixels with canvas.move_rect before the dirty region is repainted. Without
+// damage (or when the plan chooses a full redraw) the whole buffer is cleared
+// and repainted as before.
+pub fn renderer_software_t.begin(*self):frame_t {
+    var target_buffer = self.take_plan()
     self.last_partial = false
     self.last_skipped = false
     self.last_had_move = false
@@ -394,30 +400,7 @@ pub fn renderer_software_t.begin(*self):frame_t {
 // 1..3 for partial redraw). Call frame_for_rect(i) for each i in 0..count,
 // then end(true).
 pub fn renderer_software_t.begin_planned(*self):int {
-    self.wake()
-    var target_buffer = self.next_buffer()
-    var use_age = false
-    var age = 0 as u32
-    if target_buffer >= 0 {
-        var drawn = self.buffer_drawn[target_buffer]
-        if drawn != 0 as u64 {
-            var a = (self.serial + 1 as u64) - drawn
-            if a > 0 as u64 {
-                age = a as u32
-                if !self.state.stale && self.state.has_damage { use_age = true }
-            }
-        }
-    } else if !self.state.stale && self.state.has_damage {
-        use_age = true
-        age = 1 as u32
-    }
-    if use_age {
-        self.plan = self.state.take_frame_plan(self.width, self.height, self.has_wall(), true, age, true)
-    } else if target_buffer >= 0 {
-        self.plan = self.state.take_frame_plan(self.width, self.height, self.has_wall(), false, 0 as u32, true)
-    } else {
-        self.plan = self.state.take_frame_plan(self.width, self.height, self.has_wall(), false, 0 as u32, false)
-    }
+    var target_buffer = self.take_plan()
     self.last_partial = false
     self.last_skipped = false
     self.last_had_move = false

@@ -201,7 +201,7 @@ fn ui_step_item_t.widget_show(*self):ui_core_response_t {
 // Context::strings already and is copied from there without a string of its own.
 fn steps_push_name(ptr<ui_core_t> ui, string pattern, ui_core_range_t title):ui_core_range_t {
     var start = ui.text_mark()
-    var at = steps_find(pattern, '{step}')
+    var at = pagination_find(pattern, '{step}')
     var before = 0
     var after = 0
     if at >= 0 {
@@ -216,16 +216,3 @@ fn steps_push_name(ptr<ui_core_t> ui, string pattern, ui_core_range_t title):ui_
     return ui_core_range_t{start: start, end: ui.text_mark()}
 }
 
-fn steps_find(string text, string needle):int {
-    var n = needle.len()
-    var at = 0
-    for at + n <= text.len() {
-        var i = 0
-        for i < n && text[at + i] == needle[i] {
-            i += 1
-        }
-        if i == n { return at }
-        at += 1
-    }
-    return -1
-}

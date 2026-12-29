@@ -1760,7 +1760,7 @@ done:
 // The float math keeps the operations and their order, with no fused multiply-add, and each max and min is the
 // select of the scalar code: max_f32(a, b) is a > b ? a : b, a fcmgt mask and bsl, or and with the mask when b is
 // 0 (+0.0 is all zero bits); fmax and fmin would differ on NaN and -0. The other changes give the same bits:
-// px * 2 and 2 * u are px + px and u + u, v / 2 is v * 0.5, the same real value rounded once; fabs only differs
+// px * 2 and 2 * u are px + px and u + u, v / 2 is v * 0.5, the same real value rounded once; fabs_f32 only differs
 // from fabs_f32 on -0 and NaN, and px - cx is neither (px is x + 0.5, never 0); max_f32(qy, 0) squared is the same
 // in every lane of a side, so it is squared once. `op as u32` is fcvtzs on the scalar path; op is at most strength
 // (255) and above -1, where fcvtzu truncates the same way, and fcvtzu takes NaN to 0 as the scalar check does. The

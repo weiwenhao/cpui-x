@@ -52,10 +52,6 @@ pub type cg_position_t = struct {
     f32 t
 }
 
-fn cg_fabs(f32 v):f32 { if v < 0.0 { return -v }; return v }
-fn cg_fmax(f32 a, f32 b):f32 { if a > b { return a }; return b }
-fn cg_fmin(f32 a, f32 b):f32 { if a < b { return a }; return b }
-
 fn cg_apply(cg_matrix_t m, f32 x, f32 y):(f32, f32) {
     return (m.xx * x + m.xy * y + m.dx, m.yx * x + m.yy * y + m.dy)
 }
@@ -81,7 +77,7 @@ fn cg_position(cg_gradient_t g, f32 x, f32 y):cg_position_t {
         var a = cx * cx + cy * cy - dr * dr
         var b = px * cx + py * cy + g.r0 * dr
         var c = px * px + py * py - g.r0 * g.r0
-        if cg_fabs(a) < 0.000001 {
+        if fabs_f32(a) < 0.000001 {
             if b == 0.0 { return out }
             var t1 = c / (2.0 * b)
             if g.r0 + t1 * dr >= 0.0 { out.has = true; out.t = t1 }
@@ -92,8 +88,8 @@ fn cg_position(cg_gradient_t g, f32 x, f32 y):cg_position_t {
         var root = libc.sqrtf(disc)
         var t0 = (b + root) / a
         var t1b = (b - root) / a
-        var hi = cg_fmax(t0, t1b)
-        var lo = cg_fmin(t0, t1b)
+        var hi = max_f32(t0, t1b)
+        var lo = min_f32(t0, t1b)
         if g.r0 + hi * dr >= 0.0 { out.has = true; out.t = hi; return out }
         if g.r0 + lo * dr >= 0.0 { out.has = true; out.t = lo; return out }
         return out

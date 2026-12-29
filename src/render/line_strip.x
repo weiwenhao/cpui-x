@@ -204,11 +204,6 @@ fn line_strip_set(u64 line, u32 scale, u32 origin, u32 color):int {
     return ((h >> 56) as int) * LINE_STRIP_WAYS
 }
 
-fn f32_bits(f32 v):u32 {
-    var x = v
-    return *(&x as anyptr as ptr<u32>)
-}
-
 // The frame it was asked for or drawn in last.
 fn line_strip_t.last(*self):u32 {
     if self.used > self.asked { return self.used }

@@ -104,11 +104,6 @@ fn vector_dash_at(ptr<f32> dashes, int i):f32 {
     return *p
 }
 
-fn vector_stop_at(ptr<color_stop_t> stops, int i):color_stop_t {
-    var p = (stops as anyptr as int + i * @sizeof(color_stop_t)) as anyptr as ptr<color_stop_t>
-    return *p
-}
-
 fn vector_point_at(ptr<vpoint_t> points, int i):vpoint_t {
     var p = (points as anyptr as int + i * @sizeof(vpoint_t)) as anyptr as ptr<vpoint_t>
     return *p
@@ -117,45 +112,6 @@ fn vector_point_at(ptr<vpoint_t> points, int i):vpoint_t {
 fn vector_verb_at(ptr<u8> verbs, int i):u8 {
     var p = (verbs as anyptr as int + i * @sizeof(u8)) as anyptr as ptr<u8>
     return *p
-}
-
-fn vector_f32_bits(f32 v):u32 {
-    var p = &v as anyptr as ptr<u32>
-    return *p
-}
-
-fn vector_f32_finite(f32 v):bool {
-    var bits = vector_f32_bits(v)
-    return (bits & 0x7f800000) != 0x7f800000
-}
-
-fn vector_fabs(f32 v):f32 {
-    if v < 0.0 { return -v }
-    return v
-}
-
-fn vector_clamp(f32 v, f32 low, f32 high):f32 {
-    if v < low { return low }
-    if v > high { return high }
-    return v
-}
-
-fn vector_min(f32 a, f32 b):f32 {
-    if a < b { return a }
-    return b
-}
-
-fn vector_max(f32 a, f32 b):f32 {
-    if a > b { return a }
-    return b
-}
-
-// f32::rem_euclid for a positive modulus, then `% TAU` as in push_arc.
-fn vector_rem_euclid(f32 v, f32 rhs):f32 {
-    var q = libc.floorf(v / rhs)
-    var r = v - q * rhs
-    if r < 0.0 { r = r + rhs }
-    return r
 }
 
 // StrokeStyle::to_zeno's decision about dashes: whether the path is dashed, and then
@@ -247,8 +203,8 @@ pub fn path_t.cubic_to(*self, f32 c1x, f32 c1y, f32 c2x, f32 c2y, f32 x, f32 y) 
 
 // Appends a circular arc approximated with at most 4 cubic Bezier segments
 // (max 90 degrees each), exactly as vector.rs::push_arc.
-fn vector_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy, f32 radius, f32 from, f32 to, bool connect, bool close_full) {
-    if !vector_f32_finite(radius) || radius < 0.0 || !vector_f32_finite(from) || !vector_f32_finite(to) { return }
+pub fn vector_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy, f32 radius, f32 from, f32 to, bool connect, bool close_full) {
+    if !f32_finite(radius) || radius < 0.0 || !f32_finite(from) || !f32_finite(to) { return }
     if radius == 0.0 {
         var p = vpoint_new(cx, cy)
         if connect {
@@ -263,8 +219,8 @@ fn vector_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy
         return
     }
     var span = to - from
-    var from_mod = vector_rem_euclid(vector_rem_euclid(from, VECTOR_TAU), VECTOR_TAU)
-    var full = vector_fabs(span) >= VECTOR_TAU - 0.0001
+    var from_mod = rem_euclid_f32(rem_euclid_f32(from, VECTOR_TAU), VECTOR_TAU)
+    var full = fabs_f32(span) >= VECTOR_TAU - 0.0001
     if full {
         if span >= 0.0 { span = VECTOR_TAU } else { span = -VECTOR_TAU }
     }
@@ -288,7 +244,7 @@ fn vector_push_arc(ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points, f32 cx, f32 cy
     }
 
     // ceil of a positive value; the expression is positive here.
-    var fseg = vector_fabs(span) / vector_frac_pi_2() - 0.0001
+    var fseg = fabs_f32(span) / vector_frac_pi_2() - 0.0001
     var cseg = libc.ceilf(fseg) as int
     if cseg < 1 { cseg = 1 }
     var segments = cseg
@@ -339,11 +295,11 @@ pub fn path_t.close(*self) {
 // Appends the outline of a rounded rect, each corner capped at half the short
 // side, as one closed subpath starting where the top left corner ends.
 pub fn vector_push_rounded_rect(rect_t rect, corners_t radius, ptr<vec<u8>> verbs, ptr<vec<vpoint_t>> points) {
-    var limit = vector_max(vector_min(rect.w, rect.h) / 2.0, 0.0)
-    var tl = vector_clamp(radius.top_left, 0.0, limit)
-    var tr = vector_clamp(radius.top_right, 0.0, limit)
-    var br = vector_clamp(radius.bottom_right, 0.0, limit)
-    var bl = vector_clamp(radius.bottom_left, 0.0, limit)
+    var limit = max_f32(min_f32(rect.w, rect.h) / 2.0, 0.0)
+    var tl = clamp_f32(radius.top_left, 0.0, limit)
+    var tr = clamp_f32(radius.top_right, 0.0, limit)
+    var br = clamp_f32(radius.bottom_right, 0.0, limit)
+    var bl = clamp_f32(radius.bottom_left, 0.0, limit)
     var x0 = rect.x
     var y0 = rect.y
     var x1 = rect.right()
@@ -467,7 +423,7 @@ fn path_list_t.copy_path(*self, path_t path) {
 }
 
 fn vector_hash_f32(ptr<fx_hasher_t> h, f32 v) {
-    h.write_u32(vector_f32_bits(v))
+    h.write_u32(f32_bits(v))
 }
 
 fn vector_hash_color(ptr<fx_hasher_t> h, color_t color) {
@@ -570,7 +526,7 @@ pub fn path_list_t.fill_rounded(*self, rect_t rect, corners_t radius, color_t co
 fn path_list_t.gradient(*self, gradient_shape_t shape, ptr<color_stop_t> stops, int stop_count, rect_t area):tone_t {
     var start = self.stops.len()
     for var i = 0; i < stop_count; i += 1 {
-        self.stops.push(vector_stop_at(stops, i))
+        self.stops.push(stop_at(stops, i))
     }
     return tone_t{
         kind: TONE_GRADIENT,
@@ -658,7 +614,7 @@ fn vector_subpath_point_count(u8 verb):int {
 }
 
 fn vector_near(vpoint_t a, vpoint_t b, f32 reach):bool {
-    return vector_fabs(a.x - b.x) <= reach && vector_fabs(a.y - b.y) <= reach
+    return fabs_f32(a.x - b.x) <= reach && fabs_f32(a.y - b.y) <= reach
 }
 
 // Whether a subpath (points[points_start..points_start+points_count],

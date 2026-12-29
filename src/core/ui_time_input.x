@@ -1,6 +1,7 @@
 mod core
 
 import cpui.src.icons
+import cpui.src.font.{text_utf8_at}
 
 // Port of cpui/src/ui/time_input.rs: a time of day, typed or stepped in the segments of one field.
 
@@ -364,7 +365,7 @@ fn ui_core_t.time_input_show(*self, ptr<ui_time_input_t> b):ui_core_response_t {
         var text = self.ctx.input.widget_text()
         var i = 0
         for i < text.len() {
-            var decoded = ui_utf8_at(text, i)
+            var decoded = text_utf8_at(text, i)
             var c = decoded[0]
             i = decoded[1]
             var segment = segments[to]

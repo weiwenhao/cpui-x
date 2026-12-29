@@ -114,12 +114,6 @@ pub const ACCESS_REQUEST_STEP = 3
 
 pub fn access_root_id():u64 { return 18446744073709551615 as u64 }
 
-fn access_str_append(ptr<vec<u8>> buf, string s):void {
-    for var i = 0; i < s.len(); i += 1 {
-        (*buf).push(s[i])
-    }
-}
-
 fn access_key_label(int named, bool is_apple):string {
     if named == KEY_BACKSPACE { if is_apple { return '⌫' }; return 'Backspace' }
     if named == KEY_DELETE { if is_apple { return '⌦' }; return 'Delete' }
@@ -161,15 +155,15 @@ pub fn access_shortcut_string(shortcut_t shortcut, bool is_apple):string {
     var buf = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     var m = shortcut.mods
     if is_apple {
-        if m.ctrl { access_str_append(&buf, '⌃') }
-        if m.alt { access_str_append(&buf, '⌥') }
-        if m.shift { access_str_append(&buf, '⇧') }
-        if m.cmd { access_str_append(&buf, '⌘') }
+        if m.ctrl { push_text(&buf, '⌃') }
+        if m.alt { push_text(&buf, '⌥') }
+        if m.shift { push_text(&buf, '⇧') }
+        if m.cmd { push_text(&buf, '⌘') }
     } else {
-        if m.cmd { access_str_append(&buf, 'Cmd+') }
-        if m.ctrl { access_str_append(&buf, 'Ctrl+') }
-        if m.alt { access_str_append(&buf, 'Alt+') }
-        if m.shift { access_str_append(&buf, 'Shift+') }
+        if m.cmd { push_text(&buf, 'Cmd+') }
+        if m.ctrl { push_text(&buf, 'Ctrl+') }
+        if m.alt { push_text(&buf, 'Alt+') }
+        if m.shift { push_text(&buf, 'Shift+') }
     }
     if shortcut.key.kind == 0 {
         var c = shortcut.key.ch
@@ -191,7 +185,7 @@ pub fn access_shortcut_string(shortcut_t shortcut, bool is_apple):string {
             buf.push((128 + c % 64) as u8)
         }
     } else {
-        access_str_append(&buf, access_key_label(shortcut.key.named, is_apple))
+        push_text(&buf, access_key_label(shortcut.key.named, is_apple))
     }
     var out = ''
     if buf.len() > 0 { out = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len()) }

@@ -146,19 +146,8 @@ fn ah_glyf_load_simple(font_sfnt_t f, font_coords_t coords, bool varies, int gid
 }
 
 fn ah_glyf_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int gid, int base, int limit, int depth, int phantom_units, int advance, ptr<ah_glyf_t> out):bool {
-    var count = 0
-    var pos = base + 10
-    var more = true
-    for more {
-        if pos + 4 > limit { return false }
-        var flags = fv_u16(f, pos)
-        pos += 4
-        if (flags & 1) != 0 { pos += 4 } else { pos += 2 }
-        if (flags & 8) != 0 { pos += 2 } else if (flags & 0x40) != 0 { pos += 4 } else if (flags & 0x80) != 0 { pos += 8 }
-        count += 1
-        if count > 64 { return false }
-        if (flags & 0x20) == 0 { more = false }
-    }
+    var count = glyf_components(f, base + 10, limit).count
+    if count < 0 || count > 64 { return false }
     var dx = vec<int>.alloc(&ac.heap, 0, count + 4)
     var dy = vec<int>.alloc(&ac.heap, 0, count + 4)
     var have = false
@@ -176,92 +165,38 @@ fn ah_glyf_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int 
     out.p0 = cff_wrap(u0)
     out.p1 = cff_wrap(u1)
     var point_base = out.xs.len()
-    pos = base + 10
+    var pos = base + 10
     for var i = 0; i < count; i += 1 {
-        var flags = fv_u16(f, pos)
-        var child = fv_u16(f, pos + 2)
-        pos += 4
-        var arg1 = 0
-        var arg2 = 0
-        if (flags & 1) != 0 {
-            if (flags & 2) != 0 {
-                arg1 = fv_i16(f, pos)
-                arg2 = fv_i16(f, pos + 2)
-            } else {
-                arg1 = fv_u16(f, pos)
-                arg2 = fv_u16(f, pos + 2)
-            }
-            pos += 4
-        } else {
-            if (flags & 2) != 0 {
-                arg1 = fv_i8(f, pos)
-                arg2 = fv_i8(f, pos + 1)
-            } else {
-                arg1 = font_sfnt_u8(f.data, f.len, pos)
-                arg2 = font_sfnt_u8(f.data, f.len, pos + 1)
-            }
-            pos += 2
-        }
-        // FixedTransform: F2Dot14 widened to 16.16.
-        var xx = 65536
-        var xy = 0
-        var yx = 0
-        var yy = 65536
-        var have_xform = true
-        var hx = 65536
-        var hy = 65536
-        if (flags & 8) != 0 {
-            xx = fv_i16(f, pos) * 4
-            yy = xx
-            hx = cff_abs(xx)
-            hy = hx
-            pos += 2
-        } else if (flags & 0x40) != 0 {
-            xx = fv_i16(f, pos) * 4
-            yy = fv_i16(f, pos + 2) * 4
-            hx = cff_abs(xx)
-            hy = cff_abs(yy)
-            pos += 4
-        } else if (flags & 0x80) != 0 {
-            xx = fv_i16(f, pos) * 4
-            yx = fv_i16(f, pos + 2) * 4
-            xy = fv_i16(f, pos + 4) * 4
-            yy = fv_i16(f, pos + 6) * 4
-            hx = fv26_hypot(f, pos, pos + 4)
-            hy = fv26_hypot(f, pos + 6, pos + 2)
-            pos += 8
-        } else {
-            have_xform = false
-        }
+        var c = glyf_component(f, &pos)
         var saved0 = out.p0
         var saved1 = out.p1
         var start = out.xs.len()
-        if !ah_glyf_load(f, coords, varies, child, depth + 1, out) {
+        if !ah_glyf_load(f, coords, varies, c.glyph, depth + 1, out) {
             dx.deinit()
             dy.deinit()
             return false
         }
         var end = out.xs.len()
-        if (flags & 0x200) == 0 {
+        if (c.flags & 0x200) == 0 {
             out.p0 = saved0
             out.p1 = saved1
         }
-        if have_xform {
+        if c.has_xform {
             for var k = start; k < end; k += 1 {
                 var x = out.xs[k]
                 var y = out.ys[k]
-                out.xs[k] = cff_wrap(cff_mul(x, xx) + cff_mul(y, xy))
-                out.ys[k] = cff_wrap(cff_mul(x, yx) + cff_mul(y, yy))
+                out.xs[k] = cff_wrap(cff_mul(x, c.xx) + cff_mul(y, c.xy))
+                out.ys[k] = cff_wrap(cff_mul(x, c.yx) + cff_mul(y, c.yy))
             }
         }
         var ox = 0
         var oy = 0
-        if (flags & 2) != 0 {
-            var x2 = arg1
-            var y2 = arg2
-            if have_xform && (flags & 0x1800) == 0x800 {
-                x2 = cff_mul(x2, hx)
-                y2 = cff_mul(y2, hy)
+        if (c.flags & 2) != 0 {
+            var x2 = c.arg1
+            var y2 = c.arg2
+            if c.has_xform && (c.flags & 0x1800) == 0x800 {
+                x2 = cff_mul(x2, c.hx)
+                y2 = cff_mul(y2, c.hy)
             }
             if have {
                 x2 += fv_fixed_round(dx[i])
@@ -270,8 +205,8 @@ fn ah_glyf_load_composite(font_sfnt_t f, font_coords_t coords, bool varies, int 
             ox = cff_wrap(x2)
             oy = cff_wrap(y2)
         } else {
-            var bp = point_base + arg1
-            var cp = start + arg2
+            var bp = point_base + c.arg1
+            var cp = start + c.arg2
             if bp >= out.xs.len() || cp >= out.xs.len() {
                 dx.deinit()
                 dy.deinit()

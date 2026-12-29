@@ -34,7 +34,7 @@ pub fn ui_core_t.indicator_show(*self, u64 scope, bool has_row, u64 key, render.
         } else if state.key != key {
             // Another row: slide there.
             shown = self.indicator_slide(id, rect)
-        } else if ui_popup_rect_eq(state.rect, rect) {
+        } else if context_core_rect_eq(state.rect, rect) {
             // The same row: a slide already under way carries on, or it rests where it is.
             shown = self.indicator_slide(id, rect)
         } else {
