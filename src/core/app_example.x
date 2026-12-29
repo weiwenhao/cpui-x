@@ -33,7 +33,9 @@ pub fn example_app_state_t.ui(*self, ptr<ui_core_t> ui):void {
     if br.clicked { self.clicks = self.clicks + 1 }
     var cb = ui_core_checkbox_t{}
     if has_locale {
-        cb = ui.checkbox_mut(&self.checked, self.i18n_ui.text('example_option'))
+        var option = self.i18n_ui.text('example_option')
+        cb = ui.checkbox_mut(&self.checked, option)
+        option.deinit()
     } else {
         cb = ui.checkbox_mut(&self.checked, 'Option')
     }

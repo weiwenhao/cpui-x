@@ -73,8 +73,7 @@ pub fn i18n_ui_t.locale(self):locale_t {
     return locale_en()
 }
 
-// The message `id`, here and in text_args: a new text for the caller to free, or `id` itself if it
-// is found nowhere.
+// The message `id`, here and in text_args: a new text for the caller to free.
 pub fn i18n_ui_t.text(self, string id):string {
     return self.catalog.lookup_text(id)
 }
@@ -83,16 +82,11 @@ pub fn i18n_ui_t.text_args(self, string id, vec<i18n_arg_t> args):string {
     return self.catalog.lookup(id, args)
 }
 
-// Frees a text looked up for `id`; a message found nowhere is `id` itself, the caller's.
-fn i18n_ui_text_free(string text, string id):void {
-    if text.ref() != id.ref() { text.deinit() }
-}
-
 // Pushes the translated message into ui's string arena for any widget whose
 // builder accepts a string.
 pub fn i18n_ui_t.i18n_ui_push_text(*self, ptr<ui_core_t> ui, string id):ui_core_range_t {
     var text = self.text(id)
-    defer i18n_ui_text_free(text, id)
+    defer text.deinit()
     return (*ui).push_text(text)
 }
 
@@ -100,49 +94,49 @@ pub fn i18n_ui_t.i18n_ui_push_text(*self, ptr<ui_core_t> ui, string id):ui_core_
 
 pub fn i18n_ui_t.i18n_ui_button(*self, ptr<ui_core_t> ui, string id):ui_core_button_t {
     var text = self.text(id)
-    defer i18n_ui_text_free(text, id)
+    defer text.deinit()
     return (*ui).button(text)
 }
 
 pub fn i18n_ui_t.i18n_ui_button_args(*self, ptr<ui_core_t> ui, string id, vec<i18n_arg_t> args):ui_core_button_t {
     var text = self.catalog.lookup(id, args)
-    defer i18n_ui_text_free(text, id)
+    defer text.deinit()
     return (*ui).button(text)
 }
 
 pub fn i18n_ui_t.i18n_ui_checkbox(*self, ptr<ui_core_t> ui, bool checked, string id):ui_core_checkbox_t {
     var text = self.text(id)
-    defer i18n_ui_text_free(text, id)
+    defer text.deinit()
     return (*ui).checkbox(checked, text)
 }
 
 pub fn i18n_ui_t.i18n_ui_switch(*self, ptr<ui_core_t> ui, bool on, string id):ui_core_switch_t {
     var text = self.text(id)
-    defer i18n_ui_text_free(text, id)
+    defer text.deinit()
     return (*ui).switch(on, text)
 }
 
 pub fn i18n_ui_t.i18n_ui_text(*self, ptr<ui_core_t> ui, string id):ui_core_text_t {
     var text = self.text(id)
-    defer i18n_ui_text_free(text, id)
+    defer text.deinit()
     return (*ui).text(text)
 }
 
 pub fn i18n_ui_t.i18n_ui_text_args(*self, ptr<ui_core_t> ui, string id, vec<i18n_arg_t> args):ui_core_text_t {
     var text = self.catalog.lookup(id, args)
-    defer i18n_ui_text_free(text, id)
+    defer text.deinit()
     return (*ui).text(text)
 }
 
 pub fn i18n_ui_t.i18n_ui_heading(*self, ptr<ui_core_t> ui, string id):ui_core_text_t {
     var text = self.text(id)
-    defer i18n_ui_text_free(text, id)
+    defer text.deinit()
     return (*ui).heading(text)
 }
 
 pub fn i18n_ui_t.i18n_ui_title(*self, ptr<ui_core_t> ui, string id):ui_core_text_t {
     var text = self.text(id)
-    defer i18n_ui_text_free(text, id)
+    defer text.deinit()
     return (*ui).title(text)
 }
 

@@ -505,9 +505,8 @@ u64 i18n_texts_revision = 0
 
 fn i18n_texts_free(ptr<vec<i18n_text_t>> texts):void {
     for var i = 0; i < (*texts).len(); i += 1 {
-        var t = (*texts)[i]
-        if t.text.ref() != t.id.ref() { t.text.deinit() }
-        t.id.deinit()
+        (*texts)[i].text.deinit()
+        (*texts)[i].id.deinit()
     }
     frame_vec_clear(texts)
 }
@@ -530,18 +529,15 @@ fn i18n_text_cached(string id):string {
     for var i = 0; i < i18n_texts.len(); i += 1 {
         if i18n_texts[i].hash == hash && i18n_texts[i].id == id { return i18n_texts[i].text }
     }
-    var owned = string.alloc(&ac.heap, id.ref(), id.len())
     var text = i18n_installed_catalog.lookup_text(id)
-    // A message found nowhere reads as its id, which the caller owns.
-    if text.ref() == id.ref() { text = owned }
-    i18n_texts.push(i18n_text_t{hash: hash, id: owned, text: text})
+    i18n_texts.push(i18n_text_t{hash: hash, id: string.alloc(&ac.heap, id.ref(), id.len()), text: text})
     return text
 }
 
-// t!(id, name = value, ...): the message with its arguments, a new text for the caller to free. A
-// message found nowhere reads as `id` itself, which must not be freed in its place.
+// t!(id, name = value, ...): the message with its arguments, or `id` if it is found nowhere: always a
+// new text for the caller to free.
 pub fn i18n_t_args(string id, vec<i18n_arg_t> args):string {
-    if !i18n_installed { return id }
+    if !i18n_installed { return string.alloc(&ac.heap, id.ref(), id.len()) }
     return i18n_installed_catalog.lookup(id, args)
 }
 
@@ -578,12 +574,9 @@ pub fn i18n_message_t.arg_text(self, string name, string text):i18n_message_t { 
 pub fn i18n_message_t.arg_number(self, string name, i64 number):i18n_message_t { return self.arg(i18n_arg_number(name, number)) }
 pub fn i18n_message_t.arg_f64(self, string name, f64 number):i18n_message_t { return self.arg(i18n_arg_f64(name, number)) }
 
-// Display for Message: the current language, then the source language, else the id. Without
-// arguments the text is i18n_t's, not to be freed; with arguments it is i18n_t_args'.
-pub fn i18n_message_t.to_string(self):string {
-    if !self.has_args { return i18n_t(self.id) }
-    return i18n_t_args(self.id, self.args)
-}
+// Display for Message: the current language, then the source language, else the id. Always a new
+// text for the caller to free, as i18n_t_args'; i18n_t gives one without arguments that is kept.
+pub fn i18n_message_t.to_string(self):string { return i18n_t_args(self.id, self.args) }
 
 pub fn i18n_catalog_t.has_language(self):bool {
     return self.langs.len() > 0 && self.current >= 0 && self.current < self.langs.len()
@@ -678,9 +671,8 @@ fn i18n_catalog_t.find_pattern(vec<fluent_message_t> messages, string name, bool
     return (true, messages[at].value)
 }
 
-// The text is new, for the caller to free, or `id` itself if nothing is found.
+// The text is new, for the caller to free, also when it is `id` as nothing is found.
 pub fn i18n_catalog_t.lookup(self, string id, vec<i18n_arg_t> args):string {
-    if self.langs.len() == 0 { return id }
     var dot = -1
     for var di = 0; di < id.len(); di += 1 {
         if id[di] == 46 { dot = di; break }
@@ -706,7 +698,7 @@ pub fn i18n_catalog_t.lookup(self, string id, vec<i18n_arg_t> args):string {
             if found[0] { return fluent_format_lang(self.langs[li].messages, found[1], args, self.langs[li].tag) }
         }
     }
-    return id
+    return string.alloc(&ac.heap, id.ref(), id.len())
 }
 
 pub fn i18n_catalog_t.lookup_text(self, string id):string {
