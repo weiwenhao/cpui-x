@@ -336,7 +336,7 @@ pub fn font_system_t.italic_of(*self, u8 slot):(bool, u8) {
     var candidates = font_italic_candidates(self.slots[sid].opened, self.slots[sid].sfnt, self.catalog)
     if candidates.len() == 0 || self.slots.len() >= FONT_SYSTEM_SLOT_LIMIT { return (false, 0 as u8) }
     var italic = self.slots.len() as u8
-    self.slots.push(font_system_slot_t{files: candidates, shift: self.slots[sid].shift})
+    self.slots.push(ac.new(font_system_slot_t{files: candidates, shift: self.slots[sid].shift}))
     self.counted()
     self.italics.push(font_system_italic_t{italic: italic, upright: slot})
     return (true, italic)
@@ -417,7 +417,7 @@ fn font_system_t.is_mono_file(*self, u8 slot):bool {
 fn font_system_t.script_font(*self, int family, int c):font_system_resolved_glyph_t {
     var chain = self.families[family].chain
     for var i = 0; i < chain.len(); i += 1 {
-        var slot = &self.slots[chain[i] as int]
+        var slot = self.slots[chain[i] as int]
         if slot.fallback && slot.has_probe && slot.probe >> 8 == c >> 8 {
             var glyph = self.glyph_in(chain[i], c)
             if glyph != 0 { return font_resolved_glyph(chain[i], glyph) }
@@ -597,7 +597,7 @@ pub fn font_system_t.system_font_for(*self, i16 shift, int c):font_system_resolv
     }
     face.files = one
     face.shift = shift
-    self.slots.push(face)
+    self.slots.push(ac.new(face))
     self.counted()
     var slot = (self.slots.len() - 1) as u8
     picks.fonts.push(font_system_placed_t{file: file, shift: shift, slot: slot})

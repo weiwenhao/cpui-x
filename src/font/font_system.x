@@ -208,7 +208,8 @@ pub type font_system_italic_t = struct {
 pub type font_system_t = struct {
     bool ok
     vec<string> tried
-    vec<font_system_slot_t> slots
+    // Each on its own: a slot never moves, and the copies of this system share them.
+    vec<ptr<font_system_slot_t>> slots
     vec<font_system_placed_t> placed
     vec<font_system_family_t> families
     vec<font_choices_t> fallbacks
@@ -262,6 +263,7 @@ pub fn font_system_t.release(*self):void {
         if !self.slots[i].fallback || self.slots[i].by_language { self.slots[i].files.deinit() }
         ac.free(self.slots[i].sizes)
         self.slots[i].layout.deinit()
+        ac.free(self.slots[i])
     }
     for i in 0..self.families.len() { self.families[i].chain.deinit() }
     for i in 0..self.fallbacks.len() { self.fallbacks[i].files.deinit() }
@@ -419,7 +421,7 @@ pub fn font_system_new():font_system_t {
     return font_system_t{
         ok: false,
         tried: vec<string>.alloc(&ac.heap, '', 0),
-        slots: vec<font_system_slot_t>.alloc(&ac.heap, font_system_slot_t{}, 0),
+        slots: vec<ptr<font_system_slot_t>>.alloc(&ac.heap, null, 0),
         placed: vec<font_system_placed_t>.alloc(&ac.heap, font_system_placed_t{}, 0),
         families: vec<font_system_family_t>.alloc(&ac.heap, font_system_family_t{}, 0),
         fallbacks: vec<font_choices_t>.alloc(&ac.heap, font_choices_t{}, 0),
@@ -447,7 +449,7 @@ pub fn font_system_t.place(*self, font_file_t file, i16 shift):int {
     var files = font_system_files_new()
     files.push(file)
     var id = self.slots.len() as u8
-    self.slots.push(font_system_slot_t{files: files, shift: shift, fallback: false, missing: false})
+    self.slots.push(ac.new(font_system_slot_t{files: files, shift: shift, fallback: false, missing: false}))
     self.placed.push(font_system_placed_t{file: file, shift: shift, slot: id})
     return id as int
 }
@@ -462,7 +464,7 @@ pub fn font_system_t.slot_for(*self, font_file_t file, i16 shift):int {
     var files = font_system_files_new()
     files.push(file)
     var id = self.slots.len() as u8
-    self.slots.push(font_system_slot_t{files: files, shift: shift, fallback: false, missing: false})
+    self.slots.push(ac.new(font_system_slot_t{files: files, shift: shift, fallback: false, missing: false}))
     self.placed.push(font_system_placed_t{file: file, shift: shift, slot: id})
     self.counted()
     return id as int
@@ -482,7 +484,7 @@ pub fn font_system_t.fallback_slot_ids(*self, i16 shift):vec<u8> {
         } else if self.slots.len() < FONT_SYSTEM_SLOT_LIMIT {
             var id = self.slots.len() as u8
             var files = self.fallbacks[i].files
-            self.slots.push(font_system_slot_t{files: files, shift: shift, fallback: true, missing: false, has_probe: self.fallbacks[i].has_probe, probe: self.fallbacks[i].probe, by_language: self.fallbacks[i].by_language})
+            self.slots.push(ac.new(font_system_slot_t{files: files, shift: shift, fallback: true, missing: false, has_probe: self.fallbacks[i].has_probe, probe: self.fallbacks[i].probe, by_language: self.fallbacks[i].by_language}))
             self.counted()
             ids.push(id)
         }
@@ -759,7 +761,7 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
     if configured.len() > 0 && plan.slots.len() < FONT_SYSTEM_SLOT_LIMIT {
         plan.has_configured_emoji = true
         plan.configured_emoji = plan.slots.len() as u8
-        plan.slots.push(font_system_slot_t{files: configured, shift: shift, colored: true})
+        plan.slots.push(ac.new(font_system_slot_t{files: configured, shift: shift, colored: true}))
     }
 
     var no_files = font_system_files_new()
@@ -806,10 +808,10 @@ pub fn font_system_t.load_catalog_slots(*self, font_catalog_t catalog):void {
     self.revision = font_system_next_revision()
 }
 
-// Slot numbers are u8: room for derived weights up to 256 slots, reserved at first so that deriving one never moves the
-// slots (copies of this system share them). Nothing is written to it: pages without a slot take no memory.
+// Slot numbers are u8: room for 256 slots, reserved at first so that deriving one never moves the list, which the copies of
+// this system share.
 fn font_system_t.reserve_slots(*self):void {
-    var data = libc.malloc((FONT_SYSTEM_MAX_SLOTS * @sizeof(font_system_slot_t)) as u64)
+    var data = libc.malloc((FONT_SYSTEM_MAX_SLOTS * @sizeof(anyptr)) as u64)
     if data == null { return }
     var slots = &self.slots as anyptr as ptr<vec_t>
     slots.data = data
@@ -824,7 +826,7 @@ fn font_system_t.adopt_slots(*self):void {
     if total > self.slots.cap() { total = self.slots.cap() }
     for self.slots.len() < total {
         var base = &self.slots[0] as anyptr
-        var p = (base + (self.slots.len() * @sizeof(font_system_slot_t)) as anyptr) as ptr<font_system_slot_t>
+        var p = (base + (self.slots.len() * @sizeof(anyptr)) as anyptr) as ptr<ptr<font_system_slot_t>>
         self.slots.push(*p)
     }
 }
@@ -1214,7 +1216,7 @@ pub fn font_system_t.weighted(*self, u8 slot, int step):int {
         if face.has_loaded && drawn && (face.gained - self.slots[sid].gained) * font_system_step_toward(step) > (0.0 as f32) {
             face.derived = true
             face.slanted = slanted
-            self.slots.push(face)
+            self.slots.push(ac.new(face))
             derived = self.slots.len() - 1
             self.counted()
         }
@@ -1285,7 +1287,7 @@ fn font_system_t.glyph_in_order(*self, int kind, int custom_index, vec<u8> order
         var sid = order[i] as int
         if sid >= 0 && sid < self.slots.len() {
             self.ensure_loaded(sid)
-            var slot = &self.slots[sid]
+            var slot = self.slots[sid]
             if slot.has_loaded && slot.sfnt.ok {
                 var gid = font_sfnt_glyph(slot.sfnt, cp)
                 if gid != 0 && (slot.system == null || system_outline_ready(slot.system)) { return font_system_resolved_glyph_t{found: true, slot: order[i], glyph: gid} }
@@ -1301,7 +1303,7 @@ pub fn font_system_t.metrics_loaded_ref(*self, int kind, int custom_index, f32 s
     if slot < 0 || slot >= self.slots.len() || !self.slots[slot].has_loaded { return text_metrics_t{} }
     var metrics = self.slots[slot].face_metrics
     if metrics.units_per_em <= 0.0 { return font_sfnt_metrics(self.slots[slot].sfnt, size) }
-    var face = &self.slots[slot]
+    var face = self.slots[slot]
     if face.coords.count == 0 && face.optical_axis < 0 { return font_system_metrics_from_face(metrics, size) }
     var kept = face.kept_sizes()
     for var i = 0; i < FONT_SIZES_KEPT; i += 1 {

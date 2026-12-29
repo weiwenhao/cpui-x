@@ -129,38 +129,6 @@ pub fn fx_hash_text(anyptr data, int count):u64 {
     return fx_hash_str(hash, (data as int + read) as anyptr, count - read)
 }
 
-asm fnv1a_font_slots(u64 hash, anyptr loaded, anyptr data, anyptr units, int stride, int count):u64 {
-    u64 prime = 1099511628211
-    i64 offset = 0
-next_slot:
-    BLE count, 0, done
-    u8 present = LD [loaded + offset]
-    u64 flag = UEXT present
-    hash = XOR hash, flag
-    hash = MUL hash, prime
-    BEQ flag, 0, advance
-    anyptr face = LEA [data + offset]
-    u64 address = LD [face]
-    u64 length = LD [face + 8]
-    anyptr metrics = LEA [units + offset]
-    u64 scale = LD [metrics]
-    u64 glyphs = LD [metrics + 8]
-    hash = XOR hash, address
-    hash = MUL hash, prime
-    hash = XOR hash, length
-    hash = MUL hash, prime
-    hash = XOR hash, scale
-    hash = MUL hash, prime
-    hash = XOR hash, glyphs
-    hash = MUL hash, prime
-advance:
-    offset = ADD offset, stride
-    count = SUB count, 1
-    JMP next_slot
-done:
-    RET hash
-}
-
 // Nax x-mode inline asm hot path for the canvas raster pipeline.
 // Writes count u32 pixels at dst, using 128-bit vector stores (u32x4) for
 // groups of four pixels plus a scalar tail. This is the same kernel shape as

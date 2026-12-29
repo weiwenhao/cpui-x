@@ -7,7 +7,7 @@ import cpui.src.font.{
     CHAR_KEYCAP, CHAR_VS16, FONT_KIND_UI, OT_GC_CF, OT_GC_MC, OT_GC_ME, OT_GC_MN, OT_SCRIPT_COMMON, OT_SCRIPT_CYRILLIC,
     OT_SCRIPT_GREEK, OT_SCRIPT_HAN, OT_SCRIPT_HIRAGANA, OT_SCRIPT_KATAKANA, OT_SCRIPT_LATIN, TEXT_DIRECTION_LTR,
     TEXT_DIRECTION_RTL, emoji_ignorable, emoji_may_join, emoji_presents_as_emoji, emoji_sequence_len, finite_spacing,
-    font_feature_t, font_quantize, font_sfnt_glyph, font_sfnt_t, font_style_t, font_system_slot_t, font_system_t,
+    font_feature_t, font_quantize, font_sfnt_glyph, font_sfnt_t, font_style_t, font_system_t,
     font_t, font_var_advance, font_weight_step, glyph_char_is_whitespace, ot_gc, ot_gc_is_mark, ot_script_is_complex,
     ot_script_is_shared, outline_command_t, outline_glyph_make, punctuation_context_new, punctuation_contextual,
     punctuation_is_cjk, shaper_glyph_info_t, shaper_glyph_position_t, shaper_settings_t,
@@ -224,9 +224,13 @@ fn text_system_font_id(ptr<font_system_t> system, int kind, int custom_index):u6
     // Faces change only where the revision does; derived weights add slots.
     if system.revision != 0 {
         h = text_cache_mix(h, system.revision)
-    } else if system.slots.len() > 0 {
-        var first = &system.slots[0]
-        h = fnv1a_font_slots(h, &first.has_loaded as anyptr, &first.sfnt.data as anyptr, &first.sfnt.units_per_em as anyptr, @sizeof(font_system_slot_t), system.slots.len())
+    } else {
+        for i in 0..system.slots.len() {
+            var slot = system.slots[i]
+            if !slot.has_loaded { continue }
+            h = text_cache_mix(h, i as u64)
+            h = text_cache_mix(h, slot.sfnt.data as u64)
+        }
     }
     h = text_cache_mix(h, kind as u64)
     h = text_cache_mix(h, custom_index as u64)
