@@ -43,9 +43,8 @@ first class or function is used.
 
 ## Install
 
-It needs a Mac with Apple silicon, macOS 11 or later, and nax built from `master`; releases up to `weekly.2026.52` are too
-old. It is a package of its own in the repository of CPUI-X, which makes its windows with it. Put `cpui-x`
-beside your program and name the package in `package.toml`:
+It needs a Mac with Apple silicon, macOS 11 or later, and nax 0.8. It is a package of its own in the repository of CPUI-X, which makes
+its windows with it. Put `cpui-x` beside your program and name the package in `package.toml`:
 
 ```toml
 [dependencies]
