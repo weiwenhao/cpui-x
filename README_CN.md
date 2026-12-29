@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  用 <a href="https://github.com/naxlang/nax">nax</a> 编写原生桌面应用，全部由 CPU 绘制。快速、轻量、开源。
+  用 <a href="https://github.com/naxlang/nax">nax</a> 编程语言编写原生桌面应用，全部由 CPU 绘制。快速、轻量、开源。
 </p>
 
 <p align="center">

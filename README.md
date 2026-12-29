@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  Native desktop apps in <a href="https://github.com/naxlang/nax">nax</a>, drawn on the CPU. Fast, lightweight, and open source.
+  Native desktop apps in the <a href="https://github.com/naxlang/nax">nax</a> programming language, drawn on the CPU. Fast, lightweight, and open source.
 </p>
 
 <p align="center">
