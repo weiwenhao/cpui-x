@@ -4,8 +4,9 @@ mod core
 import allocator as ac
 import libc
 
-// The D-Bus session bus over its socket, as CPUI's platform/linux/dbus.rs: the desktop portal's settings and file chooser need
-// only a few calls and signals. Who answers is on this machine, so all numbers are little endian.
+// D-Bus over its socket, as CPUI's platform/linux/dbus.rs: the desktop portal's settings and file chooser need only a few calls
+// and signals of the session bus. A program may have connections of its own. Who answers is on this machine, so all numbers are
+// little endian.
 
 const DBUS_BUS = 'org.freedesktop.DBus'
 const DBUS_PORTAL = 'org.freedesktop.portal.Desktop'
@@ -18,7 +19,7 @@ const DBUS_HELLO = 1
 // The longest header and body taken: the longest array the specification allows.
 const DBUS_MOST = 67108864
 
-type dbus_t = struct {
+pub type dbus_t = struct {
     i32 fd
     // What is sent next.
     vec<u8> out
@@ -30,7 +31,7 @@ type dbus_t = struct {
     bool bad
 }
 
-type dbus_message_t = struct {
+pub type dbus_message_t = struct {
     int kind
     // The serial of the call it answers.
     int reply_to
@@ -46,14 +47,20 @@ fn dbus_c_send(i32 fd, anyptr data, u64 len, i32 flags):i64
 
 // Connects to the session's bus and writes the authentication and Hello, for `send`. The bus takes all of it before it has
 // answered, as sd-bus relies on too.
-fn dbus_t.connect(*self):bool {
+pub fn dbus_t.connect(*self):bool { return self.connect_to('DBUS_SESSION_BUS_ADDRESS', '') }
+
+// The same to the system's bus.
+pub fn dbus_t.connect_system(*self):bool { return self.connect_to('DBUS_SYSTEM_BUS_ADDRESS', 'unix:path=/run/dbus/system_bus_socket') }
+
+// To the bus whose address is in the environment as `variable`, or `usual` when that is not set.
+fn dbus_t.connect_to(*self, string variable, string usual):bool {
     *self = dbus_t{fd: -1, out: vec<u8>.alloc(&ac.heap, 0 as u8, 0), got: vec<u8>.alloc(&ac.heap, 0 as u8, 0)}
     // struct sockaddr_un: the family (AF_UNIX), then the path, or a zero and a name.
     [u8; 110] addr = []
     addr[0] = 1
     var len = 2
     var address = wl_path_t{}
-    if !address.add_variable('DBUS_SESSION_BUS_ADDRESS') { return false }
+    if !address.add_variable(variable) { address.add(usual.ref(), usual.len()) }
     var t = wl_text_t{base: &address.bytes[0] as anyptr as int, len: address.len}
     if t.past('unix:path=', t.len) {
         len = 2
@@ -92,14 +99,14 @@ fn dbus_t.connect(*self):bool {
     return true
 }
 
-fn dbus_t.deinit(*self):void {
+pub fn dbus_t.deinit(*self):void {
     if self.fd >= 0 { libc.close(self.fd) }
     self.out.deinit()
     self.got.deinit()
     *self = dbus_t{fd: -1}
 }
 
-fn dbus_t.send(*self):bool {
+pub fn dbus_t.send(*self):bool {
     var at = 0
     for at < self.out.len() {
         var sent = dbus_c_send(self.fd, &self.out[at] as anyptr, (self.out.len() - at) as u64, WL_NOSIGNAL as i32)
@@ -111,7 +118,7 @@ fn dbus_t.send(*self):bool {
 }
 
 // Writes the call `member` of `from`, an interface of the object `path` of `to`, with a body of type `signature`, or none.
-fn dbus_t.call(*self, int serial, string to, string path, string from, string member, string signature, ptr<vec<u8>> body):void {
+pub fn dbus_t.call(*self, int serial, string to, string path, string from, string member, string signature, ptr<vec<u8>> body):void {
     var head = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
     defer head.deinit()
     // Little endian, a method call, no flags, protocol 1.
@@ -136,7 +143,7 @@ fn dbus_t.call(*self, int serial, string to, string path, string from, string me
 }
 
 // Reads once what has come. False when the bus has closed the connection.
-fn dbus_t.read(*self):bool {
+pub fn dbus_t.read(*self):bool {
     [u8; 4096] bytes = []
     var n = libc.read(self.fd, &bytes[0] as anyptr, 4096) as int
     for var i = 0; i < n; i += 1 { self.got.push(bytes[i]) }
@@ -144,7 +151,7 @@ fn dbus_t.read(*self):bool {
 }
 
 // The next message that has come whole.
-fn dbus_t.next(*self, ptr<dbus_message_t> message):bool {
+pub fn dbus_t.next(*self, ptr<dbus_message_t> message):bool {
     if self.bad { return false }
     if !self.known {
         for self.at < self.got.len() && self.got[self.at] != 10 { self.at += 1 }
@@ -196,7 +203,7 @@ fn dbus_t.next(*self, ptr<dbus_message_t> message):bool {
     return !self.bad
 }
 
-fn dbus_message_t.deinit(*self):void {
+pub fn dbus_message_t.deinit(*self):void {
     self.path.deinit()
     self.member.deinit()
     self.sender.deinit()
@@ -204,7 +211,7 @@ fn dbus_message_t.deinit(*self):void {
 
 // ---- Values being written, aligned from the start of the message or of its body ----
 
-fn dbus_align(ptr<vec<u8>> to, int size):void {
+pub fn dbus_align(ptr<vec<u8>> to, int size):void {
     for to.len() % size != 0 { to.push(0) }
 }
 
@@ -212,39 +219,39 @@ fn dbus_set_word(ptr<vec<u8>> to, int at, int v):void {
     for var i = 0; i < 4; i += 1 { (*to)[at + i] = ((v >> (i * 8)) & 255) as u8 }
 }
 
-fn dbus_put_word(ptr<vec<u8>> to, int v):void {
+pub fn dbus_put_word(ptr<vec<u8>> to, int v):void {
     dbus_align(to, 4)
     for var i = 0; i < 4; i += 1 { to.push(0) }
     dbus_set_word(to, to.len() - 4, v)
 }
 
 // A string or the path of an object.
-fn dbus_put_text(ptr<vec<u8>> to, string s):void {
+pub fn dbus_put_text(ptr<vec<u8>> to, string s):void {
     dbus_put_word(to, s.len())
     push_text(to, s)
     to.push(0)
 }
 
-fn dbus_put_signature(ptr<vec<u8>> to, string s):void {
+pub fn dbus_put_signature(ptr<vec<u8>> to, string s):void {
     to.push(s.len() as u8)
     push_text(to, s)
     to.push(0)
 }
 
 // An array of elements aligned to `size`: its length is written at the end, where this says.
-fn dbus_array_begin(ptr<vec<u8>> to, int size):int {
+pub fn dbus_array_begin(ptr<vec<u8>> to, int size):int {
     dbus_put_word(to, 0)
     var at = to.len() - 4
     dbus_align(to, size)
     return at
 }
 
-fn dbus_array_end(ptr<vec<u8>> to, int at, int size):void {
+pub fn dbus_array_end(ptr<vec<u8>> to, int at, int size):void {
     dbus_set_word(to, at, to.len() - (at + 4 + size - 1) / size * size)
 }
 
 // The start of an entry of a dictionary of variants: its value, of type `signature`, comes next.
-fn dbus_put_entry(ptr<vec<u8>> to, string key, string signature):void {
+pub fn dbus_put_entry(ptr<vec<u8>> to, string key, string signature):void {
     dbus_align(to, 8)
     dbus_put_text(to, key)
     dbus_put_signature(to, signature)
@@ -259,7 +266,7 @@ fn dbus_put_field(ptr<vec<u8>> to, int code, string kind, string value):void {
 
 // ---- Values being read ----
 
-type dbus_reader_t = struct {
+pub type dbus_reader_t = struct {
     int base
     int at
     int end
@@ -267,10 +274,10 @@ type dbus_reader_t = struct {
     bool bad
 }
 
-fn dbus_reader_t.align(*self, int size):void { self.at = (self.at + size - 1) / size * size }
+pub fn dbus_reader_t.align(*self, int size):void { self.at = (self.at + size - 1) / size * size }
 
 // Goes past `size` bytes and returns where they are, or null.
-fn dbus_reader_t.take(*self, int size):anyptr {
+pub fn dbus_reader_t.take(*self, int size):anyptr {
     if self.bad || size > self.end - self.at {
         self.bad = true
         return null
@@ -279,20 +286,20 @@ fn dbus_reader_t.take(*self, int size):anyptr {
     return (self.base + self.at - size) as anyptr
 }
 
-fn dbus_reader_t.byte(*self):int {
+pub fn dbus_reader_t.byte(*self):int {
     var p = self.take(1)
     if p == null { return 0 }
     return *(p as ptr<u8>) as int
 }
 
-fn dbus_reader_t.word(*self):int {
+pub fn dbus_reader_t.word(*self):int {
     self.align(4)
     var p = self.take(4)
     if p == null { return 0 }
     return *(p as ptr<u32>) as int
 }
 
-fn dbus_reader_t.real(*self):f64 {
+pub fn dbus_reader_t.real(*self):f64 {
     self.align(8)
     var p = self.take(8)
     if p == null { return 0.0 }
@@ -300,17 +307,17 @@ fn dbus_reader_t.real(*self):f64 {
 }
 
 // `len` bytes and a zero, copied.
-fn dbus_reader_t.copy(*self, int len):string {
+pub fn dbus_reader_t.copy(*self, int len):string {
     var p = self.take(len + 1)
     if p == null || len == 0 { return '' }
     return string.alloc(&ac.heap, p, len)
 }
 
-fn dbus_reader_t.text(*self):string { return self.copy(self.word()) }
-fn dbus_reader_t.signature(*self):string { return self.copy(self.byte()) }
+pub fn dbus_reader_t.text(*self):string { return self.copy(self.word()) }
+pub fn dbus_reader_t.signature(*self):string { return self.copy(self.byte()) }
 
 // Starts an array of elements aligned to `size` and returns where it ends.
-fn dbus_reader_t.array(*self, int size):int {
+pub fn dbus_reader_t.array(*self, int size):int {
     var len = self.word()
     self.align(size)
     if len > self.end - self.at { self.bad = true }
@@ -318,7 +325,7 @@ fn dbus_reader_t.array(*self, int size):int {
 }
 
 // Goes past values of the types in `signature`.
-fn dbus_reader_t.skip(*self, string signature):void {
+pub fn dbus_reader_t.skip(*self, string signature):void {
     var i = 0
     for i < signature.len() && !self.bad {
         var c = signature[i]
