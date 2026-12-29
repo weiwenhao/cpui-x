@@ -152,8 +152,8 @@ CPUI-X 还很年轻，名称和函数仍会变化。
 
 ## 致谢
 
-没有 [CPUI](https://github.com/DEEIX-AI/cpui) 就没有 CPUI-X。文字和图片部分移植自 [HarfRust](https://github.com/harfbuzz/harfrust)、[Skrifa](https://github.com/googlefonts/fontations)、[zeno](https://github.com/dfrg/zeno)、[zune-jpeg](https://github.com/etemesi254/zune-image) 和 [image-webp](https://github.com/image-rs/image-webp)，见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+文字和图片部分移植自 [HarfRust](https://github.com/harfbuzz/harfrust)、[Skrifa](https://github.com/googlefonts/fontations)、[zeno](https://github.com/dfrg/zeno)、[zune-jpeg](https://github.com/etemesi254/zune-image) 和 [image-webp](https://github.com/image-rs/image-webp)，见 [THIRD_PARTY.md](THIRD_PARTY.md)。
 
 ## 许可证
 
-[Apache License 2.0](LICENSE)，另见 [NOTICE](NOTICE)。CPUI-X 是独立的项目，不由 CPUI 的作者开发，也未获其背书。
+[Apache License 2.0](LICENSE)，另见 [NOTICE](NOTICE)。

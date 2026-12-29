@@ -152,8 +152,8 @@ Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) describes the fold
 
 ## Acknowledgements
 
-CPUI-X would not exist without [CPUI](https://github.com/DEEIX-AI/cpui). Text and images rest on ports of [HarfRust](https://github.com/harfbuzz/harfrust), [Skrifa](https://github.com/googlefonts/fontations), [zeno](https://github.com/dfrg/zeno), [zune-jpeg](https://github.com/etemesi254/zune-image) and [image-webp](https://github.com/image-rs/image-webp); see [THIRD_PARTY.md](THIRD_PARTY.md).
+Text and images rest on ports of [HarfRust](https://github.com/harfbuzz/harfrust), [Skrifa](https://github.com/googlefonts/fontations), [zeno](https://github.com/dfrg/zeno), [zune-jpeg](https://github.com/etemesi254/zune-image) and [image-webp](https://github.com/image-rs/image-webp); see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). CPUI-X is a separate project, neither made nor endorsed by the authors of CPUI.
+Licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE).
