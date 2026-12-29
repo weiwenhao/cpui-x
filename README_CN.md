@@ -31,11 +31,7 @@ cpui-x 是一个桌面应用 UI 库，不需要 GPU：一个小窗口占用 16 M
 
 ## 快速开始
 
-需要从 `master` 编译的 [nax](https://github.com/naxlang/nax)，`weekly.2026.52` 及更早的发行版太旧。把 cpui-x 克隆到你的项目旁边：
-
-```bash
-git clone https://github.com/weiwenhao/cpui-x
-```
+需要从 `master` 编译的 [nax](https://github.com/naxlang/nax)，`weekly.2026.52` 及更早的发行版太旧。
 
 `package.toml`：
 
@@ -45,7 +41,7 @@ version = "0.1.0"
 type = "bin"
 
 [dependencies]
-cpui = { type = "local", version = "v0.3.0", path = "../cpui-x" }
+cpui = { type = "git", version = "v0.3.0", url = "github.com/weiwenhao/cpui-x" }
 ```
 
 `main.x`：
@@ -76,7 +72,7 @@ fn main() {
 编译并运行：
 
 ```bash
-npkg sync      # nax 自带；cpui-x 更新后要再执行一次
+npkg sync      # nax 自带；会下载 cpui-x
 nax build -o counter main.x
 ./counter
 ```
@@ -100,9 +96,10 @@ nax build -o counter main.x
 
 ## 示例
 
-在 cpui-x 目录里执行 `npkg sync` 之后：
-
 ```bash
+git clone https://github.com/weiwenhao/cpui-x
+cd cpui-x
+npkg sync
 mkdir -p build
 nax build -o build/gallery examples/gallery.x    # 一页看完所有组件，就是上面的截图
 nax build -o build/counter examples/counter.x    # 快速开始里的程序

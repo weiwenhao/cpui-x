@@ -31,11 +31,7 @@ cpui-x is a UI library for desktop applications. It needs no GPU: a small window
 
 ## Quick start
 
-You need [nax](https://github.com/naxlang/nax) built from `master`; releases up to `weekly.2026.52` are too old. Clone cpui-x next to your project:
-
-```bash
-git clone https://github.com/weiwenhao/cpui-x
-```
+You need [nax](https://github.com/naxlang/nax) built from `master`; releases up to `weekly.2026.52` are too old.
 
 `package.toml`:
 
@@ -45,7 +41,7 @@ version = "0.1.0"
 type = "bin"
 
 [dependencies]
-cpui = { type = "local", version = "v0.3.0", path = "../cpui-x" }
+cpui = { type = "git", version = "v0.3.0", url = "github.com/weiwenhao/cpui-x" }
 ```
 
 `main.x`:
@@ -76,7 +72,7 @@ fn main() {
 Build and run it:
 
 ```bash
-npkg sync      # comes with nax; again whenever cpui-x changes
+npkg sync      # comes with nax; downloads cpui-x
 nax build -o counter main.x
 ./counter
 ```
@@ -100,9 +96,10 @@ There are 300 built-in icons in `cpui.src.icons`. Besides the windows of an appl
 
 ## Examples
 
-In the folder of cpui-x, after `npkg sync`:
-
 ```bash
+git clone https://github.com/weiwenhao/cpui-x
+cd cpui-x
+npkg sync
 mkdir -p build
 nax build -o build/gallery examples/gallery.x    # the widgets on one page, shown above
 nax build -o build/counter examples/counter.x    # the program from the quick start
