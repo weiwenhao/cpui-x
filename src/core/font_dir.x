@@ -1,4 +1,4 @@
-#!target linux
+#!target linux, darwin
 mod core
 
 import allocator as ac
@@ -15,7 +15,8 @@ fn native_font_siblings(ptr<font_catalog_t> into, ptr<font_catalog_t> known, str
         ptr<dirent.dirent_t> entry = dirent.readdir(d)
         if entry == null { break }
         var n = 0
-        for n < 256 && entry.name[n] != 0 {
+        // A name ends in a zero: within 256 bytes on Linux, 1024 on macOS.
+        for n < 1024 && entry.name[n] != 0 {
             n += 1
         }
         if n > 0 {

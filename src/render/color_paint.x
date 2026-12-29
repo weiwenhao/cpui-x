@@ -561,6 +561,20 @@ type cp_brush_t = struct {
     int extend
 }
 
+// Where the stops begin and end and how far that is apart, a stop added where it is nothing; false when they paint nothing.
+fn cp_state_t.stops_span(*self, int extend):(bool, f32, f32, f32) {
+    if self.stops.len() == 0 { return (false, 0.0, 0.0, 0.0) }
+    var first = self.stops[0].offset
+    var last = self.stops[self.stops.len() - 1]
+    f32 range = last.offset - first
+    if range != 0.0 { return (true, first, last.offset, range) }
+    if extend != CG_EXTEND_PAD { return (false, 0.0, 0.0, 0.0) }
+    var extra = last
+    extra.offset += 1.0
+    self.stops.push(extra)
+    return (true, first, last.offset, 1.0)
+}
+
 // ResolvedPaint::as_brush.
 fn cp_state_t.as_brush(*self, ptr<cp_resolved_t> p, ptr<cp_brush_t> out):int {
     if p.kind == CPK_SOLID {
@@ -594,23 +608,14 @@ fn cp_state_t.as_brush(*self, ptr<cp_resolved_t> p, ptr<cp_brush_t> out):int {
             f32 along = (ax * perp_x + ay * perp_y) / length
             p3 = cg_point_t{x: p0.x + nx * along, y: p0.y + ny * along}
         }
-        if self.stops.len() == 0 { return CP_BRUSH_NON_RENDERING }
-        var first = self.stops[0]
-        var last = self.stops[self.stops.len() - 1]
-        f32 range = last.offset - first.offset
-        if range == 0.0 && p.extend != CG_EXTEND_PAD { return CP_BRUSH_NON_RENDERING }
-        if range == 0.0 {
-            var extra = last
-            extra.offset += 1.0
-            self.stops.push(extra)
-            range = 1.0
-        }
-        if range != 1.0 || first.offset != 0.0 {
+        var (paints, first, last, range) = self.stops_span(p.extend)
+        if !paints { return CP_BRUSH_NON_RENDERING }
+        if range != 1.0 || first != 0.0 {
             f32 dx = p3.x - p0.x
             f32 dy = p3.y - p0.y
-            p3 = cg_point_t{x: p0.x + dx * last.offset, y: p0.y + dy * last.offset}
-            p0 = cg_point_t{x: p0.x + dx * first.offset, y: p0.y + dy * first.offset}
-            self.normalize_stops(first.offset, range)
+            p3 = cg_point_t{x: p0.x + dx * last, y: p0.y + dy * last}
+            p0 = cg_point_t{x: p0.x + dx * first, y: p0.y + dy * first}
+            self.normalize_stops(first, range)
         }
         *out = cp_brush_t{kind: CPB_LINEAR, p0: p0, p1: p3, extend: p.extend}
         return CP_BRUSH_SOME
@@ -621,26 +626,17 @@ fn cp_state_t.as_brush(*self, ptr<cp_resolved_t> p, ptr<cp_brush_t> out):int {
         var r0 = p.r0
         var r1 = p.r1
         self.sorted_stops(p)
-        if self.stops.len() == 0 { return CP_BRUSH_NON_RENDERING }
-        var first = self.stops[0]
-        var last = self.stops[self.stops.len() - 1]
-        f32 range = last.offset - first.offset
-        if range == 0.0 && p.extend != CG_EXTEND_PAD { return CP_BRUSH_NON_RENDERING }
-        if range == 0.0 {
-            var extra = last
-            extra.offset += 1.0
-            self.stops.push(extra)
-            range = 1.0
-        }
-        if range != 1.0 || first.offset != 0.0 {
+        var (paints, first, last, range) = self.stops_span(p.extend)
+        if !paints { return CP_BRUSH_NON_RENDERING }
+        if range != 1.0 || first != 0.0 {
             f32 dx = c1.x - c0.x
             f32 dy = c1.y - c0.y
             f32 dr = r1 - r0
-            c1 = cg_point_t{x: c0.x + dx * last.offset, y: c0.y + dy * last.offset}
-            c0 = cg_point_t{x: c0.x + dx * first.offset, y: c0.y + dy * first.offset}
-            r1 = r0 + dr * last.offset
-            r0 = r0 + dr * first.offset
-            self.normalize_stops(first.offset, range)
+            c1 = cg_point_t{x: c0.x + dx * last, y: c0.y + dy * last}
+            c0 = cg_point_t{x: c0.x + dx * first, y: c0.y + dy * first}
+            r1 = r0 + dr * last
+            r0 = r0 + dr * first
+            self.normalize_stops(first, range)
         }
         *out = cp_brush_t{kind: CPB_RADIAL, p0: c0, p1: c1, r0: r0, r1: r1, extend: p.extend}
         return CP_BRUSH_SOME
@@ -651,20 +647,11 @@ fn cp_state_t.as_brush(*self, ptr<cp_resolved_t> p, ptr<cp_brush_t> out):int {
         f32 end = p.y1 * 180.0 + 180.0
         f32 sector = end - start
         self.sorted_stops(p)
-        if self.stops.len() == 0 { return CP_BRUSH_NON_RENDERING }
-        var first = self.stops[0]
-        var last = self.stops[self.stops.len() - 1]
-        f32 range = last.offset - first.offset
-        f32 start_scaled = start + sector * first.offset
-        f32 end_scaled = start + sector * last.offset
-        if range == 0.0 && p.extend != CG_EXTEND_PAD { return CP_BRUSH_NON_RENDERING }
-        if range == 0.0 {
-            var extra = last
-            extra.offset += 1.0
-            self.stops.push(extra)
-            range = 1.0
-        }
-        self.normalize_stops(first.offset, range)
+        var (paints, first, last, range) = self.stops_span(p.extend)
+        if !paints { return CP_BRUSH_NON_RENDERING }
+        f32 start_scaled = start + sector * first
+        f32 end_scaled = start + sector * last
+        self.normalize_stops(first, range)
         // Counterclockwise angles and stops to clockwise ones, unless already reversed.
         start_scaled = 360.0 - start_scaled
         end_scaled = 360.0 - end_scaled

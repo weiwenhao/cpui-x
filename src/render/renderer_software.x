@@ -373,24 +373,7 @@ pub fn renderer_software_t.begin(*self):frame_t {
         }
     }
     self.fill_background(dirty, bg, cover)
-    var f = frame_t{}
-    f.canvas = canvas
-    f.antialias = self.state.antialias
-    f.opaque = !self.state.transparent
-    f.scale = self.state.scale
-    f.bounds = rect_new(0.0, 0.0, (self.width as f32) / self.state.scale, (self.height as f32) / self.state.scale)
-    f.limit = dirty
-    f.shift_x = 0
-    f.shift_y = 0
-    f.opacity = 1.0
-    f.background = bg
-    f.has_glyphs = true
-    f.glyphs = &self.glyphs
-    f.has_strokes = true
-    f.strokes = &self.strokes
-    f.scratch = &self.scratch
-    self.frame_extras(&f)
-    return f
+    return self.frame_on(canvas, dirty, bg)
 }
 
 // Multi-rect planned frame start (matching CPUI Renderer::draw_frame):
@@ -665,6 +648,28 @@ fn renderer_software_t.look(*self):u64 {
     return text_cache_mix(look, flags as u64)
 }
 
+// The frame that draws `dirty` of `canvas`.
+fn renderer_software_t.frame_on(*self, canvas_t canvas, irect_t dirty, u32 bg):frame_t {
+    var f = frame_t{}
+    f.canvas = canvas
+    f.antialias = self.state.antialias
+    f.opaque = !self.state.transparent
+    f.scale = self.state.scale
+    f.bounds = rect_new(0.0, 0.0, (self.width as f32) / self.state.scale, (self.height as f32) / self.state.scale)
+    f.limit = dirty
+    f.shift_x = 0
+    f.shift_y = 0
+    f.opacity = 1.0
+    f.background = bg
+    f.has_glyphs = true
+    f.glyphs = &self.glyphs
+    f.has_strokes = true
+    f.strokes = &self.strokes
+    f.scratch = &self.scratch
+    self.frame_extras(&f)
+    return f
+}
+
 // Prepares and clears one dirty rectangle from begin_planned(), returning a
 // frame_t clipped to that rectangle (exact match with CPUI's per-rect loop).
 pub fn renderer_software_t.frame_for_rect(*self, int idx):frame_t {
@@ -691,30 +696,14 @@ pub fn renderer_software_t.frame_for_rect(*self, int idx):frame_t {
         // A large background is written while the frame is gone through.
         queue.queued()
     }
-    var f = frame_t{}
-    f.canvas = canvas
-    f.antialias = self.state.antialias
-    f.opaque = !self.state.transparent
-    f.scale = self.state.scale
-    f.bounds = rect_new(0.0, 0.0, (self.width as f32) / self.state.scale, (self.height as f32) / self.state.scale)
-    f.limit = dirty
-    f.shift_x = 0
-    f.shift_y = 0
-    f.opacity = 1.0
-    f.background = bg
-    f.has_glyphs = true
     if self.glyphs.strips == null { self.glyphs.strips = line_strips_new() }
     // A sixteenth of what the frame takes: with eight times as much no screen is drawn faster (M4), with half of it lists of
     // small text are slower.
     self.glyphs.strip_bytes = (self.width as int) * (self.height as int) / 4
     self.glyphs.strips.follow(self.look())
-    f.glyphs = &self.glyphs
     if self.rings == null { self.rings = shadow_rings_new() }
+    var f = self.frame_on(canvas, dirty, bg)
     f.rings = self.rings
-    f.has_strokes = true
-    f.strokes = &self.strokes
-    f.scratch = &self.scratch
-    self.frame_extras(&f)
     // renderer.rs draw: `pending: (canvas.threads > 1).then_some(..)`
     f.pending = queue
     return f
