@@ -15,3 +15,7 @@ path = "src/main.rs"
 [[bin]]
 name = "window"
 path = "src/bin/window.rs"
+
+[[bin]]
+name = "hello"
+path = "src/bin/hello.rs"

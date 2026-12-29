@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-# build_time.py <rounds> <rust workspace> <nax>: how long screens.x and its Rust half take to build from nothing, in seconds, with
-# the packages already downloaded: nax the median of the rounds, Rust once. The Rust workspace is the work dir of
-# cpui/build.sh. Rust is built with its release profile, which the benchmarks use, and with its dev profile; nax has one way
-# to build. CPU is that of all threads.
+# build_time.py <rounds> <rust workspace> <nax>: how long screens.x and hello.x and their Rust halves take to build from nothing,
+# in seconds, with the packages already downloaded, and how large they are, in MB: nax the median of the rounds, Rust once. The
+# Rust workspace is the work dir of cpui/build.sh. Each is built as it is released. CPU is that of all threads.
 import os
 import resource
 import shutil
@@ -26,16 +25,17 @@ def timed(args, cwd, **env):
     return took, after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime
 
 
-got = {}
+rows = []
 try:
-    for name, args in (('Rust, release', ['--release']), ('Rust, dev', [])):
-        cargo = ['cargo', 'build', '-p', 'ui-scenes', '--offline'] + args
-        got[name] = [timed(cargo, rust, CARGO_TARGET_DIR=os.path.join(tmp, name))]
-    flags = '-s -no_exported_symbols' if sys.platform == 'darwin' else '-s'
-    build = [nax, 'build', '--ldflags', flags, '-o', os.path.join(tmp, 'screens'), 'benchmark/screens.x']
-    got['nax'] = [timed(build, here) for _ in range(rounds)]
+    for name, bin in (('screens', 'ui-scenes'), ('hello', 'hello')):
+        target = os.path.join(tmp, 'target-' + bin)
+        took = timed(['cargo', 'build', '--release', '-p', 'ui-scenes', '--bin', bin, '--offline'], rust, CARGO_TARGET_DIR=target)
+        rows.append((name, 'CPUI', *took, os.path.getsize(os.path.join(target, 'release', bin))))
+        flags, out = '-s -no_exported_symbols' if sys.platform == 'darwin' else '-s', os.path.join(tmp, name)
+        all = [timed([nax, 'build', '--ldflags', flags, '-o', out, 'benchmark/%s.x' % name], here) for _ in range(rounds)]
+        rows.append((name, 'cpui-x', *(statistics.median(x[k] for x in all) for k in range(2)), os.path.getsize(out)))
 finally:
     shutil.rmtree(tmp)
-print('| build | seconds | CPU |\n|---|---:|---:|')
-for name, all in got.items():
-    print('| %s |' % name + ''.join(' %.1f |' % statistics.median(x[k] for x in all) for k in range(2)))
+print('| program | | seconds | CPU | MB |\n|---|---|---:|---:|---:|')
+for name, who, took, cpu, size in rows:
+    print('| %s | %s | %.1f | %.1f | %.2f |' % (name, who, took, cpu, size / 1048576))

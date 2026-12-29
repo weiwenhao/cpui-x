@@ -11,29 +11,22 @@ cpui-x against [CPUI](https://github.com/DEEIX-AI/cpui) 0.4.3, measured on 2026-
 
 The 46 screens in [screens.x](screens.x) are written line by line the same in Rust, in [cpui](cpui).
 
-**Mac mini M4**
+<table>
+  <tr><th rowspan="2"></th><th colspan="2">Mac mini M4</th><th colspan="2">Core i5-10500, Linux</th></tr>
+  <tr><th>CPUI</th><th>cpui-x</th><th>CPUI</th><th>cpui-x</th></tr>
+  <tr><td>Frame</td><td align="right">227 µs</td><td align="right">49 µs</td><td align="right">593 µs</td><td align="right">128 µs</td></tr>
+  <tr><td>Start</td><td align="right">8.7 ms</td><td align="right">3.9 ms</td><td align="right">14.7 ms</td><td align="right">4.5 ms</td></tr>
+  <tr><td>Memory</td><td align="right">17.4 MB</td><td align="right">15.8 MB</td><td align="right">26.5 MB</td><td align="right">21.3 MB</td></tr>
+  <tr><td>CPU at 60 fps</td><td align="right">9.2%</td><td align="right">4.3%</td><td align="right">5.3%</td><td align="right">2.2%</td></tr>
+  <tr><td>Size, hello world</td><td align="right">2.8 MB</td><td align="right">2.5 MB</td><td align="right">8.0 MB</td><td align="right">3.6 MB</td></tr>
+  <tr><td>Size, 46 screens</td><td align="right">3.4 MB</td><td align="right">3.0 MB</td><td align="right">5.1 MB</td><td align="right">4.3 MB</td></tr>
+  <tr><td>Build, hello world</td><td align="right">32.1 s</td><td align="right">0.7 s</td><td align="right">92.1 s</td><td align="right">1.7 s</td></tr>
+  <tr><td>Build, 46 screens</td><td align="right">39.8 s</td><td align="right">0.9 s</td><td align="right">82.7 s</td><td align="right">2.1 s</td></tr>
+</table>
 
-| Lower is better | CPUI (Rust) | cpui-x | cpui-x is |
-|---|---:|---:|---|
-| Draw a frame | 227 µs | **49 µs** | 4.6× faster |
-| Start to the first frame | 8.7 ms | **3.9 ms** | 2.2× faster |
-| Peak memory | 17.4 MB | **15.8 MB** | 9% less |
-| CPU at 60 frames a second | 9.2% | **4.3%** | 53% less |
-| Size of the program | 3.4 MB | **3.0 MB** | 13% less |
-| Build from nothing | 41.8 s | **1.2 s** | 35× faster |
+The first four rows are geometric means over the screens. The hello world is [hello.x](hello.x), a window with a line of text. Programs are built from nothing, as they are released, without the names of functions.
 
-**Core i5-10500, Linux**
-
-| Lower is better | CPUI (Rust) | cpui-x | cpui-x is |
-|---|---:|---:|---|
-| Draw a frame | 593 µs | **128 µs** | 4.6× faster |
-| Start to the first frame | 14.7 ms | **4.5 ms** | 3.3× faster |
-| Peak memory | 26.5 MB | **21.3 MB** | 20% less |
-| CPU at 60 frames a second | 5.3% | **2.2%** | 59% less |
-| Size of the program | 5.1 MB | **4.4 MB** | 14% less |
-| Build from nothing | 79.5 s | **2.3 s** | 35× faster |
-
-The first four rows are geometric means. No screen is slower than in CPUI. The programs are without the names of functions.
+The 46 screens are drawn without a window. The hello world of CPUI has one, and on Linux with it the code for X11, Wayland, screen readers and dialogs, of which cpui-x has Wayland only: that is why it is larger there than the 46 screens.
 
 On the M4 the 13 screens without Chinese have the same pixels as CPUI's. In the others the edges of Chinese characters differ slightly, in at most 1 % of the pixels of the frames looked at and by 4 of 255 on average: CPUI has macOS draw the glyphs of PingFang, cpui-x draws them itself. On Linux most screens differ, because the two pick other weights of the system's fonts there.
 
@@ -147,7 +140,7 @@ benchmark/cpui/build.sh <CPUI source> build/cpui
 nax build --ldflags "-s -no_exported_symbols" -o build/screens benchmark/screens.x      # Linux: --ldflags "-s"
 python3 benchmark/screens.py 1 build/cpui/target/release/ui-scenes build/screens        # ONLY=0,3,7 takes some of them
 
-# the time to build them
+# the time to build them and the hello world, and how large they are
 python3 benchmark/build_time.py 3 build/cpui "$(command -v nax)"
 
 # the 14 scenes; cpui-bench is built with `cargo build --release -p cpui-bench` in the source of CPUI

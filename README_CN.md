@@ -23,7 +23,7 @@ cpui-x 是一个桌面应用 UI 库，不需要 GPU：一个小窗口占用 16 M
 - **原生**：应用编译成机器码，没有浏览器，也没有脚本运行时。窗口、输入法、剪贴板、文件对话框和通知都用操作系统自己的。
 - **轻量**：一个小窗口占用 16 MB 内存，约 0.1 秒就能显示出来。
 - **快**：窗口空闲时什么都不画，有变化时只重绘变化的区域。在 Mac mini M4 上，800×600 的整帧约 0.02 毫秒，滚动十万行的列表也是约 0.02 毫秒一帧。
-- **编译快**：46 个画面的程序从零编译只要 1.2 秒。
+- **编译快**：46 个画面的程序从零编译只要 0.9 秒。
 - **即时模式**：界面就是应用状态的函数，组件在调用处直接返回结果，`if ui.button('保存').clicked()` 就是完整的点击处理。
 - **链式样式**：布局和外观用 `.p(24.0).gap(12.0)` 这样的方法设置，主题有浅色和深色。
 - **各种文字**：支持中文、日文、韩文、阿拉伯文、希伯来文、印度系文字和 emoji，也支持从右到左排版。
@@ -110,31 +110,22 @@ macOS 启动器 [nacoo](https://github.com/weiwenhao/nacoo) 就是用 cpui-x 写
 
 ## 性能
 
-同样的 46 个画面（表格、编辑器、图表、对话框等），cpui-x 和 CPUI 0.4.3 各跑一遍：
+CPUI 0.4.3 和 cpui-x 跑同样的 46 个画面，包括表格、编辑器、图表、对话框：
 
-**Mac mini M4**
+<table>
+  <tr><th rowspan="2"></th><th colspan="2">Mac mini M4</th><th colspan="2">Core i5-10500，Linux</th></tr>
+  <tr><th>CPUI</th><th>cpui-x</th><th>CPUI</th><th>cpui-x</th></tr>
+  <tr><td>一帧</td><td align="right">227 µs</td><td align="right">49 µs</td><td align="right">593 µs</td><td align="right">128 µs</td></tr>
+  <tr><td>启动</td><td align="right">8.7 ms</td><td align="right">3.9 ms</td><td align="right">14.7 ms</td><td align="right">4.5 ms</td></tr>
+  <tr><td>内存</td><td align="right">17.4 MB</td><td align="right">15.8 MB</td><td align="right">26.5 MB</td><td align="right">21.3 MB</td></tr>
+  <tr><td>60 帧时的 CPU</td><td align="right">9.2%</td><td align="right">4.3%</td><td align="right">5.3%</td><td align="right">2.2%</td></tr>
+  <tr><td>体积，hello world</td><td align="right">2.8 MB</td><td align="right">2.5 MB</td><td align="right">8.0 MB</td><td align="right">3.6 MB</td></tr>
+  <tr><td>体积，46 个画面</td><td align="right">3.4 MB</td><td align="right">3.0 MB</td><td align="right">5.1 MB</td><td align="right">4.3 MB</td></tr>
+  <tr><td>编译，hello world</td><td align="right">32.1 秒</td><td align="right">0.7 秒</td><td align="right">92.1 秒</td><td align="right">1.7 秒</td></tr>
+  <tr><td>编译，46 个画面</td><td align="right">39.8 秒</td><td align="right">0.9 秒</td><td align="right">82.7 秒</td><td align="right">2.1 秒</td></tr>
+</table>
 
-| 越小越好 | CPUI（Rust） | cpui-x | cpui-x 比 CPUI |
-|---|---:|---:|---|
-| 画一帧 | 227 µs | **49 µs** | 速度是 4.6 倍 |
-| 启动到第一帧 | 8.7 ms | **3.9 ms** | 速度是 2.2 倍 |
-| 内存峰值 | 17.4 MB | **15.8 MB** | 少 9% |
-| 每秒 60 帧时的 CPU 占用 | 9.2% | **4.3%** | 少 53% |
-| 程序体积 | 3.4 MB | **3.0 MB** | 少 13% |
-| 从零编译 | 41.8 秒 | **1.2 秒** | 速度是 35 倍 |
-
-**Core i5-10500，Linux**
-
-| 越小越好 | CPUI（Rust） | cpui-x | cpui-x 比 CPUI |
-|---|---:|---:|---|
-| 画一帧 | 593 µs | **128 µs** | 速度是 4.6 倍 |
-| 启动到第一帧 | 14.7 ms | **4.5 ms** | 速度是 3.3 倍 |
-| 内存峰值 | 26.5 MB | **21.3 MB** | 少 20% |
-| 每秒 60 帧时的 CPU 占用 | 5.3% | **2.2%** | 少 59% |
-| 程序体积 | 5.1 MB | **4.4 MB** | 少 14% |
-| 从零编译 | 79.5 秒 | **2.3 秒** | 速度是 35 倍 |
-
-前四行是 46 个画面的几何平均值，CPU 占用按一个核心算。没有一个画面比 CPUI 慢，启动也都更早。每个画面的数据和测试方法见 [benchmark](benchmark)。
+前四行是 46 个画面的几何平均值，没有一个画面比 CPUI 慢。编译都是从零开始。Linux 上 CPUI 的 hello world 还包含 cpui-x 暂时没有的功能，比如 X11。每个画面的数据和测试方法见 [benchmark](benchmark)。
 
 ## 平台
 

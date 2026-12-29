@@ -23,7 +23,7 @@ cpui-x is a UI library for desktop applications. It needs no GPU: a small window
 - **Native.** Applications compile to machine code, with no browser or script runtime. Windows, input methods, the clipboard, file dialogs and notifications are those of the operating system.
 - **Lightweight.** A small window takes 16 MB of memory and is on screen in about 0.1 s.
 - **Fast.** An idle window draws nothing, and a change redraws only the affected region. A full 800×600 frame takes about 0.02 ms on a Mac mini M4, and so does scrolling a list of 100,000 rows.
-- **Quick to build.** A program with 46 screens builds from nothing in 1.2 s.
+- **Quick to build.** A program with 46 screens builds from nothing in 0.9 s.
 - **Immediate mode.** The interface is a function of the application's state. Widgets return their results where they are called: `if ui.button('Save').clicked()` is a complete click handler.
 - **Chained styling.** Layout and appearance are set with methods such as `.p(24.0).gap(12.0)`. Themes come in light and dark.
 - **Any script.** Chinese, Japanese, Korean, Arabic, Hebrew and Indic text, emoji, and text from right to left.
@@ -110,31 +110,22 @@ nax build -o build/list examples/list.x          # a list of 100,000 rows
 
 ## Performance
 
-cpui-x and CPUI 0.4.3 with the same 46 screens, such as tables, editors, charts and dialogs:
+CPUI 0.4.3 and cpui-x, on the same 46 screens of tables, editors, charts and dialogs:
 
-**Mac mini M4**
+<table>
+  <tr><th rowspan="2"></th><th colspan="2">Mac mini M4</th><th colspan="2">Core i5-10500, Linux</th></tr>
+  <tr><th>CPUI</th><th>cpui-x</th><th>CPUI</th><th>cpui-x</th></tr>
+  <tr><td>Frame</td><td align="right">227 µs</td><td align="right">49 µs</td><td align="right">593 µs</td><td align="right">128 µs</td></tr>
+  <tr><td>Start</td><td align="right">8.7 ms</td><td align="right">3.9 ms</td><td align="right">14.7 ms</td><td align="right">4.5 ms</td></tr>
+  <tr><td>Memory</td><td align="right">17.4 MB</td><td align="right">15.8 MB</td><td align="right">26.5 MB</td><td align="right">21.3 MB</td></tr>
+  <tr><td>CPU at 60 fps</td><td align="right">9.2%</td><td align="right">4.3%</td><td align="right">5.3%</td><td align="right">2.2%</td></tr>
+  <tr><td>Size, hello world</td><td align="right">2.8 MB</td><td align="right">2.5 MB</td><td align="right">8.0 MB</td><td align="right">3.6 MB</td></tr>
+  <tr><td>Size, 46 screens</td><td align="right">3.4 MB</td><td align="right">3.0 MB</td><td align="right">5.1 MB</td><td align="right">4.3 MB</td></tr>
+  <tr><td>Build, hello world</td><td align="right">32.1 s</td><td align="right">0.7 s</td><td align="right">92.1 s</td><td align="right">1.7 s</td></tr>
+  <tr><td>Build, 46 screens</td><td align="right">39.8 s</td><td align="right">0.9 s</td><td align="right">82.7 s</td><td align="right">2.1 s</td></tr>
+</table>
 
-| Lower is better | CPUI (Rust) | cpui-x | cpui-x is |
-|---|---:|---:|---|
-| Draw a frame | 227 µs | **49 µs** | 4.6× faster |
-| Start to the first frame | 8.7 ms | **3.9 ms** | 2.2× faster |
-| Peak memory | 17.4 MB | **15.8 MB** | 9% less |
-| CPU at 60 frames a second | 9.2% | **4.3%** | 53% less |
-| Size of the program | 3.4 MB | **3.0 MB** | 13% less |
-| Build from nothing | 41.8 s | **1.2 s** | 35× faster |
-
-**Core i5-10500, Linux**
-
-| Lower is better | CPUI (Rust) | cpui-x | cpui-x is |
-|---|---:|---:|---|
-| Draw a frame | 593 µs | **128 µs** | 4.6× faster |
-| Start to the first frame | 14.7 ms | **4.5 ms** | 3.3× faster |
-| Peak memory | 26.5 MB | **21.3 MB** | 20% less |
-| CPU at 60 frames a second | 5.3% | **2.2%** | 59% less |
-| Size of the program | 5.1 MB | **4.4 MB** | 14% less |
-| Build from nothing | 79.5 s | **2.3 s** | 35× faster |
-
-The first four rows are geometric means over the screens; the CPU is a share of one core. No screen is slower than in CPUI, and none starts later. See the [benchmark](benchmark) for every screen and how to run it.
+The first four rows are geometric means over the screens, and no screen is slower than in CPUI. Builds start from nothing. On Linux CPUI's hello world also holds what cpui-x does not have yet, such as X11. Every screen, and how to run it: [benchmark](benchmark).
 
 ## Platforms
 
