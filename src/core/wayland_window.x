@@ -80,6 +80,8 @@ type wl_window_t = struct {
     bool ime
     [i32; 4] ime_area
     [wl_buffer_t; 3] buffers
+    // The file dialog over it, or null: core/file_dialog_portal.x.
+    ptr<portal_dialog_t> dialog
 }
 
 [wl_window_t; 8] g_wl_windows = []
@@ -105,6 +107,7 @@ u32 g_wl_keyboard = 0
 u32 g_wl_decorations = 0
 u32 g_wl_viewporter = 0
 u32 g_wl_fractions = 0
+u32 g_wl_exporter = 0
 string g_wl_app_id = ''
 
 // The window under the pointer and the one with the keyboard, or -1.
@@ -210,6 +213,7 @@ fn wl_global(int at):void {
     if wl_is(name, 'zxdg_decoration_manager_v1') { g_wl_decorations = wl_bind(at, 'zxdg_decoration_manager_v1', 1) }
     if wl_is(name, 'wp_viewporter') { g_wl_viewporter = wl_bind(at, 'wp_viewporter', 1) }
     if wl_is(name, 'wp_fractional_scale_manager_v1') { g_wl_fractions = wl_bind(at, 'wp_fractional_scale_manager_v1', 1) }
+    if wl_is(name, 'zxdg_exporter_v2') { g_wl_exporter = wl_bind(at, 'zxdg_exporter_v2', 1) }
     if wl_is(name, 'wp_cursor_shape_manager_v1') { g_wl_cursors = wl_bind(at, 'wp_cursor_shape_manager_v1', 1) }
 }
 
@@ -344,6 +348,10 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
     }
     if object == w.decoration {
         w.server_mode = wl_word(at)
+        return true
+    }
+    if w.dialog != null && object == w.dialog.exported {
+        w.dialog.handle = wl_string(at)
         return true
     }
     if object == w.toplevel {
@@ -668,6 +676,7 @@ fn wl_window_close(int i):void {
         wl_buffer_drop(&w.buffers[k])
     }
     wl_frame_close(w)
+    portal_dialog_drop(w)
     if w.title.len() > 0 { w.title.deinit() }
     if w.fraction != 0 { wl_call(w.fraction, 0) }
     if w.viewport != 0 { wl_call(w.viewport, 0) }

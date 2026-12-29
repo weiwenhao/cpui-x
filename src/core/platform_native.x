@@ -380,11 +380,11 @@ pub fn platform_native_window_current_monitor(platform_native_handle_t h):(bool,
     return (false, render.rect_t{})
 }
 
-// Without a backend a file dialog cannot be shown; there is no window to ask for one either.
-pub fn platform_native_show_file_dialog(platform_native_handle_t h, u64 request, file_dialog_t dialog):bool { return false }
-pub fn platform_native_file_dialog_paths(u64 request):vec<string> {
-    return vec<string>.alloc(&ac.heap, '', 0)
+pub fn platform_native_show_file_dialog(platform_native_handle_t h, u64 request, file_dialog_t dialog):bool {
+    if wl_window_at(h) == null { return false }
+    return portal_dialog_show(h.id as int - 1, request, dialog)
 }
+pub fn platform_native_file_dialog_paths(u64 request):vec<string> { return portal_dialog_paths(request) }
 pub fn platform_native_test_file_dialog_answer(bool ok, vec<string> paths):void {
 }
 pub fn platform_native_test_file_dialog_panel(file_dialog_t dialog):platform_native_panel_info_t {

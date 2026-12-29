@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the compositor of tests/tools/wayland, and runs a program in it: scripts/test-wayland.sh <program> <step>...
-# LAYOUT=de,ru is the keyboard. Without arguments it runs the cases at the end, with NAX_BIN or the nax there is. Needs a C compiler, wayland-scanner, wayland-protocols, libwayland-server and libxkbcommon.
+# LAYOUT=de,ru is the keyboard. Without arguments it runs the cases at the end, with NAX_BIN or the nax there is. Needs a C compiler, wayland-scanner, wayland-protocols, libwayland-server, libxkbcommon, dbus and Python's dbus and gi.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build/wayland"
@@ -8,7 +8,8 @@ mkdir -p "$OUT"
 protocols="$(pkg-config --variable=pkgdatadir wayland-protocols)"
 names=()
 for path in stable/xdg-shell/xdg-shell stable/viewporter/viewporter stable/tablet/tablet-v2 staging/fractional-scale/fractional-scale-v1 \
-    staging/cursor-shape/cursor-shape-v1 unstable/xdg-decoration/xdg-decoration-unstable-v1 unstable/text-input/text-input-unstable-v3; do
+    staging/cursor-shape/cursor-shape-v1 unstable/xdg-decoration/xdg-decoration-unstable-v1 unstable/text-input/text-input-unstable-v3 \
+    unstable/xdg-foreign/xdg-foreign-unstable-v2; do
     name="$(basename "$path")"
     names+=("$OUT/$name.c")
     if [ ! -f "$OUT/$name.c" ]; then
@@ -44,6 +45,7 @@ cd "$ROOT"
 nax="${NAX_BIN:-nax}"
 "$nax" build -o "$OUT/counter" examples/counter.x
 "$nax" build -o "$OUT/windows" tests/tools/wayland/windows.x
+"$nax" build -o "$OUT/dialogs" tests/tools/wayland/dialogs.x
 failed=0
 # check <what> <times> <line> <program> <step>...: the line comes so many times, and nothing goes wrong.
 check() {
@@ -78,4 +80,37 @@ DECORATION=1 check "a window as small as its title bar" 1 "window 160x1 in 160x1
     counter size,160,35,4 wait,100 save,/dev/null close
 check "input methods in a second window" 2 "text on" windows focus close focus close
 check "what was meant for a closed window" 1 "window 2 focus" windows close,2 focus close
+
+# File dialogs, with a stand-in for the desktop portal on a bus of their own.
+cat >"$OUT/dialogs-portal" <<END
+#!/usr/bin/env bash
+exec dbus-run-session -- bash -c 'python3 tests/tools/wayland/portal.py > >(tee "$OUT/portal.log") & until grep -q ready "$OUT/portal.log"; do sleep 0.02; done; "$OUT/dialogs"; kill %1'
+END
+chmod +x "$OUT/dialogs-portal"
+rm -f "$OUT/portal.log"
+run "$OUT/dialogs-portal" wait,800 close >"$OUT/case.log" 2>&1 || true
+sort >"$OUT/expected.log" <<'END'
+dark true text 1.500000
+open over wayland:window 图 b current_folder=b'/tmp/\xe5\x9b\xbe\x00' filters=[('Pictures', [(0, '*.[pP][nN][gG]'), (0, '*.[jJ][pP]2')])] multiple=1
+no longer exported
+dialog 1 outcome 1 paths 2
+path /tmp/图/图 b
+path /tmp/图/图 b2
+open over wayland:window folder directory=1
+no longer exported
+dialog 2 outcome 1 paths 1
+path /folder
+save over wayland:window Save File current_name=a.txt
+no longer exported
+dialog 3 outcome 2 paths 0
+open over wayland:window fail
+no longer exported
+dialog 4 outcome 3 paths 0
+END
+if grep -E '^(dark|open|save|dialog|path|no longer|ERROR|the program ended)' "$OUT/case.log" | sort | diff "$OUT/expected.log" -; then
+    echo "passed: file dialogs"
+else
+    echo "FAILED: file dialogs"
+    failed=1
+fi
 exit $failed

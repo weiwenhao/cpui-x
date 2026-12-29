@@ -24,6 +24,7 @@
 #include "text-input-unstable-v3.h"
 #include "viewporter.h"
 #include "xdg-decoration-unstable-v1.h"
+#include "xdg-foreign-unstable-v2.h"
 #include "xdg-shell.h"
 
 typedef struct wl_client Client;
@@ -232,6 +233,10 @@ static void text_area(Client *c, Res *r, int x, int y, int width, int height) { 
 static const struct zwp_text_input_v3_interface text_calls = {destroy, text_enable, text_disable, (void *)nothing, (void *)nothing, (void *)nothing, text_area, (void *)nothing};
 static void get_text(Client *c, Res *r, u32 id, Res *s) { text_input = make(c, &zwp_text_input_v3_interface, 1, id, &text_calls, 0); }
 static const struct zwp_text_input_manager_v3_interface texts_calls = {destroy, get_text};
+static void exported_destroy(Client *c, Res *r) { say("no longer exported"); wl_resource_destroy(r); }
+static const struct zxdg_exported_v2_interface exported_calls = {exported_destroy};
+static void export_toplevel(Client *c, Res *r, u32 id, Res *s) { zxdg_exported_v2_send_handle(make(c, &zxdg_exported_v2_interface, 1, id, &exported_calls, 0), "window"); }
+static const struct zxdg_exporter_v2_interface exporter_calls = {destroy, export_toplevel};
 
 static struct { const char *name; const struct wl_interface *interface; int version; const void *calls; } globals[] = {
     {"wl_compositor", &wl_compositor_interface, 4, &compositor_calls},
@@ -244,6 +249,7 @@ static struct { const char *name; const struct wl_interface *interface; int vers
     {"zxdg_decoration_manager_v1", &zxdg_decoration_manager_v1_interface, 1, &decorations_calls},
     {"wp_cursor_shape_manager_v1", &wp_cursor_shape_manager_v1_interface, 1, &shapes_calls},
     {"zwp_text_input_manager_v3", &zwp_text_input_manager_v3_interface, 1, &texts_calls},
+    {"zxdg_exporter_v2", &zxdg_exporter_v2_interface, 1, &exporter_calls},
 };
 static void bind_global(Client *c, void *d, u32 version, u32 id) {
     long i = (long)d;

@@ -258,10 +258,22 @@ fn wl_call_string(u32 object, int opcode, string s):void {
 
 fn wl_word(int at):u32 { return *(&g_wl_in.at[at] as anyptr as ptr<u32>) }
 
+// Waits for the compositor, and for the answers of open file dialogs, which are read here.
 fn wl_wait_readable(int timeout_ms):bool {
     if g_wl_fd < 0 { return false }
-    var p = wl_pollfd_t{fd: g_wl_fd, events: 1}
-    return wl_c_poll(&p as anyptr, 1, timeout_ms as i32) > 0
+    [wl_pollfd_t; 9] p = []
+    p[0] = wl_pollfd_t{fd: g_wl_fd, events: 1}
+    for i in 0..WL_WINDOWS {
+        // poll goes past those without a file.
+        p[i + 1] = wl_pollfd_t{fd: -1, events: 1}
+        var d = g_wl_windows[i].dialog
+        if d != null { p[i + 1].fd = d.bus.fd }
+    }
+    if wl_c_poll(&p[0] as anyptr, 9, timeout_ms as i32) <= 0 { return false }
+    for i in 0..WL_WINDOWS {
+        if p[i + 1].revents != 0 { portal_dialog_read(i) }
+    }
+    return p[0].revents != 0
 }
 
 // Reads once what has come, waiting at most `timeout_ms`, and hands each whole message to wl_event.
