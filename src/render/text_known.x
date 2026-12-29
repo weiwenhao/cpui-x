@@ -375,7 +375,7 @@ fn text_known_line(ptr<font_system_t> system, u64 font_id, int kind, int custom_
         var at = 0
         for at < len {
             var from = data as int + at
-            if at > near { from = &tail[0] as anyptr as int + (at - near) }
+            if at >= near { from = &tail[0] as anyptr as int + (at - near) }
             var b = canvas_byte_at(from as anyptr, 0) as int
             if b == 32 {
                 // It is the same one each time.
@@ -425,7 +425,7 @@ fn text_known_line(ptr<font_system_t> system, u64 font_id, int kind, int custom_
         var at = 0
         for at < len {
             var from = data as int + at
-            if at > near { from = &tail[0] as anyptr as int + (at - near) }
+            if at >= near { from = &tail[0] as anyptr as int + (at - near) }
             var c = canvas_byte_at(from as anyptr, 0) as int
             var n = 1
             var mark = false

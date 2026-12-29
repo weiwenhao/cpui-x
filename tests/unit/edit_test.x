@@ -129,8 +129,9 @@ fn undo_in_a_long_text() {
     i = 0
     for i < 5 {
         var fresh = core.edit_history_new()
-        replace(&fresh, &text, &cursor, 20000, 20000, 'a', core.EDIT_JOIN_TYPING, 0)
-        replace(&fresh, &text, &cursor, 20001, 20001, 'b', core.EDIT_JOIN_TYPING, 10)
+        var middle = text.len() / 2
+        replace(&fresh, &text, &cursor, middle, middle, 'a', core.EDIT_JOIN_TYPING, 0)
+        replace(&fresh, &text, &cursor, middle + 1, middle + 1, 'b', core.EDIT_JOIN_TYPING, 10)
         var other = copy(text)
         splice(&other, places[i], places[i] + 1, '#')
         tk.check(!fresh.undo(&other, &cursor), 'a long text: a byte changed from outside is noticed')
