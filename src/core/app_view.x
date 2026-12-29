@@ -1,6 +1,7 @@
 mod core
 
 import allocator as ac
+import libc
 import cpui.src.font.{font_set_t, font_weights_default}
 
 // Port of crates/cpui/src/app/view.rs and app/runner.rs for the native runner's one window: how
@@ -35,12 +36,14 @@ fn app_view_macos():bool {
 // hidden with the options' attributes (View::attributes) and the system's appearance and text size
 // are read from it (Runner::create). It shows after its first frame unless the options keep it
 // hidden. `show_window` false keeps the system window off the screen, for headless runs, which
-// otherwise go on as if it were shown.
-pub fn app_runner_native_new_options(app_runner_app_t app, options_t options, bool show_window):app_runner_native_t {
+// otherwise go on as if it were shown. The caller frees the runner, which is large, after its deinit.
+pub fn app_runner_native_new_options(app_runner_app_t app, options_t options, bool show_window):ptr<app_runner_native_t> {
     // Runner::new: the app's identity before any window, which takes the process's identity on
     // Windows (platform::set_app_id); macOS knows the app by its bundle.
     if options.has_app_id { platform_native_set_app_id(options.app_id) }
-    var nat = app_runner_native_new_styled(app, options.width, options.height, false, options.theme_light, options.decorations, options.resizable)
+    var handle = app_runner_native_window(options.width, options.height, false, options.decorations, options.resizable)
+    var nat = libc.malloc(@sizeof(app_runner_native_t) as u64) as ptr<app_runner_native_t>
+    app_runner_native_put(nat, app, options.width, options.height, options.theme_light, handle)
     nat.has_options = true
     nat.options = options
     nat.show_allowed = show_window

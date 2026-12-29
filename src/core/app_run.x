@@ -78,8 +78,7 @@ fn app_windows_t.view_new(*self, window_t key, options_t options):ptr<app_runner
     var opts = options
     opts.fonts = self.fonts
     if first != null || self.has_loaded { opts.fonts = font_set_default() }
-    var nat = libc.malloc(@sizeof(app_runner_native_t) as u64) as ptr<app_runner_native_t>
-    *nat = app_runner_native_new_options(self.app, opts, self.show_allowed)
+    var nat = app_runner_native_new_options(self.app, opts, self.show_allowed)
     nat.key = key
     nat.runner.managed = true
     nat.runner.started = true

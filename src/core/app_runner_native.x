@@ -88,31 +88,34 @@ pub fn app_runner_native_new_theme(app_runner_app_t app, f32 width, f32 height, 
     return app_runner_native_new_styled(app, width, height, show_window, theme_in, true, true)
 }
 
-// Apart from its caller, as app_runner_new_theme.
-#inline never
+// The window before the runner: the system takes much of the stack to make it, which would come on top of the runner's parts.
 fn app_runner_native_new_styled(app_runner_app_t app, f32 width, f32 height, bool show_window, theme_t theme_in, bool decorations, bool resizable):app_runner_native_t {
+    var handle = app_runner_native_window(width, height, show_window, decorations, resizable)
+    return app_runner_native_over(app, width, height, show_window, theme_in, handle)
+}
+
+// The system's window; none when the system gives none.
+fn app_runner_native_window(f32 width, f32 height, bool show_window, bool decorations, bool resizable):platform_native_handle_t {
+    if !platform_native_available() { return platform_native_handle_none() }
+    var made = platform_native_window_create_styled(width as i32, height as i32, show_window, decorations, resizable)
+    if made.status != PLATFORM_NATIVE_OK { return platform_native_handle_none() }
+    return made.handle
+}
+
+// The runner of the window `handle`. Apart from its caller, as app_runner_new_theme.
+#inline never
+fn app_runner_native_over(app_runner_app_t app, f32 width, f32 height, bool show_window, theme_t theme_in, platform_native_handle_t handle):app_runner_native_t {
     var runner = app_runner_new_theme(app, width, height, theme_in)
     var fonts = native_font_resources_load(platform_native_backend_name())
     var rr = render.renderer_software_unhinted(width, height, 1.0 as f32, theme_in.background)
     rr.glyphs.use_platform_hinting()
-    var handle = platform_native_handle_none()
-    var has = false
-    if platform_native_available() {
-        var nw = platform_native_window_create_styled(width as i32, height as i32, show_window, decorations, resizable)
-        if nw.status == PLATFORM_NATIVE_OK {
-            if platform_native_handle_valid(nw.handle) {
-                handle = nw.handle
-                has = true
-            }
-        }
-    }
     return app_runner_native_t{
         runner: runner,
         renderer: rr,
         font_catalog: fonts.catalog,
         font_system: fonts.system,
         handle: handle,
-        has_window: has,
+        has_window: platform_native_handle_valid(handle),
         window_visible: show_window,
         decorations: true,
         applied_decorations: true,
@@ -120,6 +123,12 @@ fn app_runner_native_new_styled(app_runner_app_t app, f32 width, f32 height, boo
         show_allowed: show_window,
         shown: show_window,
     }
+}
+
+// The runner of the window `handle`, where it is to stay. Apart from its caller, which goes on to call the system.
+#inline never
+fn app_runner_native_put(ptr<app_runner_native_t> nat, app_runner_app_t app, f32 width, f32 height, theme_t theme_in, platform_native_handle_t handle):void {
+    *nat = app_runner_native_over(app, width, height, false, theme_in, handle)
 }
 
 fn app_runner_native_t.rebuild_renderer(*self):void {
