@@ -65,7 +65,7 @@ pub fn platform_native_window_show(platform_native_handle_t h):bool {
     if w.surface == 0 {
         wl_window_open(w)
         // The scale of the screen it shows on comes before: the first frame is drawn for it.
-        for g_wl_fd >= 0 && !w.configured { wl_read(-1) }
+        wl_configured(w)
     }
     return true
 }

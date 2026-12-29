@@ -23,6 +23,8 @@ u32 g_wl_toplevels_stopped = 0
 vec<platform_native_toplevel_t> g_wl_programs = []
 
 u32 g_wl_virtual_name = 0
+// Bound with the first key and kept: there is no request to be rid of it.
+u32 g_wl_virtual = 0
 
 fn wl_toplevels_watch(bool on):bool {
     if !wl_ready() || g_wl_toplevels_name == 0 { return false }
@@ -119,9 +121,9 @@ fn wl_press_key(string name, int code, int mods):bool {
     if fd < 0 { return false }
     libc.memcpy(base, &text[0] as anyptr, text.len() as u64)
     wl_c_munmap(base, text.len() as u64)
-    var manager = wl_bind_global(g_wl_virtual_name, 'zwp_virtual_keyboard_manager_v1', 1)
+    if g_wl_virtual == 0 { g_wl_virtual = wl_bind_global(g_wl_virtual_name, 'zwp_virtual_keyboard_manager_v1', 1) }
     var keyboard = wl_new_id()
-    wl_call2(manager, 0, g_wl_seat, keyboard)
+    wl_call2(g_wl_virtual, 0, g_wl_seat, keyboard)
     wl_flush()
     wl_begin(keyboard, 0, 0)
     wl_put(1)

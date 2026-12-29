@@ -883,9 +883,14 @@ fn wl_buffer_free(ptr<[wl_buffer_t; 3]> buffers, i32 width, i32 height, int form
     return other
 }
 
+// Waits for the compositor to say how the window is to be. False when it has no surface: a window on a layer without a screen.
+fn wl_configured(ptr<wl_window_t> w):bool {
+    for g_wl_fd >= 0 && w.surface != 0 && !w.configured { wl_read(-1) }
+    return w.configured
+}
+
 fn wl_present_begin(ptr<wl_window_t> w, i32 width, i32 height):platform_native_canvas_t {
-    if w.surface == 0 { return platform_native_canvas_t{} }
-    for g_wl_fd >= 0 && !w.configured { wl_read(-1) }
+    if !wl_configured(w) { return platform_native_canvas_t{} }
     var format = WL_XRGB
     if w.alpha { format = WL_ARGB }
     // All three with the compositor: it gives one back when it shows the next, unless the window is hidden.

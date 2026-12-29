@@ -111,12 +111,26 @@ fn wl_layer_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):boo
         wl_call1(w.layer, 6, wl_word(at))
         w.configured = true
     } else {
-        // Its screen is gone. As gtk-layer-shell, it goes to another.
+        // Its screen is gone. As gtk-layer-shell, it goes to another. One that was closed before it was seen has none to go to, and
+        // waits for the next screen.
+        var seen = w.mapped
         wl_window_shut(i)
-        wl_window_open(w)
-        wl_push(i, PLATFORM_NATIVE_EVENT_PAINT, 0, 0, 0)
+        if seen { wl_layer_reopen(i) }
     }
     return true
+}
+
+fn wl_layer_reopen(int i):void {
+    wl_window_open(&g_wl_windows[i])
+    wl_push(i, PLATFORM_NATIVE_EVENT_PAINT, 0, 0, 0)
+}
+
+// A screen came: windows that had none show on it.
+fn wl_layers_return():void {
+    for var i = 0; i < WL_WINDOWS; i += 1 {
+        var w = &g_wl_windows[i]
+        if w.layered && w.visible && w.surface == 0 { wl_layer_reopen(i) }
+    }
 }
 
 // The window is on the screen now, or may take the keyboard now.

@@ -1,7 +1,7 @@
 import cpui.src.core
 
 // For scripts/test-wayland.sh: a window that says which windows other programs have while it watches them. A click starts that, the next
-// one brings the first window to the front, closes the last and presses Ctrl+Shift+V, and the next one ends it.
+// one brings the first window to the front, closes the last and presses Ctrl+Shift+V twice, and the next one ends it.
 
 fn say():void {
     var all = core.platform_native_toplevels()
@@ -37,7 +37,7 @@ fn main() {
                         core.platform_native_toplevel_activate(all[0].id)
                         core.platform_native_toplevel_close(all[all.len() - 1].id)
                     }
-                    println('pressed', core.platform_native_press_key('v', 47, core.PLATFORM_MOD_CTRL | core.PLATFORM_MOD_SHIFT))
+                    for i in 0..2 { println('pressed', core.platform_native_press_key('v', 47, core.PLATFORM_MOD_CTRL | core.PLATFORM_MOD_SHIFT)) }
                 } else { core.platform_native_watch_toplevels(false) }
             }
         }

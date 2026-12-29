@@ -8,7 +8,8 @@
 // drop (asks for the copied text and does not read it) preedit,TEXT,BEGIN,END
 // commit,TEXT pick,X,Y,TEXT (a click that commits) scale,120THS
 // screen (a second one comes, or goes) on,N (the window comes to screen N)
-// elsewhere (a click outside of the window) unplug (the screen of a window over all others)
+// elsewhere (a click outside of the window) unplug (the screen of a window over all others) dark (its
+// screen goes and there is no other, or one comes back)
 // program,ID (a window of another program comes) active,N (its Nth gets the keyboard) gone,N
 // HIDE=a,b leaves out these globals; KEYMAP is a file with an XKB keymap; SCALE the scale in 120ths; DECORATION=1 answers that
 // windows draw their own title bars.
@@ -60,6 +61,7 @@ static int layer_width, layer_height;
 static char **script, *keymap, *copied;
 static Res *decoration_res, *xdg_surface, *toplevel, *pointer, *keyboard, *data_device, *control, *source, *text_input, *fraction, *seat_res, *layer, *grab;
 static struct wl_event_source *step_timer, *frame_timer;
+static struct wl_global *first; // the first screen
 static double began;
 
 static double now() { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
@@ -98,6 +100,7 @@ static void surface_commit(Client *c, Res *r) {
     s->commits++;
     if (s == window && !mapped && !(s->attached && s->next_buffer)) {
         if (fraction && scale != 120) wp_fractional_scale_v1_send_preferred_scale(fraction, scale);
+        if (layer && !first) return;
         if (layer) zwlr_layer_surface_v1_send_configure(layer, sent = serial(), layer_width, layer_height);
         else configure(0, 0, 1, (u32[]){4});
         return;
@@ -201,7 +204,7 @@ static const struct zxdg_toplevel_decoration_v1_interface decoration_calls = {de
 static void get_decoration(Client *c, Res *r, u32 id, Res *t) { decoration_res = make(c, &zxdg_toplevel_decoration_v1_interface, 1, id, &decoration_calls, 0); }
 static const struct zxdg_decoration_manager_v1_interface decorations_calls = {destroy, get_decoration};
 
-// Windows over all others.
+// Windows over all others. Without a screen they are closed at once.
 static void layer_size(Client *c, Res *r, u32 width, u32 height) { say("layer size %ux%u", width, height); layer_width = width; layer_height = height; }
 static void layer_anchor(Client *c, Res *r, u32 anchor) { say("anchor %u", anchor); }
 static void layer_margin(Client *c, Res *r, int top, int right, int bottom, int left) { say("margins %d %d", left, top); }
@@ -214,6 +217,7 @@ static void get_layer(Client *c, Res *r, u32 id, Res *s, Res *output, u32 which,
     layer = make(c, &zwlr_layer_surface_v1_interface, wl_resource_get_version(r), id, &layer_calls, 0);
     wl_resource_set_destructor(layer, layer_gone);
     say("layer %u named %s", which, name);
+    if (!first) zwlr_layer_surface_v1_send_closed(layer);
 }
 static const struct zwlr_layer_shell_v1_interface layers_calls = {get_layer, destroy};
 static void grab_commit(Client *c, Res *r) { say("grab"); }
@@ -318,7 +322,7 @@ static void get_text(Client *c, Res *r, u32 id, Res *s) { text_input = make(c, &
 static const struct zwp_text_input_manager_v3_interface texts_calls = {destroy, get_text};
 static void exported_destroy(Client *c, Res *r) { say("no longer exported"); wl_resource_destroy(r); }
 static const struct zxdg_exported_v2_interface exported_calls = {exported_destroy};
-static void export_toplevel(Client *c, Res *r, u32 id, Res *s) { zxdg_exported_v2_send_handle(make(c, &zxdg_exported_v2_interface, 1, id, &exported_calls, 0), "window"); }
+static void export_toplevel(Client *c, Res *r, u32 id, Res *s) { if (layer) { say("ERROR only an xdg_toplevel can be exported"); wl_resource_post_error(r, 0, "surface must be an xdg_toplevel"); return; } zxdg_exported_v2_send_handle(make(c, &zxdg_exported_v2_interface, 1, id, &exported_calls, 0), "window"); }
 static const struct zxdg_exporter_v2_interface exporter_calls = {destroy, export_toplevel};
 
 // Two screens, the second on its side: where they are and how large in points, their pixels and the scale rounded up.
@@ -406,6 +410,8 @@ static void bind_global(Client *c, void *d, u32 version, u32 id) {
     Res *r = make(c, globals[i].interface, version, id, globals[i].calls, 0);
     if (globals[i].interface == &wl_seat_interface) { seat_res = r; wl_seat_send_capabilities(r, 3); }
     if (globals[i].interface == &zwlr_foreign_toplevel_manager_v1_interface) { toplevels = r; for (int k = 0; k < program_count; k++) program_tell(k); }
+    static int managers;
+    if (globals[i].interface == &zwp_virtual_keyboard_manager_v1_interface && managers++) say("ERROR another keyboard manager, and none can be given back");
     if (globals[i].interface == &xdg_wm_base_interface) xdg_wm_base_send_ping(r, 7);
 }
 
@@ -451,6 +457,10 @@ static int play(void *d) {
     else if (IS("gone")) { zwlr_foreign_toplevel_handle_v1_send_closed(programs[atoi(rest)].res); programs[atoi(rest)].res = 0; }
     else if (IS("on")) wl_surface_send_enter(window->res, screens[atoi(rest)].res);
     else if (IS("unplug")) zwlr_layer_surface_v1_send_closed(layer);
+    else if (IS("dark")) {
+        if (first) { wl_global_destroy(first); zwlr_layer_surface_v1_send_closed(layer); }
+        first = first ? 0 : wl_global_create(display, &wl_output_interface, 3, 0, bind_output);
+    }
     else if (IS("key")) { n = atoi(rest); wl_keyboard_send_key(keyboard, serial(), now(), n, 1); wl_keyboard_send_key(keyboard, serial(), now(), n, 0); wait = 20; }
     else if (IS("hold") && sscanf(rest, "%d,%d", &n, &wait) == 2) wl_keyboard_send_key(keyboard, serial(), now(), n, 1);
     else if (IS("release")) wl_keyboard_send_key(keyboard, serial(), now(), atoi(rest), 0);
@@ -588,7 +598,7 @@ int main(int count, char **args) {
     const char *hide = getenv("HIDE") ? getenv("HIDE") : "";
     for (long i = 0; i < (long)(sizeof globals / sizeof *globals); i++)
         if (!strstr(hide, globals[i].name)) wl_global_create(display, globals[i].interface, globals[i].version, (void *)i, bind_global);
-    wl_global_create(display, &wl_output_interface, 3, 0, bind_output);
+    first = wl_global_create(display, &wl_output_interface, 3, 0, bind_output);
     struct wl_event_loop *loop = wl_display_get_event_loop(display);
     step_timer = wl_event_loop_add_timer(loop, play, 0);
     frame_timer = wl_event_loop_add_timer(loop, frame_shown, 0);

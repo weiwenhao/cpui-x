@@ -39,6 +39,7 @@ fn wl_output_global(u32 name, u32 version):void {
         if o.name != 0 { continue }
         *o = wl_output_t{name: name, version: version, scale: 1}
         if g_wl_outputs_asked { wl_output_ask(o) }
+        wl_layers_return()
         return
     }
 }

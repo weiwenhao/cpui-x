@@ -1,7 +1,9 @@
 import allocator as ac
 import cpui.src.core
+import libc
 
-// For scripts/test-wayland.sh: shows file dialogs one after the other, and says how each closed and what the desktop is like.
+// For scripts/test-wayland.sh: shows file dialogs one after the other, and says how each closed and what the desktop is like. With LAYER
+// in the environment the window is over all others.
 
 type dialogs_t:core.app_t = struct {
     int shown
@@ -42,5 +44,6 @@ pub fn dialogs_t.ui(*self, ptr<core.ui_core_t> ui):void {
 
 fn main() {
     var app = dialogs_t{}
-    core.app_run(core.options_new('Dialogs').size(320.0, 240.0), core.app_runner_app_for(&app))
+    var layer = libc.getenv('LAYER'.to_cstr()) as anyptr != null
+    core.app_run(core.options_new('Dialogs').size(320.0, 240.0).with_decorations(!layer).with_always_on_top(layer), core.app_runner_app_for(&app))
 }

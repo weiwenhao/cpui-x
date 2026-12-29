@@ -46,7 +46,8 @@ fn portal_dialog_show(int i, u64 request, file_dialog_t dialog):bool {
     portal_dialog_drop(w)
     w.dialog = ac.new(portal_dialog_t{request: request, bus: dbus_t{fd: -1}, handle: '', path: '', portal: '', paths: vec<string>.alloc(&ac.heap, '', 0)})
     var d = w.dialog
-    if g_wl_exporter != 0 {
+    // Only an ordinary window can be exported: over one on a layer the dialog has no parent.
+    if g_wl_exporter != 0 && w.toplevel != 0 {
         d.exported = wl_new_id()
         wl_call2(g_wl_exporter, 1, d.exported, w.surface)
         for d.handle.len() == 0 { wl_read(-1) }

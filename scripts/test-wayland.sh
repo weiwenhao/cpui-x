@@ -169,6 +169,10 @@ keymap key <K> { [ v ] }; }; };
 key 47 down with 5
 key 47 up with 5
 pressed true
+keymap key <K> { [ v ] }; }; };
+key 47 down with 5
+key 47 up with 5
+pressed true
 one true
 three false
 2 windows
@@ -176,6 +180,7 @@ windows no longer watched
 program ended" program,one program,two active,1 enter,10,10 click program,three wait,100 active,0 wait,100 click wait,100 gone,1 wait,100 click program,four wait,100 close
 HIDE=zwlr_foreign_toplevel_manager_v1,zwp_virtual_keyboard_manager_v1 says programs "a compositor that has neither" "told false
 0 windows
+pressed false
 pressed false
 program ended" enter,10,10 click click click wait,50 close
 
@@ -224,6 +229,12 @@ keyboard mode 2
 grab
 click 0 10
 program ended" focus elsewhere wait,200 unplug wait,200 focus key,57 wait,100 enter,0,10 click wait,200 
+refused="$(grep -v 'first frame\|grab' <<<"$shown")"
+over "a window over all others waits for a screen when there is none" "$shown
+$refused
+$shown
+click 0 10
+program ended" dark wait,300 dark wait,200 enter,0,10 click wait,200
 HIDE=zwlr_layer_shell_v1 over "the same without layers" "blur, last 0 8 200 84
 first frame 200x100 transparent
 focus
@@ -236,8 +247,6 @@ cat >"$OUT/dialogs-portal" <<END
 exec dbus-run-session -- bash -c 'python3 tests/tools/wayland/portal.py > >(tee "$OUT/portal.log") & until grep -q ready "$OUT/portal.log"; do sleep 0.02; done; "$OUT/dialogs"; kill %1'
 END
 chmod +x "$OUT/dialogs-portal"
-rm -f "$OUT/portal.log"
-run "$OUT/dialogs-portal" wait,800 close >"$OUT/case.log" 2>&1 || true
 sort >"$OUT/expected.log" <<'END'
 dark true text 1.500000
 open over wayland:window 图 b current_folder=b'/tmp/\xe5\x9b\xbe\x00' filters=[('Pictures', [(0, '*.[pP][nN][gG]'), (0, '*.[jJ][pP]2')])] multiple=1
@@ -257,10 +266,22 @@ no longer exported
 dialog 4 outcome 3 paths 0
 dark false text 1.250000
 END
-if grep -E '^(dark|open|save|dialog|path|no longer|ERROR|the program ended)' "$OUT/case.log" | sort | diff "$OUT/expected.log" -; then
-    echo "passed: file dialogs"
-else
-    echo "FAILED: file dialogs"
-    failed=1
-fi
+# dialogs <what> <step>...
+dialogs() {
+    local what="$1"
+    shift
+    rm -f "$OUT/portal.log"
+    run "$OUT/dialogs-portal" "$@" >"$OUT/case.log" 2>&1 || true
+    if grep -E '^(dark|open|save|dialog|path|no longer|ERROR|the program ended)' "$OUT/case.log" | sort | diff "$OUT/expected.log" -; then
+        echo "passed: $what"
+    else
+        echo "FAILED: $what"
+        failed=1
+    fi
+}
+dialogs "file dialogs" wait,800 close
+# A layer is no parent for them.
+sed -i 's/over wayland:window/over nothing/; /^no longer exported/d' "$OUT/expected.log"
+sort -o "$OUT/expected.log" "$OUT/expected.log"
+LAYER=1 dialogs "file dialogs from a window over all others" wait,800
 exit $failed
