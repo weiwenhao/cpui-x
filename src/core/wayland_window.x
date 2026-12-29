@@ -20,6 +20,10 @@ const WL_BUTTON_MIDDLE = 0x112
 const WL_XRGB = 1
 const WL_ARGB = 0
 
+// winit's MIN_WINDOW_SIZE: a window without a pixel can not be shown.
+const WL_LEAST_WIDTH = 2
+const WL_LEAST_HEIGHT = 1
+
 // A buffer of a window: `base` is shared with the compositor, which reads it while `busy`.
 type wl_buffer_t = struct {
     u32 id
@@ -379,6 +383,9 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
         var height = w.next_height
         if width == 0 { width = w.free_width }
         if height == 0 { height = w.free_height } else { height -= wl_header_height(w) }
+        // Not all compositors keep to the smallest size.
+        if width < WL_LEAST_WIDTH as i32 { width = WL_LEAST_WIDTH as i32 }
+        if height < WL_LEAST_HEIGHT as i32 { height = WL_LEAST_HEIGHT as i32 }
         if width != w.width || height != w.height {
             w.width = width
             w.height = height
@@ -638,7 +645,7 @@ fn wl_decorate(ptr<wl_window_t> w, bool on):void {
     wl_call1(w.decoration, 1, mode)
 }
 
-// The smallest and the largest size, 0 for none; those of the compositor include the title bar.
+// The smallest and the largest size, 0 for no largest; those of the compositor include the title bar.
 fn wl_limits(ptr<wl_window_t> w):void {
     var header = wl_header_height(w)
     var min_width = w.min_width
@@ -651,7 +658,9 @@ fn wl_limits(ptr<wl_window_t> w):void {
         max_width = w.width
         max_height = w.height
     }
-    if min_height > 0 { min_height += header }
+    if min_width < WL_LEAST_WIDTH as i32 { min_width = WL_LEAST_WIDTH as i32 }
+    if min_height < WL_LEAST_HEIGHT as i32 { min_height = WL_LEAST_HEIGHT as i32 }
+    min_height += header
     if max_height > 0 { max_height += header }
     wl_call2(w.toplevel, 8, min_width as u32, min_height as u32)
     wl_call2(w.toplevel, 7, max_width as u32, max_height as u32)
