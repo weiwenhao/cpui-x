@@ -1,7 +1,7 @@
 """A stand-in for the desktop portal, for scripts/test-wayland.sh. Settings: a dark desktop with text 1.5 times as large.
 FileChooser: says what it is asked, then chooses a file named as the dialog's title in the folder asked for, two if several may
-be; fails for the title "fail"; saving is ended by
-closing the dialog. Another program answers first, with a path of its own."""
+be; fails for the title "fail", and then the desktop becomes light with text 1.25 times as large; saving is ended by closing the
+dialog. Another program answers first, with a path of its own."""
 import urllib.parse
 
 import dbus
@@ -18,10 +18,19 @@ class Portal(dbus.service.Object):
         value = {'color-scheme': dbus.UInt32(1), 'text-scaling-factor': dbus.Double(1.5)}[key]
         return type(value)(value, variant_level=2)
 
+    @dbus.service.signal('org.freedesktop.portal.Settings', signature='ssv')
+    def SettingChanged(self, space, key, value):
+        pass
+
+    def change(self):
+        self.SettingChanged('org.freedesktop.appearance', 'color-scheme', dbus.UInt32(2))
+        self.SettingChanged('org.gnome.desktop.interface', 'text-scaling-factor', dbus.Double(1.25))
+
     @dbus.service.method(CHOOSER, in_signature='ssa{sv}', out_signature='o', sender_keyword='sender')
     def OpenFile(self, parent, title, options, sender):
         self.say('open', parent, title, options)
         if title == 'fail':
+            GLib.timeout_add(50, self.change)
             raise dbus.DBusException('no dialog', name='org.freedesktop.portal.Error.Failed')
         folder = bytes(options.get('current_folder', b'')).rstrip(b'\0')
         names = [title, title + '2'] if options.get('multiple') else [title]

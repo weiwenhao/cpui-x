@@ -641,7 +641,7 @@ pub fn app_windows_t.resumed(*self):void {
 fn app_platform_input_kind(int kind):bool {
     if kind == PLATFORM_NATIVE_EVENT_RESIZE || kind == PLATFORM_NATIVE_EVENT_DPI_CHANGED || kind == PLATFORM_NATIVE_EVENT_MOVED { return false }
     if kind == PLATFORM_NATIVE_EVENT_FOCUS || kind == PLATFORM_NATIVE_EVENT_BLUR || kind == PLATFORM_NATIVE_EVENT_PAINT { return false }
-    if kind == PLATFORM_NATIVE_EVENT_OCCLUDED || kind == PLATFORM_NATIVE_EVENT_SCREENS || kind == PLATFORM_NATIVE_EVENT_FILE_DIALOG { return false }
+    if kind == PLATFORM_NATIVE_EVENT_OCCLUDED || kind == PLATFORM_NATIVE_EVENT_SCREENS || kind == PLATFORM_NATIVE_EVENT_SETTINGS || kind == PLATFORM_NATIVE_EVENT_FILE_DIALOG { return false }
     return true
 }
 
@@ -657,7 +657,7 @@ pub fn app_windows_t.event(*self, platform_native_event_t ev):void {
         self.update(true)
         return
     }
-    if kind == PLATFORM_NATIVE_EVENT_SCREENS {
+    if kind == PLATFORM_NATIVE_EVENT_SCREENS || kind == PLATFORM_NATIVE_EVENT_SETTINGS {
         for var k = 0; k < self.views.len(); k += 1 {
             self.views[k].apply_event(ev)
         }

@@ -5,6 +5,7 @@ import cpui.src.core
 
 type dialogs_t:core.app_t = struct {
     int shown
+    f32 text
 }
 
 fn extensions(string a, string b):vec<string> {
@@ -27,9 +28,10 @@ pub fn dialogs_t.ui(*self, ptr<core.ui_core_t> ui):void {
         println('dialog', self.shown, 'outcome', outcome.kind, 'paths', outcome.paths.len())
         for i in 0..outcome.paths.len() { println('path', outcome.paths[i]) }
     }
-    if self.shown == 0 {
-        var none = core.platform_native_handle_none()
-        println('dark', core.platform_native_system_dark(none), 'text', core.platform_native_text_scale(none))
+    var settings = &ui.ctx.settings
+    if settings.system_text_scale != self.text {
+        self.text = settings.system_text_scale
+        println('dark', settings.system_dark, 'text', self.text)
     }
     if self.shown == 0 || (outcome.kind != core.FILE_DIALOG_OUTCOME_NONE && self.shown < 4) {
         self.shown += 1

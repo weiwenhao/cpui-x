@@ -142,6 +142,14 @@ pub fn dbus_t.call(*self, int serial, string to, string path, string from, strin
     for var i = 0; i < size; i += 1 { self.out.push((*body)[i]) }
 }
 
+// Asks the bus for the signals that `rule` describes.
+pub fn dbus_t.add_match(*self, int serial, string rule):void {
+    var body = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    dbus_put_text(&body, rule)
+    self.call(serial, DBUS_BUS, '/org/freedesktop/DBus', DBUS_BUS, 'AddMatch', 's', &body)
+    body.deinit()
+}
+
 // Reads once what has come. False when the bus has closed the connection.
 pub fn dbus_t.read(*self):bool {
     [u8; 4096] bytes = []

@@ -157,8 +157,15 @@ pub fn app_runner_native_t.apply_event(*self, platform_native_event_t ev):bool {
         if self.runner.ui.ctx.window_state.monitors_read {
             self.runner.ui.ctx.forget_monitors()
             self.runner.ui.ctx.repaint = true
-            if self.has_window { platform_native_window_invalidate(self.handle) }
+            self.ask_redraw()
         }
+        return true
+    }
+    if ev.kind == PLATFORM_NATIVE_EVENT_SETTINGS {
+        var ctx = &self.runner.ui.ctx
+        ctx.set_system_dark(platform_native_system_dark(self.handle))
+        ctx.set_system_text_scale(platform_native_text_scale(self.handle))
+        self.ask_redraw()
         return true
     }
     // View::input: a new scale means the screens changed or the window went to another; focus may

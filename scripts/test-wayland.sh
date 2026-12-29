@@ -255,6 +255,7 @@ dialog 3 outcome 2 paths 0
 open over wayland:window fail
 no longer exported
 dialog 4 outcome 3 paths 0
+dark false text 1.250000
 END
 if grep -E '^(dark|open|save|dialog|path|no longer|ERROR|the program ended)' "$OUT/case.log" | sort | diff "$OUT/expected.log" -; then
     echo "passed: file dialogs"

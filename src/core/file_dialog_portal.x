@@ -181,11 +181,8 @@ fn portal_dialog_call(ptr<portal_dialog_t> d, ptr<dbus_reader_t> hello):bool {
     push_text(&text, d.path)
     push_text(&text, '\'')
     var rule = action_bytes_string(&text)
-    var body = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    dbus_put_text(&body, rule)
-    d.bus.call(PORTAL_MATCH, DBUS_BUS, '/org/freedesktop/DBus', DBUS_BUS, 'AddMatch', 's', &body)
+    d.bus.add_match(PORTAL_MATCH, rule)
     rule.deinit()
-    body.deinit()
     d.bus.call(PORTAL_CALL, DBUS_PORTAL, DBUS_PORTAL_PATH, 'org.freedesktop.portal.FileChooser', d.member, 'ssa{sv}', &d.body)
     return d.bus.send()
 }

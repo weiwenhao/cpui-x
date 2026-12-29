@@ -262,8 +262,9 @@ fn wl_word(int at):u32 { return *(&g_wl_in.at[at] as anyptr as ptr<u32>) }
 // whether the first and the last have something to read.
 fn wl_wait_readable(int timeout_ms, i32 beside):(bool, bool) {
     if g_wl_fd < 0 { return (false, false) }
-    [wl_pollfd_t; 10] p = []
+    [wl_pollfd_t; 11] p = []
     p[9] = wl_pollfd_t{fd: beside, events: 1}
+    p[10] = wl_pollfd_t{fd: g_desktop_bus.fd, events: 1}
     p[0] = wl_pollfd_t{fd: g_wl_fd, events: 1}
     for i in 0..WL_WINDOWS {
         // poll goes past those without a file.
@@ -271,10 +272,11 @@ fn wl_wait_readable(int timeout_ms, i32 beside):(bool, bool) {
         var d = g_wl_windows[i].dialog
         if d != null { p[i + 1].fd = d.bus.fd }
     }
-    if wl_c_poll(&p[0] as anyptr, 10, timeout_ms as i32) <= 0 { return (false, false) }
+    if wl_c_poll(&p[0] as anyptr, 11, timeout_ms as i32) <= 0 { return (false, false) }
     for i in 0..WL_WINDOWS {
         if p[i + 1].revents != 0 { portal_dialog_read(i) }
     }
+    if p[10].revents != 0 { desktop_settings_take() }
     return (p[0].revents != 0, p[9].revents != 0)
 }
 
