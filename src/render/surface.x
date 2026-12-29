@@ -177,7 +177,7 @@ fn surface_over(anyptr base, int stride, int width, int height):ptr<surface_t> {
 // The pixels of the surface, as the storage of its vec<u32>: the vec's allocator is the surface.
 fn surface_t.alloc(*self, int size):anyptr {
     var page = mirror_page()
-    if !self.lent && page > 0 && size >= page * 16 {
+    if !self.lent && page > 0 && size >= page * 4 {
         // The fewest rows that fill whole pages; when those are too many, whole pages that end inside a row.
         var step = page / surface_gcd(self.pitch, page)
         var rows = (self.height + step - 1) / step * step
@@ -192,11 +192,23 @@ fn surface_t.alloc(*self, int size):anyptr {
     }
     if self.base == null { self.base = libc.calloc(1, size as u64) }
     if self.base == null { panic('surface: out of memory') }
+    self.make_records()
+    return self.base
+}
+
+fn surface_t.make_records(*self):void {
     // Zeroed records are not known; every column is set in them.
     self.rows = libc.calloc(self.ring as u64, @sizeof(surface_row_t) as u64) as ptr<surface_row_t>
     self.bands = libc.calloc((self.height / SURFACE_BAND + 1) as u64, @sizeof(surface_band_t) as u64) as ptr<surface_band_t>
     self.forget()
-    return self.base
+}
+
+// Frees what is known of the rows; make_records comes before the next frame.
+fn surface_t.drop_records(*self):void {
+    libc.free(self.rows as anyptr)
+    libc.free(self.bands as anyptr)
+    self.rows = null
+    self.bands = null
 }
 
 fn surface_t.alloc_zeroed(*self, int size):anyptr {

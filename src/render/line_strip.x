@@ -130,6 +130,8 @@ pub fn line_strips_t.clear(*self):void {
 // Lets go of all blocks and of their memory, until the next frame asks for some.
 pub fn line_strips_t.free_room(*self):void {
     self.clear()
+    self.places.deinit()
+    self.places = vec<line_strip_t>.alloc(&ac.heap, line_strip_t{}, 0)
     libc.free(self.pixels)
     self.pixels = null
 }

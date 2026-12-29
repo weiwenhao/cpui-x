@@ -164,6 +164,11 @@ pub fn renderer_software_t.set_occluded(*self, bool occluded):void {
     if occluded {
         self.release_scratch()
         self.rest()
+        if self.lent < 0 && self.lends {
+            for var i = 0; i < self.surfaces.len(); i += 1 {
+                if self.surfaces[i] != null { self.surfaces[i].drop_records() }
+            }
+        }
     }
 }
 
@@ -215,6 +220,7 @@ pub fn renderer_software_t.draw_into(*self, int index, anyptr base, int stride, 
         self.take_surface(index, surface, stride * (self.height as int))
         self.buffer_drawn[index] = 0 as u64
     }
+    if surface.rows == null { surface.make_records() }
     if !kept {
         surface.forget()
         self.buffer_drawn[index] = 0 as u64
