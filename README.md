@@ -112,20 +112,31 @@ nax build -o build/list examples/list.x          # a list of 100,000 rows
 
 CPUI 0.4.3 and cpui-x, on the same 46 screens of tables, editors, charts and dialogs:
 
-<table>
-  <tr><th rowspan="2"></th><th colspan="2">Mac mini M4</th><th colspan="2">Core i5-10500, Linux</th></tr>
-  <tr><th>CPUI</th><th>cpui-x</th><th>CPUI</th><th>cpui-x</th></tr>
-  <tr><td>Frame</td><td align="right">227 µs</td><td align="right">49 µs</td><td align="right">593 µs</td><td align="right">128 µs</td></tr>
-  <tr><td>Start</td><td align="right">8.7 ms</td><td align="right">3.9 ms</td><td align="right">14.7 ms</td><td align="right">4.5 ms</td></tr>
-  <tr><td>Memory</td><td align="right">17.4 MB</td><td align="right">15.8 MB</td><td align="right">26.5 MB</td><td align="right">21.3 MB</td></tr>
-  <tr><td>CPU at 60 fps</td><td align="right">9.2%</td><td align="right">4.3%</td><td align="right">5.3%</td><td align="right">2.2%</td></tr>
-  <tr><td>Size, hello world</td><td align="right">2.8 MB</td><td align="right">2.5 MB</td><td align="right">8.0 MB</td><td align="right">3.6 MB</td></tr>
-  <tr><td>Size, 46 screens</td><td align="right">3.4 MB</td><td align="right">3.0 MB</td><td align="right">5.1 MB</td><td align="right">4.3 MB</td></tr>
-  <tr><td>Build, hello world</td><td align="right">32.1 s</td><td align="right">0.7 s</td><td align="right">92.1 s</td><td align="right">1.7 s</td></tr>
-  <tr><td>Build, 46 screens</td><td align="right">39.8 s</td><td align="right">0.9 s</td><td align="right">82.7 s</td><td align="right">2.1 s</td></tr>
-</table>
+**Mac mini M4**
 
-The first four rows are geometric means over the screens, and no screen is slower than in CPUI. Builds start from nothing. On Linux CPUI's hello world also holds what cpui-x does not have yet, such as X11. Every screen, and how to run it: [benchmark](benchmark).
+| | CPUI | cpui-x | Ratio |
+|---|---:|---:|---:|
+| Time to draw a frame | 227 µs | **49 µs** | x4.6 |
+| Start to the first frame | 8.7 ms | **3.9 ms** | x2.2 |
+| Peak memory | 17.4 MB | **15.8 MB** | x1.1 |
+| CPU at 60 frames a second | 9.2% | **4.3%** | x2.1 |
+| Program size, hello world | 2.8 MB | **2.5 MB** | x1.1 |
+| Program size, 46 screens | 3.4 MB | **3.0 MB** | x1.1 |
+| Time to build from nothing | 39.8 s | **0.9 s** | x44 |
+
+**Core i5-10500, Linux**
+
+| | CPUI | cpui-x | Ratio |
+|---|---:|---:|---:|
+| Time to draw a frame | 593 µs | **128 µs** | x4.6 |
+| Start to the first frame | 14.7 ms | **4.5 ms** | x3.3 |
+| Peak memory | 26.5 MB | **21.3 MB** | x1.2 |
+| CPU at 60 frames a second | 5.3% | **2.2%** | x2.4 |
+| Program size, hello world | 8.0 MB | **3.6 MB** | x2.2 |
+| Program size, 46 screens | 5.1 MB | **4.3 MB** | x1.2 |
+| Time to build from nothing | 82.7 s | **2.1 s** | x39 |
+
+The first four rows are geometric means over the screens, and no screen is slower than in CPUI. The screens are drawn without a window, so the start leaves out the time the system takes to open one. The CPU is that of one core. The build is that of the 46 screens. On Linux CPUI's hello world also holds what cpui-x does not have yet, such as X11. Every screen, and how to run it: [benchmark](benchmark).
 
 ## Platforms
 
