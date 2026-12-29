@@ -132,7 +132,7 @@ macOS 启动器 [nacoo](https://github.com/weiwenhao/nacoo) 就是用 cpui-x 写
 |---|---|
 | macOS，Apple 芯片 | 已验证 |
 | Windows，x64 | 实验性：能编译，最近的改动还没有在上面运行过 |
-| Linux，x64 | 支持 Wayland 窗口，在 Hyprland 上试过；还没有 X11、文件对话框、从其他程序拖放 |
+| Linux，x64 | 支持 Wayland 窗口，在 GNOME、KDE、Hyprland 上试过，中文输入试过 IBus 和 Fcitx5；还没有 X11、文件对话框、从其他程序拖放 |
 
 cpui-x 还很年轻，名称和函数仍会变化。
 

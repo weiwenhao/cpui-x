@@ -132,7 +132,7 @@ These are averages. No screen is slower than in CPUI, and none starts later. See
 |---|---|
 | macOS, Apple silicon | Verified |
 | Windows, x64 | Experimental: builds, but the latest changes have not been run there |
-| Linux, x64 | Windows on Wayland, tried on Hyprland; no X11, file dialogs or drag and drop from other programs |
+| Linux, x64 | Windows on Wayland, tried on GNOME, KDE and Hyprland, with IBus and Fcitx5 for Chinese; no X11, file dialogs or drag and drop from other programs |
 
 cpui-x is young, and names and functions still change.
 
