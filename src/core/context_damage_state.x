@@ -1198,3 +1198,22 @@ pub fn context_core_t.damage_is_based(*self, u32 node):bool {
     if (node as int) < self.damage.based.len() { return self.damage.based[node as int] }
     return false
 }
+
+fn context_damage_state_t.deinit(*self):void {
+    self.paints.deinit()
+    self.painted.deinit()
+    self.scrolled.deinit()
+    self.scrolled_before.deinit()
+    self.base.deinit()
+    self.based.deinit()
+    self.non_base.deinit()
+    self.opaque.deinit()
+    self.opacity_cache.deinit()
+    self.clip_cache.deinit()
+    self.layer_cache.deinit()
+    self.clip_before.deinit()
+    self.opacity_before.deinit()
+    self.layer_before.deinit()
+    self.shifted.deinit()
+    self.shift_damage.deinit()
+}

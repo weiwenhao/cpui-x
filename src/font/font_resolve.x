@@ -192,6 +192,7 @@ fn font_system_t.first_color_emoji(*self, vec<font_file_t> files, i16 shift):fon
             var one = font_system_files_new()
             one.push(files[i])
             var face = self.open_file(one, false, 0, shift)
+            one.deinit()
             if face.has_loaded { return face }
         }
     }
@@ -276,15 +277,16 @@ pub fn font_italic_candidates(font_file_t file, font_sfnt_t face, font_catalog_t
     var stem = font_str_slice(path, base, dot)
     var ext = font_str_slice(path, dot + 1, path.len())
     var dir = font_str_slice(path, 0, base)
-    if font_str_lower_ascii(ext) == 'ttc' {
-        var postscript = file.postscript
-        var has = file.has_postscript
-        if !has {
-            var named = font_sfnt_postscript_name(face)
-            has = named.has
-            postscript = named.value
-        }
-        if has { out.push(font_file_t{path: path, has_postscript: true, postscript: font_match_italic_postscript(postscript)}) }
+    defer {
+        stem.deinit()
+        ext.deinit()
+        dir.deinit()
+    }
+    if font_normalize_equal(ext, 'ttc') {
+        var named = font_sfnt_name_t{has: true, value: file.postscript}
+        if !file.has_postscript { named = font_sfnt_postscript_name(face) }
+        if named.has { out.push(font_file_t{path: path, has_postscript: true, postscript: font_match_italic_postscript(named.value)}) }
+        if !file.has_postscript { named.value.deinit() }
     } else {
         var names = vec<string>.alloc(&ac.heap, '', 0)
         var regular = font_match_italic_regular_stem(stem)
@@ -295,15 +297,20 @@ pub fn font_italic_candidates(font_file_t file, font_sfnt_t face, font_catalog_t
             names.push(font_match_italic_suffix_stem(stem, k))
         }
         for var k = 0; k < names.len(); k += 1 {
-            var candidate = font_str_concat(dir, font_str_concat3(names[k], '.', ext))
-            if libc.access(candidate.to_cstr(), 0 as i32) == 0 { out.push(font_file_first(candidate)) }
+            var name = font_str_concat3(names[k], '.', ext)
+            var candidate = font_str_concat(dir, name)
+            name.deinit()
+            names[k].deinit()
+            if libc.access(candidate.to_cstr(), 0 as i32) == 0 { out.push(font_file_first(candidate)) } else { candidate.deinit() }
         }
+        names.deinit()
     }
     if out.len() == 0 {
         var family = font_sfnt_name(face, 1)
         if family.has {
             var at = font_catalog_find_styled(catalog, family.value, false, true)
             if at >= 0 && catalog.entries[at].sfnt.italic { out.push(catalog.entries[at].file) }
+            family.value.deinit()
         }
     }
     return out
@@ -541,6 +548,14 @@ pub fn font_system_t.system_font_for(*self, i16 shift, int c):font_system_resolv
     }
     g_font_system_lookups += 1
     var file = font_candidates_own_for_char(picks.platform, c, picks.windows_dir)
+    // Its names stay with what opens it.
+    var taken = false
+    defer {
+        if !taken {
+            file.path.deinit()
+            file.postscript.deinit()
+        }
+    }
     if file.path.len() == 0 || font_candidates_file_in(picks.unopenable, file) { return none }
     for var i = 0; i < picks.fonts.len(); i += 1 {
         var known = picks.fonts[i]
@@ -553,16 +568,24 @@ pub fn font_system_t.system_font_for(*self, i16 shift, int c):font_system_resolv
     }
     var room = self.slots.len() < FONT_SYSTEM_SLOT_LIMIT && self.slots.len() < self.slots.cap()
     if picks.fonts.len() >= FONT_SYSTEM_SYSTEM_FALLBACKS || !room { return none }
+    taken = true
     var one = font_system_files_new()
     one.push(file)
     var face = self.open_file(one, false, 0, shift)
     if !face.has_loaded || (face.system != null && !system_outline_ready(face.system)) {
-        if picks.unopenable.len() >= FONT_SYSTEM_UNOPENABLE_FILES { picks.unopenable = vec<font_file_t>.alloc(&ac.heap, font_file_t{}, 0) }
+        if picks.unopenable.len() >= FONT_SYSTEM_UNOPENABLE_FILES {
+            picks.unopenable.deinit()
+            picks.unopenable = vec<font_file_t>.alloc(&ac.heap, font_file_t{}, 0)
+        }
         picks.unopenable.push(file)
+        one.deinit()
         return none
     }
     var glyph = font_sfnt_glyph(face.sfnt, c)
-    if glyph == 0 { return none }
+    if glyph == 0 {
+        one.deinit()
+        return none
+    }
     face.files = one
     face.shift = shift
     self.slots.push(face)

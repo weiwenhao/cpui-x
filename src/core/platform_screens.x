@@ -105,6 +105,8 @@ pub fn platform_screens_lay_out(vec<platform_screen_t> screens):void {
             }
         }
     }
+    placed.deinit()
+    queue.deinit()
 }
 
 // Squared distance from (x, y) to a rect, zero inside it.

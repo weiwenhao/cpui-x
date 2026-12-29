@@ -289,7 +289,12 @@ pub fn i18n_choose(vec<string> available_tags, vec<string> requested):int {
         var pr = i18n_lang_parse(requested[ri])
         if pr[0] { req.push(pr[1]) }
     }
-    return i18n_lang_negotiate_lookup(avail, req)
+    var chosen = i18n_lang_negotiate_lookup(avail, req)
+    for var i = 0; i < avail.len(); i += 1 { i18n_lang_deinit(avail[i]) }
+    for var i = 0; i < req.len(); i += 1 { i18n_lang_deinit(req[i]) }
+    avail.deinit()
+    req.deinit()
+    return chosen
 }
 
 // ---- Installed catalog ----
@@ -467,7 +472,8 @@ fn i18n_text_cached(string id):string {
     return text
 }
 
-// t!(id, name = value, ...): the message with its arguments.
+// t!(id, name = value, ...): the message with its arguments, a new text for the caller to free. A
+// message found nowhere reads as `id` itself, which must not be freed in its place.
 pub fn i18n_t_args(string id, vec<i18n_arg_t> args):string {
     if !i18n_installed { return id }
     return i18n_installed_catalog.lookup(id, args)
@@ -487,6 +493,11 @@ pub fn message_new(string id):i18n_message_t {
     return i18n_message_t{id: id}
 }
 
+// Frees the list of the arguments; the names and texts in it stay the caller's.
+pub fn i18n_message_t.deinit(*self):void {
+    self.args.deinit()
+}
+
 // Message::arg: adds the argument `$name`, text or a number (which also selects plural forms).
 pub fn i18n_message_t.arg(self, i18n_arg_t value):i18n_message_t {
     var m = self
@@ -501,7 +512,8 @@ pub fn i18n_message_t.arg_text(self, string name, string text):i18n_message_t { 
 pub fn i18n_message_t.arg_number(self, string name, i64 number):i18n_message_t { return self.arg(i18n_arg_number(name, number)) }
 pub fn i18n_message_t.arg_f64(self, string name, f64 number):i18n_message_t { return self.arg(i18n_arg_f64(name, number)) }
 
-// Display for Message: the current language, then the source language, else the id.
+// Display for Message: the current language, then the source language, else the id. Without
+// arguments the text is i18n_t's, not to be freed; with arguments it is i18n_t_args'.
 pub fn i18n_message_t.to_string(self):string {
     if !self.has_args { return i18n_t(self.id) }
     return i18n_t_args(self.id, self.args)
@@ -600,6 +612,7 @@ fn i18n_catalog_t.find_pattern(vec<fluent_message_t> messages, string name, bool
     return (true, messages[at].value)
 }
 
+// The text is new, for the caller to free, or `id` itself if nothing is found.
 pub fn i18n_catalog_t.lookup(self, string id, vec<i18n_arg_t> args):string {
     if self.langs.len() == 0 { return id }
     var dot = -1

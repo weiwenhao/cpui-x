@@ -525,6 +525,19 @@ pub type access_tree_t = struct {
     f32 scale
 }
 
+pub fn access_tree_t.deinit(*self):void {
+    for i in 0..self.nodes.len() {
+        var node = &self.nodes[i]
+        node.label.deinit()
+        node.value.deinit()
+        node.placeholder.deinit()
+        node.description.deinit()
+        node.keyboard_shortcut.deinit()
+        node.children.deinit()
+    }
+    self.nodes.deinit()
+}
+
 pub const ACCESS_TOOLKIT_VERSION = '0.4.3'
 
 // Index of the node with `id` in `tree.nodes`, or -1.
@@ -619,7 +632,7 @@ pub fn context_core_t.accessibility_action(*self, u64 target, int action, int da
         req.kind = ACCESS_REQUEST_FOCUS
     } else if action == ACCESS_ACTION_SET_VALUE {
         if data_kind == ACCESS_DATA_TEXT {
-            req.value = data_text
+            if data_text.len() > 0 { req.value = string.alloc(&ac.heap, data_text.ref(), data_text.len()) }
         } else if data_kind == ACCESS_DATA_NUMERIC && role == ACCESS_ROLE_SPIN_BUTTON && data_numeric == data_numeric && data_numeric - data_numeric == 0.0 {
             // A shortest decimal can name a different integer above 2^53.
             req.value = access_format_f64(data_numeric)
@@ -660,6 +673,7 @@ pub fn context_core_t.apply_access_request(*self):bool {
         req = self.access_requests[self.access_request_head]
         self.access_request_head += 1
         found = self.access_target(req.id, access_request_action(req)) >= 0
+        if !found { req.value.deinit() }
     }
     if self.access_request_head >= self.access_requests.len() {
         frame_vec_clear(&self.access_requests)
@@ -677,6 +691,7 @@ pub fn context_core_t.apply_access_request(*self):bool {
     } else if req.kind == ACCESS_REQUEST_SET_VALUE {
         self.has_access_value = true
         self.access_value_id = req.id
+        self.access_value.deinit()
         self.access_value = req.value
     } else {
         self.focus.focus_set = true
@@ -687,11 +702,13 @@ pub fn context_core_t.apply_access_request(*self):bool {
 }
 
 // `ctx.access_value.take_if(|(target, _)| *target == id)`: the text assistive
-// technology set on widget `id` this pass, taken once.
+// technology set on widget `id` this pass, taken once. It is the caller's to free.
 pub fn context_core_t.take_access_value(*self, u64 id):(bool, string) {
     if !self.has_access_value || self.access_value_id != id { return (false, '') }
     self.has_access_value = false
-    return (true, self.access_value)
+    var value = self.access_value
+    self.access_value = ''
+    return (true, value)
 }
 
 fn context_core_t.access_role_is_of(*self, u64 id):(bool, int) {
@@ -783,7 +800,7 @@ pub fn ui_core_t.describe_element(*self, u64 id, int described, int first, acces
     if e.has_range { a.set_numeric(e.range_value, e.range_min, e.range_max) }
 }
 
-// Context::accessibility: this frame's accessibility tree as a full tree update.
+// Context::accessibility: this frame's accessibility tree as a full tree update. The tree is the caller's to free.
 pub fn ui_core_t.accessibility(*self):access_tree_t {
     var ctx = &self.ctx
     var n = ctx.access.len()
@@ -929,9 +946,11 @@ pub fn ui_core_t.accessibility(*self):access_tree_t {
                 node2.description = self.text_slice(a2.description)
             } else if a2.tooltip.end > a2.tooltip.start {
                 var tip = self.text_slice(a2.tooltip)
-                if tip != self.text_slice(a2.label) {
+                if tip != node2.label {
                     node2.has_description = true
                     node2.description = tip
+                } else {
+                    tip.deinit()
                 }
             }
             if a2.has_shortcut {

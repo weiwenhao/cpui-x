@@ -210,7 +210,7 @@ pub fn context_core_t.set_waker(*self, waker_t waker):void {
     *self.window_requests.waker = waker
 }
 
-// Ui::dropped_files: the paths of the files dropped onto the window this frame.
+// Ui::dropped_files: the paths of the files dropped onto the window this frame. They last this frame: copy what is kept.
 pub fn ui_core_t.dropped_files(*self):vec<string> {
     return self.ctx.input.dropped
 }
@@ -220,7 +220,8 @@ pub fn ui_core_t.files_hovering(*self):bool {
     return self.ctx.input.file_hover
 }
 
-// Ui::dropped_text: text, such as a selection or a link, dropped onto the window this frame.
+// Ui::dropped_text: text, such as a selection or a link, dropped onto the window this frame. It lasts this frame, as the
+// files do.
 pub fn ui_core_t.dropped_text(*self):(bool, string) {
     return (self.ctx.input.has_dropped_text, self.ctx.input.dropped_text)
 }

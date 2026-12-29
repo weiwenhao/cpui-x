@@ -94,8 +94,13 @@ pub fn system_languages_in(anyptr data, int len, string key):vec<string> {
 fn sl_settings_file(string name):string {
     var home = libc.getenv('HOME'.to_cstr())
     if home as anyptr == null { return '' }
-    var folder = font_str_concat(string.from_cstr(&ac.heap, home), '/Library/Preferences/')
-    return font_str_concat3(folder, name, '.plist')
+    var folder = string.from_cstr(&ac.heap, home)
+    var file = font_str_concat3('/Library/Preferences/', name, '.plist')
+    defer {
+        folder.deinit()
+        file.deinit()
+    }
+    return font_str_concat(folder, file)
 }
 
 fn sl_exists(string path):bool { return path.len() > 0 && libc.access(path.to_cstr(), 0 as i32) == 0 as i32 }
@@ -105,7 +110,13 @@ fn sl_managed():bool {
     if sl_exists('/Library/Managed Preferences/.GlobalPreferences.plist') { return true }
     var user = libc.getenv('USER'.to_cstr())
     if user as anyptr == null { return sl_exists('/Library/Managed Preferences') }
-    return sl_exists(font_str_concat3('/Library/Managed Preferences/', string.from_cstr(&ac.heap, user), '/.GlobalPreferences.plist'))
+    var name = string.from_cstr(&ac.heap, user)
+    var file = font_str_concat3('/Library/Managed Preferences/', name, '/.GlobalPreferences.plist')
+    defer {
+        name.deinit()
+        file.deinit()
+    }
+    return sl_exists(file)
 }
 
 // Whether this process may have languages other than the user's: an application can have its own in the system's settings,
@@ -117,7 +128,9 @@ fn sl_may_differ():bool {
     var program = string.from_cstr(&ac.heap, &path[0] as anyptr as libc.cstr)
     var name = program.len()
     for name > 0 && program[name - 1] != 47 { name -= 1 }
-    var own = sl_settings_file(font_str_slice(program, name, program.len()))
+    var own_name = font_str_slice(program, name, program.len())
+    var own = sl_settings_file(own_name)
+    own_name.deinit()
     var differs = font_str_index_of(program, '.app/', 0) >= 0 || sl_exists(own) || sl_managed()
     program.deinit()
     own.deinit()
@@ -128,7 +141,9 @@ fn sl_may_differ():bool {
 // as `zh-Hans-CN`.
 pub fn system_languages():vec<string> {
     if !sl_may_differ() {
-        var opened = font_read_open(sl_settings_file('.GlobalPreferences'))
+        var settings = sl_settings_file('.GlobalPreferences')
+        defer settings.deinit()
+        var opened = font_read_open(settings)
         if opened.ok {
             var file = font_read_data(opened)
             font_read_close(opened)
@@ -136,6 +151,7 @@ pub fn system_languages():vec<string> {
                 var languages = system_languages_in(file.bytes, file.len, SYSTEM_LANGUAGES_KEY)
                 if file.kind == FONT_DATA_OWNED { libc.free(file.bytes) } else { font_read_unmap(file.bytes, file.len) }
                 if languages.len() > 0 { return languages }
+                languages.deinit()
             }
         }
     }

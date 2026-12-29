@@ -749,13 +749,11 @@ pub fn wp_vp8_decode(anyptr data, int len, ptr<wp_frame_t> out, ptr<int> err, pt
     var ok = d.decode_frame()
     *err = d.err
     *err_arg = d.err_arg
-    if d.top.len() > 0 || d.mbw > 0 {
-        d.top.deinit()
-        d.top_y.deinit()
-        d.top_u.deinit()
-        d.top_v.deinit()
-        d.mbs.deinit()
-    }
+    d.top.deinit()
+    d.top_y.deinit()
+    d.top_u.deinit()
+    d.top_v.deinit()
+    d.mbs.deinit()
     if ok {
         *out = wp_frame_t{width: d.width, height: d.height, ybuf: d.ybuf, ubuf: d.ubuf, vbuf: d.vbuf}
     } else if d.mbw > 0 || d.ybuf.len() > 0 {

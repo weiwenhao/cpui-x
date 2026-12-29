@@ -349,6 +349,7 @@ pub fn font_system_t.advances_of(*self, font_t font, string text):vec<f32> {
         }
         if lo < n { entries[lo] = entries[lo] + c.w }
     }
+    starts.deinit()
     return entries
 }
 
@@ -461,6 +462,7 @@ fn text_alone_advances(shaped_line_t line, string text):vec<f32> {
         }
         if lo < n { entries[lo] = entries[lo] + c.w }
     }
+    starts.deinit()
     return entries
 }
 
@@ -485,6 +487,7 @@ pub fn font_system_t.advances_in(*self, font_t font, string text, int start, int
     for var i = 0; i < n && first + i < all.len(); i += 1 {
         out[i] = all[first + i]
     }
+    all.deinit()
     return out
 }
 
@@ -501,6 +504,7 @@ pub fn frame_t.advances_in(*self, font_t font, string text, int start, int end):
 pub fn frame_t.advance(*self, font_t font, int c):f32 {
     if self.fonts == null { return 0.0 }
     var bytes = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    defer bytes.deinit()
     font_sfnt_utf8_push(&bytes, c)
     var header = vec_t{}
     return self.fonts.measure(font, text_view(&header, &bytes[0] as anyptr, bytes.len()))
@@ -530,5 +534,8 @@ pub fn frame_t.text_in(*self, font_t font, f32 x, f32 baseline, string text, int
     part.line = shaped_line_part(layout.line, cut)
     part.width = part.line.width
     part.glyph_count = part.line.glyphs.len()
-    return frame_text_draw_system_layout(self, self.fonts, part, x, baseline, color, clip, 4)
+    var pen = frame_text_draw_system_layout(self, self.fonts, part, x, baseline, color, clip, 4)
+    part.line.glyphs.deinit()
+    part.line.clusters.deinit()
+    return pen
 }

@@ -180,7 +180,18 @@ vec<ligated_entry_t> g_ligated_old = []
 bool g_ligated_ready = false
 u64 g_ligated_revision = 0
 
+fn ligated_free(ptr<vec<ligated_entry_t>> list):void {
+    for var i = 0; i < list.len(); i += 1 {
+        var e = &(*list)[i]
+        e.run.deinit()
+        e.value.glyphs.deinit()
+    }
+    list.deinit()
+}
+
 fn ligated_reset():void {
+    ligated_free(&g_ligated)
+    ligated_free(&g_ligated_old)
     g_ligated = vec<ligated_entry_t>.alloc(&ac.heap, ligated_entry_t{}, 0)
     g_ligated_old = vec<ligated_entry_t>.alloc(&ac.heap, ligated_entry_t{}, 0)
     g_ligated_ready = true
@@ -222,13 +233,16 @@ pub fn font_system_t.ligatures(*self, int kind, int custom_index, bool italic, f
         return (hit.ok, hit.value)
     }
     if g_ligated.len() >= glyph_sequence_entries() {
+        ligated_free(&g_ligated_old)
         g_ligated_old = g_ligated
         g_ligated = vec<ligated_entry_t>.alloc(&ac.heap, ligated_entry_t{}, 0)
     }
     var entry = ligated_entry_t{hash: hash, slot: s, optical: optical, family: family}
     var old = ligated_find(&g_ligated_old, hash, s, optical, family, run)
     if old >= 0 {
+        // It moves, with what it owns.
         entry = g_ligated_old[old]
+        g_ligated_old[old] = ligated_entry_t{}
     } else {
         entry.run = string.alloc(&ac.heap, run.ref(), run.len())
         var plain = vec<u16>.alloc(&ac.heap, 0 as u16, 0)

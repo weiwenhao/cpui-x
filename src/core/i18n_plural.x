@@ -257,6 +257,7 @@ pub fn i18n_cldr_plural_category(string lang, f64 n, i64 i, i64 v, i64 f, i64 t)
     if buf.len() > 0 { tag = string.alloc(&ac.heap, &buf[0] as anyptr, buf.len()) }
     buf.deinit()
     var candidate = tag
+    defer candidate.deinit()
     for candidate.len() > 0 {
         var r = i18n_cldr_rule(candidate, n, i, v, f, t)
         if r >= 0 {
@@ -274,7 +275,9 @@ pub fn i18n_cldr_plural_category(string lang, f64 n, i64 i, i64 v, i64 f, i64 t)
             j -= 1
         }
         if cut <= 0 { break }
-        candidate = string.alloc(&ac.heap, candidate.ref() as anyptr, cut)
+        var shorter = string.alloc(&ac.heap, candidate.ref() as anyptr, cut)
+        candidate.deinit()
+        candidate = shorter
     }
     var er = i18n_cldr_rule('en', n, i, v, f, t)
     if er == PLURAL_ONE { return 'one' }

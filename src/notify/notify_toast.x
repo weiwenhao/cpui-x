@@ -64,7 +64,9 @@ fn notify_hex16(u64 value):string {
 // become "#" + 16 lowercase hex digits of FNV-1a.
 pub fn notify_toast_tag(string key):string {
     if notify_utf16_len(key) <= 64 && (key.len() == 0 || key[0] != 35) { return key }
-    return notify_concat('#', notify_hex16(notify_fnv1a(key)))
+    var digits = notify_hex16(notify_fnv1a(key))
+    defer digits.deinit()
+    return notify_concat('#', digits)
 }
 
 // AppUserModelID from executable stem: ASCII letters/digits . - _ kept, every

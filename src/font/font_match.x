@@ -121,6 +121,7 @@ pub fn font_str_concat(string a, string b):string {
 
 pub fn font_str_concat3(string a, string b, string c):string {
     var ab = font_str_concat(a, b)
+    defer ab.deinit()
     return font_str_concat(ab, c)
 }
 
@@ -200,6 +201,7 @@ pub fn font_str_join(string dir, string name, string sep):string {
     var last = dir[dir.len() - 1]
     if last == 47 || last == 92 { return font_str_concat(dir, name) }
     var with_sep = font_str_concat(dir, sep)
+    defer with_sep.deinit()
     return font_str_concat(with_sep, name)
 }
 
@@ -209,8 +211,11 @@ pub fn font_str_replace_first(string s, string from, string to):string {
     if at < 0 { return font_str_copy(s) }
     var prefix = font_str_slice(s, 0, at)
     var suffix = font_str_slice(s, at + from.len(), s.len())
-    var p = font_str_concat(prefix, to)
-    return font_str_concat(p, suffix)
+    defer {
+        prefix.deinit()
+        suffix.deinit()
+    }
+    return font_str_concat3(prefix, to, suffix)
 }
 
 // ---------------------------------------------------------------------------
@@ -228,8 +233,11 @@ pub fn font_match_italic_axes_stem(string stem):string {
     if at < 0 { return '' }
     var prefix = font_str_slice(stem, 0, at)
     var suffix = font_str_slice(stem, at, stem.len())
-    var p = font_str_concat(prefix, '-Italic')
-    return font_str_concat(p, suffix)
+    defer {
+        prefix.deinit()
+        suffix.deinit()
+    }
+    return font_str_concat3(prefix, '-Italic', suffix)
 }
 
 // which: 0 "Italic", 1 "-Italic", 2 "-Oblique", 3 "i" (appended to the stem).
@@ -244,7 +252,8 @@ pub fn font_match_italic_suffix_stem(string stem, int which):string {
 // PostScript name inside a .ttc collection: strip "-Regular" if present, then
 // append "-Italic" ("Menlo-Regular" -> "Menlo-Italic").
 pub fn font_match_italic_postscript(string postscript):string {
-    var base = postscript
-    if font_str_ends_with(postscript, '-Regular') { base = font_str_slice(postscript, 0, postscript.len() - 8) }
+    if !font_str_ends_with(postscript, '-Regular') { return font_str_concat(postscript, '-Italic') }
+    var base = font_str_slice(postscript, 0, postscript.len() - 8)
+    defer base.deinit()
     return font_str_concat(base, '-Italic')
 }

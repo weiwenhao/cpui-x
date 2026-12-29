@@ -39,6 +39,9 @@ fn offscreen_create(f32 width, f32 height, f32 scale, native_font_resources_t fo
     }
 }
 
+// Frees the picture and what drawing it kept. The fonts stay, as other renderers share them.
+pub fn offscreen_t.deinit(*self):void { self.target.deinit() }
+
 pub fn offscreen_new(f32 width, f32 height, f32 scale):offscreen_t {
     var fonts = native_font_resources_load(platform_native_backend_name())
     return offscreen_create(width, height, scale, fonts, false)

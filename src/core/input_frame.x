@@ -168,8 +168,10 @@ pub fn input_frame_t.end_frame(*self):void {
     // Vec::clear and String::clear: emptied, their buffers kept.
     frame_vec_clear(&self.keys)
     frame_vec_clear(&self.key_text)
+    for i in 0..self.dropped.len() { self.dropped[i].deinit() }
     frame_vec_clear(&self.dropped)
     self.has_dropped_text = false
+    self.dropped_text.deinit()
     self.dropped_text = ''
     self.has_file_dialog = false
     self.has_file_dialog_unavailable = false
@@ -407,4 +409,22 @@ pub fn input_frame_t.finish_frame(*self):void {
         self.focus_phase = FOCUS_INPUT_READY
         self.release_held()
     }
+}
+
+fn input_frame_t.deinit(*self):void {
+    for i in 0..self.dropped.len() { self.dropped[i].deinit() }
+    for i in 0..self.file_dialog_paths.len() { self.file_dialog_paths[i].deinit() }
+    self.keys.deinit()
+    self.shortcuts.deinit()
+    self.text.deinit()
+    self.preedit.deinit()
+    self.held_focus_text.deinit()
+    self.held_focus_keys.deinit()
+    self.held_focus_paste.deinit()
+    self.key_text.deinit()
+    self.held_text.deinit()
+    self.held_keys.deinit()
+    self.dropped.deinit()
+    self.dropped_text.deinit()
+    self.file_dialog_paths.deinit()
 }

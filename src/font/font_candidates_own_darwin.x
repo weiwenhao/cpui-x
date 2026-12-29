@@ -14,5 +14,5 @@ pub fn font_candidates_own_for_char(int platform, int c, string windows_fonts_di
 }
 
 pub fn font_candidates_by_language_files():vec<font_file_t> {
-    return font_candidates_apple_han(font_candidates_han_preferred(system_languages(), false, ''))
+    return font_candidates_apple_han(font_candidates_han_of_user())
 }

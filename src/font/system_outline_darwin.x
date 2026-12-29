@@ -229,6 +229,7 @@ pub fn system_outline_fill(anyptr outlines, u16 glyph, f32 size, f32 dx, f32 sla
     // Alpha-only bitmaps take no color space.
     var context = cg.cg_bitmap_context_create(&data[0] as anyptr, width as u64, height as u64, 8, width as u64, null, cg.CG_IMAGE_ALPHA_ONLY)
     if context == null {
+        data.deinit()
         cf.cf_release(outline as anyptr)
         return system_coverage_t{}
     }
@@ -377,7 +378,11 @@ pub fn system_font_resolve(string name):font_file_t {
     if matched == null { return font_file_t{} }
     var out = so_font_file(matched)
     // font_file: only a file that is there.
-    if out.path.len() > 0 && !font_path_is_file(out.path) { return font_file_t{} }
+    if out.path.len() > 0 && !font_path_is_file(out.path) {
+        out.path.deinit()
+        out.postscript.deinit()
+        return font_file_t{}
+    }
     return out
 }
 

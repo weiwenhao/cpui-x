@@ -215,6 +215,7 @@ pub fn i18n_f64_to_string(f64 v):string {
         }
     }
     var digits = i18n_big_to_dec(big)
+    defer digits.deinit()
     big.deinit()
     if exp2 >= 0 {
         point_pos = digits.len()
@@ -232,6 +233,8 @@ pub fn i18n_f64_to_string(f64 v):string {
             if i18n_parsed_equal(exact, absv) {
                 chosen = exact
                 found = true
+            } else {
+                exact.deinit()
             }
         } else {
             var down = i18n_prefix_sub(digits, s)
@@ -277,17 +280,28 @@ pub fn i18n_f64_to_string(f64 v):string {
             if i18n_parsed_equal(first_text, absv) {
                 chosen = first_text
                 found = true
-            } else if second != first {
-                var second_text = i18n_format_fixed(second, second_exp)
-                if i18n_parsed_equal(second_text, absv) {
-                    chosen = second_text
-                    found = true
+            } else {
+                first_text.deinit()
+                if second != first {
+                    var second_text = i18n_format_fixed(second, second_exp)
+                    if i18n_parsed_equal(second_text, absv) {
+                        chosen = second_text
+                        found = true
+                    } else {
+                        second_text.deinit()
+                    }
                 }
             }
+            down.deinit()
+            up.deinit()
         }
     }
     if !found { chosen = i18n_format_fixed(digits, exp10) }
-    if negative { return i18n_concat('-', chosen) }
+    if negative {
+        var out = i18n_concat('-', chosen)
+        chosen.deinit()
+        return out
+    }
     return chosen
 }
 
@@ -327,6 +341,7 @@ pub fn i18n_f64_fixed0(f64 v):string {
         }
     }
     var digits = i18n_big_to_dec(big)
+    defer digits.deinit()
     big.deinit()
     var point_pos = digits.len()
     if exp2 < 0 { point_pos = digits.len() - (-exp2) }

@@ -120,6 +120,7 @@ fn si_current_dir():string {
 
 fn si_join(string dir, string name):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    defer out.deinit()
     for var i = 0; i < dir.len(); i += 1 {
         out.push(dir[i])
     }
@@ -132,6 +133,7 @@ fn si_join(string dir, string name):string {
 
 fn si_cat(string a, string b):string {
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    defer out.deinit()
     for var i = 0; i < a.len(); i += 1 {
         out.push(a[i])
     }
@@ -144,12 +146,14 @@ fn si_cat(string a, string b):string {
 fn si_itoa(u32 v):string {
     if v == 0 { return '0' }
     var digits = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    defer digits.deinit()
     var n = v
     for n > 0 {
         digits.push((48 + (n % 10) as int) as u8)
         n = n / 10
     }
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    defer out.deinit()
     var i = digits.len() - 1
     for i >= 0 {
         out.push(digits[i])
@@ -173,20 +177,38 @@ fn si_is_private(string path):bool {
 fn si_directory():(bool, string) {
     var runtime = si_env('XDG_RUNTIME_DIR')
     if runtime.len() > 0 && runtime[0] == (47 as u8) && si_is_private(runtime) { return (true, runtime) }
+    runtime.deinit()
     var temp = si_env('TMPDIR')
     if temp.len() == 0 { temp = '/tmp' }
-    var path = si_join(temp, si_cat('cpui-', si_itoa(si_geteuid())))
-    if si_mkdir(gs_cstr(path), 448 as u16) != 0 && si_errno() != SI_EEXIST { return (false, 'cannot make the directory') }
-    if !si_is_private(path) { return (false, si_cat(path, ' is not private to the user')) }
+    defer temp.deinit()
+    var uid = si_itoa(si_geteuid())
+    defer uid.deinit()
+    var name = si_cat('cpui-', uid)
+    defer name.deinit()
+    var path = si_join(temp, name)
+    if si_mkdir(gs_cstr(path), 448 as u16) != 0 && si_errno() != SI_EEXIST {
+        path.deinit()
+        return (false, 'cannot make the directory')
+    }
+    if !si_is_private(path) {
+        defer path.deinit()
+        return (false, si_cat(path, ' is not private to the user'))
+    }
     return (true, path)
 }
 
 // paths: the lock file and the socket of `id`.
 pub fn single_instance_paths(string id):(bool, string, string) {
     var name = single_instance_name(id, '')
+    defer name.deinit()
     var (ok, dir) = si_directory()
     if !ok { return (false, dir, '') }
-    return (true, si_join(dir, si_cat(name, '.lock')), si_join(dir, si_cat(name, '.sock')))
+    defer dir.deinit()
+    var lock = si_cat(name, '.lock')
+    defer lock.deinit()
+    var socket = si_cat(name, '.sock')
+    defer socket.deinit()
+    return (true, si_join(dir, lock), si_join(dir, socket))
 }
 
 // sockaddr_un: sun_len, sun_family (AF_UNIX), then the path; false if it does not fit.
@@ -290,6 +312,10 @@ fn si_free_slot():int {
 fn si_claim(string id):si_acquired_t {
     var (ok, lock, socket) = single_instance_paths(id)
     if !ok { return si_failed(DESKTOP_ERROR_UNAVAILABLE, lock) }
+    defer lock.deinit()
+    // The instance keeps the path of its socket; without one it goes.
+    var held = false
+    defer { if !held { socket.deinit() } }
     var slot = si_free_slot()
     if slot < 0 { return si_failed(DESKTOP_ERROR_UNAVAILABLE, 'too many instances held') }
     var file = si_creat(gs_cstr(lock), 384 as u16)
@@ -316,9 +342,11 @@ fn si_claim(string id):si_acquired_t {
         si_close(listener)
         si_close(file)
         si_unlink(gs_cstr(socket))
+        keep.deinit()
         return si_failed(DESKTOP_ERROR_UNAVAILABLE, 'cannot start the thread')
     }
     g_si_endpoints[slot] = ep as anyptr as u64
+    held = true
     return si_acquired_t{kind: SI_HELD, instance: single_instance_t{live: true, slot: slot, socket: socket}}
 }
 
@@ -328,6 +356,8 @@ fn si_forward(string id, vec<u8> message):(bool, desktop_error_t) {
     var none = desktop_error_t{kind: -1}
     var (ok, lock, socket) = single_instance_paths(id)
     if !ok { return (false, desktop_error_t{kind: DESKTOP_ERROR_UNAVAILABLE, message: lock}) }
+    defer lock.deinit()
+    defer socket.deinit()
     [u8; 106] addr = []
     if !si_address(socket, &addr) { return (false, desktop_error_t{kind: DESKTOP_ERROR_UNAVAILABLE, message: 'the socket path is too long'}) }
     var waited = 0

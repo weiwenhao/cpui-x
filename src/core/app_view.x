@@ -52,7 +52,7 @@ pub fn app_runner_native_new_options(app_runner_app_t app, options_t options, bo
         nat.font_system = loaded.system
     }
     // Runner::new: the main window shares the options' keymap (Context::share_keymap: no new pass).
-    nat.runner.ui.ctx.actions.keymap = options.keymap
+    nat.runner.ui.ctx.actions.keymap = options.keymap.clone()
     // View::new: Style is (light, dark, appearance, locale, text scale, zoom).
     var ctx = &nat.runner.ui.ctx
     ctx.set_themes(options.theme_light, options.theme_dark)
@@ -138,9 +138,9 @@ fn app_runner_native_t.apply_attributes(*self, bool transparent):void {
         }
     }
     if o.has_position {
-        var monitors = platform_native_monitors(h)
-        var raws = platform_monitors_raw(monitors)
-        var at = platform_screens_position_at(platform_screens_read(raws, !app_view_windows()), o.pos_x, o.pos_y, !app_view_windows())
+        var screens = platform_screens_of(h, !app_view_windows())
+        var at = platform_screens_position_at(screens, o.pos_x, o.pos_y, !app_view_windows())
+        screens.deinit()
         platform_native_window_set_position(h, at.x as i32, at.y as i32)
     } else {
         // winit's macOS window opens in the middle of the screen without a position.
@@ -207,9 +207,9 @@ pub fn app_runner_native_t.sync_position(*self):void {
     var x = outer.x as f32
     var y = outer.y as f32
     if app_view_windows() {
-        var monitors = platform_native_monitors(self.handle)
-        var screens = platform_screens_read(platform_monitors_raw(monitors), false)
+        var screens = platform_screens_of(self.handle, false)
         var at = platform_screens_position_of(screens, true, x, y, self.runner.scale, false)
+        screens.deinit()
         x = at[1]
         y = at[2]
     }
@@ -291,8 +291,11 @@ pub fn app_runner_native_t.show(*self):void {
 // View::move_to_middle: moves the window, with its title bar and border, to the middle of the main
 // screen's work area, kept on the screen the middle is on.
 pub fn app_runner_native_t.move_to_middle(*self):void {
-    var screens = platform_monitors(self.handle)
-    var monitors = screens[0]
+    var (monitors, bounds) = platform_monitors(self.handle)
+    defer {
+        monitors.deinit()
+        bounds.deinit()
+    }
     if monitors.len() == 0 { return }
     var main = 0
     for var i = 0; i < monitors.len(); i += 1 {
@@ -313,8 +316,9 @@ pub fn app_runner_native_t.move_to_middle(*self):void {
     }
     var outer = platform_native_window_outer_rect(self.handle)
     var at = platform_window_middle(area, outer.width as f32, outer.height as f32, within)
-    var raws = platform_monitors_raw(platform_native_monitors(self.handle))
-    var to = platform_screens_position_at(platform_screens_read(raws, !app_view_windows()), at[0], at[1], !app_view_windows())
+    var screens = platform_screens_of(self.handle, !app_view_windows())
+    var to = platform_screens_position_at(screens, at[0], at[1], !app_view_windows())
+    screens.deinit()
     platform_native_window_set_position(self.handle, to.x as i32, to.y as i32)
 }
 
@@ -323,13 +327,20 @@ pub fn app_runner_native_t.move_to_middle(*self):void {
 // request than the one this window waits on is dropped (finish_file_dialog).
 pub fn app_runner_native_t.file_dialog_closed(*self, u64 request, bool shown, vec<string> paths):void {
     var finished = app_view_finish_file_dialog(self.dialog_open, self.dialog_request, request)
-    if !finished { return }
+    if !finished {
+        for i in 0..paths.len() { paths[i].deinit() }
+        paths.deinit()
+        return
+    }
     self.dialog_open = false
     var input = &self.runner.ui.ctx.input
+    for i in 0..input.file_dialog_paths.len() { input.file_dialog_paths[i].deinit() }
+    input.file_dialog_paths.deinit()
+    // The interface's until another dialog closes; none when it was not shown.
+    input.file_dialog_paths = paths
     if shown {
         input.has_file_dialog = true
         input.file_dialog_id = self.dialog_id
-        input.file_dialog_paths = paths
     } else {
         input.has_file_dialog_unavailable = true
         input.file_dialog_unavailable = self.dialog_id

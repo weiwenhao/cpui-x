@@ -23,8 +23,9 @@ fn native_font_siblings(ptr<font_catalog_t> into, ptr<font_catalog_t> known, str
             var name = string.alloc(&ac.heap, &entry.name[0] as anyptr, n)
             if font_weight_sibling_named(name, prefix) {
                 var path = font_str_join(dir, name, '/')
-                if font_catalog_find_path(*known, path) < 0 { native_font_catalog_load_file(into, path) }
+                if font_catalog_find_path(*known, path) < 0 { native_font_catalog_load_file(into, path) } else { path.deinit() }
             }
+            name.deinit()
         }
     }
     dirent.closedir(d)

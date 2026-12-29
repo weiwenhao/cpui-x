@@ -399,7 +399,9 @@ pub fn app_runner_native_t.read_drops(*self):void {
         for var i = 0; i < drops.files.len(); i += 1 {
             input.dropped.push(drops.files[i])
         }
+        drops.files.deinit()
         input.has_dropped_text = drops.has_text
+        input.dropped_text.deinit()
         input.dropped_text = drops.text
         self.runner.ui.ctx.repaint = true
     }

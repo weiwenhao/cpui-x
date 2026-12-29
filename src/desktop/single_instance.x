@@ -50,6 +50,7 @@ pub fn single_instance_name(string id, string scope):string {
         hash = (hash ^ (scope[i] as u64)) * (0x100000001b3 as u64)
     }
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    defer out.deinit()
     var prefix = 'cpui-'
     for var i = 0; i < prefix.len(); i += 1 {
         out.push(prefix[i])
@@ -81,6 +82,7 @@ fn si_push(ptr<vec<u8>> body, string bytes):void {
 // its length; false when the arguments are too long to hand over.
 pub fn single_instance_encode(bool has_token, string token, string cwd, vec<string> args):(bool, vec<u8>) {
     var body = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    defer body.deinit()
     if has_token { si_push(&body, token) } else { si_push(&body, '') }
     si_push(&body, cwd)
     for var i = 0; i < args.len(); i += 1 {
@@ -213,17 +215,21 @@ pub type single_instance_t = struct {
 // it, with the desktop's activation token.
 pub fn single_instance_acquire_with(string id, vec<string> args):si_acquired_t {
     var (has, token) = si_launch_token()
+    defer token.deinit()
     return single_instance_acquire_with_token(id, args, has, token)
 }
 
 pub fn single_instance_acquire_with_token(string id, vec<string> args, bool has_token, string token):si_acquired_t {
     var encoded = false
     var message = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    defer message.deinit()
     for var attempt = 0; attempt < SI_ATTEMPTS; attempt += 1 {
         var claim = si_claim(id)
         if claim.kind == SI_HELD || claim.kind == SI_FAILED { return claim }
         if !encoded {
-            var (ok, built) = single_instance_encode(has_token, token, si_current_dir(), args)
+            var cwd = si_current_dir()
+            var (ok, built) = single_instance_encode(has_token, token, cwd, args)
+            cwd.deinit()
             if !ok { return si_failed(DESKTOP_ERROR_UNAVAILABLE, 'the arguments are too long to hand over') }
             message = built
             encoded = true

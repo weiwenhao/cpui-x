@@ -81,6 +81,19 @@ fn ui_drag_state_t.drop_drag(*self):void {
     self.drag = ui_drag_active_t{}
 }
 
+fn ui_drag_state_t.free_taken(*self):void {
+    if self.taken != null { libc.free(self.taken) }
+    if self.taken_more != null { libc.free(self.taken_more) }
+    self.taken = null
+    self.taken_more = null
+}
+
+fn ui_drag_state_t.deinit(*self):void {
+    self.drop_drag()
+    self.free_taken()
+    self.drag_out.deinit()
+}
+
 // ---------------------------------------------------------------------------
 // Context
 // ---------------------------------------------------------------------------
@@ -144,14 +157,7 @@ pub fn context_core_t.drag_end_frame(*self):void {
     }
     if d.has_drag && d.drag.dropped { d.drop_drag() }
     if !self.input.down { d.has_pending = false }
-    if d.taken != null {
-        libc.free(d.taken)
-        d.taken = null
-    }
-    if d.taken_more != null {
-        libc.free(d.taken_more)
-        d.taken_more = null
-    }
+    d.free_taken()
 }
 
 // Context::pointer_in_widget: the (visible, full) rects of `id` if (x, y) lies inside it without
@@ -388,7 +394,7 @@ pub fn ui_core_t.drag_source_value<T>(*self, ptr<ui_core_response_t> response, T
 
 // Ui::drag_out: makes the widget of `response` a source of text or files for other programs, and
 // returns how a drag from it ended (DRAG_END_*), on the frame after it did. `payload` is called
-// once, as the drag starts, and a drag of nothing does not start.
+// once, as the drag starts, and a drag of nothing does not start. What it returns is the interface's to free.
 pub fn ui_core_t.drag_out(*self, ptr<ui_core_response_t> response, fn():drag_out_t payload):(bool, int) {
     if self.disabled { return (false, 0) }
     var id = response.id
@@ -409,6 +415,8 @@ pub fn ui_core_t.drag_out(*self, ptr<ui_core_response_t> response, fn():drag_out
         d.has_drag_out_source = true
         d.drag_out_source = id
         self.ctx.focus.settle = true
+    } else {
+        out.deinit()
     }
     return (false, 0)
 }

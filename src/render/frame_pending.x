@@ -345,6 +345,15 @@ fn frame_pending_t.release(*self):void {
     self.kept_used = 0
 }
 
+fn frame_pending_t.deinit(*self):void {
+    self.release()
+    libc.free(self.batch as anyptr)
+    libc.free(self.other as anyptr)
+    libc.free(self.bands as anyptr)
+    libc.free(self.job as anyptr)
+    libc.free(self as anyptr)
+}
+
 fn frame_batch_t.release(*self):void {
     self.ops.deinit()
     self.shapes.deinit()

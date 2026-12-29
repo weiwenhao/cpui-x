@@ -175,6 +175,19 @@ pub fn app_requests_new():app_requests_t {
     }
 }
 
+fn app_requests_t.deinit(*self):void {
+    self.open.deinit()
+    self.open_options.deinit()
+    self.close.deinit()
+    self.request_close.deinit()
+    self.focus.deinit()
+    self.focus_has_token.deinit()
+    self.focus_token.deinit()
+    self.minimize.deinit()
+    self.show.deinit()
+    self.show_visible.deinit()
+}
+
 // app.rs AppControl: App::update's view of the application's windows and its requests. The
 // runner drives one native window, the main one; requests for other windows are kept in
 // `requests` but not carried out.
@@ -813,6 +826,10 @@ pub fn app_runner_t.run_update(*self, bool reopened):void {
         app_runner_default_update(&control)
     }
     self.apply_control(control.requests)
+    control.requests.deinit()
+    windows.deinit()
+    hidden.deinit()
+    minimized.deinit()
     if !self.window_open && !self.app.has_update { self.running = false }
 }
 
@@ -975,6 +992,12 @@ pub fn app_runner_t.run_pass(*self):void {
     self.ui.ctx.end_pass()
 }
 
+// Tells the context where the layout is.
+fn app_runner_t.lend_layout(*self):void {
+    self.ui.ctx.laid_out = &self.ui.tree
+    self.ui.ctx.laid_out_clips = &self.ui.layout_clips
+}
+
 // Mirrors ui_core's laid-out tree/clips/scroll-area mapping into context_core
 // for CPUI focus reachability and reveal planning.
 fn app_runner_t.sync_layout_meta(*self):void {
@@ -984,8 +1007,7 @@ fn app_runner_t.sync_layout_meta(*self):void {
         self.ui.ctx.clear_scroll_nodes()
     } else {
         self.ui.ctx.clear_layout_meta()
-        self.ui.ctx.laid_out = &self.ui.tree
-        self.ui.ctx.laid_out_clips = &self.ui.layout_clips
+        self.lend_layout()
     }
     var s_len = self.ui.scroll_areas.len()
     for var si = 0; si < s_len; si += 1 {
@@ -1017,6 +1039,8 @@ fn app_runner_t.sync_layout_meta(*self):void {
 // passes while unsettled, Context::end_frame, finish_output and mapping to the
 // standard FrameOutput value.
 pub fn app_runner_t.begin_frame(*self, f64 now):void {
+    // A runner that was returned or copied since its last frame has it at another place.
+    if self.ui.ctx.laid_out != null { self.lend_layout() }
     self.frame_requests = app_runner_requests_t{}
     if self.native_request_close {
         self.frame_requests.request_close = true
@@ -1229,4 +1253,12 @@ pub fn app_runner_t.run_headless(*self, f64 start_time, f64 step, int max_frames
         }
     }
     return frames
+}
+
+pub fn app_runner_t.deinit(*self):void {
+    self.ui.deinit()
+    self.events.deinit()
+    self.keys_down.deinit()
+    self.key_holds.deinit()
+    self.scroll_areas.deinit()
 }

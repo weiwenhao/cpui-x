@@ -125,9 +125,14 @@ fn outline_built_in(anyptr bytes, int len):font_file_t {
     var catalog = font_face_catalog()
     var at = font_catalog_find_bytes(*catalog, bytes, len)
     if at < 0 {
-        var key = font_str_concat('embedded:outline-', font_path_decimal(catalog.entries.len()))
+        var number = font_path_decimal(catalog.entries.len())
+        var key = font_str_concat('embedded:outline-', number)
+        number.deinit()
         at = catalog.add_bytes(key, bytes, len)
-        if at < 0 { return font_file_t{} }
+        if at < 0 {
+            key.deinit()
+            return font_file_t{}
+        }
     }
     return catalog.entries[at].file
 }
@@ -151,10 +156,16 @@ fn outline_fallback_files():vec<font_file_t> {
     }
     var language = font_candidates_cjk_language(false, '', locale)
     var han = font_candidates_han_of(language)
+    names.deinit()
+    locale.deinit()
     if han < 0 { han = FONT_HAN_SIMPLIFIED }
-    if font_path_platform() == FONT_PLATFORM_APPLE { han = font_candidates_han_preferred(system_languages(), false, '') }
+    if font_path_platform() == FONT_PLATFORM_APPLE { han = font_candidates_han_of_user() }
     var empty = vec<font_file_t>.alloc(&ac.heap, font_file_t{}, 0)
     var found = font_candidates_load(font_path_platform(), han, language, false, '', empty, empty)
+    defer {
+        found.deinit()
+        language.deinit()
+    }
     return font_candidates_fallback_files(found)
 }
 
@@ -206,7 +217,9 @@ fn outline_fonts_t.first(*self, outline_font_t font, bool has_c, int c, bool gly
         k += 1
         var found = -1
         if spec.kind == FONT_SPEC_NAME {
-            found = self.try_one(outline_wanted_t{kind: OUTLINE_FROM_NAME, name: font_str_trim(spec.name)}, font, weight, glyph, c)
+            var name = font_str_trim(spec.name)
+            found = self.try_one(outline_wanted_t{kind: OUTLINE_FROM_NAME, name: name}, font, weight, glyph, c)
+            name.deinit()
         } else if spec.kind == FONT_SPEC_PATH {
             found = self.try_one(outline_wanted_t{kind: OUTLINE_FROM_PATH, name: spec.name}, font, weight, glyph, c)
         } else if spec.kind == FONT_SPEC_BYTES {
@@ -265,6 +278,10 @@ fn outline_fonts_t.face(*self, outline_wanted_t wanted, vec<font_spec_t> listed,
         if known.weight == weight && known.italic == italic && known.source.same_as(wanted) { return known.found }
     }
     if self.lookup.len() >= outline_cache_max_lookups() {
+        for i in 0..self.lookup.len() {
+            var source = self.lookup[i].source
+            if source.kind == OUTLINE_FROM_NAME || source.kind == OUTLINE_FROM_PATH { source.name.deinit() }
+        }
         // Outline keys hold indices into `faces`, so they go too. An outline itself may still be in use.
         self.lookup.deinit()
         self.faces.deinit()
@@ -332,8 +349,12 @@ fn outline_fonts_t.open(*self, outline_wanted_t wanted, u16 weight, bool italic)
     var candidates = font_italic_candidates(file, face2.sfnt, *font_face_catalog())
     for var c = 0; c < candidates.len(); c += 1 {
         var (ok3, own) = outline_face_opened(candidates[c], shift)
-        if ok3 { return (true, outline_face_t{face: own}) }
+        if ok3 {
+            candidates.deinit()
+            return (true, outline_face_t{face: own})
+        }
     }
+    candidates.deinit()
     return (true, outline_face_t{face: face2, fake_italic: true})
 }
 

@@ -497,10 +497,9 @@ pub fn font_sfnt_name(font_sfnt_t f, int name_id):font_sfnt_name_t {
 
 pub fn font_sfnt_family(font_sfnt_t f):string {
     var n = font_sfnt_name(f, 16)
-    if n.has { return font_str_trim(n.value) }
-    var m = font_sfnt_name(f, 1)
-    if m.has { return font_str_trim(m.value) }
-    return ''
+    if !n.has { n = font_sfnt_name(f, 1) }
+    defer n.value.deinit()
+    return font_str_trim(n.value)
 }
 
 pub fn font_sfnt_postscript_name(font_sfnt_t f):font_sfnt_name_t {

@@ -81,6 +81,7 @@ pub fn platform_drop_state_t.dropped(*self, vec<string> files, bool has_text, st
     }
     if has_text {
         self.drops.has_text = true
+        self.drops.text.deinit()
         self.drops.text = text
     }
     self.drops.has_at = true

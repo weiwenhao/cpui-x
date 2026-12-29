@@ -454,6 +454,7 @@ fn font_system_chain_contains(vec<u8> chain, int slot):bool {
 // Fonts::add_family: a file opens when the catalog has a parsed face for it.
 pub fn font_system_t.add_family_catalog(*self, vec<font_file_t> own, vec<font_file_t> after_files, vec<font_file_t> last_files, i16 shift, bool monospaced, font_catalog_t catalog):void {
     var files = font_system_files_concat(own, after_files)
+    defer files.deinit()
     var primary = 0
     var have_primary = false
     for var i = 0; i < files.len(); i += 1 {
@@ -481,6 +482,7 @@ pub fn font_system_t.add_family_catalog(*self, vec<font_file_t> own, vec<font_fi
     for var i = 0; i < fallback_ids.len(); i += 1 {
         chain.push(fallback_ids[i])
     }
+    fallback_ids.deinit()
     for var i = 0; i < last_files.len(); i += 1 {
         var sid = self.slot_for(last_files[i], shift)
         if sid >= 0 && !font_system_chain_contains(chain, sid) { chain.push(sid as u8) }
@@ -586,6 +588,11 @@ pub type font_system_after_t = struct {
     vec<font_file_t> tail_files
 }
 
+fn font_system_after_t.deinit(*self):void {
+    self.based_files.deinit()
+    self.tail_files.deinit()
+}
+
 // What a family continues with after its own fonts: fonts of the kind it is
 // based on, then the other kind's; configured other-kind fonts stay last.
 fn font_system_make_after(bool monospaced, vec<font_file_t> mono_files, vec<font_file_t> ui_files, bool mono_configured, bool ui_configured):font_system_after_t {
@@ -624,11 +631,19 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
     plan.picks.windows_dir = windows_fonts_dir
     var listed_mono = font_catalog_resolve_list(catalog, fonts.mono, platform)
     var listed_ui = font_catalog_resolve_list(catalog, fonts.ui, platform)
+    defer {
+        listed_mono.deinit()
+        listed_ui.deinit()
+    }
     var count = fonts.stacks.len()
     if count > FONT_SYSTEM_MAX_STACKS { count = FONT_SYSTEM_MAX_STACKS }
     var stack_files = vec<vec<font_file_t>>.alloc(&ac.heap, font_system_files_new(), 0)
     for var i = 0; i < count; i += 1 {
         stack_files.push(font_catalog_resolve_list(catalog, fonts.stacks[i].fonts, platform))
+    }
+    defer {
+        for i in 0..stack_files.len() { stack_files[i].deinit() }
+        stack_files.deinit()
     }
     // Every configured font: the interface's, the monospaced, then those of
     // the stacks.
@@ -644,7 +659,9 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
             if !font_candidates_file_in(configured, lists[i][k]) { configured.push(lists[i][k]) }
         }
     }
+    lists.deinit()
     var cand = font_candidates_load(platform, han, language, fontconfig_available, windows_fonts_dir, listed_mono, listed_ui)
+    defer cand.free_lists()
     var shift = font_match_weight_shift(fonts.weights.ui)
     var mono_shift = font_match_weight_shift(fonts.weights.mono)
 
@@ -668,15 +685,22 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
     plan.emoji_choice = cand.emoji
     var mono_configured = has_mono && font_candidates_file_in(listed_mono, mono_file)
     var ui_configured = font_candidates_file_in(listed_ui, ui_file)
-    if listed_mono.len() == 0 { listed_mono = cand.mono_rest }
-    if listed_ui.len() == 0 { listed_ui = cand.ui_rest }
-    var mono_files = font_system_ordered(has_mono, mono_file, listed_mono)
-    var ui_files = font_system_ordered(true, ui_file, listed_ui)
+    var mono_rest = listed_mono
+    var ui_rest = listed_ui
+    if mono_rest.len() == 0 { mono_rest = cand.mono_rest }
+    if ui_rest.len() == 0 { ui_rest = cand.ui_rest }
+    var mono_files = font_system_ordered(has_mono, mono_file, mono_rest)
+    var ui_files = font_system_ordered(true, ui_file, ui_rest)
+    defer {
+        mono_files.deinit()
+        ui_files.deinit()
+    }
 
     plan.place(ui_file, shift)
     if has_mono { plan.place(mono_file, mono_shift) }
     // The interface weight first: its set holds the emoji slot the others share.
     var first_fallbacks = plan.fallback_slot_ids(shift)
+    first_fallbacks.deinit()
     if configured.len() > 0 && plan.slots.len() < FONT_SYSTEM_SLOT_LIMIT {
         plan.has_configured_emoji = true
         plan.configured_emoji = plan.slots.len() as u8
@@ -692,6 +716,8 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
     plan.set_last_features(fonts.features.ui)
     plan.add_family_catalog(cand.math, after_ui.based_files, after_ui.tail_files, shift, false, catalog)
     plan.set_last_features(fonts.features.ui)
+    after_mono.deinit()
+    after_ui.deinit()
 
     for var i = 0; i < count; i += 1 {
         var stack = fonts.stacks[i]
@@ -703,6 +729,7 @@ pub fn font_system_load_catalog(font_set_t fonts, font_catalog_t catalog, int pl
         var after = font_system_make_after(stack.monospaced, mono_files, ui_files, mono_configured, ui_configured)
         plan.add_family_catalog(own, after.based_files, after.tail_files, stack_shift, stack.monospaced, catalog)
         plan.set_last_features(stack.features)
+        after.deinit()
     }
     plan.load_catalog_slots(catalog)
     return plan
@@ -852,6 +879,7 @@ fn font_system_open_at(ptr<font_catalog_t> catalog_ptr, int at, int instance, st
     }
     var catalog = *catalog_ptr
     var postscript = name
+    if postscript.len() == 0 && entry.file.has_postscript { postscript = entry.file.postscript }
     if postscript.len() == 0 {
         var ps = font_sfnt_postscript_name(sfnt)
         if ps.has { postscript = ps.value }
@@ -866,7 +894,10 @@ fn font_system_open_at(ptr<font_catalog_t> catalog_ptr, int at, int instance, st
             var named = font_var_instance_postscript_id(face, found[1])
             var instance_name = font_sfnt_name(face, named)
             var outlines = system_outline_new(entry.path, instance_name.value, face)
-            if outlines == null { return out }
+            if outlines == null {
+                instance_name.value.deinit()
+                return out
+            }
             var gained = font_var_instance_value(face, found[1], font_var_axis_index(face, 'wght')) - own
             out.sfnt = face
             out.system = outlines
@@ -986,10 +1017,15 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
     var entry = (*catalog_ptr).entries[at]
     var font = entry.sfnt
     var family = font_system_family_name(font)
+    defer family.value.deinit()
     if !family.has { return none }
     var embedded = font_str_starts_with(entry.path, 'embedded:')
     var prefix = ''
     var dir = ''
+    defer {
+        prefix.deinit()
+        dir.deinit()
+    }
     var listed = font_system_listed_catalog()
     if !embedded {
         prefix = font_weight_prefix(entry.path)
@@ -1019,6 +1055,8 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
                     pass += 1
                 } else if font_catalog_find_path(catalog, named) < 0 {
                     listed.load_file(named)
+                } else {
+                    named.deinit()
                 }
             }
             if pass == 2 {
@@ -1035,7 +1073,9 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
                 if embedded {
                     candidate = font_str_starts_with(other_entry.path, 'embedded:')
                 } else {
-                    candidate = font_weight_parent(other_entry.path) == dir && font_weight_sibling_named(other_entry.path, prefix)
+                    var beside = font_weight_parent(other_entry.path)
+                    candidate = beside == dir && font_weight_sibling_named(other_entry.path, prefix)
+                    beside.deinit()
                 }
             }
             if candidate {
@@ -1046,11 +1086,10 @@ fn font_system_sibling(ptr<font_catalog_t> catalog_ptr, int at, f32 shift):font_
                 if between && closer && font_system_attrs_shape_equal(other_attributes, attributes) && font_var_axis_index(other, 'wght') < 0 {
                     var other_family = font_system_family_name(other)
                     if other_family.has && other_family.value == family.value {
-                        var postscript = font_sfnt_postscript_name(other)
-                        var name = ''
-                        if postscript.has { name = postscript.value }
-                        best = font_system_sibling_t{at: k, listed: pass > 0, postscript: name, reached: weight - own}
+                        best.postscript.deinit()
+                        best = font_system_sibling_t{at: k, listed: pass > 0, postscript: font_sfnt_postscript_name(other).value, reached: weight - own}
                     }
+                    other_family.value.deinit()
                 }
             }
         }
@@ -1087,6 +1126,7 @@ fn font_system_instance(font_catalog_t catalog, string path, string postscript, 
                         best_instance = n
                         best_gained = weight - own
                     }
+                    named.value.deinit()
                 }
             }
         }

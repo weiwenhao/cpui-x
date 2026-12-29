@@ -89,8 +89,9 @@ pub fn app_runner_native_t.apply_frame_output(*self, ptr<frame_output_t> out):bo
     }
     // Placed before it shows, so as not to show where it was first.
     if out.has_window_position {
-        var monitors = platform_native_monitors(self.handle)
-        var to = platform_screens_position_at(platform_screens_read(platform_monitors_raw(monitors), !app_view_windows()), out.window_x, out.window_y, !app_view_windows())
+        var screens = platform_screens_of(self.handle, !app_view_windows())
+        var to = platform_screens_position_at(screens, out.window_x, out.window_y, !app_view_windows())
+        screens.deinit()
         if !platform_native_window_set_position(self.handle, to.x as i32, to.y as i32) { ok = false }
         self.sync_position()
     }
@@ -186,7 +187,17 @@ pub fn app_runner_native_t.apply_frame_output(*self, ptr<frame_output_t> out):bo
         ctx.repaint = true
     }
     if out.has_clipboard { platform_native_set_clipboard_text(out.clipboard) }
-    if out.has_clipboard_image { platform_native_set_clipboard_image(out.clipboard_image) }
+    if out.has_clipboard_image {
+        platform_native_set_clipboard_image(out.clipboard_image)
+        out.clipboard_image.png_data.deinit()
+        out.clipboard_image = clipboard_image_none()
+        self.runner.last_output.clipboard_image = clipboard_image_none()
+    }
+    if out.has_drag_out {
+        out.drag_out.deinit()
+        out.drag_out = drag_out_none()
+        self.runner.last_output.drag_out = drag_out_none()
+    }
     // Runner::frame: the screens are watched once the app reads them.
     if !self.screens_watched && ctx.window_state.monitors_read {
         self.screens_watched = true
@@ -195,7 +206,10 @@ pub fn app_runner_native_t.apply_frame_output(*self, ptr<frame_output_t> out):bo
     // Runner::frame: the application badge, for all windows, when it changed.
     if out.has_badge && (out.badge_has != self.badge_has || (out.badge_has && out.badge != self.badge)) {
         self.badge_has = out.badge_has
-        self.badge = out.badge
+        // The text is the interface's until the next one.
+        self.badge.deinit()
+        self.badge = ''
+        if out.badge.len() > 0 { self.badge = string.alloc(&ac.heap, out.badge.ref(), out.badge.len()) }
         var theme = ctx.theme()
         platform_native_set_badge(self.badge_has, self.badge, theme.danger, theme.danger_foreground)
     }

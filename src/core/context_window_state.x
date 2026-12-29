@@ -173,15 +173,15 @@ pub fn context_core_t.set_native_window(*self, bool has, platform_native_handle_
 pub fn context_window_state_t.screens(*self):bool {
     if self.monitors_read { return self.has_native || self.has_native_window }
     if !self.has_native_window { return false }
-    var read = platform_monitors(self.native_window)
+    var (found, bounds) = platform_monitors(self.native_window)
     frame_vec_clear(&self.monitors)
     frame_vec_clear(&self.monitor_bounds)
-    var found = read[0]
-    var bounds = read[1]
     for var i = 0; i < found.len(); i += 1 {
         self.monitors.push(found[i])
         self.monitor_bounds.push(bounds[i])
     }
+    found.deinit()
+    bounds.deinit()
     self.monitors_read = true
     return true
 }

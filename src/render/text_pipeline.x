@@ -1129,7 +1129,18 @@ vec<text_sequence_entry_t> g_text_sequences_old = []
 bool g_text_sequences_ready = false
 u64 g_text_sequences_revision = 0
 
+fn text_sequences_free(ptr<vec<text_sequence_entry_t>> list):void {
+    for var i = 0; i < list.len(); i += 1 {
+        var e = &(*list)[i]
+        e.unit.deinit()
+        e.value.glyphs.deinit()
+    }
+    list.deinit()
+}
+
 fn text_sequences_reset():void {
+    text_sequences_free(&g_text_sequences)
+    text_sequences_free(&g_text_sequences_old)
     g_text_sequences = vec<text_sequence_entry_t>.alloc(&ac.heap, text_sequence_entry_t{}, 0)
     g_text_sequences_old = vec<text_sequence_entry_t>.alloc(&ac.heap, text_sequence_entry_t{}, 0)
     g_text_sequences_ready = true
@@ -1162,13 +1173,16 @@ pub fn font_system_t.sequence(*self, f32 size, string unit):(bool, shaped_glyphs
         return (hit.ok, hit.value)
     }
     if g_text_sequences.len() >= glyph_sequence_entries() {
+        text_sequences_free(&g_text_sequences_old)
         g_text_sequences_old = g_text_sequences
         g_text_sequences = vec<text_sequence_entry_t>.alloc(&ac.heap, text_sequence_entry_t{}, 0)
     }
     var entry = text_sequence_entry_t{hash: hash, optical: optical}
     var old = text_sequences_find(&g_text_sequences_old, hash, optical, unit)
     if old >= 0 {
+        // It moves, with what it owns.
         entry = g_text_sequences_old[old]
+        g_text_sequences_old[old] = text_sequence_entry_t{}
     } else {
         entry.unit = string.alloc(&ac.heap, unit.ref(), unit.len())
         if emoji_presents_as_emoji(unit) {
@@ -1205,7 +1219,12 @@ fn text_system_shape_sequence(ptr<font_system_t> system, string unit, i16 optica
     var glyphs = text_system_shape_unit(system, slot, optical, unit, both)
     if both && glyphs.len() > 1 {
         var full = text_system_shape_unit(system, slot, optical, unit, false)
-        if full.len() > 0 && full.len() < glyphs.len() { glyphs = full }
+        if full.len() > 0 && full.len() < glyphs.len() {
+            glyphs.deinit()
+            glyphs = full
+        } else {
+            full.deinit()
+        }
     }
     if glyphs.len() == 0 { return (false, none) }
     return (true, shaped_glyphs_t{slot: slot, glyphs: glyphs})

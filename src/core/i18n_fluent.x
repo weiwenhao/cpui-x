@@ -80,7 +80,19 @@ fn fluent_arg_from_value(string name, fluent_value_t v):i18n_arg_t {
     if v.kind == 1 {
         return i18n_arg_t{name: name, kind: I18N_ARG_NUMBER, number: v.num as i64, number_value: v.num, has_min_fraction: v.has_min_fraction, min_fraction: v.min_fraction}
     }
-    return i18n_arg_t{name: name, kind: I18N_ARG_TEXT, text: v.text}
+    // The argument outlives `v`, so a text only lent to it is copied.
+    var text = v.text
+    if v.lent { text = i18n_slice(text, 0, text.len()) }
+    return i18n_arg_t{name: name, kind: I18N_ARG_TEXT, text: text}
+}
+
+// Frees the arguments fluent_eval_named_args made, with their names and texts.
+fn fluent_named_args_deinit(vec<i18n_arg_t> args):void {
+    for var i = 0; i < args.len(); i += 1 {
+        args[i].name.deinit()
+        args[i].text.deinit()
+    }
+    args.deinit()
 }
 
 pub fn i18n_arg_find(vec<i18n_arg_t> args, string name):int {
@@ -90,6 +102,7 @@ pub fn i18n_arg_find(vec<i18n_arg_t> args, string name):int {
     return -1
 }
 
+// `a` and `b` joined: a new string, or one of them as it is when the other is empty.
 pub fn i18n_concat(string a, string b):string {
     if a.len() == 0 { return b }
     if b.len() == 0 { return a }
@@ -106,7 +119,10 @@ pub fn i18n_concat(string a, string b):string {
 }
 
 pub fn i18n_concat3(string a, string b, string c):string {
-    return i18n_concat(i18n_concat(a, b), c)
+    var ab = i18n_concat(a, b)
+    var out = i18n_concat(ab, c)
+    if a.len() > 0 && b.len() > 0 && c.len() > 0 { ab.deinit() }
+    return out
 }
 
 pub fn i18n_i64_str(i64 n):string {
@@ -384,9 +400,11 @@ pub fn fluent_parse(string source):fluent_resource_t {
                 if raw_id.len() > 0 && raw_id[0] == 45 {
                     is_term = true
                     id = i18n_slice(raw_id, 1, raw_id.len())
+                    raw_id.deinit()
                 }
-                if raw_id.len() == 0 || (is_term && id.len() == 0) || !fluent_valid_id(id) {
+                if !fluent_valid_id(id) {
                     fluent_error(errors_ptr, line_no, 'invalid message id')
+                    id.deinit()
                 } else {
                     cur_kind = 1
                     if is_term { cur_kind = 2 }
@@ -438,6 +456,8 @@ pub fn fluent_parse(string source):fluent_resource_t {
                         brace_depth = fluent_brace_balance(source, pr[0], pr[1], 0)
                     }
                     handled_attr = true
+                } else {
+                    aname.deinit()
                 }
             }
         }
@@ -471,7 +491,7 @@ pub fn fluent_parse(string source):fluent_resource_t {
             var a = m.attributes[ai]
             fluent_validate_pattern(a.pattern, &dummy, errors_ptr, a.line)
         }
-        dummy.deinit()
+        i18n_strings_deinit(dummy)
     }
     return out
 }
@@ -661,6 +681,7 @@ fn fluent_validate_variant_key(string s, int a, int b, ptr<bool> ok):void {
         var qok = false
         fluent_parse_quoted_string(s, t[0], t[1], &next, &str, &qok)
         if qok && next == t[1] { *ok = true }
+        str.deinit()
         return
     }
     if fluent_is_digit(s[t[0]]) || ((s[t[0]] == 45 || s[t[0]] == 43) && t[0] + 1 < t[1] && fluent_is_digit(s[t[0] + 1])) {
@@ -752,6 +773,7 @@ fn fluent_validate_inline(string s, int a, int b, ptr<vec<string>> vars, ptr<vec
         var ok = false
         fluent_parse_quoted_string(s, t[0], t[1], &next, &text, &ok)
         if !ok || next != t[1] { fluent_error(errors, line, 'unterminated string literal') }
+        text.deinit()
         return
     }
     if c == 36 {
@@ -764,13 +786,14 @@ fn fluent_validate_inline(string s, int a, int b, ptr<vec<string>> vars, ptr<vec
         }
         var rr = fluent_trim_range(s, next2, t[1])
         if rr[0] < rr[1] { fluent_error(errors, line, 'expected end of placeable') }
-        i18n_ids_insert(vars, name)
+        if i18n_ids_has(*vars, name) { name.deinit() } else { i18n_ids_insert(vars, name) }
         return
     }
     if c == 45 && !(t[0] + 1 < t[1] && fluent_is_digit(s[t[0] + 1])) {
         var next3 = 0
         var name2 = ''
         fluent_id_parse(s, t[0] + 1, t[1], &next3, &name2)
+        defer name2.deinit()
         if name2.len() == 0 {
             fluent_error(errors, line, 'invalid term reference')
             return
@@ -780,6 +803,7 @@ fn fluent_validate_inline(string s, int a, int b, ptr<vec<string>> vars, ptr<vec
             var attr_next = 0
             var attr_name = ''
             fluent_id_parse(s, endpos + 1, t[1], &attr_next, &attr_name)
+            defer attr_name.deinit()
             if attr_name.len() == 0 {
                 fluent_error(errors, line, 'invalid term attribute')
                 return
@@ -837,10 +861,12 @@ fn fluent_validate_inline(string s, int a, int b, ptr<vec<string>> vars, ptr<vec
         var next5 = 0
         var name3 = ''
         fluent_id_parse(s, t[0], t[1], &next5, &name3)
+        defer name3.deinit()
         if next5 < t[1] && s[next5] == 46 {
             var attr_next2 = 0
             var attr_name2 = ''
             fluent_id_parse(s, next5 + 1, t[1], &attr_next2, &attr_name2)
+            defer attr_name2.deinit()
             if attr_name2.len() == 0 {
                 fluent_error(errors, line, 'invalid message attribute')
                 return
@@ -989,7 +1015,9 @@ fn fluent_validate_pattern(string s, ptr<vec<string>> vars, ptr<vec<fluent_error
                 }
                 // Validate this variant's pattern (relative line computed by full prefix).
                 var vbase = fluent_line_at(s, value_start, base_line)
-                fluent_validate_pattern(i18n_slice(s, value_start, marker), vars, errors, vbase)
+                var value = i18n_slice(s, value_start, marker)
+                fluent_validate_pattern(value, vars, errors, vbase)
+                value.deinit()
                 // For simplicity relative error lines inside variant patterns are
                 // adjusted by counting newlines from value_start; the slice call
                 // above gives a clean range for validation.
@@ -1025,6 +1053,8 @@ pub type fluent_value_t = struct {
     bool has_min_fraction
     int min_fraction
     bool ok
+    // The text is an argument's, which keeps it; any other text goes with the value.
+    bool lent
 }
 
 fn fluent_value_text(string text):fluent_value_t {
@@ -1053,6 +1083,7 @@ fn fluent_value_literal(string s, int a, int b):fluent_value_t {
     return out
 }
 
+// The text of `v`: its own, or a new one for a number.
 fn fluent_value_display(fluent_value_t v):string {
     if v.kind != 1 { return v.text }
     var val = i18n_f64_to_string(v.num)
@@ -1065,7 +1096,9 @@ fn fluent_value_display(fluent_value_t v):string {
         if dot >= 0 { frac = val.len() - dot - 1 }
         var missing = v.min_fraction - frac
         if dot < 0 {
-            val = i18n_concat(val, '.')
+            var pointed = i18n_concat(val, '.')
+            val.deinit()
+            val = pointed
             missing = v.min_fraction
         }
         if missing > 0 {
@@ -1075,7 +1108,10 @@ fn fluent_value_display(fluent_value_t v):string {
             }
             var zeros = string.alloc(&ac.heap, &z[0] as anyptr, z.len())
             z.deinit()
-            val = i18n_concat(val, zeros)
+            var padded = i18n_concat(val, zeros)
+            val.deinit()
+            zeros.deinit()
+            val = padded
         }
     }
     return val
@@ -1125,6 +1161,7 @@ fn fluent_value_operands(fluent_value_t v):(f64, i64, i64, i64, i64) {
     var a = v.num
     if a < 0.0 { a = -a }
     var s = i18n_f64_to_string(a)
+    defer s.deinit()
     var dot = -1
     for var i = 0; i < s.len(); i += 1 {
         if s[i] == 46 { dot = i; break }
@@ -1163,28 +1200,35 @@ fn fluent_value_operands(fluent_value_t v):(f64, i64, i64, i64, i64) {
 
 fn fluent_error_placeholder(string expr):string {
     var t = fluent_trim(expr)
+    defer t.deinit()
     if t.len() == 0 { return '{}' }
     var c = t[0]
     if c == 36 {
         var next = 0
         var name = ''
         fluent_id_parse(t, 1, t.len(), &next, &name)
-        if name.len() > 0 { return i18n_concat3('{', i18n_concat('$', name), '}') }
+        defer name.deinit()
+        if name.len() > 0 { return i18n_concat3('{$', name, '}') }
         return i18n_concat3('{', t, '}')
     }
     if c == 45 {
         var next2 = 0
         var name2 = ''
         fluent_id_parse(t, 1, t.len(), &next2, &name2)
+        defer name2.deinit()
         if name2.len() > 0 {
-            var base = i18n_concat3('{', i18n_concat('-', name2), '}')
             if next2 < t.len() && t[next2] == 46 {
                 var an = 0
                 var attr = ''
                 fluent_id_parse(t, next2 + 1, t.len(), &an, &attr)
-                if attr.len() > 0 { return i18n_concat3('{', i18n_concat3('-', name2, i18n_concat('.', attr)), '}') }
+                defer attr.deinit()
+                if attr.len() > 0 {
+                    var path = i18n_concat3(name2, '.', attr)
+                    defer path.deinit()
+                    return i18n_concat3('{-', path, '}')
+                }
             }
-            return base
+            return i18n_concat3('{-', name2, '}')
         }
         return i18n_concat3('{', t, '}')
     }
@@ -1192,15 +1236,19 @@ fn fluent_error_placeholder(string expr):string {
         var next3 = 0
         var name3 = ''
         fluent_id_parse(t, 0, t.len(), &next3, &name3)
+        defer name3.deinit()
         if next3 < t.len() && t[next3] == 40 {
-            return i18n_concat3('{', i18n_concat(name3, '()'), '}')
+            return i18n_concat3('{', name3, '()}')
         }
         if next3 < t.len() && t[next3] == 46 {
             var an2 = 0
             var attr2 = ''
             fluent_id_parse(t, next3 + 1, t.len(), &an2, &attr2)
+            defer attr2.deinit()
             if attr2.len() > 0 {
-                return i18n_concat3('{', i18n_concat3(name3, '.', attr2), '}')
+                var path = i18n_concat3(name3, '.', attr2)
+                defer path.deinit()
+                return i18n_concat3('{', path, '}')
             }
         }
         return i18n_concat3('{', name3, '}')
@@ -1209,8 +1257,8 @@ fn fluent_error_placeholder(string expr):string {
         var en = fluent_find_placeable_end(t, 0, t.len())
         if en > 0 {
             var inner = i18n_slice(t, 1, en)
-            var it = fluent_trim(inner)
-            return fluent_error_placeholder(it)
+            defer inner.deinit()
+            return fluent_error_placeholder(inner)
         }
     }
     return i18n_concat3('{', t, '}')
@@ -1310,11 +1358,13 @@ fn fluent_format_range(vec<fluent_message_t> messages, string s, int a, int b, v
         var arrow = fluent_find_arrow(s, er[0], er[1])
         var handled = false
         var value_text = ''
+        var value_lent = false
         if arrow < 0 {
             var evok = false
             var v = fluent_eval_inline(messages, s, er[0], er[1], args, lang, depth, counter, &evok)
             if evok {
                 value_text = fluent_value_display(v)
+                value_lent = v.lent
                 handled = true
             }
         } else {
@@ -1406,6 +1456,7 @@ fn fluent_format_range(vec<fluent_message_t> messages, string s, int a, int b, v
                         if selector.text == key.text { matched = true }
                     }
                 }
+                key.text.deinit()
                 var vr = fluent_trim_range(s, value_start, marker)
                 if is_default {
                     has_default = true
@@ -1418,6 +1469,7 @@ fn fluent_format_range(vec<fluent_message_t> messages, string s, int a, int b, v
                 }
                 if marker >= er[1] { pos = er[1] } else { pos = marker }
             }
+            if !selector.lent { selector.text.deinit() }
             handled = true
             if has_chosen {
                 value_text = fluent_format_range(messages, s, chosen_a, chosen_b, args, lang, depth + 1, counter)
@@ -1427,10 +1479,13 @@ fn fluent_format_range(vec<fluent_message_t> messages, string s, int a, int b, v
         }
         if handled {
             fluent_buf_append(&out, value_text, 0, value_text.len())
+            if !value_lent { value_text.deinit() }
         } else {
             var expr = i18n_slice(s, er[0], er[1])
             var ph = fluent_error_placeholder(expr)
             fluent_buf_append(&out, ph, 0, ph.len())
+            expr.deinit()
+            ph.deinit()
         }
         i = close + 1
     }
@@ -1453,12 +1508,14 @@ fn fluent_eval_inline(vec<fluent_message_t> messages, string s, int a, int b, ve
             *ok = true
             return fluent_value_text(text)
         }
+        text.deinit()
         return fluent_value_t{}
     }
     if c == 36 {
         var next2 = 0
         var name = ''
         fluent_id_parse(s, t[0] + 1, t[1], &next2, &name)
+        defer name.deinit()
         if name.len() == 0 { return fluent_value_t{} }
         var rr = fluent_trim_range(s, next2, t[1])
         if rr[0] < rr[1] { return fluent_value_t{} }
@@ -1471,15 +1528,17 @@ fn fluent_eval_inline(vec<fluent_message_t> messages, string s, int a, int b, ve
             nv.min_fraction = args[at].min_fraction
             return nv
         }
-        return fluent_value_text(args[at].text)
+        return fluent_value_t{kind: 0, text: args[at].text, ok: true, lent: true}
     }
     if c == 45 && !(t[0] + 1 < t[1] && fluent_is_digit(s[t[0] + 1])) {
         var next3 = 0
         var name2 = ''
         fluent_id_parse(s, t[0] + 1, t[1], &next3, &name2)
+        defer name2.deinit()
         if name2.len() == 0 { return fluent_value_t{} }
         var has_attr = false
         var attr_name = ''
+        defer attr_name.deinit()
         if next3 < t[1] && s[next3] == 46 {
             var an = 0
             fluent_id_parse(s, next3 + 1, t[1], &an, &attr_name)
@@ -1490,6 +1549,7 @@ fn fluent_eval_inline(vec<fluent_message_t> messages, string s, int a, int b, ve
         // Terms always shadow outer arguments with local_args (empty when no
         // call arguments are written), and only named arguments are exposed.
         var local_args = vec<i18n_arg_t>.alloc(&ac.heap, i18n_arg_t{}, 0)
+        defer fluent_named_args_deinit(local_args)
         if next3 < t[1] && s[next3] == 40 {
             var close = -1
             var pd = 0
@@ -1546,6 +1606,7 @@ fn fluent_eval_inline(vec<fluent_message_t> messages, string s, int a, int b, ve
         var next5 = 0
         var name3 = ''
         fluent_id_parse(s, t[0], t[1], &next5, &name3)
+        defer name3.deinit()
         if next5 < t[1] && s[next5] == 40 {
             // CPUI's translations create FluentBundle::new_concurrent without
             // add_builtins(), so every function reference is unresolved.
@@ -1555,6 +1616,7 @@ fn fluent_eval_inline(vec<fluent_message_t> messages, string s, int a, int b, ve
             var an2 = 0
             var attr_name2 = ''
             fluent_id_parse(s, next5 + 1, t[1], &an2, &attr_name2)
+            defer attr_name2.deinit()
             if attr_name2.len() == 0 { return fluent_value_t{} }
             var rr4 = fluent_trim_range(s, an2, t[1])
             if rr4[0] < rr4[1] { return fluent_value_t{} }

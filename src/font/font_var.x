@@ -922,6 +922,8 @@ fn fv_load(font_sfnt_t f, font_coords_t coords, int gid, int depth, ptr<fv_outli
         var ey = vec<int>.alloc(&ac.heap, 0, 4)
         var none = font_sfnt_points_t{}
         if fv_glyph_deltas(f, gid, coords, 4, &none, ex, ey) { out.phantom = out.phantom + (fv_fixed_round(ex[0]) as f32) }
+        ex.deinit()
+        ey.deinit()
         return true
     }
     if b - a < 10 { return false }
@@ -966,6 +968,10 @@ fn fv_load_composite(font_sfnt_t f, font_coords_t coords, int gid, int base, int
     if count < 0 || count > 64 { return false }
     var dx = vec<int>.alloc(&ac.heap, 0, count + 4)
     var dy = vec<int>.alloc(&ac.heap, 0, count + 4)
+    defer {
+        dx.deinit()
+        dy.deinit()
+    }
     var none = font_sfnt_points_t{}
     var have = fv_glyph_deltas(f, gid, coords, count + 4, &none, dx, dy)
     out.phantom = phantom
@@ -1020,8 +1026,6 @@ fn fv_load_composite(font_sfnt_t f, font_coords_t coords, int gid, int base, int
             }
         }
     }
-    dx.deinit()
-    dy.deinit()
     return true
 }
 

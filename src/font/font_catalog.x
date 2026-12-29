@@ -251,15 +251,19 @@ fn font_catalog_can_draw(font_catalog_t catalog, font_file_t file):bool {
 // Finds a family by normalized family name, PostScript name and full name.
 pub fn font_catalog_find_name(font_catalog_t catalog, string name):int {
     var wanted = font_str_trim(name)
+    defer wanted.deinit()
     if wanted.len() == 0 { return -1 }
     for var i = 0; i < catalog.entries.len(); i += 1 {
         var f = catalog.entries[i].sfnt
         if f.ok {
             var family = font_sfnt_family(f)
+            defer family.deinit()
             if family.len() > 0 && font_normalize_equal(family, wanted) { return i }
             var ps = font_sfnt_postscript_name(f)
+            defer ps.value.deinit()
             if ps.has && (ps.value == wanted || font_normalize_equal(ps.value, wanted)) { return i }
             var full = font_sfnt_name(f, 4)
+            defer full.value.deinit()
             if full.has && (full.value == wanted || font_normalize_equal(full.value, wanted)) { return i }
         }
     }
@@ -287,12 +291,15 @@ pub fn font_catalog_find_bytes(font_catalog_t catalog, anyptr data, int len):int
 // bold+italic, then bold alone, then italic alone, then regular.
 pub fn font_catalog_find_styled(font_catalog_t catalog, string family, bool bold, bool italic):int {
     var wanted = font_str_trim(family)
+    defer wanted.deinit()
     if wanted.len() == 0 { return -1 }
     var best = -1
     var best_score = -1
     for var i = 0; i < catalog.entries.len(); i += 1 {
         var f = catalog.entries[i].sfnt
-        if f.ok && font_normalize_equal(font_sfnt_family(f), wanted) {
+        var named = font_sfnt_family(f)
+        defer named.deinit()
+        if f.ok && font_normalize_equal(named, wanted) {
             var flags = font_sfnt_style_flags(f)
             var score = 0
             if bold && italic {

@@ -21,10 +21,23 @@ pub type platform_native_monitor_t = struct {
     render.rect_t work
 }
 
+// screens::read of the screens `h` can be on.
+fn platform_screens_of(platform_native_handle_t h, bool is_macos):vec<platform_screen_t> {
+    var handles = platform_native_monitors(h)
+    defer handles.deinit()
+    return platform_screens_from(handles, is_macos)
+}
+
+fn platform_screens_from(vec<platform_native_monitor_t> handles, bool is_macos):vec<platform_screen_t> {
+    var raws = platform_monitors_raw(handles)
+    defer raws.deinit()
+    return platform_screens_read(raws, is_macos)
+}
+
 // platform::monitors on what the backend read: the screens laid out (screens::read), each a
 // Monitor with its work area within its bounds, and the bounds of each in physical pixels.
 pub fn platform_monitors_from(vec<platform_native_monitor_t> handles, bool is_macos):(vec<monitor_t>, vec<render.rect_t>) {
-    var screens = platform_screens_read(platform_monitors_raw(handles), is_macos)
+    var screens = platform_screens_from(handles, is_macos)
     var monitors = vec<monitor_t>.alloc(&ac.heap, monitor_t{}, 0)
     var physical = vec<render.rect_t>.alloc(&ac.heap, render.rect_t{}, 0)
     for var i = 0; i < screens.len(); i += 1 {
@@ -44,6 +57,7 @@ pub fn platform_monitors_from(vec<platform_native_monitor_t> handles, bool is_ma
         })
         physical.push(bounds)
     }
+    screens.deinit()
     return (monitors, physical)
 }
 
@@ -51,6 +65,7 @@ pub fn platform_monitors_from(vec<platform_native_monitor_t> handles, bool is_ma
 // without a native window.
 pub fn platform_monitors(platform_native_handle_t h):(vec<monitor_t>, vec<render.rect_t>) {
     var handles = platform_native_monitors(h)
+    defer handles.deinit()
     return platform_monitors_from(handles, platform_native_backend_name() == 'appkit-dynamic')
 }
 

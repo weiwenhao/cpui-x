@@ -337,22 +337,28 @@ fn jp_msg_t.quoted(*self):string {
     return q.text()
 }
 
+// The text of the last error is the caller's: free leaves it.
+fn jpeg_decoder_t.set_error(*self, string text):void {
+    self.error.deinit()
+    self.error = text
+}
+
 // DecodeErrors::Format / FormatStatic
 fn jpeg_decoder_t.fail(*self, string text):bool {
     var m = jp_msg_t{}
     m.s(text)
-    self.error = m.quoted()
+    self.set_error(m.quoted())
     return false
 }
 
 fn jpeg_decoder_t.fail_quoted(*self, ptr<jp_msg_t> m):bool {
-    self.error = m.quoted()
+    self.set_error(m.quoted())
     return false
 }
 
 // the variants that print a prefix and their text unquoted
 fn jpeg_decoder_t.fail_plain(*self, ptr<jp_msg_t> m):bool {
-    self.error = m.text()
+    self.set_error(m.text())
     return false
 }
 
@@ -364,7 +370,7 @@ fn jpeg_decoder_t.fail_io(*self, int found, int expected):bool {
     m.s(' but found ')
     m.i(found)
     m.c(10)
-    self.error = m.text()
+    self.set_error(m.text())
     return false
 }
 
@@ -376,7 +382,7 @@ fn jpeg_decoder_t.fail_huffman(*self, string text):bool {
 }
 
 fn jpeg_decoder_t.fail_exhausted(*self):bool {
-    self.error = 'Exhausted data in the image'
+    self.set_error('Exhausted data in the image')
     return false
 }
 
@@ -879,7 +885,7 @@ fn jpeg_decoder_t.parse_start_of_frame(*self):bool {
         return self.fail_quoted(&m)
     }
     if img_width == 0 || img_height == 0 {
-        self.error = 'Image width or height is set to zero, cannot continue'
+        self.set_error('Image width or height is set to zero, cannot continue')
         return false
     }
     var num_components = self.u8e()
@@ -1445,6 +1451,6 @@ pub fn jpeg_decoder_t.decode_into(*self, anyptr out, int out_len):bool {
     } else {
         ok = self.decode_mcu_ycbcr_baseline(out, out_len)
     }
-    if ok { self.error = '' }
+    if ok { self.set_error('') }
     return ok
 }

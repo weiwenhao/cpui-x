@@ -167,6 +167,26 @@ pub fn renderer_software_t.set_occluded(*self, bool occluded):void {
     }
 }
 
+// Frees the renderer with its pixels and caches. The fonts and the wallpaper are not its own.
+pub fn renderer_software_t.deinit(*self):void {
+    self.glyphs.free_outlines()
+    if self.glyph_queue != null { self.glyph_queue.deinit() }
+    if self.rings != null { self.rings.deinit() }
+    self.glyphs.deinit()
+    self.strokes.deinit()
+    self.scratch.release()
+    if self.buffers.len() == 0 { self.pixels.deinit() }
+    for i in 0..self.buffers.len() { self.buffers[i].deinit() }
+    self.buffers.deinit()
+    self.surfaces.deinit()
+    self.buffer_drawn.deinit()
+    self.state.base.deinit()
+    self.state.wall_xmap.deinit()
+    self.state.wall_ymap.deinit()
+    self.state.wall_rects.deinit()
+    self.state.wall_row.deinit()
+}
+
 // Nothing is drawn for a while: the system may take the pixels when it needs memory. A frame that finds them gone is
 // drawn in full.
 pub fn renderer_software_t.rest(*self) {
@@ -506,7 +526,10 @@ fn renderer_software_t.fill_wall(*self, irect_t area, u32 background, covered_op
             canvas.fill_layered(background, 0 as anyptr as ptr<rect_color_t>, 0)
         }
     }
-    if self.state.wall_row.len() < canvas.width { self.state.wall_row = vec<u32>.alloc(&ac.heap, 0 as u32, canvas.width) }
+    if self.state.wall_row.len() < canvas.width {
+        self.state.wall_row.deinit()
+        self.state.wall_row = vec<u32>.alloc(&ac.heap, 0 as u32, canvas.width)
+    }
     var first = 0 as anyptr as ptr<rect_color_t>
     if rects.len() > 0 { first = &(*rects)[0] as anyptr as ptr<rect_color_t> }
     canvas.wall_layered(wall, k, first, rects.len(), &self.state.wall_row[0])

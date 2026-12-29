@@ -127,6 +127,12 @@ pub fn line_strips_t.clear(*self):void {
     self.full = false
 }
 
+fn line_strips_t.deinit(*self):void {
+    self.places.deinit()
+    libc.free(self.pixels)
+    libc.free(self as anyptr)
+}
+
 // A frame starts, with room for `limit` bytes; the queue of glyphs is empty.
 pub fn line_strips_t.new_frame(*self, int limit):void {
     self.frame += 1

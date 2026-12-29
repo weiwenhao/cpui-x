@@ -772,10 +772,11 @@ fn ui_core_t.ui_text_input_show(*self, ui_text_input_t b):ui_core_response_t {
     }
     var hi = st.history_index(id)
     if hi >= 0 { st.histories[hi].seen = self.ctx.frames }
-    var set_by_access = self.ctx.take_access_value(id)
-    if set_by_access[0] && !b.is_read_only {
-        if editor.set(self, set_by_access[1]) { response.changed = true }
+    var (is_set, given) = self.ctx.take_access_value(id)
+    if is_set && !b.is_read_only {
+        if editor.set(self, given) { response.changed = true }
     }
+    given.deinit()
     if cleared && (*editor.value).len() > 0 {
         editor.replace(self, 0, (*editor.value).len(), null, 0, EDIT_JOIN_NEVER)
         response.changed = true
@@ -1294,4 +1295,24 @@ fn ui_text_input_shown_range(string value, bool password, int start, int end):ui
 // The Content::Input of element `el`.
 pub fn ui_core_t.input_of(*self, ptr<ui_core_content_t> el):ptr<ui_text_input_content_t> {
     return &self.ctx.text_inputs.contents[el.payload as int]
+}
+
+fn ui_text_inputs_t.deinit(*self):void {
+    for i in 0..self.histories.len() { self.histories[i].history.deinit() }
+    for i in 0..self.wraps.len() {
+        self.wraps[i].wrapped.deinit()
+        self.wraps[i].lines.deinit()
+    }
+    for i in 0..self.requests.len() { self.requests[i].text.deinit() }
+    self.scratch_lines.deinit()
+    self.carets.deinit()
+    self.histories.deinit()
+    self.wraps.deinit()
+    self.requests.deinit()
+    self.lines.deinit()
+    self.highlights.deinit()
+    self.contents.deinit()
+    self.editables.deinit()
+    self.composed.deinit()
+    self.followed_preedit.deinit()
 }

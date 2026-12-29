@@ -103,6 +103,7 @@ pub fn font_weight_named_file(string path, f32 weight):string {
     }
     if dash < 0 || dot < dash { return '' }
     var own = font_str_slice(path, dash + 1, dot)
+    defer own.deinit()
     var step = -1
     var known = false
     for var i = 0; i < FONT_WEIGHT_NAMES; i += 1 {
@@ -110,5 +111,11 @@ pub fn font_weight_named_file(string path, f32 weight):string {
         if weight == ((i + 1) * 100) as f32 { step = i }
     }
     if !known || step < 0 { return '' }
-    return font_str_concat3(font_str_slice(path, 0, dash + 1), names[step], font_str_slice(path, dot, path.len()))
+    var head = font_str_slice(path, 0, dash + 1)
+    var tail = font_str_slice(path, dot, path.len())
+    defer {
+        head.deinit()
+        tail.deinit()
+    }
+    return font_str_concat3(head, names[step], tail)
 }

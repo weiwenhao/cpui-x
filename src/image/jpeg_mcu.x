@@ -837,7 +837,7 @@ fn jpeg_decoder_t.handle_rst_main(*self, ptr<jp_bits_t> stream):bool {
             stream.marker = marker
             stream.has_marker = true
         } else {
-            self.error = ''
+            self.set_error('')
         }
     }
     if self.todo == 0 { self.handle_rst(stream) }
@@ -1161,7 +1161,7 @@ fn jpeg_decoder_t.decode_mcu_ycbcr_progressive(*self, anyptr pixels, int plen):b
 fn jpeg_decoder_t.decode_progressive_scans(*self, ptr<jp_bits_t> stream, ptr<jp_bufs4_t> block):bool {
     var seen_scans = 1
     if !self.parse_entropy_coded_data(stream, block) {
-        self.error = ''
+        self.set_error('')
         return true
     }
     if !stream.has_marker { return self.fail('Marker missing where expected') }
@@ -1174,12 +1174,12 @@ fn jpeg_decoder_t.decode_progressive_scans(*self, ptr<jp_bits_t> stream, ptr<jp_
             stream.spec_start = self.spec_start
             stream.spec_end = self.spec_end
             if !self.parse_entropy_coded_data(stream, block) {
-                self.error = ''
+                self.set_error('')
                 break
             }
             var next = self.get_marker(stream)
             if next < 0 {
-                self.error = ''
+                self.set_error('')
                 break
             }
             marker = next
@@ -1195,7 +1195,7 @@ fn jpeg_decoder_t.decode_progressive_scans(*self, ptr<jp_bits_t> stream, ptr<jp_
         }
         var next = self.get_marker(stream)
         if next < 0 {
-            self.error = ''
+            self.set_error('')
             break
         }
         marker = next

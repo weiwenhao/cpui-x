@@ -113,6 +113,8 @@ pub fn platform_native_window_rect(platform_native_handle_t h):platform_native_w
     return platform_native_window_info_t{width: w.width, height: w.height, visible: w.visible}
 }
 
+pub fn platform_native_turn_begin():anyptr { return null }
+pub fn platform_native_turn_end(anyptr turn):void {}
 pub fn platform_native_pump():int {
     if g_wl_fd >= 0 { for wl_read(0) && g_wl_events_len < WL_EVENTS {} }
     wl_repeat()

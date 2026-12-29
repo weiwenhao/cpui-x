@@ -112,6 +112,22 @@ fn i18n_lang_split(string tag):vec<string> {
     return out
 }
 
+// Frees a list of strings and the strings in it.
+fn i18n_strings_deinit(vec<string> list):void {
+    for var i = 0; i < list.len(); i += 1 {
+        list[i].deinit()
+    }
+    list.deinit()
+}
+
+// Frees the texts of a langid that i18n_lang_parse made.
+fn i18n_lang_deinit(langid_t li):void {
+    li.language.deinit()
+    li.script.deinit()
+    li.region.deinit()
+    i18n_strings_deinit(li.variants)
+}
+
 fn i18n_lang_sort_variants(ptr<vec<string>> vs):void {
     for var i = 1; i < (*vs).len(); i += 1 {
         var v = (*vs)[i]
@@ -130,10 +146,14 @@ pub fn i18n_lang_parse(string tag):(bool, langid_t) {
     var none = langid_t{language: '', script: '', region: '', variants: vec<string>.alloc(&ac.heap, '', 0)}
     if tag.len() == 0 { return (false, none) }
     var subs = i18n_lang_split(tag)
-    if !i18n_lang_valid_language(subs[0]) { subs.deinit(); return (false, none) }
+    defer i18n_strings_deinit(subs)
+    if !i18n_lang_valid_language(subs[0]) { return (false, none) }
     var out = langid_t{language: '', script: '', region: '', variants: vec<string>.alloc(&ac.heap, '', 0)}
     out.language = i18n_lang_lower(subs[0])
-    if out.language == 'und' { out.language = '' }
+    if out.language == 'und' {
+        out.language.deinit()
+        out.language = ''
+    }
     var pos = 1
     var idx = 1
     for idx < subs.len() {
@@ -145,9 +165,8 @@ pub fn i18n_lang_parse(string tag):(bool, langid_t) {
                 pos = 2
                 accepted = true
             } else if i18n_lang_valid_region(st) {
-                out.region = i18n_lang_lower(st)
-                if out.region.len() == 2 { out.region = i18n_lang_upper(out.region) }
                 // Region uppercases both letters; digits unchanged.
+                out.region = i18n_lang_upper(st)
                 pos = 3
                 accepted = true
             } else if i18n_lang_valid_variant(st) {
@@ -157,8 +176,7 @@ pub fn i18n_lang_parse(string tag):(bool, langid_t) {
             }
         } else if pos == 2 {
             if i18n_lang_valid_region(st) {
-                out.region = i18n_lang_lower(st)
-                if out.region.len() == 2 { out.region = i18n_lang_upper(out.region) }
+                out.region = i18n_lang_upper(st)
                 pos = 3
                 accepted = true
             } else if i18n_lang_valid_variant(st) {
@@ -175,14 +193,13 @@ pub fn i18n_lang_parse(string tag):(bool, langid_t) {
         if !accepted { break }
         idx += 1
     }
-    subs.deinit()
-    if idx != i18n_lang_split_count(tag) { out.variants.deinit(); return (false, none) }
+    if idx != i18n_lang_split_count(tag) { i18n_lang_deinit(out); return (false, none) }
     // deduplicate + sort like unic-langid's Variants collection
     i18n_lang_sort_variants(&out.variants)
     if out.variants.len() > 1 {
         var ded = vec<string>.alloc(&ac.heap, '', 0)
         for var k = 0; k < out.variants.len(); k += 1 {
-            if !i18n_ids_has(ded, out.variants[k]) { ded.push(out.variants[k]) }
+            if !i18n_ids_has(ded, out.variants[k]) { ded.push(out.variants[k]) } else { out.variants[k].deinit() }
         }
         out.variants.deinit()
         out.variants = ded
@@ -238,6 +255,7 @@ fn i18n_lang_set_parts(ptr<langid_t> li, string language, string script, string 
 // Mutates li and returns true when a likely-subtags entry applies.
 pub fn i18n_lang_maximize(ptr<langid_t> li):bool {
     var s = i18n_lang_to_string(*li)
+    defer s.deinit()
     if s == 'en' { i18n_lang_set_parts(li, 'en', 'Latn', 'US'); return true }
     if s == 'fr' { i18n_lang_set_parts(li, 'fr', 'Latn', 'FR'); return true }
     if s == 'sr' { i18n_lang_set_parts(li, 'sr', 'Cyrl', 'SR'); return true }
@@ -271,16 +289,20 @@ pub fn i18n_lang_negotiate_lookup(vec<langid_t> available, vec<langid_t> request
         if m >= 0 { return m }
         if i18n_lang_maximize(&req) {
             m = i18n_lang_find(available, req, true, false)
-            if m >= 0 { return m }
         }
+        // A region maximize made is this turn's; the one `requested` holds is not.
+        var region = req.region
+        defer { if region.ref() != requested[ri].region.ref() { region.deinit() } }
+        if m >= 0 { return m }
         req.variants = vec<string>.alloc(&ac.heap, '', 0)
         m = i18n_lang_find(available, req, true, true)
         if m >= 0 { return m }
         req.region = ''
         if i18n_lang_maximize(&req) {
             m = i18n_lang_find(available, req, true, false)
-            if m >= 0 { return m }
         }
+        req.region.deinit()
+        if m >= 0 { return m }
         req.region = ''
         m = i18n_lang_find(available, req, true, true)
         if m >= 0 { return m }

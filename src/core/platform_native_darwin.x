@@ -654,7 +654,9 @@ fn mac_track_mouse(ak.ns_window_t win):void {
     win.set_accepts_mouse_moved_events(true)
     var view = win.content_view()
     ak.ns_tracking_area_options_t options = ak.NS_TRACKING_MOUSE_ENTERED_AND_EXITED | ak.NS_TRACKING_ACTIVE_ALWAYS | ak.NS_TRACKING_IN_VISIBLE_RECT
-    view.add_tracking_area(ak.ns_tracking_area_t.alloc().init_with_rect_options_owner_user_info(objc.rect_t{}, options, view as anyptr, null))
+    var area = ak.ns_tracking_area_t.alloc().init_with_rect_options_owner_user_info(objc.rect_t{}, options, view as anyptr, null)
+    view.add_tracking_area(area)
+    objc.release(area as anyptr)
 }
 
 pub fn platform_native_window_destroy(platform_native_handle_t h):bool {
@@ -752,6 +754,10 @@ pub fn platform_native_poll_event():platform_native_event_t {
     g_mac_q_count -= 1
     return out
 }
+
+// What the system lends between the two is given back.
+pub fn platform_native_turn_begin():anyptr { return objc.pool_open() }
+pub fn platform_native_turn_end(anyptr turn):void { objc.pool_close(turn) }
 
 // Drain the application's NSEvent queue without blocking (untilDate is
 // distantPast, default run-loop mode) and map each event into the normalized
@@ -1517,6 +1523,7 @@ fn mac_cursor_slot(u64 window, bool create):int {
 fn mac_forget_cursor(u64 window):void {
     for var i = 0; i < g_mac_cursor_count; i += 1 {
         if g_mac_cursor_window[i] == window {
+            objc.release(g_mac_cursor_object[i] as anyptr)
             for var j = i; j < g_mac_cursor_count - 1; j += 1 {
                 g_mac_cursor_window[j] = g_mac_cursor_window[j + 1]
                 g_mac_cursor_object[j] = g_mac_cursor_object[j + 1]
@@ -1545,6 +1552,7 @@ fn mac_webkit_cursor(string name):ak.ns_cursor_t {
     if image == null { return ak.ns_cursor_t.arrow_cursor() }
     var info = ns.ns_dictionary_t.dictionary_with_contents_of_file(path.string_by_appending_path_component(ns.text('info.plist')))
     var at = (info.object_for_key(ns.text('hotx') as anyptr) as ns.ns_number_t).double_value()
+    defer objc.release(image as anyptr)
     return ak.ns_cursor_t.alloc().init_with_image_hot_spot(image, objc.point(at, at))
 }
 
@@ -1678,6 +1686,9 @@ pub fn platform_native_window_set_cursor(platform_native_handle_t h, int icon):b
     var slot = mac_cursor_slot(h.id, true)
     if slot < 0 { return false }
     if g_mac_cursor_object[slot] == cursor { return true }
+    // AppKit makes some cursors anew each time and does not keep them.
+    objc.retain(cursor as anyptr)
+    objc.release(g_mac_cursor_object[slot] as anyptr)
     g_mac_cursor_object[slot] = cursor
     g_mac_cursor_icon[slot] = icon
     win.invalidate_cursor_rects_for_view(win.content_view())
@@ -2373,6 +2384,7 @@ fn mac_drop_perform_drag(anyptr self, objc.sel_t sel, anyptr sender):bool {
     if taken {
         var at = mac_drop_place(view, info)
         mac_drop_state(slot).dropped(files, text[0], text[1], at[0], at[1])
+        files.deinit()
     } else {
         mac_drop_state(slot).left()
     }

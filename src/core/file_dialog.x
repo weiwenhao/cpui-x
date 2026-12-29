@@ -64,6 +64,9 @@ pub fn file_dialog_t.with_filter(self, string name, vec<string> extensions):file
     return d
 }
 
+// Frees the list of filters; the names and extensions in it stay the application's.
+pub fn file_dialog_t.deinit(*self):void { self.filters.deinit() }
+
 // Rust cfg!(all(unix, not(any(target_vendor = "apple", target_os = "android"))))
 // decides whether the locale supplies the title. This port takes that
 // predicate as a parameter so both branches can be exercised.
@@ -169,7 +172,8 @@ pub fn file_dialog_linux_like():bool {
 // ---- impl Ui (file_dialog.rs) ----
 
 // Ui::show_file_dialog: shows `dialog` after this frame; its outcome comes back by `key` in a
-// later frame, through file_dialog_result or file_dialog_outcome. One dialog per window at a time.
+// later frame, through file_dialog_result or file_dialog_outcome. One dialog per window at a time. The dialog stays the
+// application's, which may free it (file_dialog_t.deinit) once it closed.
 pub fn ui_core_t.show_file_dialog(*self, string key, file_dialog_t dialog):void {
     self.ctx.window_state.file_dialog = file_dialog_pending_new(file_dialog_id_str(key), dialog, self.locale, file_dialog_linux_like())
 }
@@ -193,7 +197,7 @@ pub fn ui_core_t.file_dialog_outcome(*self, string key):file_dialog_outcome_t {
 }
 
 // Ui::file_dialog_result: the paths chosen in the dialog shown with `key`, in the frame it closed
-// with a choice.
+// with a choice. They last until another dialog closes: copy what is kept.
 pub fn ui_core_t.file_dialog_result(*self, string key):(bool, vec<string>) {
     var outcome = self.file_dialog_outcome(key)
     return (outcome.kind == FILE_DIALOG_OUTCOME_CHOSEN, outcome.paths)

@@ -114,10 +114,7 @@ pub fn notify_shared_t.click(*self, string key):void {
 }
 
 pub fn notify_shared_t.take_clicks(*self):vec<string> {
-    var out = vec<string>.alloc(&ac.heap, '', 0)
-    for var i = 0; i < self.clicks.len(); i += 1 {
-        out.push(self.clicks[i])
-    }
+    var out = self.clicks
     self.clicks = vec<string>.alloc(&ac.heap, '', 0)
     return out
 }

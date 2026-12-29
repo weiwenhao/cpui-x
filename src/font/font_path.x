@@ -39,6 +39,7 @@ pub fn font_path_normalize(string name):string {
     for var i = 0; i < name.len(); i += 1 {
         if !font_norm_skip(name[i]) { out.push(font_lower(name[i])) }
     }
+    defer out.deinit()
     if out.len() == 0 { return '' }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
 }
@@ -49,6 +50,7 @@ fn font_path_ascii_lower(string name):string {
     for var i = 0; i < name.len(); i += 1 {
         out.push(font_lower(name[i]))
     }
+    defer out.deinit()
     if out.len() == 0 { return '' }
     return string.alloc(&ac.heap, &out[0] as anyptr, out.len())
 }
@@ -102,6 +104,7 @@ pub fn font_path_select(anyptr data, int len, font_file_t file):(bool, int, bool
         for var i = 0; i < count; i += 1 {
             var f = font_sfnt_open(data, len, i as u32)
             var n = font_sfnt_name(f, 6)
+            defer n.value.deinit()
             if f.ok && n.has && n.value == file.postscript {
                 index = i
                 break
@@ -147,6 +150,7 @@ pub fn font_path_exact(string name):font_file_t {
     if found.path.len() > 0 { return found }
     if !system_outline_supported() { return font_file_t{} }
     var lower = font_path_ascii_lower(name)
+    defer lower.deinit()
     var path = ''
     if lower == 'sf mono' { path = '/System/Library/Fonts/SFNSMono.ttf' }
     if lower == 'sf pro' { path = '/System/Library/Fonts/SFNS.ttf' }
@@ -171,10 +175,13 @@ pub fn font_spec_resolve(font_spec_t spec):font_file_t { return spec.resolve() }
 pub fn font_path_built_in(anyptr bytes, int len):font_file_t {
     var a = font_path_decimal(bytes as int)
     var b = font_path_decimal(len)
-    var prefix = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
-    prefix.push(0)
-    var head = string.alloc(&ac.heap, &prefix[0] as anyptr, 1)
-    return font_file_first(font_str_concat(font_str_concat3(head, 'built-in/', a), font_str_concat('/', b)))
+    var head = font_str_concat3('\0', 'built-in/', a)
+    defer {
+        a.deinit()
+        b.deinit()
+        head.deinit()
+    }
+    return font_file_first(font_str_concat3(head, '/', b))
 }
 
 fn font_path_decimal(int value):string {
@@ -187,6 +194,10 @@ fn font_path_decimal(int value):string {
         v = v / 10
     }
     var out = vec<u8>.alloc(&ac.heap, 0 as u8, digits.len())
+    defer {
+        digits.deinit()
+        out.deinit()
+    }
     for var i = 0; i < digits.len(); i += 1 {
         out[i] = digits[digits.len() - 1 - i]
     }
@@ -200,7 +211,11 @@ pub fn font_spec_t.resolve(self):font_file_t {
         if font_path_is_file(self.name) { return font_file_first(self.name) }
         return font_file_t{}
     }
-    if self.kind == FONT_SPEC_NAME { return font_path_resolve_name(font_str_trim(self.name)) }
+    if self.kind == FONT_SPEC_NAME {
+        var name = font_str_trim(self.name)
+        defer name.deinit()
+        return font_path_resolve_name(name)
+    }
     if self.kind == FONT_SPEC_BYTES { return font_path_built_in(self.bytes, self.bytes_len) }
     if self.kind == FONT_SPEC_GENERIC {
         var platform = font_path_platform()
@@ -223,6 +238,7 @@ pub fn font_spec_t.check(self):(bool, int) {
         return (false, FONT_ERROR_UNSUPPORTED)
     }
     var data = font_path_load(file.path)
+    defer data.deinit()
     if data.len() > 0 && font_path_opens(&data[0] as anyptr, data.len(), file.path, file) { return (true, 0) }
     return (false, FONT_ERROR_UNSUPPORTED)
 }
@@ -231,7 +247,11 @@ pub fn font_spec_t.check(self):(bool, int) {
 pub fn font_spec_t.debug(self):string {
     if self.kind == FONT_SPEC_NAME { return font_str_concat3('Name("', self.name, '")') }
     if self.kind == FONT_SPEC_PATH { return font_str_concat3('Path("', self.name, '")') }
-    if self.kind == FONT_SPEC_BYTES { return font_str_concat3('Bytes(', font_path_decimal(self.bytes_len), ' bytes)') }
+    if self.kind == FONT_SPEC_BYTES {
+        var count = font_path_decimal(self.bytes_len)
+        defer count.deinit()
+        return font_str_concat3('Bytes(', count, ' bytes)')
+    }
     [string; 6] names = ['Serif', 'SansSerif', 'Monospace', 'Cursive', 'Fantasy', 'SystemUi']
     var family = ''
     if self.generic >= 0 && self.generic < 6 { family = names[self.generic] }

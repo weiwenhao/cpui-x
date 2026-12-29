@@ -74,6 +74,7 @@ fn font_face_find(anyptr data, int len, string postscript):font_selected_t {
     for var index = 0; index < count; index += 1 {
         var font = font_sfnt_open(data, len, index as u32)
         var name = font_sfnt_postscript_name(font)
+        defer name.value.deinit()
         if name.has && name.value == postscript { return font_selected_t{ok: true, index: index as u32, instance: -1} }
     }
     for var index = 0; index < count; index += 1 {

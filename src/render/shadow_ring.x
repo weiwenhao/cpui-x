@@ -112,6 +112,13 @@ fn shadow_rings_t.drop(*self, ptr<shadow_ring_t> s):void {
     *s = shadow_ring_t{}
 }
 
+fn shadow_rings_t.deinit(*self):void {
+    for i in 0..SHADOW_RINGS { self.drop(&self.places[i]) }
+    self.drop_slope()
+    self.places.deinit()
+    libc.free(self as anyptr)
+}
+
 // Works `s` out, for which others make room. `fades`: it is there in another opacity already.
 fn shadow_rings_t.keep(*self, ptr<shadow_ring_t> s, bool fades):void {
     // A shadow that grows is another one each frame: those that only one frame drew, and not the last, go first.

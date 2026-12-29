@@ -48,7 +48,10 @@ fn layer_vec_int_clear(ptr<vec<int>> v) {
 
 // A row of `n` pixels, grown when shorter (row.clear(); row.resize(n, 0)).
 fn layer_row(ptr<vec<u32>> v, int n) {
-    if (*v).len() < n { *v = vec<u32>.alloc(&ac.heap, 0 as u32, n) }
+    if (*v).len() < n {
+        (*v).deinit()
+        *v = vec<u32>.alloc(&ac.heap, 0 as u32, n)
+    }
 }
 
 // Per column or row of `n`: the sampled pixel, its neighbor and the neighbor's weight (1/256).

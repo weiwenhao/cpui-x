@@ -111,11 +111,6 @@ pub fn context_focus_state_t.apply_focus_requests(*self):void {
             self.request_focus(ft[1], req.keyboard)
             return
         }
-        self.focus_requests.deinit()
-        var nxt = vec<context_focus_request_t>.alloc(&ac.heap, context_focus_request_t{}, 0)
-        for var i = 0; i < self.focus_requests.len() - 1; i += 1 {
-            nxt.push(self.focus_requests[i])
-        }
-        self.focus_requests = nxt
+        frame_vec_truncate(&self.focus_requests, self.focus_requests.len() - 1)
     }
 }

@@ -306,6 +306,7 @@ fn paint_inspect(ptr<ui_core_t> ui, ptr<render.frame_t> frame, ptr<paint_text_so
     var band = render.rect_t{x: rect.x, y: top, w: text_width + 6.0, h: height + 4.0}
     frame.rect_clipped(band, render.corners_t{top_left: 3.0, top_right: 3.0, bottom_right: 3.0, bottom_left: 3.0}, ui.theme.foreground, clip)
     paint_sw_rich_text(frame, face, rect.x + 3.0, top + 2.0 + ascent, text, ui.theme.background, clip, src as anyptr)
+    text.deinit()
 }
 
 // ---- Ui ----

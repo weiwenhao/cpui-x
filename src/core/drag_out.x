@@ -57,6 +57,14 @@ pub fn drag_out_files_later(int count, fn():vec<string> prepare):drag_out_t {
     *later = drag_out_later_t{count: count, prepare: prepare}
     return drag_out_t{files: vec<string>.alloc(&ac.heap, '', 0), has_later: true, later: later}
 }
+// Frees the list of files, and the paths made later. The text and the paths it was given stay the application's.
+pub fn drag_out_t.deinit(*self):void {
+    self.files.deinit()
+    if !self.has_later { return }
+    for i in 0..self.later.made.len() { self.later.made[i].deinit() }
+    self.later.made.deinit()
+    libc.free(self.later as anyptr)
+}
 pub fn drag_out_t.add_file(*self, string path):void { self.files.push(path) }
 pub fn drag_out_t.as_text(self):string { if self.has_text { return self.text }; return '' }
 // DragOut::as_files: the files dragged, by their paths. Empty for the files of files_later.

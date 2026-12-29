@@ -232,11 +232,27 @@ pub fn glyph_cache_t.set_contrast(*self, bool has, u16 value):bool {
     if self.pending != null { self.pending.flush() }
     self.has_contrast = has
     self.contrast = contrast
+    self.glyphs.new_gen.free()
+    self.glyphs.old_gen.free()
     self.glyphs = glyph_generations_new()
     var kept = &self.glyphs
     kept.set_cap(self.glyph_cap)
-    if has { self.gamma = text_gamma_tables_for(true, contrast) }
+    if has {
+        self.gamma.deinit()
+        self.gamma = text_gamma_tables_for(true, contrast)
+    }
     return true
+}
+
+fn glyph_cache_t.deinit(*self):void {
+    self.glyphs.new_gen.free()
+    self.glyphs.old_gen.free()
+    self.opticals.deinit()
+    self.grid_fits.deinit()
+    self.visible.deinit()
+    self.gamma.deinit()
+    if self.strips != null { self.strips.deinit() }
+    self.scalers.clear()
 }
 
 // Maps coverage through the table of GlyphKey.dark for the contrast of this cache, as
@@ -686,9 +702,11 @@ pub fn glyph_cache_t.store_outline_glyph_bold(*self, glyph_key_t key, i16 optica
     var params = outline_raster_params_for_key(key, size_px, advance_px)
     params.supersample = supersample
     params.embolden = embolden
-    var rr = outline_rasterize(glyph, params)
+    var rr = outline_raster_result_t{}
     if key.raster == RASTER_SUBPIXEL {
         rr = outline_rasterize_subpixel(glyph, params, key.raster_order as int, key.raster_filter as int)
+    } else {
+        rr = outline_rasterize(glyph, params)
     }
     var sprite = rr.sprite
     if rr.status == OUTLINE_RASTER_OK {

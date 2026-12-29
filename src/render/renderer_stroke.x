@@ -273,6 +273,14 @@ fn renderer_stroke_cache_clear_vec(ptr<vec<renderer_stroke_cache_entry_t>> v) {
 }
 
 // Before masks go: what is queued with them is drawn.
+fn renderer_stroke_cache_t.deinit(*self):void {
+    renderer_stroke_cache_clear_vec(&self.new_entries)
+    renderer_stroke_cache_clear_vec(&self.old_entries)
+    self.new_index.slots.deinit()
+    self.old_index.slots.deinit()
+    self.scratch.deinit()
+}
+
 fn renderer_stroke_cache_t.flush(*self) {
     if self.queue == null { return }
     var queue = self.queue as ptr<frame_pending_t>

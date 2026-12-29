@@ -127,6 +127,7 @@ pub fn global_shortcuts_t.unregister(*self, core.shortcut_t shortcut):void {
 pub fn global_shortcuts_t.events(*self):vec<gs_event_t> {
     var out = vec<gs_event_t>.alloc(&ac.heap, gs_event_t{}, 0)
     var pressed = gs_backend_take()
+    defer pressed.deinit()
     for var i = 0; i < pressed.len(); i += 1 {
         for var k = 0; k < self.ids.len(); k += 1 {
             if self.ids[k] == pressed[i] {

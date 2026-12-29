@@ -96,9 +96,12 @@ pub fn font_load(string path):ptr<font_data_t> {
     var kept = vec<font_loaded_t>.alloc(&ac.heap, font_loaded_t{}, 0)
     for var i = 0; i < font_load_state.loaded.len(); i += 1 {
         var entry = font_load_state.loaded[i]
-        if entry.data.refs > 0 { kept.push(entry) }
+        if entry.data.refs > 0 { kept.push(entry) } else { entry.source.path.deinit() }
     }
+    // The caller may free its path.
+    opened.source.path = font_str_copy(path)
     kept.push(font_loaded_t{source: opened.source, data: data})
+    font_load_state.loaded.deinit()
     font_load_state.loaded = kept
     return data
 }

@@ -409,5 +409,6 @@ pub fn shaped_line_t.char_advances(self, string text):vec<f32> {
         if i + 1 < self.clusters.len() { next = self.clusters[i + 1].pen }
         if index < n { entries[index] = entries[index] + (next - cluster.pen) }
     }
+    starts.deinit()
     return entries
 }

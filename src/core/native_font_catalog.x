@@ -58,6 +58,7 @@ fn native_font_locale():string {
     names.push('LC_ALL')
     names.push('LC_CTYPE')
     names.push('LANG')
+    defer names.deinit()
     for var i = 0; i < names.len(); i += 1 {
         var raw = libc.getenv(names[i].to_cstr()) as anyptr
         if raw != (0 as anyptr) {
@@ -75,7 +76,9 @@ fn native_font_resources_build(string backend, font_set_t fonts, font_catalog_t 
     var platform = FONT_PLATFORM_UNIX
     if backend == 'appkit-dynamic' { platform = FONT_PLATFORM_APPLE }
     if backend == 'win32-user32' { platform = FONT_PLATFORM_WINDOWS }
-    var language = font_candidates_cjk_language(fonts.cjk_language.len() > 0, fonts.cjk_language, native_font_locale())
+    var locale = native_font_locale()
+    var language = font_candidates_cjk_language(fonts.cjk_language.len() > 0, fonts.cjk_language, locale)
+    locale.deinit()
     var han = font_candidates_han_of(language)
     if platform == FONT_PLATFORM_APPLE { han = font_candidates_han_of(fonts.cjk_language) }
     if han < 0 {
@@ -91,6 +94,7 @@ fn native_font_resources_build(string backend, font_set_t fonts, font_catalog_t 
     native_font_catalog_load_files(&catalog, candidates.math)
     native_font_catalog_load_files(&catalog, candidates.mono_rest)
     native_font_catalog_load_files(&catalog, candidates.ui_rest)
+    candidates.deinit()
     // The files of the fallbacks are opened by the first character that needs them (font_system_set_loader below).
     native_font_catalog_register(&catalog, fonts.ui)
     native_font_catalog_register(&catalog, fonts.mono)
@@ -101,6 +105,7 @@ fn native_font_resources_build(string backend, font_set_t fonts, font_catalog_t 
     // Face::open_at for the fonts opened on demand: italics and the fonts the system names.
     font_system_set_loader(native_font_catalog_load_file as font_system_loader_fn_t)
     var system = font_system_load_catalog(fonts, catalog, platform, han, language, false, windows_dir)
+    language.deinit()
     return native_font_resources_t{catalog: catalog, system: system}
 }
 

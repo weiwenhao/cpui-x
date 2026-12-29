@@ -626,6 +626,8 @@ pub fn platform_native_poll_event():platform_native_event_t {
     return out
 }
 
+pub fn platform_native_turn_begin():anyptr { return null }
+pub fn platform_native_turn_end(anyptr turn):void {}
 pub fn platform_native_pump():int {
     var msg = win32_msg_t{}
     var count = 0
@@ -1599,6 +1601,10 @@ fn win32_registry_dword(string path, string name):(bool, u32) {
     if get == (0 as anyptr) { return (false, 0 as u32) }
     var wpath = win32_wide(path)
     var wname = win32_wide(name)
+    defer {
+        wpath.deinit()
+        wname.deinit()
+    }
     u32 value = 0
     u32 size = 4
     var gc = win32_closure_t{addr: get}

@@ -126,6 +126,7 @@ fn font_candidates_t.put_first(*self, font_choices_t first):void {
     for var i = 0; i < self.fallbacks.len(); i += 1 {
         next.push(self.fallbacks[i])
     }
+    self.fallbacks.deinit()
     self.fallbacks = next
     self.emoji += 1
 }
@@ -221,6 +222,15 @@ pub fn font_candidates_han_preferred(vec<string> user_languages, bool has_app, s
     return FONT_HAN_SIMPLIFIED
 }
 
+// The one the languages of the system's settings ask for.
+fn font_candidates_han_of_user():int {
+    var languages = system_languages()
+    var han = font_candidates_han_preferred(languages, false, '')
+    for i in 0..languages.len() { languages[i].deinit() }
+    languages.deinit()
+    return han
+}
+
 // cjk_language: app language if present, else locale-derived; Japanese/Korean
 // and region-tagged Chinese keep their tag, everything else becomes zh-cn.
 pub fn font_candidates_cjk_language(bool has_app, string app, string locale):string {
@@ -236,8 +246,7 @@ pub fn font_candidates_cjk_language(bool has_app, string app, string locale):str
 pub fn font_candidates_noto_cjk_postscript(int han):string {
     var region = 'sc'
     if han == FONT_HAN_TRADITIONAL { region = 'tc' } else if han == FONT_HAN_HONGKONG { region = 'hk' } else if han == FONT_HAN_JAPANESE { region = 'jp' } else if han == FONT_HAN_KOREAN { region = 'kr' }
-    var p = font_str_concat('NotoSansCJK', region)
-    return font_str_concat(p, '-Regular')
+    return font_str_concat3('NotoSansCJK', region, '-Regular')
 }
 
 pub fn font_candidates_noto_cjk_file(string path, int han):font_file_t {
@@ -409,9 +418,8 @@ pub fn font_candidates_apple(int han):font_candidates_t {
 }
 
 fn font_candidates_windows_join(string dir, string name):string {
-    var sep = font_str_char(47)
-    if font_str_contains_byte(dir, 92) { sep = font_str_char(92) }
-    return font_str_join(dir, name, sep)
+    if font_str_contains_byte(dir, 92) { return font_str_join(dir, name, '\\') }
+    return font_str_join(dir, name, '/')
 }
 
 fn font_candidates_windows_choice(string dir, string a):font_choices_t {
@@ -565,8 +573,28 @@ pub fn font_candidates_load(int platform, int han, string language, bool fontcon
 }
 
 fn font_candidates_t.put_configured(*self, vec<font_file_t> mono, vec<font_file_t> ui):void {
-    self.mono = font_candidates_concat_files(mono, self.mono)
-    self.ui = font_candidates_concat_files(ui, self.ui)
+    var own_mono = self.mono
+    var own_ui = self.ui
+    self.mono = font_candidates_concat_files(mono, own_mono)
+    self.ui = font_candidates_concat_files(ui, own_ui)
+    own_mono.deinit()
+    own_ui.deinit()
+}
+
+// Frees the lists of files but those of the fallbacks.
+fn font_candidates_t.free_lists(*self):void {
+    self.mono.deinit()
+    self.ui.deinit()
+    self.math.deinit()
+    self.mono_rest.deinit()
+    self.ui_rest.deinit()
+}
+
+// Frees all lists, for a caller that only looked at them.
+pub fn font_candidates_t.deinit(*self):void {
+    self.free_lists()
+    for i in 0..self.fallbacks.len() { self.fallbacks[i].files.deinit() }
+    self.fallbacks.deinit()
 }
 
 // candidates::fallback_files: UI fonts, then all fallbacks, deduplicated.

@@ -810,6 +810,12 @@ pub fn ui_core_t.deinit(*self):void {
     self.labels.deinit()
     self.cuts.deinit()
     self.free_edits()
+    self.subtree_totals.deinit()
+    self.available.measured.deinit()
+    self.available.widths.deinit()
+    self.tree.child_transforms.deinit()
+    self.tree.transforms.deinit()
+    self.ctx.deinit()
 }
 
 fn ui_core_t.reset_inherited(*self):void {

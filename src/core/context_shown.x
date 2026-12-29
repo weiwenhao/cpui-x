@@ -35,6 +35,9 @@ fn context_shown_t.replace(*self, string text, bool owned):void {
     self.owned = owned
     self.has_text = true
 }
+fn context_shown_t.deinit(*self):void {
+    if self.owned { self.text.deinit() }
+}
 pub fn context_shown_t.clear(*self):void {
     if self.has_text { self.has_text = false; self.changed = true }
 }

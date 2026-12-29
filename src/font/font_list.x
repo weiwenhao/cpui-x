@@ -21,9 +21,9 @@ pub type font_family_t = struct {
 
 // FontFamily::matches: whether `normalized` is this family's name or one of its aliases.
 pub fn font_family_t.matches(self, string normalized):bool {
-    if font_path_normalize(self.name) == normalized { return true }
+    if font_normalize_equal(self.name, normalized) { return true }
     for var i = 0; i < self.aliases.len(); i += 1 {
-        if font_path_normalize(self.aliases[i]) == normalized { return true }
+        if font_normalize_equal(self.aliases[i], normalized) { return true }
     }
     return false
 }
@@ -51,7 +51,9 @@ pub fn font_installed():vec<font_family_t> {
 // refresh_installed_fonts: reads the installed fonts again and returns the new list, which
 // font_installed then returns.
 pub fn font_refresh_installed():vec<font_family_t> {
-    var families = font_list_sorted(font_list_platform())
+    var found = font_list_platform()
+    var families = font_list_sorted(found)
+    found.deinit()
     font_list_cache.families = families
     font_list_cache.ready = true
     return families
@@ -61,10 +63,11 @@ pub fn font_refresh_installed():vec<font_family_t> {
 // `name`. A family goes by its own name before one that only answers to it in another language.
 pub fn font_find_family(string name):(bool, font_family_t) {
     var target = font_path_normalize(name)
+    defer target.deinit()
     if target.len() == 0 { return (false, font_family_t{}) }
     var families = font_installed()
     for var i = 0; i < families.len(); i += 1 {
-        if font_path_normalize(families[i].name) == target { return (true, families[i]) }
+        if font_normalize_equal(families[i].name, target) { return (true, families[i]) }
     }
     for var i = 0; i < families.len(); i += 1 {
         if families[i].matches(target) { return (true, families[i]) }
@@ -72,15 +75,19 @@ pub fn font_find_family(string name):(bool, font_family_t) {
     return (false, font_family_t{})
 }
 
-// Byte order of two strings (String's Ord).
-fn font_list_cmp(string a, string b):int {
+// Byte order of two strings (String's Ord), of their lowercase when `lower`.
+fn font_list_cmp(string a, string b, bool lower):int {
     var n = a.len()
     if b.len() < n { n = b.len() }
     for var i = 0; i < n; i += 1 {
-        if a[i] != b[i] {
-            if a[i] < b[i] { return -1 }
-            return 1
+        var x = a[i]
+        var y = b[i]
+        if lower {
+            x = font_lower(x)
+            y = font_lower(y)
         }
+        if x < y { return -1 }
+        if x > y { return 1 }
     }
     if a.len() < b.len() { return -1 }
     if a.len() > b.len() { return 1 }
@@ -89,9 +96,9 @@ fn font_list_cmp(string a, string b):int {
 
 // The sort key of a family: (lowercase name, name). Names are lowercased in ASCII only.
 fn font_list_before(font_family_t a, font_family_t b):bool {
-    var by_lower = font_list_cmp(font_str_lower_ascii(a.name), font_str_lower_ascii(b.name))
+    var by_lower = font_list_cmp(a.name, b.name, true)
     if by_lower != 0 { return by_lower < 0 }
-    return font_list_cmp(a.name, b.name) < 0
+    return font_list_cmp(a.name, b.name, false) < 0
 }
 
 // sorted: sorts by name (stably), keeping one of each normalized name.
@@ -113,14 +120,10 @@ pub fn font_list_sorted(vec<font_family_t> families):vec<font_family_t> {
         order[at] = family
     }
     var out = vec<font_family_t>.alloc(&ac.heap, font_family_t{}, 0)
-    var last = ''
     for var i = 0; i < order.len(); i += 1 {
-        var key = font_path_normalize(order[i].name)
-        if out.len() == 0 || key != last {
-            out.push(order[i])
-            last = key
-        }
+        if i == 0 || !font_normalize_equal(order[i].name, order[i - 1].name) { out.push(order[i]) }
     }
+    order.deinit()
     return out
 }
 
@@ -149,6 +152,7 @@ fn font_list_platform():vec<font_family_t> {
             }
         }
     }
+    names.deinit()
     return out
 }
 

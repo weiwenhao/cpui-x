@@ -145,6 +145,7 @@ fn color_bitmap_rasterize_sbix(font_sfnt_t sfnt, u16 glyph, f32 size_px):color_g
     var height = cg_u32(sfnt.data, sfnt.len, png_at + 20)
     if width <= 0 || height <= 0 { return none }
     var pr = png_decode((sfnt.data as int + png_at) as anyptr, png_len, 1048576)
+    defer pr.rgba.deinit()
     if !pr.ok || pr.width == 0 || pr.height == 0 { return none }
     if (pr.width as int) != width || (pr.height as int) != height { return none }
     // CPUI target size: round(pixels * size / ppem).clamp(1, most), most=size*4.
@@ -162,7 +163,6 @@ fn color_bitmap_rasterize_sbix(font_sfnt_t sfnt, u16 glyph, f32 size_px):color_g
     if tw <= 0 || th <= 0 { return none }
     if pr.rgba.len() < (pr.width as int) * (pr.height as int) * 4 { return none }
     var data = scale_rgba(&pr.rgba[0] as anyptr, pr.width, 0, 0, width as int, height as int, tw, th)
-    pr.rgba.deinit()
     if data.len() < tw * th * 4 { return none }
     // Placement: skrifa BitmapGlyph × CPUI color::bitmap.
     var units = size_px / (sfnt.units_per_em as f32)
@@ -175,6 +175,7 @@ fn color_bitmap_rasterize_sbix(font_sfnt_t sfnt, u16 glyph, f32 size_px):color_g
     if oy == 0 {
         var pn = font_sfnt_postscript_name(sfnt)
         if pn.has && pn.value == 'AppleColorEmoji' { topv = topv - (100.0 as f32) * units }
+        pn.value.deinit()
     }
     var top = libc.roundf(topv)
     return color_glyph_option_t{ok: true, value: glyph_sprite_t{width: tw as u16, height: th as u16, left: left as i16, top: top as i16, format: GLYPH_FORMAT_COLOR, data: data}}

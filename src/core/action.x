@@ -286,6 +286,7 @@ pub fn action_keymap_t.with_overrides(*self, vec<string> actions, string text, b
             problems.push(keymap_problem_t{kind: KEYMAP_PROBLEM_UNKNOWN_ACTION, line: line_no, text: name, other: ''})
             continue
         }
+        name.deinit()
         // Report each unknown key. If all are unknown keep the bindings; no keys clears them.
         var pieces = action_split_keys(text, eq + 1, le)
         var shortcuts = vec<shortcut_t>.alloc(&ac.heap, shortcut_t{}, 0)
@@ -499,7 +500,7 @@ pub fn ui_core_t.key_for(*self, u64 action):shortcut_option_t {
     return self.ctx.actions.keymap.first_key(action, self.is_apple)
 }
 
-// Ui::set_keymap: replaces the keymap.
+// Ui::set_keymap: replaces the keymap. The bindings are the interface's to free: give a clone of one that is kept.
 pub fn ui_core_t.set_keymap(*self, action_keymap_t keymap):void {
     // Context::set_keymap: a different keymap asks for another pass.
     if self.ctx.actions.keymap.eq(&keymap) {

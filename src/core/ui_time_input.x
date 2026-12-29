@@ -310,9 +310,10 @@ fn ui_core_t.time_input_show(*self, ptr<ui_time_input_t> b):ui_core_response_t {
     for a < count {
         var segment = segments[a]
         a += 1
-        var given = self.ctx.take_access_value(id_add(id, segment as u64))
-        if !given[0] { continue }
-        var number = ui_time_input_parse_u8(given[1])
+        var (is_set, given) = self.ctx.take_access_value(id_add(id, segment as u64))
+        if !is_set { continue }
+        var number = ui_time_input_parse_u8(given)
+        given.deinit()
         if number < 0 { continue }
         if segment == UI_TIME_SEGMENT_HOUR && twelve && number >= 1 && number <= 12 {
             // As the segment reads: on the 12-hour clock, of the morning or afternoon.

@@ -1,5 +1,8 @@
 mod core
 
+import allocator as ac
+import libc
+
 // The app's requests and queries of crates/cpui/src/ui.rs that are not widgets: the clipboard
 // (copy_text, copy_image, clipboard_text, clipboard_image), the window's size and scale, the time
 // since the first frame, and redraws (request_repaint, request_repaint_after).
@@ -17,17 +20,27 @@ pub fn ui_core_t.copy_image(*self, clipboard_image_t image):void {
 }
 
 // Ui::clipboard_text: the text on the clipboard, what this frame copied if it copied anything:
-// none if that was an image. Reads the system's otherwise.
+// none if that was an image. Reads the system's otherwise. The text is the caller's to free.
 pub fn ui_core_t.clipboard_text(*self):(bool, string) {
-    if self.ctx.has_clipboard { return (true, self.ctx.clipboard) }
+    if self.ctx.has_clipboard {
+        var copied = self.ctx.clipboard
+        if copied.len() == 0 { return (true, '') }
+        return (true, string.alloc(&ac.heap, copied.ref(), copied.len()))
+    }
     if self.ctx.has_clipboard_image { return (false, '') }
     return platform_native_clipboard_text()
 }
 
 // Ui::clipboard_image: the image on the clipboard, what this frame copied if it copied anything:
-// none if that was text. Reads the system's otherwise.
+// none if that was text. Reads the system's otherwise. The image is the caller's to free.
 pub fn ui_core_t.clipboard_image(*self):(bool, clipboard_image_t) {
-    if self.ctx.has_clipboard_image { return (true, self.ctx.clipboard_image) }
+    if self.ctx.has_clipboard_image {
+        var copied = self.ctx.clipboard_image
+        var length = copied.png_data.len()
+        copied.png_data = vec<u8>.alloc(&ac.heap, 0 as u8, length)
+        if length > 0 { libc.memmove(&copied.png_data[0] as anyptr, &self.ctx.clipboard_image.png_data[0] as anyptr, length as u64) }
+        return (true, copied)
+    }
     if self.ctx.has_clipboard { return (false, clipboard_image_none()) }
     var read = platform_native_clipboard_image()
     return (read.ok, read.image)

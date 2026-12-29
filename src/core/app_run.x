@@ -2,7 +2,7 @@ mod core
 
 import allocator as ac
 import libc
-import cpui.src.font.{font_set_default, font_set_t}
+import cpui.src.font.{font_catalog_t, font_set_default, font_set_t, font_system_t}
 import cpui.src.render
 
 // Port of crates/cpui/src/app/runner.rs (Runner) and app.rs run / run_in_background: the
@@ -30,6 +30,10 @@ pub type app_windows_t = struct {
     bool show_allowed
     // Runner::fonts: the options' fonts, which every window's renderer shares.
     font_set_t fonts
+    // Those fonts once loaded, as the last window that closed had them, for one that opens while no other is open.
+    bool has_loaded
+    font_catalog_t font_catalog
+    font_system_t font_system
     // Runner::style: shared by all windows; a change in one is synced to the others.
     theme_t style_light
     theme_t style_dark
@@ -73,7 +77,7 @@ fn app_windows_t.view_new(*self, window_t key, options_t options):ptr<app_runner
     var first = self.first_with_window()
     var opts = options
     opts.fonts = self.fonts
-    if first != null { opts.fonts = font_set_default() }
+    if first != null || self.has_loaded { opts.fonts = font_set_default() }
     var nat = libc.malloc(@sizeof(app_runner_native_t) as u64) as ptr<app_runner_native_t>
     *nat = app_runner_native_new_options(self.app, opts, self.show_allowed)
     nat.key = key
@@ -82,6 +86,9 @@ fn app_windows_t.view_new(*self, window_t key, options_t options):ptr<app_runner
     if first != null {
         nat.font_catalog = first.font_catalog
         nat.font_system = first.font_system
+    } else if self.has_loaded {
+        nat.font_catalog = self.font_catalog
+        nat.font_system = self.font_system
     }
     var ctx = &nat.runner.ui.ctx
     ctx.set_themes(self.style_light, self.style_dark)
@@ -90,7 +97,8 @@ fn app_windows_t.view_new(*self, window_t key, options_t options):ptr<app_runner
     ctx.set_text_scale(self.style_text_scale)
     ctx.set_zoom(self.style_zoom)
     nat.appearance = self.style_appearance
-    nat.runner.ui.ctx.actions.keymap = self.keymap.clone()
+    ctx.actions.keymap.bindings.deinit()
+    ctx.actions.keymap = self.keymap.clone()
     return nat
 }
 
@@ -118,13 +126,23 @@ pub fn app_windows_t.index(*self, window_t window):int {
     return -1
 }
 
-// Vec::remove: the view at `at` leaves `views`, the others keeping their order.
+// Vec::remove: the view at `at` leaves `views`, the others keeping their order, and is freed. The fonts are shared with
+// the other windows.
 fn app_windows_t.drop_view(*self, int at):void {
+    var view = self.views[at]
     var rest = vec<ptr<app_runner_native_t>>.alloc(&ac.heap, null, 0)
     for var i = 0; i < self.views.len(); i += 1 {
         if i != at { rest.push(self.views[i]) }
     }
+    self.views.deinit()
     self.views = rest
+    self.has_loaded = true
+    self.font_catalog = view.font_catalog
+    self.font_system = view.font_system
+    view.runner.deinit()
+    view.renderer.deinit()
+    view.badge.deinit()
+    libc.free(view as anyptr)
 }
 
 // View::redraw: asks for a frame of the window.
@@ -168,6 +186,7 @@ pub fn app_windows_t.update(*self, bool reopened):void {
     }
     minimized.deinit()
     self.apply(control.requests)
+    control.requests.deinit()
     // Again after it closed windows, as after one closes from its own frame: by default this is
     // where the application quits once none is open. Only while fewer are, so it ends.
     if self.views.len() < open && !self.exiting { self.update(false) }
@@ -265,11 +284,20 @@ fn app_windows_t.entries(*self):vec<app_window_entry_t> {
     return out
 }
 
+// The window at `index` and those over it, in the order they close.
+fn app_windows_t.closing(*self, int index):vec<window_t> {
+    var entries = self.entries()
+    defer entries.deinit()
+    return app_runner_closing(entries, self.views[index].key)
+}
+
 // Runner::sync_visible: shows the windows that are no longer hidden, nor over a hidden one, and
 // hides those that now are: the windows over another after it as they show, and before it as
 // they hide.
 pub fn app_windows_t.sync_visible(*self):void {
-    var visible = app_runner_visible(self.entries())
+    var entries = self.entries()
+    var visible = app_runner_visible(entries)
+    entries.deinit()
     var i = self.views.len() - 1
     for i >= 0 {
         var v = self.views[i]
@@ -277,6 +305,10 @@ pub fn app_windows_t.sync_visible(*self):void {
         i -= 1
     }
     var showing = vec<window_t>.alloc(&ac.heap, window_t{}, 0)
+    defer {
+        visible.deinit()
+        showing.deinit()
+    }
     i = 0
     for i < self.views.len() {
         if !self.views[i].runner.window_visible && visible[i] { showing.push(self.views[i].key) }
@@ -426,10 +458,12 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
     var touched = view.touched
     view.touched = false
     if !ctx.actions.keymap.eq(&self.keymap) {
+        self.keymap.bindings.deinit()
         self.keymap = ctx.actions.keymap.clone()
         for var k = 0; k < self.views.len(); k += 1 {
             if k != index {
                 var other = &self.views[k].runner.ui.ctx
+                other.actions.keymap.bindings.deinit()
                 other.actions.keymap = self.keymap.clone()
             }
         }
@@ -473,9 +507,13 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
         }
     }
     var requests = app_requests_new()
-    for var w = 0; w < out.open_windows.len(); w += 1 {
-        requests.open.push(out.open_windows[w].window)
-        requests.open_options.push(out.open_windows[w].options)
+    if out.open_windows.len() > 0 {
+        for var w = 0; w < out.open_windows.len(); w += 1 {
+            requests.open.push(out.open_windows[w].window)
+            requests.open_options.push(out.open_windows[w].options)
+        }
+        out.open_windows.deinit()
+        view.runner.last_output.open_windows = vec<window_open_t>.alloc(&ac.heap, window_open_t{}, 0)
     }
     if out.close_window { requests.close.push(key) }
     if out.request_close { requests.request_close.push(key) }
@@ -484,7 +522,9 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
         requests.show_visible.push(false)
     }
     requests.quit = out.quit
-    if self.apply(requests) { self.update(false) }
+    var closed = self.apply(requests)
+    requests.deinit()
+    if closed { self.update(false) }
     // A frame drawn while it asks for another (repaint) is followed by one.
     var at = self.index(key)
     if at >= 0 && out.repaint { self.views[at].redraw = true }
@@ -501,6 +541,7 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
             var wi = self.index(waiting[k])
             if wi >= 0 { self.draw_first(wi) }
         }
+        waiting.deinit()
     }
 }
 
@@ -544,7 +585,8 @@ fn app_windows_t.close_requested(*self, window_t window):bool {
 // Runner::close_if_agreed: closes a window, and the windows over it, if App::close_requested
 // agrees for each, those asked first; returns whether they closed.
 pub fn app_windows_t.close_if_agreed(*self, int index):bool {
-    var closing = app_runner_closing(self.entries(), self.views[index].key)
+    var closing = self.closing(index)
+    defer closing.deinit()
     var agreed = true
     for var i = 0; i < closing.len() && agreed; i += 1 {
         if !self.close_requested(closing[i]) { agreed = false }
@@ -560,7 +602,8 @@ pub fn app_windows_t.close_if_agreed(*self, int index):bool {
 // Runner::remove: closes a window and the windows over it, those first, freeing their windows
 // and renderers.
 pub fn app_windows_t.remove(*self, int index):void {
-    var closing = app_runner_closing(self.entries(), self.views[index].key)
+    var closing = self.closing(index)
+    defer closing.deinit()
     for var i = 0; i < closing.len(); i += 1 {
         var at = self.index(closing[i])
         if at >= 0 {
@@ -583,6 +626,8 @@ pub fn app_windows_t.remove(*self, int index):void {
 // Runner::resumed: the application's events are handled, every view gets its window, and the
 // startup update runs.
 pub fn app_windows_t.resumed(*self):void {
+    var turn = platform_native_turn_begin()
+    defer platform_native_turn_end(turn)
     platform_native_handle_app_events()
     for var i = 0; i < self.views.len(); i += 1 {
         self.create(i)
@@ -681,6 +726,8 @@ fn app_windows_t.clicks_after_typing(*self, platform_native_event_t ev):bool {
 // One turn of the event loop: the events, then the frames asked for, then
 // ApplicationHandler::about_to_wait's next wake. Returns (has a wake, when).
 pub fn app_windows_t.turn(*self, f64 now):(bool, f64) {
+    var turn = platform_native_turn_begin()
+    defer platform_native_turn_end(turn)
     self.pump()
     for var i = 0; i < self.views.len() && !self.exiting; i += 1 {
         var view = self.views[i]
