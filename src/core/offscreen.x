@@ -23,7 +23,7 @@ pub type offscreen_t = struct {
     paint_text_source_t text_source
 }
 
-// Apart from its caller, as app_runner_new_theme.
+// Takes `fonts` over. Apart from its caller, as app_runner_new_theme.
 #inline never
 fn offscreen_create(f32 width, f32 height, f32 scale, native_font_resources_t fonts, bool custom):offscreen_t {
     var target = render.renderer_software_unhinted(width, height, scale, render.color_hex(0xffffff))
@@ -39,11 +39,16 @@ fn offscreen_create(f32 width, f32 height, f32 scale, native_font_resources_t fo
     }
 }
 
-// Frees the picture and what drawing it kept. The fonts stay, as other renderers share them.
-pub fn offscreen_t.deinit(*self):void { self.target.deinit() }
+// Frees the picture, what drawing it kept, and the fonts unless another holds them. A renderer that was given them
+// (set_font_system) goes first.
+pub fn offscreen_t.deinit(*self):void {
+    self.target.deinit()
+    self.font_system.release()
+}
 
 pub fn offscreen_new(f32 width, f32 height, f32 scale):offscreen_t {
     var fonts = native_font_resources_load(platform_native_backend_name())
+    fonts.system.hold()
     return offscreen_create(width, height, scale, fonts, false)
 }
 
@@ -65,6 +70,7 @@ pub fn offscreen_t.set_fonts(*self, font_set_t fonts):void {
     self.font_catalog = loaded.catalog
     // Renderers sharing the fonts take the new ones up on their next frame (sync_fonts).
     var system = self.fonts()
+    system.release()
     *system = loaded.system
     self.custom_fonts = true
     if self.initialized {
@@ -124,6 +130,9 @@ pub type font_preload_t = struct {
     native_font_resources_t loaded
 }
 
+// The renderers made with the fonts keep them.
+pub fn font_preload_t.deinit(*self):void { self.loaded.system.release() }
+
 // FontPreload::new: loads `fonts` as a renderer would.
 pub fn font_preload_new(font_set_t fonts):font_preload_t {
     var loaded = native_font_resources_load_set(platform_native_backend_name(), fonts)
@@ -133,7 +142,9 @@ pub fn font_preload_new(font_set_t fonts):font_preload_t {
 // Renderer::offscreen_with_preload: an offscreen renderer cleared to `background` that draws with
 // fonts loaded ahead.
 pub fn offscreen_with_preload(f32 width, f32 height, f32 scale, render.color_t background, font_preload_t preload):offscreen_t {
-    return offscreen_create(width, height, scale, preload.loaded, true).background(background)
+    var fonts = preload.loaded
+    fonts.system.hold()
+    return offscreen_create(width, height, scale, fonts, true).background(background)
 }
 
 // Offscreen::transparent(mut self, transparent) -> Offscreen.
@@ -184,11 +195,12 @@ pub fn offscreen_t.snapshot_size(self):(u32, u32) {
     return (self.snapshot_width(), self.snapshot_height())
 }
 
-// Offscreen::with_hinting(self, hinting) -> Offscreen.
+// Offscreen::with_hinting(self, hinting) -> Offscreen. As in Rust, `self` goes into what is returned, here and in with_buffers.
 pub fn offscreen_t.with_hinting(self, bool hinting):offscreen_t {
     var o = self
     if hinting != o.hinting {
         o.hinting = hinting
+        o.target.glyphs.deinit()
         o.target.glyphs = render.glyph_cache_new(hinting)
         o.invalidate()
     }
@@ -203,9 +215,14 @@ pub fn offscreen_t.with_buffers(self, int buffers):offscreen_t {
     var o = self
     o.buffers = buffers
     if o.initialized {
-        var state = o.target.state
-        o.target = render.renderer_software_with_buffers(o.target.width as f32 / state.scale, o.target.height as f32 / state.scale, state.scale, render.color_hex(0xffffff), buffers)
-        o.target.state = state
+        var before = o.target
+        var scale = before.state.scale
+        o.target = render.renderer_software_with_buffers(before.width as f32 / scale, before.height as f32 / scale, scale, render.color_hex(0xffffff), buffers)
+        // The new one takes the state over, and what it was made with goes with the old one.
+        var made = o.target.state
+        o.target.state = before.state
+        before.state = made
+        before.deinit()
         o.target.glyphs.hinting = o.hinting
         o.invalidate()
     }

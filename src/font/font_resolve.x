@@ -96,6 +96,8 @@ pub type font_resolved_t = struct {
     vec<u64> ascii_bold
     font_resolved_map_t resolved
     font_resolved_map_t resolved_weighted
+    // How many hold the system (font_system_t.hold).
+    int holders
 }
 
 pub fn font_resolved_new():ptr<font_resolved_t> {
@@ -104,8 +106,18 @@ pub fn font_resolved_new():ptr<font_resolved_t> {
         ascii_bold: vec<u64>.alloc(&ac.heap, 0 as u64, 0),
         resolved: font_resolved_map_new(),
         resolved_weighted: font_resolved_map_new(),
+        holders: 1,
     }, 1)
     return &cell[0]
+}
+
+fn font_resolved_t.deinit(*self):void {
+    self.ascii.deinit()
+    self.ascii_bold.deinit()
+    self.resolved.keys.deinit()
+    self.resolved.values.deinit()
+    self.resolved_weighted.keys.deinit()
+    self.resolved_weighted.values.deinit()
 }
 
 // Room in the ASCII tables for `count` more variants.
@@ -203,10 +215,7 @@ fn font_system_t.first_color_emoji(*self, vec<font_file_t> files, i16 shift):fon
 pub fn font_system_t.ensure_loaded(*self, int sid):void {
     if sid < 0 || sid >= self.slots.len() { return }
     if self.slots[sid].has_loaded || self.slots[sid].missing { return }
-    if self.slots[sid].by_language {
-        self.slots[sid].by_language = false
-        self.slots[sid].files = font_candidates_by_language_files()
-    }
+    if self.slots[sid].by_language && self.slots[sid].files.len() == 0 { self.slots[sid].files = font_candidates_by_language_files() }
     var files = self.slots[sid].files
     var shift = self.slots[sid].shift
     var face = font_system_slot_t{}

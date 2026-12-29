@@ -169,7 +169,6 @@ pub fn renderer_software_t.set_occluded(*self, bool occluded):void {
 
 // Frees the renderer with its pixels and caches. The fonts and the wallpaper are not its own.
 pub fn renderer_software_t.deinit(*self):void {
-    self.glyphs.free_outlines()
     if self.glyph_queue != null { self.glyph_queue.deinit() }
     if self.rings != null { self.rings.deinit() }
     self.glyphs.deinit()

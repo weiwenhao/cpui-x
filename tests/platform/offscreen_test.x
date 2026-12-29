@@ -65,13 +65,13 @@ fn main() {
     check(t.renderer_is_invalidated(), 'invalidate sets stale')
 
     // with_* rebuild options but preserve transparency and target geometry.
-    var h = t.with_hinting(true)
-    check(h.hinting && h.is_transparent() && h.snapshot_width() == 640 as u32, 'with_hinting preserves target')
     var th = t.with_threads(1)
     check(th.target.state.threads == 1, 'with_threads sets renderer threads')
     var thsz = th.snapshot_size()
     check(th.is_transparent() && thsz[0] == 640 as u32, 'with_threads preserves target')
-    var buf = t.with_buffers(3)
+    var h = th.with_hinting(true)
+    check(h.hinting && h.is_transparent() && h.snapshot_width() == 640 as u32, 'with_hinting preserves target')
+    var buf = h.with_buffers(3)
     check(buf.buffers == 3 && buf.is_transparent(), 'with_buffers records buffers')
     check(t.buffers == 0 && t.target.state.threads == 0, 'builders do not mutate original')
     var tf = core.offscreen_with_fonts(160.0 as f32, 80.0 as f32, 1.5 as f32, font_set_default())

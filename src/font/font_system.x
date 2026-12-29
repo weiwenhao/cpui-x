@@ -47,6 +47,7 @@ fn font_system_listed_catalog():ptr<font_catalog_t> {
 anyptr font_system_siblings = null
 
 pub fn font_system_set_siblings(font_system_siblings_fn_t list):void {
+    libc.free(font_system_siblings)
     var cell = vec<font_system_siblings_fn_t>.alloc(&ac.heap, list, 1)
     font_system_siblings = &cell[0] as anyptr
 }
@@ -59,6 +60,7 @@ pub type font_system_loader_fn_t = fn(ptr<font_catalog_t>, string):void
 anyptr font_system_loader = null
 
 pub fn font_system_set_loader(font_system_loader_fn_t load):void {
+    libc.free(font_system_loader)
     var cell = vec<font_system_loader_fn_t>.alloc(&ac.heap, load, 1)
     font_system_loader = &cell[0] as anyptr
 }
@@ -241,6 +243,59 @@ pub type font_system_t = struct {
     // Fonts::ascii, ascii_bold, resolved and resolved_weighted, shared by the
     // copies (font_resolve.x).
     ptr<font_resolved_t> resolving
+}
+
+// Arc's clone and drop. The copies of a system share what it has, and whoever loaded it holds it: a copy that is to last on its
+// own holds it too. The last release frees it, with the list of the catalog it was loaded from. The fonts themselves are kept
+// for the process, with their paths and the outlines the system gave (load_file, font_bytes_kept, system_outline_new).
+pub fn font_system_t.hold(*self):void {
+    if self.resolving != null { self.resolving.holders += 1 }
+}
+
+pub fn font_system_t.release(*self):void {
+    if self.resolving == null { return }
+    self.resolving.holders -= 1
+    if self.resolving.holders > 0 { return }
+    self.adopt_slots()
+    for i in 0..self.slots.len() {
+        // Those of a fallback are the ones of `fallbacks`, but for the languages'.
+        if !self.slots[i].fallback || self.slots[i].by_language { self.slots[i].files.deinit() }
+        ac.free(self.slots[i].sizes)
+        self.slots[i].layout.deinit()
+    }
+    for i in 0..self.families.len() { self.families[i].chain.deinit() }
+    for i in 0..self.fallbacks.len() { self.fallbacks[i].files.deinit() }
+    for i in 0..self.fallback_sets.len() { self.fallback_sets[i].slots.deinit() }
+    for i in 0..self.shaper.len() { self.shaper[i].deinit() }
+    for i in 0..self.advances.len() {
+        self.advances[i].keys.deinit()
+        self.advances[i].values.deinit()
+    }
+    self.tried.deinit()
+    self.slots.deinit()
+    self.placed.deinit()
+    self.families.deinit()
+    self.fallbacks.deinit()
+    self.fallback_sets.deinit()
+    self.italics.deinit()
+    self.shaper.deinit()
+    self.advances.deinit()
+    for i in 0..self.catalog.entries.len() {
+        var entry = &self.catalog.entries[i]
+        if !font_str_starts_with(entry.path, 'embedded:') { continue }
+        entry.path.deinit()
+        entry.file.postscript.deinit()
+    }
+    self.catalog.entries.deinit()
+    ac.free(self.slot_count)
+    self.picks.fonts.deinit()
+    self.picks.unopenable.deinit()
+    self.picks.miss_blocks.deinit()
+    self.picks.miss_counts.deinit()
+    ac.free(self.picks)
+    self.resolving.deinit()
+    ac.free(self.resolving)
+    *self = font_system_t{}
 }
 
 u64 g_font_system_revision = 0

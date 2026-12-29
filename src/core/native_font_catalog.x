@@ -109,6 +109,7 @@ fn native_font_resources_build(string backend, font_set_t fonts, font_catalog_t 
     return native_font_resources_t{catalog: catalog, system: system}
 }
 
+// The default fonts, loaded once and held for the process: a caller that will release them holds them first.
 pub fn native_font_resources_load(string backend):native_font_resources_t {
     if native_font_resources_ready && native_font_resources_backend == backend { return native_font_resources_cached }
     native_font_resources_cached = native_font_resources_build(backend, font_set_default(), font_catalog_new())
@@ -117,6 +118,7 @@ pub fn native_font_resources_load(string backend):native_font_resources_t {
     return native_font_resources_cached
 }
 
+// The fonts of `fonts`, the caller's to release (font_system_t.release).
 pub fn native_font_resources_load_set(string backend, font_set_t fonts):native_font_resources_t {
     var defaults = native_font_resources_load(backend)
     var catalog = font_catalog_new()

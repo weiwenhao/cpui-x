@@ -244,7 +244,8 @@ pub fn glyph_cache_t.set_contrast(*self, bool has, u16 value):bool {
     return true
 }
 
-fn glyph_cache_t.deinit(*self):void {
+pub fn glyph_cache_t.deinit(*self):void {
+    self.free_outlines()
     self.glyphs.new_gen.free()
     self.glyphs.old_gen.free()
     self.opticals.deinit()

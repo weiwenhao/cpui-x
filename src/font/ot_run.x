@@ -113,6 +113,16 @@ fn ot_shaper_t.drop_plans(*self):void {
     self.plans = vec<ot_cached_plan_t>.alloc(&ac.heap, ot_cached_plan_t{}, 0)
 }
 
+fn ot_shaper_t.deinit(*self):void {
+    self.drop_plans()
+    self.engine.buffer.info.deinit()
+    self.engine.buffer.pos.deinit()
+    self.engine.buffer.out_buf.deinit()
+    self.engine.buffer.sums.deinit()
+    self.engine.buffer.links.deinit()
+    self.engine.apply.positions.deinit()
+}
+
 // Shaper::shape's features: liga and calt with ligatures, kern, tnum, then the app's.
 fn ot_settings_features(shaper_settings_t settings):vec<ot_user_feature_t> {
     var list = vec<ot_user_feature_t>.alloc(&ac.heap, ot_user_feature_t{}, 0)
