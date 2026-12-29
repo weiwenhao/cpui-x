@@ -155,24 +155,49 @@ fn i18n_vars_find(vec<i18n_vars_t> variables, string id):int {
     return -1
 }
 
-fn i18n_list_vars(vec<string> variables):string {
-    if variables.len() == 0 { return 'no variables' }
-    var out = ''
-    for var i = 0; i < variables.len(); i += 1 {
-        if i > 0 { out = i18n_concat(out, ', ') }
-        out = i18n_concat(out, i18n_concat('$', variables[i]))
-    }
-    return out
+fn i18n_messages_t.deinit(*self):void {
+    i18n_strings_deinit(self.ids)
+    // Their ids are those of the list above.
+    for i in 0..self.variables.len() { i18n_strings_deinit(self.variables[i].variables) }
+    self.variables.deinit()
 }
 
-fn i18n_vars_record(ptr<vec<i18n_vars_t>> variables, string id, vec<string> vars):void {
-    var vi = i18n_vars_find(*variables, id)
-    if vi >= 0 {
-        (*variables)[vi].variables.deinit()
-        (*variables)[vi].variables = vars
-    } else {
-        (*variables).push(i18n_vars_t{id: id, variables: vars})
+// The start of a line about the language `tag`, which i18n_problem_push ends.
+fn i18n_problem_new(string tag):vec<u8> {
+    var line = vec<u8>.alloc(&ac.heap, 0 as u8, 0)
+    i18n_problem_add(&line, tag)
+    i18n_problem_add(&line, ': ')
+    return line
+}
+
+fn i18n_problem_add(ptr<vec<u8>> line, string text):void { fluent_buf_append(line, text, 0, text.len()) }
+
+fn i18n_problem_push(ptr<vec<string>> problems, vec<u8> line):void {
+    (*problems).push(fluent_bytes_string(line))
+    line.deinit()
+}
+
+fn i18n_problem_add_vars(ptr<vec<u8>> line, vec<string> variables):void {
+    if variables.len() == 0 { i18n_problem_add(line, 'no variables') }
+    for var i = 0; i < variables.len(); i += 1 {
+        if i > 0 { i18n_problem_add(line, ', ') }
+        i18n_problem_add(line, '$')
+        i18n_problem_add(line, variables[i])
     }
+}
+
+// Records the message or attribute `id`, taking the text over, and the variables of its pattern.
+fn i18n_messages_t.record(*self, string id, string pattern):void {
+    var vars = fluent_pattern_vars(pattern)
+    var at = i18n_vars_find(self.variables, id)
+    if at >= 0 {
+        i18n_strings_deinit(self.variables[at].variables)
+        self.variables[at].variables = vars
+        id.deinit()
+        return
+    }
+    self.variables.push(i18n_vars_t{id: id, variables: vars})
+    i18n_ids_insert(&self.ids, id)
 }
 
 fn i18n_collect_messages(i18n_source_t source, ptr<vec<string>> problems):i18n_messages_t {
@@ -184,26 +209,26 @@ fn i18n_collect_messages(i18n_source_t source, ptr<vec<string>> problems):i18n_m
         var parsed = fluent_parse(source.files[fi])
         for var ei = 0; ei < parsed.errors.len(); ei += 1 {
             var err = parsed.errors[ei]
-            (*problems).push(i18n_concat3(i18n_concat3(source.tag, ': line ', i18n_i64_str(err.line as i64)), ': ', err.message))
+            var line = i18n_problem_new(source.tag)
+            var number = i18n_i64_str(err.line as i64)
+            i18n_problem_add(&line, 'line ')
+            i18n_problem_add(&line, number)
+            i18n_problem_add(&line, ': ')
+            i18n_problem_add(&line, err.message)
+            number.deinit()
+            i18n_problem_push(problems, line)
         }
         for var k = 0; k < parsed.messages.len(); k += 1 {
             var m = parsed.messages[k]
             if !m.is_term {
                 for var ai = 0; ai < m.attributes.len(); ai += 1 {
                     var a = m.attributes[ai]
-                    var aid = i18n_concat3(m.id, '.', a.id)
-                    i18n_ids_insert(&out.ids, aid)
-                    var avars = fluent_pattern_vars(a.pattern)
-                    i18n_vars_record(&out.variables, aid, avars)
+                    out.record(i18n_concat3(m.id, '.', a.id), a.pattern)
                 }
-                if m.has_value {
-                    i18n_ids_insert(&out.ids, m.id)
-                    var mvars = fluent_pattern_vars(m.value)
-                    i18n_vars_record(&out.variables, m.id, mvars)
-                }
+                if m.has_value { out.record(i18n_slice(m.id, 0, m.id.len()), m.value) }
             }
         }
-        parsed.messages.deinit()
+        fluent_messages_deinit(parsed.messages)
         parsed.errors.deinit()
     }
     return out
@@ -211,7 +236,7 @@ fn i18n_collect_messages(i18n_source_t source, ptr<vec<string>> problems):i18n_m
 
 // Returns the problems in the translations, one line each, or none: file
 // parse errors, ids and attributes a language lacks or has extra, and messages
-// whose variables differ from the source language's.
+// whose variables differ from the source language's. The lines and their list are the caller's to free.
 pub fn translations_t.check(self):vec<string> {
     var problems = vec<string>.alloc(&ac.heap, '', 0)
     if self.sources.len() == 0 { return problems }
@@ -226,24 +251,41 @@ pub fn translations_t.check(self):vec<string> {
         var found = all[li]
         for var i = 0; i < first.ids.len(); i += 1 {
             var id = first.ids[i]
-            if !i18n_ids_has(found.ids, id) { problems.push(i18n_concat3(tag, ': ', i18n_concat(id, ' is missing'))) }
+            if !i18n_ids_has(found.ids, id) {
+                var line = i18n_problem_new(tag)
+                i18n_problem_add(&line, id)
+                i18n_problem_add(&line, ' is missing')
+                i18n_problem_push(&problems, line)
+            }
         }
         for var i = 0; i < found.ids.len(); i += 1 {
             var id = found.ids[i]
             if !i18n_ids_has(first.ids, id) {
-                problems.push(i18n_concat3(tag, ': ', i18n_concat3(id, ' is not in ', source)))
+                var line = i18n_problem_new(tag)
+                i18n_problem_add(&line, id)
+                i18n_problem_add(&line, ' is not in ')
+                i18n_problem_add(&line, source)
+                i18n_problem_push(&problems, line)
             }
         }
         for var i = 0; i < found.variables.len(); i += 1 {
             var fv = found.variables[i]
             var at = i18n_vars_find(first.variables, fv.id)
-            if at >= 0 {
-                if !fluent_vars_equal(fv.variables, first.variables[at].variables) {
-                    problems.push(i18n_concat3(tag, ': ', i18n_concat3(fv.id, ' uses ', i18n_concat(i18n_list_vars(fv.variables), i18n_concat3(', ', source, i18n_concat(' uses ', i18n_list_vars(first.variables[at].variables)))))))
-                }
+            if at >= 0 && !fluent_vars_equal(fv.variables, first.variables[at].variables) {
+                var line = i18n_problem_new(tag)
+                i18n_problem_add(&line, fv.id)
+                i18n_problem_add(&line, ' uses ')
+                i18n_problem_add_vars(&line, fv.variables)
+                i18n_problem_add(&line, ', ')
+                i18n_problem_add(&line, source)
+                i18n_problem_add(&line, ' uses ')
+                i18n_problem_add_vars(&line, first.variables[at].variables)
+                i18n_problem_push(&problems, line)
             }
         }
     }
+    for i in 0..all.len() { all[i].deinit() }
+    all.deinit()
     return problems
 }
 

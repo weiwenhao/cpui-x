@@ -33,6 +33,21 @@ pub type fluent_message_t = struct {
     int line
 }
 
+pub fn fluent_message_t.deinit(*self):void {
+    self.id.deinit()
+    self.value.deinit()
+    for i in 0..self.attributes.len() {
+        self.attributes[i].id.deinit()
+        self.attributes[i].pattern.deinit()
+    }
+    self.attributes.deinit()
+}
+
+pub fn fluent_messages_deinit(vec<fluent_message_t> messages):void {
+    for i in 0..messages.len() { messages[i].deinit() }
+    messages.deinit()
+}
+
 pub type fluent_error_t = struct {
     int line
     string message
