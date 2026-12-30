@@ -39,23 +39,23 @@ CPUI 0.4.3 and CPUI-X on 46 identical screens, covering tables, editors, charts 
 
 | | CPUI | CPUI-X | |
 |---|---:|---:|---:|
-| Frame rate | 4,400 FPS | **20,200 FPS** | x4.6 |
-| Startup time | 8.7 ms | **3.9 ms** | x2.2 |
-| Memory usage | 17.4 MB | **15.8 MB** | x1.1 |
-| CPU usage at 60 FPS | 9.2% | **4.3%** | x2.1 |
-| Program size | 3.4 MB | **3.0 MB** | x1.1 |
-| Build time | 39.8 s | **0.9 s** | x44 |
+| Frame rate | 4,340 FPS | **20,200 FPS** | x4.7 |
+| Startup time | 8.7 ms | **4.0 ms** | x2.2 |
+| Memory usage | 17.4 MB | **15.4 MB** | x1.1 |
+| CPU usage at 60 FPS | 10.2% | **5.1%** | x2.0 |
+| Program size | 3.4 MB | **2.8 MB** | x1.2 |
+| Build time | 39.8 s | **1.0 s** | x40 |
 
 **Core i5-10500, Linux**
 
 | | CPUI | CPUI-X | |
 |---|---:|---:|---:|
-| Frame rate | 1,690 FPS | **7,800 FPS** | x4.6 |
-| Startup time | 14.7 ms | **4.5 ms** | x3.3 |
-| Memory usage | 26.5 MB | **21.3 MB** | x1.2 |
-| CPU usage at 60 FPS | 5.3% | **2.2%** | x2.4 |
-| Program size | 5.1 MB | **4.3 MB** | x1.2 |
-| Build time | 82.7 s | **2.1 s** | x39 |
+| Frame rate | 1,700 FPS | **7,910 FPS** | x4.7 |
+| Startup time | 14.6 ms | **4.5 ms** | x3.3 |
+| Memory usage | 26.5 MB | **20.8 MB** | x1.3 |
+| CPU usage at 60 FPS | 5.1% | **2.1%** | x2.5 |
+| Program size | 5.1 MB | **4.1 MB** | x1.2 |
+| Build time | 82.7 s | **2.3 s** | x36 |
 
 Rendered offscreen; geometric means over the 46 screens. CPU usage is of a single core, build time is of a full build. Full results and method: [benchmark](benchmark).
 
