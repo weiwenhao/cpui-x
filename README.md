@@ -153,7 +153,7 @@ nax build -o build/counter examples/counter.x    # quick start example
 nax build -o build/list examples/list.x          # virtual list of 100,000 rows
 ```
 
-[nacoo](https://github.com/weiwenhao/nacoo), a launcher for macOS, is an application written with CPUI-X.
+[Nacoo](https://github.com/weiwenhao/nacoo), a launcher for macOS, is an application written with CPUI-X.
 
 ## Platforms
 

@@ -153,7 +153,7 @@ nax build -o build/counter examples/counter.x    # 快速开始示例
 nax build -o build/list examples/list.x          # 十万行虚拟列表
 ```
 
-macOS 启动器 [nacoo](https://github.com/weiwenhao/nacoo) 就是用 CPUI-X 写的应用。
+macOS 启动器 [Nacoo](https://github.com/weiwenhao/nacoo) 就是用 CPUI-X 写的应用。
 
 ## 平台
 
