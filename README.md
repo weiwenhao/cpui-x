@@ -167,10 +167,6 @@ nax build -o build/list examples/list.x          # virtual list of 100,000 rows
 
 Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) describes the folders and how to run the tests.
 
-## Acknowledgements
-
-Text and images rest on ports of [HarfRust](https://github.com/harfbuzz/harfrust), [Skrifa](https://github.com/googlefonts/fontations), [zeno](https://github.com/dfrg/zeno), [zune-jpeg](https://github.com/etemesi254/zune-image) and [image-webp](https://github.com/image-rs/image-webp); see [THIRD_PARTY.md](THIRD_PARTY.md).
-
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE).

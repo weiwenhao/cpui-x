@@ -167,10 +167,6 @@ macOS 启动器 [Nacoo](https://github.com/weiwenhao/nacoo) 就是用 CPUI-X 写
 
 欢迎贡献代码。目录说明和测试方法见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 致谢
-
-文字和图片部分移植自 [HarfRust](https://github.com/harfbuzz/harfrust)、[Skrifa](https://github.com/googlefonts/fontations)、[zeno](https://github.com/dfrg/zeno)、[zune-jpeg](https://github.com/etemesi254/zune-image) 和 [image-webp](https://github.com/image-rs/image-webp)，见 [THIRD_PARTY.md](THIRD_PARTY.md)。
-
 ## 许可证
 
 [Apache License 2.0](LICENSE)，另见 [NOTICE](NOTICE)。
