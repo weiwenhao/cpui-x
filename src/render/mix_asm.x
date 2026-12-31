@@ -56,22 +56,19 @@ macro MIX(reg d, reg c, reg w, reg k, reg z, imm step) -> {
 
 #target amd64
 macro PIXELS_LD(reg d, reg p, imm at, imm step) -> {
-    if step.val == 32 { return quote { u32x4 $d = simd.Y_LOAD $p, $at } }
+    if step.val == 32 { return quote { u32x8 $d = VLD [$p + $at] } }
     return quote { u32x4 $d = VLD [$p + $at] }
 }
 
 #target amd64
-macro PIXELS_ST(reg d, reg p, imm at, imm step) -> {
-    if step.val == 32 { return quote { simd.Y_STORE $d, $p, $at } }
-    return quote { [$p + $at] = VST $d }
-}
+macro PIXELS_ST(reg d, reg p, imm at, imm step) -> quote { [$p + $at] = VST $d }
 
 #target amd64
 macro PIXELS_SOME(reg some, reg a, reg b, reg c, reg d, reg z, imm step) -> {
     if step.val == 32 {
         return quote {
-            u32x4 ab = simd.Y_OR $a, $b
-            u32x4 cd = simd.Y_OR $c, $d
+            u32x8 ab = simd.Y_OR $a, $b
+            u32x8 cd = simd.Y_OR $c, $d
             ab = simd.Y_OR ab, cd
             i64 $some = simd.Y_SOME ab
         }
@@ -88,7 +85,19 @@ macro PIXELS_SOME(reg some, reg a, reg b, reg c, reg d, reg z, imm step) -> {
 
 #target amd64
 macro MIX_READY(reg c, reg w, reg k, reg z, reg color, reg rest, imm step) -> {
-    var made = quote {
+    if step.val == 32 {
+        return quote {
+            u16x8 low = simd.VMOVQ $color
+            u16x16 $c = simd.Y_SPLAT64 low
+            low = simd.VMOVQ $rest
+            u16x16 $w = simd.Y_SPLAT64 low
+            u64 c257 = 0x0101010101010101
+            low = simd.VMOVQ c257
+            u16x16 $k = simd.Y_SPLAT64 low
+            u16x16 $z = simd.Y_XOR $k, $k
+        }
+    }
+    return quote {
         u16x8 $c = simd.VMOVQ $color
         $c = simd.PUNPCKLQDQ $c, $c
         u16x8 $w = simd.VMOVQ $rest
@@ -98,22 +107,14 @@ macro MIX_READY(reg c, reg w, reg k, reg z, reg color, reg rest, imm step) -> {
         u32 zero = 0
         u16x8 $z = simd.VINS4S zero
     }
-    if step.val == 16 { return made }
-    return quote {
-        $made
-        $c = simd.Y_SPLAT64 $c
-        $w = simd.Y_SPLAT64 $w
-        $k = simd.Y_SPLAT64 $k
-        $z = simd.Y_SPLAT64 $z
-    }
 }
 
 #target amd64
 macro MIX(reg d, reg c, reg w, reg k, reg z, imm step) -> {
     if step.val == 32 {
         return quote {
-            u16x8 lo = simd.Y_PUNPCKLBW $d, $z
-            u16x8 hi = simd.Y_PUNPCKHBW $d, $z
+            u16x16 lo = simd.Y_PUNPCKLBW $d, $z
+            u16x16 hi = simd.Y_PUNPCKHBW $d, $z
             lo = simd.Y_MUL lo, $w
             hi = simd.Y_MUL hi, $w
             lo = simd.Y_ADD lo, $c

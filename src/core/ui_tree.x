@@ -152,7 +152,7 @@ pub type tree_nav_t = struct {
 
 // Over `count` tree lines from `lines`: the first that is of `tree` and whose item is `item`, or
 // `count`.
-asm tree_lines_find(anyptr lines, int count, u64 tree, u64 item):int {
+asm tree_lines_find(anyptr lines, i64 count, u64 tree, u64 item):i64 {
     i64 i = 0
 next_line:
     BGE i, count, done
@@ -172,7 +172,7 @@ done:
 // twice the position of the first line of `tree` whose item is `focus` when `seek` is 1 (`count`
 // for none), plus 1 if a line of `tree` is selected. It stops once both are known, as `position`
 // and `any` do.
-asm tree_lines_scan(anyptr lines, int count, u64 tree, u64 focus, int seek):int {
+asm tree_lines_scan(anyptr lines, i64 count, u64 tree, u64 focus, i64 seek):i64 {
     i64 i = 0
     i64 zero = 0
     i64 start = MOV count

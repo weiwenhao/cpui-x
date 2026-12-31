@@ -233,16 +233,16 @@ inst UMAX(reg64 a, reg64 b):(reg64 d) -> {
 // whatever is there, as mix_over_flat does: its blocks and the color between them, in one go, for lines of text are more
 // than the nearest cache holds. The blocks of a row are those from `starts` on up to the number `step` places later.
 #target arm64
-asm mix_rows_flat(anyptr base, int stride, anyptr starts, int step, anyptr blocks, int width, int rows, u32 color, u32 under):int {
+asm mix_rows_flat(anyptr base, i64 stride, anyptr starts, i64 step, anyptr blocks, i64 width, i64 rows, u32 color, u32 under):i64 {
     u32 cb = AND color, 255
-    u32 cg = SHR color, 8
+    u32 cg = USHR color, 8
     cg = AND cg, 255
-    u32 cr = SHR color, 16
+    u32 cr = USHR color, 16
     cr = AND cr, 255
     u32 ub = AND under, 255
-    u32 ug = SHR under, 8
+    u32 ug = USHR under, 8
     ug = AND ug, 255
-    u32 ur = SHR under, 16
+    u32 ur = USHR under, 16
     ur = AND ur, 255
     cb = SUB cb, ub
     cg = SUB cg, ug
@@ -332,9 +332,9 @@ done:
 // Blends `count` blocks, one or more, in `color` over what is there, as mix_coverage_rows does; `base` is where the first
 // pixel of the line is.
 #target arm64
-asm mix_blocks(anyptr base, int stride, anyptr blocks, int count, u32 color, int keep_alpha):int {
+asm mix_blocks(anyptr base, i64 stride, anyptr blocks, i64 count, u32 color, i64 keep_alpha):i64 {
     u32 opaque = 0xff000000
-    u32 opacity = SHR color, 24
+    u32 opacity = USHR color, 24
     u32 source = OR color, opaque
     u32 force = 0
     BNE keep_alpha, 0, vecs
@@ -352,7 +352,7 @@ next:
     u32 at = LD [blocks + 8]
     blocks = ADD blocks, 12
     i64 x = UEXT at
-    i64 y = SHR x, 16
+    i64 y = USHR x, 16
     x = AND x, 0xffff
     y = MUL y, stride
     anyptr p = ADD base, y

@@ -27,7 +27,7 @@ pub type paint_scan_t = struct {
 
 // The first node from `from` on the scan's layer that is not transparent and paints something within its clip, or
 // whose reach is left to context_damage_reach_slow; `count` when there is none.
-pub asm paint_scan_next(anyptr s, int from):int {
+pub asm paint_scan_next(anyptr s, i64 from):i64 {
     f32 z0 = 0.0
     f32 pad = 0.0
     anyptr nodes = LD [s + @offsetof(paint_scan_t, nodes)]
@@ -54,7 +54,7 @@ next:
     anyptr op = ADD opac, off4
     f32 o = LD [op]
     // opacity <= 0: nothing shows
-    FBGE z0, o, transparent
+    BGE z0, o, transparent
     i64 eoff = MUL i, @sizeof(ui_core_content_t)
     anyptr ep = ADD elems, eoff
     i64 off16 = SHL i, 4
@@ -68,9 +68,9 @@ reach:
     BNE slow, 0, found
     // seen.w <= 0 || seen.h <= 0: nothing within the clip
     f32 sw = LD [out + 8]
-    FBGE z0, sw, unseen
+    BGE z0, sw, unseen
     f32 sh = LD [out + 12]
-    FBGE z0, sh, unseen
+    BGE z0, sh, unseen
 found:
     RET i
 unseen:
@@ -94,7 +94,7 @@ done:
 }
 
 // The highest of the n layers (u32 each) at `layers`.
-pub asm paint_top_layer(anyptr layers, int n):int {
+pub asm paint_top_layer(anyptr layers, i64 n):i64 {
     u32 top = 0 as u32
     i64 i = 0
 next:

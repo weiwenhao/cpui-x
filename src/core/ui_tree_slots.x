@@ -100,7 +100,7 @@ inst PRELOAD(reg64 at) -> {
 // Brings where a node hangs and what is compared of its content near, while the caller goes on: the painted tree is
 // larger than the caches next to the core.
 #target arm64, amd64
-asm slot_ahead(anyptr node, anyptr content):int {
+asm slot_ahead(anyptr node, anyptr content):i64 {
     PRELOAD content
     content = ADD content, 64
     PRELOAD content

@@ -16,8 +16,8 @@ const BLEND_OPAQUE = 2
 // of four, which it returns. w is the coverage, and with BLEND_BY_ALPHA div255(the color's alpha * coverage); without
 // `coverage` that is 255.
 #target arm64
-asm blend_row4(anyptr out, anyptr dst, anyptr src, anyptr coverage, int count, int flags):int {
-    i64 end = SHR count, 2
+asm blend_row4(anyptr out, anyptr dst, anyptr src, anyptr coverage, i64 count, i64 flags):i64 {
+    i64 end = USHR count, 2
     end = SHL end, 2
     i64 i = 0
     BLE end, 0, done
@@ -84,8 +84,8 @@ done:
 }
 
 #target amd64
-asm blend_row4(anyptr out, anyptr dst, anyptr src, anyptr coverage, int count, int flags):int {
-    i64 end = SHR count, 2
+asm blend_row4(anyptr out, anyptr dst, anyptr src, anyptr coverage, i64 count, i64 flags):i64 {
+    i64 end = USHR count, 2
     end = SHL end, 2
     i64 i = 0
     BLE end, 0, done
@@ -193,8 +193,8 @@ type gradient_row_t = struct {
 // The colors of a row for count rounded down to a multiple of four, which it returns. `ramp` holds 256 colors of four
 // u16 levels, blue first.
 #target arm64
-asm gradient_row4(anyptr out, int count, ptr<gradient_row_t> row, anyptr ramp, int radial):int {
-    i64 end = SHR count, 2
+asm gradient_row4(anyptr out, i64 count, ptr<gradient_row_t> row, anyptr ramp, i64 radial):i64 {
+    i64 end = USHR count, 2
     end = SHL end, 2
     i64 i = 0
     BLE end, 0, done
@@ -245,9 +245,9 @@ placed:
     i64 p01 = simd.VGETD0 at
     i64 p23 = simd.VGETD1 at
     i64 i0 = AND p01, 255
-    i64 i1 = SHR p01, 32
+    i64 i1 = USHR p01, 32
     i64 i2 = AND p23, 255
-    i64 i3 = SHR p23, 32
+    i64 i3 = USHR p23, 32
     i64 e0 = LD [ramp + i0 * 8]
     i64 e1 = LD [ramp + i1 * 8]
     i64 e2 = LD [ramp + i2 * 8]
@@ -270,8 +270,8 @@ done:
 }
 
 #target amd64
-asm gradient_row4(anyptr out, int count, ptr<gradient_row_t> row, anyptr ramp, int radial):int {
-    i64 end = SHR count, 2
+asm gradient_row4(anyptr out, i64 count, ptr<gradient_row_t> row, anyptr ramp, i64 radial):i64 {
+    i64 end = USHR count, 2
     end = SHL end, 2
     i64 i = 0
     BLE end, 0, done
@@ -326,9 +326,9 @@ placed:
     at = simd.PSHUFD at, 0xee
     i64 p23 = simd.VGETD0 at
     i64 i0 = AND p01, 255
-    i64 i1 = SHR p01, 32
+    i64 i1 = USHR p01, 32
     i64 i2 = AND p23, 255
-    i64 i3 = SHR p23, 32
+    i64 i3 = USHR p23, 32
     i64 e0 = LD [ramp + i0 * 8]
     i64 e1 = LD [ramp + i1 * 8]
     i64 e2 = LD [ramp + i2 * 8]
@@ -357,7 +357,7 @@ fn gradient_row4(anyptr out, int count, ptr<gradient_row_t> row, anyptr ramp, in
 
 // scale.x: `count` straight RGBA pixels as four floats each, the colors times their alpha.
 #target arm64
-asm scale_premultiply(anyptr out, anyptr src, int count):int {
+asm scale_premultiply(anyptr out, anyptr src, i64 count):i64 {
     i64 lo = -1
     lo = SHL lo, 32
     i64 none = 0
@@ -419,7 +419,7 @@ done:
 }
 
 #target amd64
-asm scale_premultiply(anyptr out, anyptr src, int count):int {
+asm scale_premultiply(anyptr out, anyptr src, i64 count):i64 {
     i64 lo = -1
     lo = SHL lo, 32
     i64 none = 0
@@ -453,7 +453,7 @@ done:
 // The weighted sums of a row: `spans` holds for each of `count` target pixels the first source pixel, how many come
 // after that one, and the weights.
 #target arm64
-asm scale_columns(anyptr out, anyptr pixels, anyptr spans, int count):int {
+asm scale_columns(anyptr out, anyptr pixels, anyptr spans, i64 count):i64 {
 next:
     BLE count, 0, done
     u32 first = LD [spans]
@@ -486,7 +486,7 @@ done:
 }
 
 #target amd64
-asm scale_columns(anyptr out, anyptr pixels, anyptr spans, int count):int {
+asm scale_columns(anyptr out, anyptr pixels, anyptr spans, i64 count):i64 {
 next:
     BLE count, 0, done
     u32 first = LD [spans]
@@ -521,7 +521,7 @@ done:
 
 // sum = row * weight, or with `more` sum + row * weight, over `count` pixels of four floats. `weight` is a float's bits.
 #target arm64
-asm scale_add(anyptr sum, anyptr row, u32 weight, int count, int more):int {
+asm scale_add(anyptr sum, anyptr row, u32 weight, i64 count, i64 more):i64 {
     f32x4 w = simd.VDUP4S weight
     BNE more, 0, add
 first:
@@ -549,7 +549,7 @@ done:
 }
 
 #target amd64
-asm scale_add(anyptr sum, anyptr row, u32 weight, int count, int more):int {
+asm scale_add(anyptr sum, anyptr row, u32 weight, i64 count, i64 more):i64 {
     f32x4 w = simd.VSPLAT weight
     BNE more, 0, add
 first:
@@ -578,7 +578,7 @@ done:
 
 // The sums of `count` pixels as straight RGBA bytes: the colors divided by the alpha, all rounded; 0 where that is 0.
 #target arm64
-asm scale_store(anyptr out, anyptr sum, int count):int {
+asm scale_store(anyptr out, anyptr sum, i64 count):i64 {
     i64 lo = -1
     lo = SHL lo, 32
     i64 none = 0
@@ -637,7 +637,7 @@ done:
 }
 
 #target amd64
-asm scale_store(anyptr out, anyptr sum, int count):int {
+asm scale_store(anyptr out, anyptr sum, i64 count):i64 {
     i64 lo = -1
     lo = SHL lo, 32
     i64 none = 0

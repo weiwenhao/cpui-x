@@ -389,7 +389,7 @@ fn copy_rows(anyptr dst, anyptr src, int bytes, int rows, int stride, int from_s
 
 // Long rows, stored as fill_rows does: 56 GB a second on an M4 instead of 40.
 #target arm64
-asm copy_rows_long(anyptr dst, anyptr src, int bytes, int rows, int stride, int from_stride):int {
+asm copy_rows_long(anyptr dst, anyptr src, i64 bytes, i64 rows, i64 stride, i64 from_stride):i64 {
     i64 last = SUB bytes, 64
     i64 row = 0
 next_row:
@@ -430,9 +430,9 @@ done:
     RET row
 }
 
-asm copy_rows_short(anyptr dst, anyptr src, int bytes, int rows, int stride, int from_stride):int {
+asm copy_rows_short(anyptr dst, anyptr src, i64 bytes, i64 rows, i64 stride, i64 from_stride):i64 {
     i64 last = SUB bytes, 16
-    i64 blocks = SHR bytes, 6
+    i64 blocks = USHR bytes, 6
     blocks = SHL blocks, 6
     i64 row = 0
 next_row:
@@ -476,10 +476,10 @@ done:
 // Copies `rows` rows of `bytes` (a multiple of 16) from `src`, whose rows are packed, to `dst`, `stride` bytes apart,
 // as long as a row of `dst` is the 16 bytes at `flat` over and over. Returns the rows copied. The 16 bytes after them
 // are written.
-asm copy_over_flat(anyptr dst, anyptr src, int bytes, int rows, int stride, anyptr flat):int {
+asm copy_over_flat(anyptr dst, anyptr src, i64 bytes, i64 rows, i64 stride, anyptr flat):i64 {
     i64 row = 0
     u32x4 under = VLD [flat]
-    i64 pairs = SHR bytes, 5
+    i64 pairs = USHR bytes, 5
     pairs = SHL pairs, 5
     i64 last = SUB bytes, 16
 next_row:

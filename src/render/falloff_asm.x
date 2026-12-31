@@ -92,8 +92,7 @@ setup:
     u32x4 v_src = simd.VDUP4S solid
     u32x4 v_force = simd.VDUP4S force
     u32x4 v_bytes = simd.VDUP4S bytes
-    stack [i32;4] lanes
-    anyptr lp = LEA lanes
+    anyptr lp = ALLOCA [i32;4]
     i32 n0 = 0
     i32 n1 = 1
     i32 n2 = 2
@@ -103,18 +102,17 @@ setup:
     [lp + 8] = ST n2
     [lp + 12] = ST n3
     i32x4 v_lane = VLD [lp]
-    stack [u32;4] rest
-    anyptr tail = LEA rest
+    anyptr tail = ALLOCA [u32;4]
     i32 y = MOV from
 row:
     BGE y, vy1, finish
     // the falloff of row y: its side radii, then its constants
     i64 y64 = SEXT y
-    f32 py = SITOF y64
+    f32 py = STOF y64
     py = FADD py, half
     f32 r0 = MOV rbl
     f32 r1 = MOV rbr
-    FBGE py, center, radii
+    BGE py, center, radii
     r0 = MOV rtl
     r1 = MOV rtr
 radii:
@@ -214,7 +212,7 @@ run:
     i32 len32 = SUB end, start
     i64 len = SEXT len32
     i64 i = 0
-    i64 end4 = SHR len, 2
+    i64 end4 = USHR len, 2
     end4 = SHL end4, 2
     i64 last = 0
 quad:

@@ -104,7 +104,7 @@ def store_rows(vals, lab):
 def dc_block(lab):
     w('    i32 dc = LD [inp]')
     w('    dc = ADD dc, 1028')
-    w('    dc = SAR dc, 3')
+    w('    dc = SSHR dc, 3')
     w('    i64 dcx = SEXT dc')
     w(f'    BGE dcx, 0, {lab}_pos')
     w('    dcx = 0')

@@ -72,7 +72,7 @@ macro PATH_SPLAT(reg d, reg x) -> quote { u32x4 $d = simd.VSPLAT $x }
 // Writes the coverage of `times` 16 columns, whose cover and area lie at `sums` (path_sum_t), to `out`, and makes those 0.
 // `cover` is what the columns before them add up to; returns that with theirs.
 #target arm64, amd64
-asm path_word(anyptr sums, anyptr out, i32 cover, int times):i32 {
+asm path_word(anyptr sums, anyptr out, i32 cover, i64 times):i32 {
     u32 none = 0
     u32x4 zero = simd.VINS4S none
     @PATH_SPLAT(carry, cover)

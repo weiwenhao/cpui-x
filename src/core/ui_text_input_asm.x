@@ -14,11 +14,11 @@ import cpui.src.simd
 
 // common_prefix: the length of the bytes `a` and `b` start with in common, of `n`; blocks of 32
 // bytes and 8-byte words first, then bytes.
-pub asm ui_text_input_common_prefix(anyptr a, anyptr b, int n):int {
+pub asm ui_text_input_common_prefix(anyptr a, anyptr b, i64 n):i64 {
     i64 i = 0
-    i64 words = SHR n, 3
+    i64 words = USHR n, 3
     words = SHL words, 3
-    i64 blocks = SHR n, 5
+    i64 blocks = USHR n, 5
     blocks = SHL blocks, 5
 next_block:
     BGE i, blocks, next_word
@@ -61,7 +61,7 @@ done:
 }
 
 // common_suffix: the length of the bytes ending at `a_end` and `b_end` in common, of `n`.
-pub asm ui_text_input_common_suffix(anyptr a_end, anyptr b_end, int n):int {
+pub asm ui_text_input_common_suffix(anyptr a_end, anyptr b_end, i64 n):i64 {
     i64 i = 0
 next_block:
     i64 further = ADD i, 32
@@ -111,7 +111,7 @@ done:
 }
 
 // text[..pos].rfind('\n').map_or(0, |i| i + 1): where the paragraph holding `pos` starts.
-pub asm ui_text_input_line_start(anyptr data, int pos):int {
+pub asm ui_text_input_line_start(anyptr data, i64 pos):i64 {
     i64 i = pos
     i64 zero = 0
 next:
@@ -128,7 +128,7 @@ start:
 }
 
 // text[pos..].find('\n').map_or(len, |i| pos + i): where the paragraph holding `pos` ends.
-pub asm ui_text_input_line_end(anyptr data, int pos, int len):int {
+pub asm ui_text_input_line_end(anyptr data, i64 pos, i64 len):i64 {
     i64 i = pos
 next:
     BGE i, len, done
@@ -141,13 +141,13 @@ done:
 }
 
 // lines.partition_point(|&(a, _)| a < pos), the lines sorted by their starts.
-pub asm ui_text_input_lines_before(anyptr lines, int count, int pos):int {
+pub asm ui_text_input_lines_before(anyptr lines, i64 count, i64 pos):i64 {
     i64 lo = 0
     i64 hi = count
 next:
     BGE lo, hi, done
     i64 mid = ADD lo, hi
-    mid = SHR mid, 1
+    mid = USHR mid, 1
     i64 off = SHL mid, 4
     i64 a = LD [lines + off]
     BLT a, pos, right
@@ -161,13 +161,13 @@ done:
 }
 
 // lines.partition_point(|&(a, _)| a <= pos)
-pub asm ui_text_input_lines_through(anyptr lines, int count, int pos):int {
+pub asm ui_text_input_lines_through(anyptr lines, i64 count, i64 pos):i64 {
     i64 lo = 0
     i64 hi = count
 next:
     BGE lo, hi, done
     i64 mid = ADD lo, hi
-    mid = SHR mid, 1
+    mid = USHR mid, 1
     i64 off = SHL mid, 4
     i64 a = LD [lines + off]
     BLE a, pos, right
@@ -181,7 +181,7 @@ done:
 }
 
 // for line in &mut lines[from..count] { line.0 += delta; line.1 += delta }
-pub asm ui_text_input_lines_shift(anyptr lines, int from, int count, int delta) {
+pub asm ui_text_input_lines_shift(anyptr lines, i64 from, i64 count, i64 delta) {
     i64 off = SHL from, 4
     anyptr p = ADD lines, off
     i64 end_off = SHL count, 4
@@ -218,7 +218,7 @@ done:
 }
 
 // for &(a, b) in input_lines { (a - base, b - base).hash(h) }: FxHash of one word a line.
-pub asm ui_text_input_hash_lines(u64 hash, anyptr lines, int count, int base):u64 {
+pub asm ui_text_input_hash_lines(u64 hash, anyptr lines, i64 count, i64 base):u64 {
     u64 seed = 0x517cc1b727220a95
     i64 i = 0
 next:
@@ -242,7 +242,7 @@ done:
 }
 
 // value.chars().count(): the bytes that start a character.
-pub asm ui_text_input_count_chars(anyptr data, int len):int {
+pub asm ui_text_input_count_chars(anyptr data, i64 len):i64 {
     i64 i = 0
     i64 n = 0
 next:
@@ -259,7 +259,7 @@ done:
 }
 
 // value.char_indices().nth(nth).map_or(len, |(i, _)| i)
-pub asm ui_text_input_char_offset(anyptr data, int len, int nth):int {
+pub asm ui_text_input_char_offset(anyptr data, i64 len, i64 nth):i64 {
     i64 i = 0
     i64 n = 0
 next:
@@ -278,7 +278,7 @@ done:
 }
 
 // text.contains(['\n', '\r']) over `len` bytes.
-pub asm ui_text_input_has_break(anyptr data, int len):int {
+pub asm ui_text_input_has_break(anyptr data, i64 len):i64 {
     i64 i = 0
     i64 yes = 1
 next:

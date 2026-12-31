@@ -117,7 +117,7 @@ fn ui_core_t.next_span(*self, int i, ptr<paint_window_t> w, f32 inv_scale):int {
 }
 
 // The first node from `i` on whose ink reaches into `w`, or `n`: the inks of `paints`, which are clipped.
-asm paint_next_ink(anyptr paints, int i, int n, ptr<paint_window_t> w):int {
+asm paint_next_ink(anyptr paints, i64 i, i64 n, ptr<paint_window_t> w):i64 {
     f32 z = 0.0
     f32 x0 = LD [w + @offsetof(paint_window_t, x0)]
     f32 y0 = LD [w + @offsetof(paint_window_t, y0)]
@@ -133,17 +133,17 @@ next:
     p = ADD p, @sizeof(context_damage_paint_t)
     BGE i, n, done
     f32 y = LD [p + 4]
-    FBGE y, y1, next
+    BGE y, y1, next
     f32 h = LD [p + 12]
     y = FADD y, h
-    FBGE y0, y, next
+    BGE y0, y, next
     f32 x = LD [p]
-    FBGE x, x1, next
+    BGE x, x1, next
     f32 wide = LD [p + 8]
     x = FADD x, wide
-    FBGE x0, x, next
-    FBGE z, wide, next
-    FBGE z, h, next
+    BGE x0, x, next
+    BGE z, wide, next
+    BGE z, h, next
     RET i
 done:
     RET n

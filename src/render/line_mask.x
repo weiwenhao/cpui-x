@@ -208,16 +208,16 @@ fn line_mask_add(int px, int to, int cols, int height, int from, int width, int 
 // (color * w + under * (255 - w) + 128) * 257 >> 16, and of that under * 255 + 128 and color - under are the same for all.
 // The last eight pixels of a row are written over some that are done.
 #target arm64
-asm mix_over_flat(anyptr dst, anyptr coverage, int count, int rows, int stride, int pitch, u32 color, u32 under):int {
+asm mix_over_flat(anyptr dst, anyptr coverage, i64 count, i64 rows, i64 stride, i64 pitch, u32 color, u32 under):i64 {
     u32 cb = AND color, 255
-    u32 cg = SHR color, 8
+    u32 cg = USHR color, 8
     cg = AND cg, 255
-    u32 cr = SHR color, 16
+    u32 cr = USHR color, 16
     cr = AND cr, 255
     u32 ub = AND under, 255
-    u32 ug = SHR under, 8
+    u32 ug = USHR under, 8
     ug = AND ug, 255
-    u32 ur = SHR under, 16
+    u32 ur = USHR under, 16
     ur = AND ur, 255
     cb = SUB cb, ub
     cg = SUB cg, ug
@@ -273,18 +273,17 @@ done:
 
 // Whether eight pixels are all covered or none is not asked here: a branch that goes wrong costs more than they do.
 #target amd64
-asm mix_over_flat_8(anyptr dst, anyptr coverage, int count, int rows, int stride, int pitch, u32 color, u32 under):int {
-    stack [u32; 8] lanes
-    anyptr sp = LEA lanes
+asm mix_over_flat_8(anyptr dst, anyptr coverage, i64 count, i64 rows, i64 stride, i64 pitch, u32 color, u32 under):i64 {
+    anyptr sp = ALLOCA [u32; 8]
     u32 cb = AND color, 255
-    u32 cg = SHR color, 8
+    u32 cg = USHR color, 8
     cg = AND cg, 255
-    u32 cr = SHR color, 16
+    u32 cr = USHR color, 16
     cr = AND cr, 255
     u32 ub = AND under, 255
-    u32 ug = SHR under, 8
+    u32 ug = USHR under, 8
     ug = AND ug, 255
-    u32 ur = SHR under, 16
+    u32 ur = USHR under, 16
     ur = AND ur, 255
     cb = SUB cb, ub
     cb = AND cb, 0xffff

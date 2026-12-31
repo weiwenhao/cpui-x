@@ -1,10 +1,10 @@
 mod core
 
 // Portable Nax x-mode ASM passes for layout publication and metadata sync (ARM64 + Windows x64).
-// Uses @offsetof / @sizeof and 128-bit v128 copies for rect_t / edges_t / irect_t.
+// Uses @offsetof / @sizeof and 128-bit u32x4 copies for rect_t / edges_t / irect_t.
 
 // Computes per-node effective opacity in pre-order (parent before child).
-asm compute_opacities_asm(anyptr nodes, anyptr opacities, int count) {
+asm compute_opacities_asm(anyptr nodes, anyptr opacities, i64 count) {
     i64 i = 0
     u32 none = 4294967295 as u32
     i64 off_style = MOV @offsetof(node_t, style)
@@ -34,7 +34,7 @@ done:
 // Fast pre-order clip propagation for nodes without float/clip_x.
 // Starts at `start` and runs until `count`, stopping and returning the index of the
 // first node that has has_float || style.clip || pairs == 1 || pairs == 2.
-asm compute_clips_span_asm(anyptr nodes, anyptr clips, anyptr clips_px, int start, int count):int {
+asm compute_clips_span_asm(anyptr nodes, anyptr clips, anyptr clips_px, i64 start, i64 count):i64 {
     i64 i = start
     u32 none = 4294967295 as u32
     u32 z32 = 0 as u32
@@ -71,9 +71,9 @@ next_node:
     i64 poff = SHL pidx, 4
     anyptr pclip = ADD clips, poff
     anyptr ppx = ADD clips_px, poff
-    v128 vc = VLD [pclip]
+    u32x4 vc = VLD [pclip]
     [clip_out] = VST vc
-    v128 vp = VLD [ppx]
+    u32x4 vp = VLD [ppx]
     [px_out] = VST vp
     JMP advance
 
@@ -100,7 +100,7 @@ done:
 
 // Copies layout node metadata from ui.tree.nodes[0..count] + clips[0..count] directly
 // into ctx.layout_nodes[0..count] without per-node 11-arg calls or struct copies.
-asm sync_layout_meta_asm(anyptr nodes, anyptr clips, anyptr out_nodes, int count) {
+asm sync_layout_meta_asm(anyptr nodes, anyptr clips, anyptr out_nodes, i64 count) {
     i64 i = 0
     i64 n_stride = MOV @sizeof(node_t)
     i64 o_stride = MOV @sizeof(context_layout_node_t)
@@ -157,16 +157,16 @@ cx_ok:
 
     anyptr pad_src = ADD np, off_n_pad
     anyptr pad_dst = ADD op, off_o_pad
-    v128 vpad = VLD [pad_src]
+    u32x4 vpad = VLD [pad_src]
     [pad_dst] = VST vpad
 
     anyptr rect_src = ADD np, off_n_rect
     anyptr rect_dst = ADD op, off_o_rect
-    v128 vrect = VLD [rect_src]
+    u32x4 vrect = VLD [rect_src]
     [rect_dst] = VST vrect
 
     anyptr clip_dst = ADD op, off_o_clip
-    v128 vclip = VLD [cp]
+    u32x4 vclip = VLD [cp]
     [clip_dst] = VST vclip
 
     u8 pans = LD [np + off_n_pans]
@@ -189,7 +189,7 @@ done:
 // order is bottom-up). Returns the index of the first node it leaves to layout_tree_t.fit_node,
 // or -1 when it has done them all: a wrapping row, an unstacked pair list's width, an aspect
 // ratio, or a baseline row with a child aligned to the baseline.
-asm layout_fit_span_asm(anyptr nodes, int from, int axis):int {
+asm layout_fit_span_asm(anyptr nodes, i64 from, i64 axis):i64 {
     i64 i = from
     u32 none = 4294967295 as u32
     u32 exp_mask = 2139095040 as u32
@@ -289,7 +289,7 @@ not_baseline:
     c_size = FADD c_size, m0
     c_size = FADD c_size, m1
     sum = FADD sum, c_size
-    FBLE c_size, vmax, max_ok
+    BLE c_size, vmax, max_ok
     vmax = MOV c_size
 max_ok:
     count = ADD count, 1
@@ -298,7 +298,7 @@ max_ok:
     c_min = FADD c_min, m0
     c_min = FADD c_min, m1
     min_sum = FADD min_sum, c_min
-    FBLE c_min, min_max, min_ok
+    BLE c_min, min_max, min_ok
     min_max = MOV c_min
 min_ok:
     u8 c_shrink = LD [cp + @offsetof(node_t, shrink)]
@@ -309,7 +309,7 @@ children_done:
     f32 gaps = 0.0
     BLE count, 1, gaps_done
     i64 between = SUB count, 1
-    f32 f_between = SITOF between
+    f32 f_between = STOF between
     gaps = FMUL gap, f_between
 gaps_done:
     f32 inner = LD [np + o_content]
@@ -329,7 +329,7 @@ has_children:
     BEQ both, 0, not_scrolling
 clip_axis:
     f32 clip_max = LD [sp + o_lmax]
-    FBGE clip_max, big, scrolling
+    BGE clip_max, big, scrolling
     JMP not_scrolling
 scrolling:
     inner = MOV z0
@@ -342,7 +342,7 @@ not_scrolling:
     JMP inner_done
 across:
     inner = MOV z0
-    FBLE vmax, inner, across_done
+    BLE vmax, inner, across_done
     inner = MOV vmax
 across_done:
     min_inner = MOV min_max
@@ -374,10 +374,10 @@ size_set:
     BNE n_bits, exp_mask, size_finite
     n_size = MOV z0
 size_finite:
-    FBLE n_size, lim_max, below_max
+    BLE n_size, lim_max, below_max
     n_size = MOV lim_max
 below_max:
-    FBLE lim_min, n_size, above_min
+    BLE lim_min, n_size, above_min
     n_size = MOV lim_min
 above_min:
     [np + o_len] = ST n_size
@@ -391,10 +391,10 @@ above_min:
     BNE m_bits, exp_mask, min_finite
     n_min = MOV z0
 min_finite:
-    FBLE n_min, lim_max, min_below_max
+    BLE n_min, lim_max, min_below_max
     n_min = MOV lim_max
 min_below_max:
-    FBLE lim_min, n_min, min_set
+    BLE lim_min, n_min, min_set
     n_min = MOV lim_min
 min_set:
     [np + @offsetof(node_t, min_w)] = ST n_min
@@ -422,7 +422,7 @@ done:
 // leaves to layout_tree_t.grow_node: a pair list's width, or a child that is absolute or floats.
 // grow_node does that node again from its first child; what this scan wrote to the children
 // before it is what grow_node writes again (a shrinking child's size is clamped to itself).
-asm layout_grow_span_asm(anyptr nodes, int from, int count, int axis, anyptr pending):int {
+asm layout_grow_span_asm(anyptr nodes, i64 from, i64 count, i64 axis, anyptr pending):i64 {
     i64 i = from
     u32 none = 4294967295 as u32
     u32 exp_mask = 2139095040 as u32
@@ -463,7 +463,7 @@ next_node:
     pad = FADD pad, pad1
     f32 length = LD [np + o_len]
     f32 inner = FSUB length, pad
-    FBLE z0, inner, inner_ok
+    BLE z0, inner, inner_ok
     inner = MOV z0
 inner_ok:
     BNE axis, 0, pairs_ok
@@ -559,11 +559,11 @@ aligned:
 fit_wraps:
     BEQ shrinks, 0, size_done
     new_size = MOV c_len
-    FBLE new_size, room, below_room
+    BLE new_size, room, below_room
     new_size = MOV room
 below_room:
     f32 c_min_w = LD [cp + @offsetof(node_t, min_w)]
-    FBLE c_min_w, new_size, set_size
+    BLE c_min_w, new_size, set_size
     new_size = MOV c_min_w
     JMP set_size
 percent:
@@ -581,11 +581,11 @@ set_size:
     new_size = MOV z0
 size_finite:
     f32 c_max = LD [csp + o_lmax]
-    FBLE new_size, c_max, below_max
+    BLE new_size, c_max, below_max
     new_size = MOV c_max
 below_max:
     f32 c_lim = LD [csp + o_lmin]
-    FBLE c_lim, new_size, above_min
+    BLE c_lim, new_size, above_min
     new_size = MOV c_lim
 above_min:
     [cp + o_len] = ST new_size
@@ -593,7 +593,7 @@ above_min:
 size_done:
     BNE s_kind, 1, add_fixed
     BEQ along, 0, add_fixed
-    FBLE s_val, z0, add_fixed
+    BLE s_val, z0, add_fixed
     weight = FADD weight, s_val
     JMP add_margins
 add_fixed:
@@ -610,11 +610,11 @@ children_done:
     f32 gaps = 0.0
     BLE n_kids, 1, gaps_done
     i64 between = SUB n_kids, 1
-    f32 f_between = SITOF between
+    f32 f_between = STOF between
     gaps = FMUL gap, f_between
 gaps_done:
     f32 row_room = FSUB inner, gaps
-    FBLE weight, z0, no_share
+    BLE weight, z0, no_share
     f32 avail = FSUB inner, fixed
     avail = FSUB avail, gaps
     [pending + @offsetof(layout_share_t, avail)] = ST avail
@@ -631,7 +631,7 @@ no_share:
     BNE clips, 0, node_done
     f32 fit_slack = 0.0625
     f32 fit_room = FSUB row_room, fit_slack
-    FBLE fixed, fit_room, node_done
+    BLE fixed, fit_room, node_done
     JMP done
 node_done:
     i = ADD i, 1
@@ -646,7 +646,7 @@ done:
 // or the index of the first node it leaves to layout_tree_t.place_node, before writing to it:
 // a stack, a wrapping row, a child that floats, is pinned or absolute, or a row with a child
 // aligned to the baseline.
-asm layout_place_span_asm(anyptr nodes, anyptr drawn, int from, int count, f32 inv_scale):int {
+asm layout_place_span_asm(anyptr nodes, anyptr drawn, i64 from, i64 count, f32 inv_scale):i64 {
     i64 i = from
     u32 none = 4294967295 as u32
     f32 z0 = 0.0
@@ -686,12 +686,12 @@ not_wrapping:
     f32 inner_y = FADD ry, pt
     f32 inner_w = FSUB rw, pl
     inner_w = FSUB inner_w, pr
-    FBLE z0, inner_w, inner_w_ok
+    BLE z0, inner_w, inner_w_ok
     inner_w = MOV z0
 inner_w_ok:
     f32 inner_h = FSUB rh, pt
     inner_h = FSUB inner_h, pb
-    FBLE z0, inner_h, inner_h_ok
+    BLE z0, inner_h, inner_h_ok
     inner_h = MOV z0
 inner_h_ok:
     // A column runs down; a row runs across.
@@ -750,7 +750,7 @@ measure_child:
     oy = FADD oy, mb
     BNE dir, 0, measure_column
     used = FADD used, ox
-    FBLE oy, widest, row_widest
+    BLE oy, widest, row_widest
     widest = MOV oy
 row_widest:
     u8 c_align = MOV cross
@@ -762,7 +762,7 @@ row_aligned:
     JMP counted
 measure_column:
     used = FADD used, oy
-    FBLE ox, widest, counted
+    BLE ox, widest, counted
     widest = MOV ox
 counted:
     n_kids = ADD n_kids, 1
@@ -771,24 +771,24 @@ counted:
 measured:
     BLE n_kids, 1, gaps_done
     i64 between = SUB n_kids, 1
-    f32 f_between = SITOF between
+    f32 f_between = STOF between
     f32 gaps = FMUL gap, f_between
     used = FADD used, gaps
 gaps_done:
     f32 room_left = FSUB main_len, used
-    FBLE z0, room_left, free_ok
+    BLE z0, room_left, free_ok
     room_left = MOV z0
 free_ok:
     u8 main_al = LD [sp + @offsetof(style_t, main)]
-    f32 f_kids = SITOF n_kids
+    f32 f_kids = STOF n_kids
     i64 kids_more = ADD n_kids, 1
-    f32 f_kids_more = SITOF kids_more
+    f32 f_kids_more = STOF kids_more
     // Room added after each child: between, around or evenly.
     f32 extra = 0.0
     BNE main_al, 3, not_between
     BLE n_kids, 1, extra_done
     i64 kids_less = SUB n_kids, 1
-    f32 f_kids_less = SITOF kids_less
+    f32 f_kids_less = STOF kids_less
     extra = FDIV room_left, f_kids_less
     JMP extra_done
 not_between:
@@ -813,7 +813,7 @@ not_end:
     BLE n_kids, 0, off_done
     BNE main_al, 6, not_around_off
     i64 kids_twice = ADD n_kids, n_kids
-    f32 f_kids_twice = SITOF kids_twice
+    f32 f_kids_twice = STOF kids_twice
     main_off = FDIV room_left, f_kids_twice
     JMP off_done
 not_around_off:
@@ -853,12 +853,12 @@ blocks_set:
     cross_blocks = MOV by
 blocks_axes:
     i64 mb64 = SEXT main_blocks
-    f32 f_main_blocks = SITOF mb64
+    f32 f_main_blocks = STOF mb64
     f_main_blocks = FMUL f_main_blocks, inv_scale
     f32 cursor = FADD main_start, main_off
     cursor = FSUB cursor, f_main_blocks
     i64 cb64 = SEXT cross_blocks
-    f32 f_cross_blocks = SITOF cb64
+    f32 f_cross_blocks = STOF cb64
     f_cross_blocks = FMUL f_cross_blocks, inv_scale
     f32 cross_start = FSUB cross_start0, f_cross_blocks
     BEQ n_kids, 0, extents_done
@@ -872,10 +872,10 @@ extents_set:
     [np + @offsetof(node_t, extent_h)] = ST ext_h
 extents_done:
     i64 scx64 = SEXT scrolled_x
-    f32 sx_f = SITOF scx64
+    f32 sx_f = STOF scx64
     sx_f = FMUL sx_f, inv_scale
     i64 scy64 = SEXT scrolled_y
-    f32 sy_f = SITOF scy64
+    f32 sy_f = STOF scy64
     sy_f = FMUL sy_f, inv_scale
     f32 step_extra = FADD gap, extra
 
@@ -914,7 +914,7 @@ child_aligned:
     f32 taken = FADD csize, cm0
     taken = FADD taken, cm1
     f32 cf = FSUB cross_len, taken
-    FBLE z0, cf, cf_ok
+    BLE z0, cf, cf_ok
     cf = MOV z0
 cf_ok:
     f32 c_off = 0.0
@@ -960,7 +960,7 @@ done:
 
 // Tree::share for node `node`: its growing children share `avail_in` by weight. A child its
 // limits hold back keeps its limit and leaves the share to the rest, round by round.
-asm layout_share_asm(anyptr nodes, int node, int axis, f32 avail_in, f32 weight_in) {
+asm layout_share_asm(anyptr nodes, i64 node, i64 axis, f32 avail_in, f32 weight_in) {
     f32 avail = MOV avail_in
     f32 weight = MOV weight_in
     u32 none = 4294967295 as u32
@@ -985,7 +985,7 @@ axis_set:
     u32 first = LD [np + @offsetof(node_t, first)]
 
 next_round:
-    FBLE weight, z0, rounds_done
+    BLE weight, z0, rounds_done
     f32 share = FDIV avail, weight
     // How far the limits move the children from their shares.
     f32 excess = 0.0
@@ -1001,7 +1001,7 @@ excess_child:
     u8 kind = LD [szp]
     BNE kind, 1, excess_child
     f32 g = LD [szp + @offsetof(sizing_t, value)]
-    FBLE g, z0, excess_child
+    BLE g, z0, excess_child
     u8 frozen = LD [cp + @offsetof(node_t, frozen)]
     BNE frozen, 0, excess_child
     u8 c_float = LD [cp + @offsetof(node_t, has_float)]
@@ -1019,20 +1019,20 @@ excess_child:
 floor_set:
     f32 bounded = MOV target
     f32 c_max = LD [csp + o_lmax]
-    FBLE bounded, c_max, below_max
+    BLE bounded, c_max, below_max
     bounded = MOV c_max
 below_max:
-    FBLE c_floor, bounded, above_floor
+    BLE c_floor, bounded, above_floor
     bounded = MOV c_floor
 above_floor:
     f32 moved = FSUB bounded, target
     excess = FADD excess, moved
     JMP excess_child
 excess_done:
-    FBEQ excess, z0, rounds_done
-    FBNE excess, excess, rounds_done
-    FBGT excess, big, rounds_done
-    FBGT nbig, excess, rounds_done
+    BEQ excess, z0, rounds_done
+    BNE excess, excess, rounds_done
+    BGT excess, big, rounds_done
+    BGT nbig, excess, rounds_done
     // The children moved the way the excess goes keep their bound sizes, out of the share.
     child = MOV first
 freeze_child:
@@ -1046,7 +1046,7 @@ freeze_child:
     u8 f_kind = LD [fszp]
     BNE f_kind, 1, freeze_child
     f32 fg = LD [fszp + @offsetof(sizing_t, value)]
-    FBLE fg, z0, freeze_child
+    BLE fg, z0, freeze_child
     u8 f_frozen = LD [fp + @offsetof(node_t, frozen)]
     BNE f_frozen, 0, freeze_child
     u8 f_float = LD [fp + @offsetof(node_t, has_float)]
@@ -1064,21 +1064,21 @@ freeze_child:
 f_floor_set:
     f32 f_size = MOV f_target
     f32 f_max = LD [fsp + o_lmax]
-    FBLE f_size, f_max, f_below_max
+    BLE f_size, f_max, f_below_max
     f_size = MOV f_max
 f_below_max:
-    FBLE f_floor, f_size, f_above_floor
+    BLE f_floor, f_size, f_above_floor
     f_size = MOV f_floor
 f_above_floor:
     f32 violation = FSUB f_size, f_target
-    FBGT excess, z0, grew
-    FBGT z0, excess, shrank
+    BGT excess, z0, grew
+    BGT z0, excess, shrank
     JMP freeze_child
 grew:
-    FBGT violation, z0, freeze
+    BGT violation, z0, freeze
     JMP freeze_child
 shrank:
-    FBGT z0, violation, freeze
+    BGT z0, violation, freeze
     JMP freeze_child
 freeze:
     u8 one8 = 1 as u8
@@ -1089,9 +1089,9 @@ freeze:
     JMP freeze_child
 
 rounds_done:
-    FBGE z0, weight, done
+    BGE z0, weight, done
     f32 even = MOV avail
-    FBLE z0, even, even_ok
+    BLE z0, even, even_ok
     even = MOV z0
 even_ok:
     even = FDIV even, weight
@@ -1107,7 +1107,7 @@ size_child:
     u8 s_kind = LD [sszp]
     BNE s_kind, 1, size_child
     f32 sg = LD [sszp + @offsetof(sizing_t, value)]
-    FBLE sg, z0, size_child
+    BLE sg, z0, size_child
     u8 s_frozen = LD [sp + @offsetof(node_t, frozen)]
     BNE s_frozen, 0, size_child
     u8 s_float = LD [sp + @offsetof(node_t, has_float)]
@@ -1118,19 +1118,19 @@ size_child:
     BNE s_abs, 0, size_child
     // Style::clamp_size: a size that is not finite is 0, then the limits hold it.
     f32 x = FMUL even, sg
-    FBNE x, x, not_finite
-    FBGT x, big, not_finite
-    FBGT nbig, x, not_finite
+    BNE x, x, not_finite
+    BGT x, big, not_finite
+    BGT nbig, x, not_finite
     JMP finite
 not_finite:
     x = MOV z0
 finite:
     f32 s_max = LD [ssp + o_lmax]
-    FBLE x, s_max, s_below_max
+    BLE x, s_max, s_below_max
     x = MOV s_max
 s_below_max:
     f32 s_min = LD [ssp + o_lmin]
-    FBLE s_min, x, s_above_min
+    BLE s_min, x, s_above_min
     x = MOV s_min
 s_above_min:
     [sp + o_len] = ST x
@@ -1141,9 +1141,9 @@ done:
 
 // Compares `count` rows of `a` and `b`, `stride` bytes apart, by their first `bytes` (at least 16). Returns the first
 // row that differs, or `count`. `scratch` is 16 bytes of the caller's.
-asm rows_alike_asm(anyptr a, anyptr b, int stride, int bytes, int count, anyptr scratch):int {
+asm rows_alike_asm(anyptr a, anyptr b, i64 stride, i64 bytes, i64 count, anyptr scratch):i64 {
     i64 row = 0
-    i64 blocks = SHR bytes, 6
+    i64 blocks = USHR bytes, 6
     blocks = SHL blocks, 6
     i64 last = SUB bytes, 16
 next_row:

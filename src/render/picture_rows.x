@@ -33,7 +33,7 @@ fn picture_rows(anyptr dst, anyptr src, int count, int rows, int stride, int pit
 }
 
 #target arm64
-asm picture_rows_4(anyptr dst, anyptr src, int count, int rows, int stride, int pitch, u32 opacity, u32 force):int {
+asm picture_rows_4(anyptr dst, anyptr src, i64 count, i64 rows, i64 stride, i64 pitch, u32 opacity, u32 force):i64 {
     // RGBA to the order of the canvas, and the alpha of each pixel to all of its bytes
     i64 lo = 0x0704050603000102
     i64 hi = 0x0f0c0d0e0b08090a
@@ -149,7 +149,7 @@ done:
 }
 
 #target amd64
-asm picture_rows_4(anyptr dst, anyptr src, int count, int rows, int stride, int pitch, u32 opacity, u32 force):int {
+asm picture_rows_4(anyptr dst, anyptr src, i64 count, i64 rows, i64 stride, i64 pitch, u32 opacity, u32 force):i64 {
     u32 c = 0x00ff00ff
     u16x8 v_low = simd.VSPLAT c
     c = 0xff000000
@@ -278,13 +278,13 @@ fn picture_columns_t.pick(*self, anyptr out, anyptr line):void {
     }
 }
 
-asm picture_pick(anyptr out, anyptr line, anyptr places, int count):int {
-    i64 pairs = SHR count, 1
+asm picture_pick(anyptr out, anyptr line, anyptr places, i64 count):i64 {
+    i64 pairs = USHR count, 1
     i64 i = 0
 two:
     BGE i, pairs, last
     u64 at = LD [places + i * 8]
-    u64 far = SHR at, 32
+    u64 far = USHR at, 32
     at = AND at, 0xffffffff
     u32 a = LD [line + at]
     u32 b = LD [line + far]
@@ -343,7 +343,7 @@ inst VPICK32(reg64 p, vreg idx):(vreg d, arm64.V28 _, arm64.V29 _, arm64.V30 _, 
 }
 
 #target arm64
-asm picture_pick_near(anyptr out, anyptr line, anyptr places, anyptr bases, int count):int {
+asm picture_pick_near(anyptr out, anyptr line, anyptr places, anyptr bases, i64 count):i64 {
     i64 i = 0
 four:
     u32 base = LD [bases + i]

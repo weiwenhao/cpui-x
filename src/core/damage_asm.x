@@ -33,7 +33,7 @@ type damage_build_ctx_t = struct {
 
 // scan: returns first index i in [0, count) where paints[i].hash != painted[i].hash,
 // or count if all hashes match. Avoids copying 64-byte context_damage_paint_t structs.
-pub asm damage_first_diff(anyptr paints, anyptr painted, int count):int {
+pub asm damage_first_diff(anyptr paints, anyptr painted, i64 count):i64 {
     i64 i = 0
     paints = ADD paints, @offsetof(context_damage_paint_t, hash)
     painted = ADD painted, @offsetof(context_damage_paint_t, hash)
@@ -79,7 +79,7 @@ macro SEAL(reg q, reg ha, reg hb, reg w, reg t, reg u, reg k) -> quote {
     $ha = MUL $ha, $k
 }
 
-asm damage_build_paints_asm(anyptr ctx):int {
+asm damage_build_paints_asm(anyptr ctx):i64 {
     u64 R0 = 0 as u64
     u64 R1 = 0 as u64
     u64 fx_seed = 0x517cc1b727220a95
@@ -129,7 +129,7 @@ layer_ok:
     u8 hring = LD [style_p + @offsetof(style_t, has_ring)]
     BEQ hring, 0, ring_done
     f32 rw = LD [style_p + @offsetof(style_t, ring_width)]
-    FBLE rw, z0, ring_done
+    BLE rw, z0, ring_done
     out_pad = FADD out_pad, rw
 ring_done:
     BNE kind, 4, not_switch_pad
@@ -145,11 +145,11 @@ not_switch_pad:
     f32 tov = LD [elem_p + @offsetof(ui_core_content_t, text_overflow)]
     out_pad = FADD out_pad, tov
     f32 cw = LD [node_p + @offsetof(node_t, content_w)]
-    FBLE cw, rwd, cw_ok
+    BLE cw, rwd, cw_ok
     rwd = MOV cw
 cw_ok:
     f32 ch = LD [node_p + @offsetof(node_t, content_h)]
-    FBLE ch, rht, not_text_reach
+    BLE ch, rht, not_text_reach
     rht = MOV ch
 not_text_reach:
     f32 double_pad = FADD out_pad, out_pad
@@ -157,10 +157,10 @@ not_text_reach:
     ry = FSUB ry, out_pad
     rwd = FADD rwd, double_pad
     rht = FADD rht, double_pad
-    FBGE rwd, z0, rw_ok
+    BGE rwd, z0, rw_ok
     rwd = MOV z0
 rw_ok:
-    FBGE rht, z0, rh_ok
+    BGE rht, z0, rh_ok
     rht = MOV z0
 rh_ok:
     // Intersect reach (rx, ry, rwd, rht) with clips[i]
@@ -172,27 +172,27 @@ rh_ok:
     f32 bx0 = LD [clip_p]
     f32 bx1 = LD [clip_p + 8]
     bx1 = FADD bx0, bx1
-    FBLE bx0, rx, ix_ok
+    BLE bx0, rx, ix_ok
     rx = MOV bx0
 ix_ok:
-    FBGE bx1, ax1, ir_ok
+    BGE bx1, ax1, ir_ok
     ax1 = MOV bx1
 ir_ok:
     rwd = FSUB ax1, rx
-    FBLE rwd, z0, ink_empty
+    BLE rwd, z0, ink_empty
 
     f32 ay1 = FADD ry, rht
     f32 by0 = LD [clip_p + 4]
     f32 by1 = LD [clip_p + 12]
     by1 = FADD by0, by1
-    FBLE by0, ry, iy_ok
+    BLE by0, ry, iy_ok
     ry = MOV by0
 iy_ok:
-    FBGE by1, ay1, ib_ok
+    BGE by1, ay1, ib_ok
     ay1 = MOV by1
 ib_ok:
     rht = FSUB ay1, ry
-    FBLE rht, z0, ink_empty
+    BLE rht, z0, ink_empty
     JMP ink_store
 ink_empty:
     rx = MOV z0
@@ -309,20 +309,20 @@ ring_hash_done:
     fin = FADD fin, ft
     ft = FSUB spread, spread
     fin = FADD fin, ft
-    FBGE fin, sz0, shadow_finite
+    BGE fin, sz0, shadow_finite
     JMP shadow_hash_done
 shadow_finite:
-    FBGE blur, sz0, shadow_blur_ok
+    BGE blur, sz0, shadow_blur_ok
     JMP shadow_hash_done
 shadow_blur_ok:
     // some alpha, and a blur, an offset or a spread
-    FBGT ca, sz0, shadow_alpha_ok
+    BGT ca, sz0, shadow_alpha_ok
     JMP shadow_hash_done
 shadow_alpha_ok:
-    FBGT blur, sz0, shadow_seen
-    FBGT spread, sz0, shadow_seen
-    FBNE ox, sz0, shadow_seen
-    FBNE oy, sz0, shadow_seen
+    BGT blur, sz0, shadow_seen
+    BGT spread, sz0, shadow_seen
+    BNE ox, sz0, shadow_seen
+    BNE oy, sz0, shadow_seen
     JMP shadow_hash_done
 shadow_seen:
     w = LD [sh_p]
@@ -592,7 +592,7 @@ finished:
 
 // A paint's hash once its look, ink and drawn position are in place, as damage_build_paints_asm makes it: for a node
 // with a shadow, whose ink context_damage_reach works out.
-pub asm damage_paint_seal_asm(anyptr p):int {
+pub asm damage_paint_seal_asm(anyptr p):i64 {
     u64 k = 0x517cc1b727220a95
     u64 ha = LD [p + @offsetof(context_damage_paint_t, look)]
     u64 hb = 0 as u64
@@ -610,8 +610,8 @@ pub asm damage_paint_seal_asm(anyptr p):int {
 // to `out` (a rect_t). 1 when the node casts a shadow from a border box, which snaps to pixels and is left to
 // context_damage_reach_slow, else 0. `drawn` points at the node's layout_drawn_t, or is 0 when it has none.
 //
-// Only FBGE and FBGT decide on values that may be NaN: both are false on NaN on every target.
-asm damage_reach_asm(anyptr node_p, anyptr elem_p, anyptr drawn_p, f32 scale, f32 pad, anyptr clip_p, anyptr out_p):int {
+// Only BGE and BGT decide on values that may be NaN: both are false on NaN on every target.
+asm damage_reach_asm(anyptr node_p, anyptr elem_p, anyptr drawn_p, f32 scale, f32 pad, anyptr clip_p, anyptr out_p):i64 {
     f32 z0 = 0.0
     anyptr style_p = ADD node_p, @offsetof(node_t, style)
     anyptr rect_p = ADD node_p, @offsetof(node_t, rect)
@@ -621,7 +621,7 @@ asm damage_reach_asm(anyptr node_p, anyptr elem_p, anyptr drawn_p, f32 scale, f3
     u8 hring = LD [style_p + @offsetof(style_t, has_ring)]
     BEQ hring, 0, ring_done
     f32 ring = LD [style_p + @offsetof(style_t, ring_width)]
-    FBGT ring, z0, ring_wide
+    BGT ring, z0, ring_wide
     JMP ring_done
 ring_wide:
     out_pad = MOV ring
@@ -649,13 +649,13 @@ text_reach:
     out_pad = FADD out_pad, five
 content_size:
     f32 cw = LD [node_p + @offsetof(node_t, content_w)]
-    FBGT cw, rw, wider
+    BGT cw, rw, wider
     JMP width_done
 wider:
     rw = MOV cw
 width_done:
     f32 ch = LD [node_p + @offsetof(node_t, content_h)]
-    FBGT ch, rh, taller
+    BGT ch, rh, taller
     JMP reach_ready
 taller:
     rh = MOV ch
@@ -666,10 +666,10 @@ reach_ready:
     ry = FSUB ry, out_pad
     rw = FADD rw, twice
     rh = FADD rh, twice
-    FBGE rw, z0, rw_ok
+    BGE rw, z0, rw_ok
     rw = MOV z0
 rw_ok:
-    FBGE rh, z0, rh_ok
+    BGE rh, z0, rh_ok
     rh = MOV z0
 rh_ok:
 
@@ -690,20 +690,20 @@ rh_ok:
     fin = FADD fin, ft
     ft = FSUB spread, spread
     fin = FADD fin, ft
-    FBGE fin, z0, shadow_finite
+    BGE fin, z0, shadow_finite
     JMP clip_it
 shadow_finite:
-    FBGE blur, z0, blur_ok
+    BGE blur, z0, blur_ok
     JMP clip_it
 blur_ok:
     // visible_shadow: some alpha, and a blur, an offset or a spread
-    FBGT ca, z0, alpha_ok
+    BGT ca, z0, alpha_ok
     JMP clip_it
 alpha_ok:
-    FBGT blur, z0, visible
-    FBGT spread, z0, visible
-    FBNE ox, z0, visible
-    FBNE oy, z0, visible
+    BGT blur, z0, visible
+    BGT spread, z0, visible
+    BNE ox, z0, visible
+    BNE oy, z0, visible
     JMP clip_it
 visible:
     u8 hborder = LD [style_p + @offsetof(style_t, has_border)]
@@ -728,10 +728,10 @@ unscrolled:
     f32 ch2 = FADD uh, spread2
     cx = FADD cx, ox
     cy = FADD cy, oy
-    FBGT cw2, z0, caster_wide
+    BGT cw2, z0, caster_wide
     JMP clip_it
 caster_wide:
-    FBGT ch2, z0, caster_tall
+    BGT ch2, z0, caster_tall
     JMP clip_it
 caster_tall:
     f32 edge = FSUB cx, blur
@@ -747,7 +747,7 @@ caster_tall:
     edge = FADD edge, blur
     ft = FSUB edge, edge
     fin = FADD fin, ft
-    FBGE fin, z0, caster_ok
+    BGE fin, z0, caster_ok
     JMP clip_it
 caster_ok:
     // ink: the caster blurred, with 2 more physical pixels for rounding, at its scrolled position
@@ -762,22 +762,22 @@ caster_ok:
     BEQ drawn_p, 0, ink_placed
     i32 shift = LD [drawn_p + 8]
     i64 shift64 = SEXT shift
-    f32 fshift = SITOF shift64
+    f32 fshift = STOF shift64
     fshift = FDIV fshift, scale
     ix = FADD ix, fshift
     shift = LD [drawn_p + 12]
     shift64 = SEXT shift
-    fshift = SITOF shift64
+    fshift = STOF shift64
     fshift = FDIV fshift, scale
     iy = FADD iy, fshift
 ink_placed:
     // union(reach, ink)
     f32 ar = FADD rx, rw
     f32 br = FADD ix, iw
-    FBGE ix, rx, union_x
+    BGE ix, rx, union_x
     rx = MOV ix
 union_x:
-    FBGT br, ar, union_r
+    BGT br, ar, union_r
     JMP union_r_done
 union_r:
     ar = MOV br
@@ -785,10 +785,10 @@ union_r_done:
     rw = FSUB ar, rx
     f32 ab = FADD ry, rh
     f32 bb = FADD iy, ih
-    FBGE iy, ry, union_y
+    BGE iy, ry, union_y
     ry = MOV iy
 union_y:
-    FBGT bb, ab, union_b
+    BGT bb, ab, union_b
     JMP union_b_done
 union_b:
     ab = MOV bb
@@ -801,36 +801,36 @@ clip_it:
     f32 bx0 = LD [clip_p]
     f32 bx1 = LD [clip_p + 8]
     bx1 = FADD bx0, bx1
-    FBGT bx0, rx, clip_x
+    BGT bx0, rx, clip_x
     JMP clip_x_done
 clip_x:
     rx = MOV bx0
 clip_x_done:
-    FBGT ax1, bx1, clip_r
+    BGT ax1, bx1, clip_r
     JMP clip_r_done
 clip_r:
     ax1 = MOV bx1
 clip_r_done:
     rw = FSUB ax1, rx
-    FBGT rw, z0, wide_ok
+    BGT rw, z0, wide_ok
     JMP empty
 wide_ok:
     f32 ay1 = FADD ry, rh
     f32 by0 = LD [clip_p + 4]
     f32 by1 = LD [clip_p + 12]
     by1 = FADD by0, by1
-    FBGT by0, ry, clip_y
+    BGT by0, ry, clip_y
     JMP clip_y_done
 clip_y:
     ry = MOV by0
 clip_y_done:
-    FBGT ay1, by1, clip_b
+    BGT ay1, by1, clip_b
     JMP clip_b_done
 clip_b:
     ay1 = MOV by1
 clip_b_done:
     rh = FSUB ay1, ry
-    FBGT rh, z0, store
+    BGT rh, z0, store
 empty:
     rx = MOV z0
     ry = MOV z0
@@ -848,7 +848,7 @@ store:
 // Context::shadow_ink(i): the ink of a node's visible shadow before clipping, at the scrolled position of its box,
 // written to `out` (a rect_t). 0 when it has no visible shadow, 1 when it has, 2 when the shadow is cast from a border
 // box, which snaps to pixels and is left to context_damage_shadow_ink_slow. `drawn` as damage_reach_asm takes it.
-asm damage_shadow_ink_asm(anyptr node_p, anyptr drawn_p, f32 scale, anyptr out_p):int {
+asm damage_shadow_ink_asm(anyptr node_p, anyptr drawn_p, f32 scale, anyptr out_p):i64 {
     f32 z0 = 0.0
     i64 none = 0
     anyptr style_p = ADD node_p, @offsetof(node_t, style)
@@ -869,20 +869,20 @@ asm damage_shadow_ink_asm(anyptr node_p, anyptr drawn_p, f32 scale, anyptr out_p
     fin = FADD fin, ft
     ft = FSUB spread, spread
     fin = FADD fin, ft
-    FBGE fin, z0, shadow_finite
+    BGE fin, z0, shadow_finite
     JMP no_ink
 shadow_finite:
-    FBGE blur, z0, blur_ok
+    BGE blur, z0, blur_ok
     JMP no_ink
 blur_ok:
     // visible_shadow: some alpha, and a blur, an offset or a spread
-    FBGT ca, z0, alpha_ok
+    BGT ca, z0, alpha_ok
     JMP no_ink
 alpha_ok:
-    FBGT blur, z0, visible
-    FBGT spread, z0, visible
-    FBNE ox, z0, visible
-    FBNE oy, z0, visible
+    BGT blur, z0, visible
+    BGT spread, z0, visible
+    BNE ox, z0, visible
+    BNE oy, z0, visible
     JMP no_ink
 visible:
     u8 hborder = LD [style_p + @offsetof(style_t, has_border)]
@@ -906,10 +906,10 @@ unscrolled:
     f32 ch2 = FADD uh, spread2
     cx = FADD cx, ox
     cy = FADD cy, oy
-    FBGT cw2, z0, caster_wide
+    BGT cw2, z0, caster_wide
     JMP no_ink
 caster_wide:
-    FBGT ch2, z0, caster_tall
+    BGT ch2, z0, caster_tall
     JMP no_ink
 caster_tall:
     f32 edge = FSUB cx, blur
@@ -925,7 +925,7 @@ caster_tall:
     edge = FADD edge, blur
     ft = FSUB edge, edge
     fin = FADD fin, ft
-    FBGE fin, z0, caster_ok
+    BGE fin, z0, caster_ok
     JMP no_ink
 caster_ok:
     // the caster blurred, with 2 more physical pixels for rounding, at its scrolled position
@@ -940,12 +940,12 @@ caster_ok:
     BEQ drawn_p, 0, ink_placed
     i32 shift = LD [drawn_p + 8]
     i64 shift64 = SEXT shift
-    f32 fshift = SITOF shift64
+    f32 fshift = STOF shift64
     fshift = FDIV fshift, scale
     ix = FADD ix, fshift
     shift = LD [drawn_p + 12]
     shift64 = SEXT shift
-    fshift = SITOF shift64
+    fshift = STOF shift64
     fshift = FDIV fshift, scale
     iy = FADD iy, fshift
 ink_placed:
