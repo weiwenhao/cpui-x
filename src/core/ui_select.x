@@ -294,7 +294,7 @@ fn select_kept_from(ptr<[int; 6]> kept, int from, int len):int {
 // ---------------------------------------------------------------------------
 
 // options.iter().position(|(v, _)| v == value) over `count` options at `options`.
-asm select_position_asm(anyptr options, int count, int value):int {
+asm select_position_asm(anyptr options, i64 count, i64 value):i64 {
     i64 stride = MOV @sizeof(select_option_t)
     anyptr p = ADD options, @offsetof(select_option_t, value)
     i64 n = 0
@@ -315,7 +315,7 @@ none:
 
 // The labels' part of widest's key: for each option, FxHasher::write of its label's bytes
 // (8-byte little-endian words, then the bytes left one at a time), then write_u8(0xff).
-pub asm select_labels_hash_asm(u64 hash, anyptr options, int count):u64 {
+pub asm select_labels_hash_asm(u64 hash, anyptr options, i64 count):u64 {
     u64 seed = 0x517cc1b727220a95
     u64 sep = 255
     i64 stride = MOV @sizeof(select_option_t)
@@ -326,7 +326,7 @@ next_label:
     // A string field is its header in place.
     anyptr data = LD [p + @offsetof(vec_t, data)]
     i64 len = LD [p + @offsetof(vec_t, length)]
-    i64 words = SAR len, 3
+    i64 words = SSHR len, 3
     i64 w = 0
 next_word:
     BGE w, words, bytes
@@ -360,10 +360,10 @@ done:
 
 // FxHasher::write of `len` bytes at `data` (8-byte little-endian words, then the bytes left one
 // at a time), then write_u8(0xff): one label's part of widest's key.
-asm select_bytes_hash_asm(u64 hash, anyptr data, int len):u64 {
+asm select_bytes_hash_asm(u64 hash, anyptr data, i64 len):u64 {
     u64 seed = 0x517cc1b727220a95
     u64 sep = 255
-    i64 words = SAR len, 3
+    i64 words = SSHR len, 3
     i64 w = 0
 next_word:
     BGE w, words, bytes
@@ -393,17 +393,17 @@ done:
 
 // Ui::culled_row over the rows from `from` up to `stop`, none of them kept: the first whose band
 // [n * h, n * h + h) meets the window (top, bottom), or `stop`. The rows before it are skipped.
-asm select_cull_next_asm(int from, int stop, f32 h, f32 top, f32 bottom):int {
+asm select_cull_next_asm(i64 from, i64 stop, f32 h, f32 top, f32 bottom):i64 {
     i64 n = from
 next_row:
     BGE n, stop, done
-    f32 nf = SITOF n
+    f32 nf = STOF n
     f32 row_top = FMUL nf, h
     f32 row_bottom = FADD row_top, h
-    FBGT row_bottom, top, under_top
+    BGT row_bottom, top, under_top
     JMP skip
 under_top:
-    FBLT row_top, bottom, done
+    BLT row_top, bottom, done
 skip:
     n = ADD n, 1
     JMP next_row

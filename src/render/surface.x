@@ -121,7 +121,7 @@ inst CTZ64(reg64 src):(reg64 dst) -> {
 }
 
 #target arm64, amd64
-asm surface_ctz(u64 v):int {
+asm surface_ctz(u64 v):i64 {
     u64 n = CTZ64 v
     RET n
 }
@@ -358,7 +358,7 @@ type surface_take_t = struct {
 
 // Of `count` rows from `row` on, those that owe the same as the first in the columns asked for, in the same color:
 // they owe nothing in the columns that go any more, and others are marked. How many there are, at least 1.
-asm take_owed(anyptr row, int count, anyptr take):int {
+asm take_owed(anyptr row, i64 count, anyptr take):i64 {
     u64 out_lo = LD [take + @offsetof(surface_take_t, out_lo)]
     u64 out_hi = LD [take + @offsetof(surface_take_t, out_hi)]
     u64 ask_lo = LD [take + @offsetof(surface_take_t, ask_lo)]
@@ -403,7 +403,7 @@ done:
 // Of `count` rows from `row` on, those of which `head` is the color, known, and that were drawn over in the same of
 // the columns asked for as the first: what was drawn over in the columns that go is owed from here on. How many there
 // are, 0 when the first has another color.
-asm take_known(anyptr row, int count, anyptr take, u64 head):int {
+asm take_known(anyptr row, i64 count, anyptr take, u64 head):i64 {
     u64 out_lo = LD [take + @offsetof(surface_take_t, out_lo)]
     u64 out_hi = LD [take + @offsetof(surface_take_t, out_hi)]
     u64 ask_lo = LD [take + @offsetof(surface_take_t, ask_lo)]
@@ -1013,7 +1013,7 @@ fn surface_layers_t.spans(*self, ptr<surface_span_t> spans, int n, i32 y0, i32 y
 
 // Of `count` rows from `row` on, `step` bytes from one record to the next, those that are in the columns asked for what the
 // rows from `source` on are: the same color with nothing drawn over it. How many there are before the first that is not.
-asm rows_still(anyptr row, anyptr source, int count, int step, u64 ask_lo, u64 ask_hi):int {
+asm rows_still(anyptr row, anyptr source, i64 count, i64 step, u64 ask_lo, u64 ask_hi):i64 {
     i64 n = 0
 next_row:
     BGE n, count, done
@@ -1021,7 +1021,7 @@ next_row:
     u64 other = LD [source]
     BNE head, other, done
     // Neither is known.
-    head = SHR head, 32
+    head = USHR head, 32
     BEQ head, 0, done
     u64 a = LD [row + @offsetof(surface_row_t, lo)]
     u64 b = LD [source + @offsetof(surface_row_t, lo)]

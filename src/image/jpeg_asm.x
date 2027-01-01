@@ -16,7 +16,7 @@ import cpui.src.simd
 // as color_convert_ycbcr does. Each channel is (y * 16384 + 8191 + c * k) >> 14 by a widening multiply-add,
 // saturated to 0..65535 then 0..255, which is the scalar clamp to 0..255.
 #target arm64
-asm jp_ycbcr_to_rgba_row(anyptr y, anyptr cb, anyptr cr, int width, anyptr out):int {
+asm jp_ycbcr_to_rgba_row(anyptr y, anyptr cb, anyptr cr, i64 width, anyptr out):i64 {
     i32 k128 = 128
     i16x8 v128 = simd.VDUP8H k128
     i32 krnd = 8191
@@ -33,7 +33,7 @@ asm jp_ycbcr_to_rgba_row(anyptr y, anyptr cb, anyptr cr, int width, anyptr out):
     i16x8 vg2 = simd.VDUP8H kg2
     i32 kff = 255
     u8x16 vff = simd.VDUP16B kff
-    i64 full = SHR width, 4
+    i64 full = USHR width, 4
     full = SHL full, 4
     i64 i = 0
     i64 tail = 0
@@ -123,10 +123,10 @@ done:
 
 // convert_luma_to_rgba of one row: each sample truncated to a byte in red, green and blue, alpha 255
 #target arm64
-asm jp_luma_row(anyptr y, int width, anyptr out):int {
+asm jp_luma_row(anyptr y, i64 width, anyptr out):i64 {
     i32 kff = 255
     u8x16 vff = simd.VDUP16B kff
-    i64 full = SHR width, 4
+    i64 full = USHR width, 4
     full = SHL full, 4
     i64 i = 0
 vec:
@@ -173,7 +173,7 @@ done:
 // 8 apart, then the last 10, each giving 16 outputs: (3 * in[x + 1] + 2 + in[x]) >> 2 and the same with
 // in[x + 2], in i16 lanes
 #target arm64
-asm jp_upsample_h_asm(anyptr input, int len, anyptr output):int {
+asm jp_upsample_h_asm(anyptr input, i64 len, anyptr output):i64 {
     i32 k3 = 3
     i16x8 v3 = simd.VDUP8H k3
     i32 k2 = 2
@@ -211,7 +211,7 @@ done:
 // upsample_vertical_neon for len >= 16: (3 * in + 2 + near) >> 2 into the first len outputs and the same with
 // far into the next len, 8 at a time, then the last 8 again
 #target arm64
-asm jp_upsample_v_asm(anyptr input, anyptr near, anyptr far, int len, anyptr output):int {
+asm jp_upsample_v_asm(anyptr input, anyptr near, anyptr far, i64 len, anyptr output):i64 {
     i32 k3 = 3
     i16x8 v3 = simd.VDUP8H k3
     i32 k2 = 2
@@ -254,12 +254,12 @@ done:
 // nax code, code = payload * 4 + step: 0 refill at pos, 1 decode_huff! at pos, 2 get_bits and huff_extend of
 // the DC size `payload`.
 #target arm64
-asm jp_decode_block_asm(anyptr bits, anyptr d, anyptr dct, anyptr act, anyptr c, anyptr block, anyptr zz, int resume, int sym_in):int {
+asm jp_decode_block_asm(anyptr bits, anyptr d, anyptr dct, anyptr act, anyptr c, anyptr block, anyptr zz, i64 resume, i64 sym_in):i64 {
     u64 ab = LD [bits + @offsetof(jp_bits_t, aligned_buffer)]
     u8 bl8 = LD [bits + @offsetof(jp_bits_t, bits_left)]
     i64 bl = UEXT bl8
     i64 mode = AND resume, 3
-    i64 pos = SHR resume, 2
+    i64 pos = USHR resume, 2
     i64 sym = MOV sym_in
     i64 entry = MOV sym_in
     BEQ mode, 0, start
@@ -270,10 +270,10 @@ start:
     BNE pos, 0, ac_loop
     BLT bl, 32, dc_refill
 dc_go:
-    i64 look = SHR ab, 55
+    i64 look = USHR ab, 55
     i32 e1 = LD [dct + look * 4 + @offsetof(jp_huff_t, lookup)]
     entry = SEXT e1
-    i64 cl = SHR entry, 9
+    i64 cl = USHR entry, 9
     BGT cl, 9, huff_slow
     BGT cl, bl, huff_slow
     sym = AND entry, 511
@@ -294,7 +294,7 @@ dc_have:
     i64 d_half = 1
     d_half = SHL d_half, d_s1
     i64 d_sign = SUB dx, d_half
-    d_sign = SAR d_sign, 63
+    d_sign = SSHR d_sign, 63
     i64 d_adj = -1
     d_adj = SHL d_adj, sym
     d_adj = ADD d_adj, 1
@@ -314,11 +314,11 @@ ac_loop:
     BGE pos, 64, done64
     BLT bl, 32, ac_refill
 ac_go:
-    look = SHR ab, 55
+    look = USHR ab, 55
     i16 f16 = LD [act + look * 2 + @offsetof(jp_huff_t, ac_lookup)]
     i64 fac = SEXT f16
     BEQ fac, 0, ac_sym
-    i64 run = SHR fac, 4
+    i64 run = USHR fac, 4
     run = AND run, 15
     pos = ADD pos, run
     i64 zp = MOV pos
@@ -328,7 +328,7 @@ ac_zz:
     i64 tp = LD [zz + zp * 8]
     tp = AND tp, 63
     i32 q = LD [c + tp * 4 + @offsetof(jp_comp_t, quantization_table)]
-    i64 val = SAR fac, 8
+    i64 val = SSHR fac, 8
     i32 v32 = TRUNC val
     i32 prod = MUL v32, q
     [block + tp * 4] = ST prod
@@ -342,14 +342,14 @@ ac_zz:
 ac_sym:
     i32 e2 = LD [act + look * 4 + @offsetof(jp_huff_t, lookup)]
     entry = SEXT e2
-    cl = SHR entry, 9
+    cl = USHR entry, 9
     BGT cl, 9, huff_slow
     BGT cl, bl, huff_slow
     sym = AND entry, 511
     bl = SUB bl, cl
     ab = SHL ab, cl
 ac_have:
-    i64 r = SHR sym, 4
+    i64 r = USHR sym, 4
     i64 s = AND sym, 15
     BEQ s, 0, ac_zero
     pos = ADD pos, r
@@ -365,7 +365,7 @@ ac_have:
     i64 a_half = 1
     a_half = SHL a_half, a_s1
     i64 a_sign = SUB ax, a_half
-    a_sign = SAR a_sign, 63
+    a_sign = SSHR a_sign, 63
     i64 a_adj = -1
     a_adj = SHL a_adj, s
     a_adj = ADD a_adj, 1
@@ -492,7 +492,7 @@ dc_wide:
 // Returns 1, or -1 - code for a step left to the nax code: 0 to 3 refill at place 0 to 3, 4 decode_huff!,
 // 5 the error of a marker where a correction bit should be.
 #target arm64
-asm jp_ac_refine_asm(anyptr bits, anyptr d, anyptr t, anyptr block, anyptr zz, anyptr st, int mode, int sym_in):int {
+asm jp_ac_refine_asm(anyptr bits, anyptr d, anyptr t, anyptr block, anyptr zz, anyptr st, i64 mode, i64 sym_in):i64 {
     u64 ab = LD [bits + @offsetof(jp_bits_t, aligned_buffer)]
     u8 bl8 = LD [bits + @offsetof(jp_bits_t, bits_left)]
     i64 bl = UEXT bl8
@@ -518,17 +518,17 @@ start:
 next_sym:
     BLT bl, 32, ra
 sym_go:
-    i64 look = SHR ab, 55
+    i64 look = USHR ab, 55
     i32 e1 = LD [t + look * 4 + @offsetof(jp_huff_t, lookup)]
     i64 entry = SEXT e1
-    i64 cl = SHR entry, 9
+    i64 cl = USHR entry, 9
     BGT cl, 9, huff_slow
     BGT cl, bl, huff_slow
     sym = AND entry, 511
     bl = SUB bl, cl
     ab = SHL ab, cl
 have:
-    r = SHR sym, 4
+    r = USHR sym, 4
     sym = AND sym, 15
     BNE sym, 0, sign
     BEQ r, 15, advance
@@ -544,7 +544,7 @@ have:
     bl = AND bl, 255
     JMP eob_part
 sign:
-    i64 top = SHR ab, 63
+    i64 top = USHR ab, 63
     ab = SHL ab, 1
     bl = SUB bl, 1
     BGE bl, 0, sign_dropped
@@ -564,7 +564,7 @@ adv_loop:
     BEQ coef, 0, adv_zero
     BLT bl, 1, rb
 adv_bit:
-    top = SHR ab, 63
+    top = USHR ab, 63
     ab = SHL ab, 1
     bl = SUB bl, 1
     BGE bl, 0, adv_dropped
@@ -642,7 +642,7 @@ e_loop:
     c16 = LD [block + zi * 2]
     coef = SEXT c16
     BEQ coef, 0, e_after
-    top = SHR ab, 63
+    top = USHR ab, 63
     ab = SHL ab, 1
     bl = SUB bl, 1
     BGE bl, 0, e_dropped
@@ -828,7 +828,7 @@ ask:
 // finish_progressive_decoding's dequantization of a block: 64 i16 coefficients times the quantization table
 // (64 i32) into 64 i32
 #target arm64
-asm jp_dequant_asm(anyptr src, anyptr qt, anyptr dst):int {
+asm jp_dequant_asm(anyptr src, anyptr qt, anyptr dst):i64 {
     i16x8 s0 = VLD [src + 0]
     i32x4 l0 = simd.VSXTLH s0
     i32x4 h0 = simd.VSXTLH2 s0
@@ -907,10 +907,10 @@ asm jp_dequant_asm(anyptr src, anyptr qt, anyptr dst):int {
 // idct_int_1x1: (in[0] + 4 + 1024) >> 3 clamped to 0..255, in all 64 places; a row past the end of `out`
 // is not written
 #target arm64
-asm jp_idct_1x1_asm(anyptr inp, anyptr out, int out_len, int stride):int {
+asm jp_idct_1x1_asm(anyptr inp, anyptr out, i64 out_len, i64 stride):i64 {
     i32 dc = LD [inp]
     dc = ADD dc, 1028
-    dc = SAR dc, 3
+    dc = SSHR dc, 3
     i64 dcx = SEXT dc
     BGE dcx, 0, one_pos
     dcx = 0
@@ -959,7 +959,7 @@ one_st7:
 // transpose, the rows pass (bias SCALE_BITS) and >> 17, clamped to 0..255 and stored row by row. `k` is
 // jp_idct_k. `inp` is not written.
 #target arm64
-asm jp_idct_full_asm(anyptr inp, anyptr out, int out_len, int stride, anyptr k):int {
+asm jp_idct_full_asm(anyptr inp, anyptr out, i64 out_len, i64 stride, anyptr k):i64 {
     i32x4 r0a = VLD [inp + 0]
     i32x4 r0b = VLD [inp + 16]
     i32x4 r1a = VLD [inp + 32]
@@ -1347,7 +1347,7 @@ st7:
 dc_only:
     i32 dc = LD [inp]
     dc = ADD dc, 1028
-    dc = SAR dc, 3
+    dc = SSHR dc, 3
     i64 dcx = SEXT dc
     BGE dcx, 0, dco_pos
     dcx = 0
@@ -1396,7 +1396,7 @@ dco_st7:
 // idct4x4, the columns pass on the four columns at once, then the rows pass on four rows at once. `inp` is
 // not written: rows 4 to 7 of its columns 0 to 3, which the scalar code zeroes after using them, stay zero.
 #target arm64
-asm jp_idct_4x4_asm(anyptr inp, anyptr out, int out_len, int stride, anyptr k):int {
+asm jp_idct_4x4_asm(anyptr inp, anyptr out, i64 out_len, i64 stride, anyptr k):i64 {
     i32x4 r0 = VLD [inp + 0]
     i32x4 r1 = VLD [inp + 32]
     i32x4 r2 = VLD [inp + 64]

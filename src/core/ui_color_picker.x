@@ -343,7 +343,7 @@ asm ui_color_picker_strip_asm(anyptr cmds, i64 count, anyptr strip, u64 hash):u6
     anyptr color = ADD cmds, @offsetof(ui_draw_cmd_t, color)
 next_rect:
     BGE i, count, done
-    f32 fi = SITOF i
+    f32 fi = STOF i
     f32 t = FDIV fi, last
     f32 x = FMUL fi, sx
     x = FADD x0, x

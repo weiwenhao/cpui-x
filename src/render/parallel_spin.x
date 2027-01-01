@@ -17,7 +17,7 @@ inst CPU_RELAX() -> {
 
 // Looks at the word at `p` up to `times` times, until it is not `value` any more. Whether it changed.
 #target amd64, arm64
-asm parallel_spin(anyptr p, int value, int times):int {
+asm parallel_spin(anyptr p, i64 value, i64 times):i64 {
     i64 left = MOV times
 look:
     i64 now = LD [p]
@@ -47,7 +47,7 @@ inst FETCH_ADD(reg64 at, reg64 by):(reg64 old) -> {
 }
 
 #target amd64, darwin_arm64
-asm parallel_fetch_next(anyptr p):int {
+asm parallel_fetch_next(anyptr p):i64 {
     i64 one = 1
     i64 at = FETCH_ADD p, one
     RET at

@@ -67,7 +67,7 @@ final:
 }
 
 #target arm64, amd64
-asm fade_row_4(anyptr row, int count, u64 half, u64 rest):int {
+asm fade_row_4(anyptr row, i64 count, u64 half, u64 rest):i64 {
     BLE count, 0, done
     @MIX_READY(c, w, k, z, half, rest, 16)
     BLT count, 4, few
@@ -81,9 +81,8 @@ done:
 
 // fade_row_4 for sixteen pixels or more, with AVX2.
 #target amd64
-asm fade_row_8(anyptr row, int count, u64 half, u64 rest):int {
+asm fade_row_8(anyptr row, i64 count, u64 half, u64 rest):i64 {
     @MIX_READY(c, w, k, z, half, rest, 32)
     @FADE_ROW(row, count, c, w, k, z, 32)
-    simd.Y_END
     RET count
 }

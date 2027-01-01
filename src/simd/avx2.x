@@ -7,10 +7,10 @@ int g_avx2 = 0
 
 // 1 when the processor has AVX2 and the system keeps its registers for each thread.
 #target amd64
-asm avx2_ask():int {
+asm avx2_ask():i64 {
     i64 one = 1
     i64 ecx = CPUID_ECX one
-    ecx = SHR ecx, 27
+    ecx = USHR ecx, 27
     ecx = AND ecx, 3
     BNE ecx, 3, none
     i64 first = 0
@@ -20,7 +20,7 @@ asm avx2_ask():int {
     i64 seven = 7
     i64 part = 0
     i64 ebx = CPUID_EBX seven, part
-    ebx = SHR ebx, 5
+    ebx = USHR ebx, 5
     ebx = AND ebx, 1
     RET ebx
 none:
@@ -141,36 +141,6 @@ pub inst Y_BYTES(reg64 p):(vreg d) -> {
     order.push(0xc0 | ((to & 7) << 3) | (to & 7))
     order.push(0xd8)
     return code_cat(avx2_memory(2, 1, 0x30, to, p.id as u8, 0), order)
-}
-
-// vmovdqu d, [p + at]
-#target amd64
-pub inst Y_LOAD {
-    (reg64 p):(vreg d) -> {
-        return avx2_memory(1, 2, 0x6f, d.id as u8, p.id as u8, 0)
-    }
-    (reg64 p, imm at):(vreg d) -> {
-        @assert(at.val >= 0 && at.val < 128, 'at must be in 0..127')
-        return avx2_memory(1, 2, 0x6f, d.id as u8, p.id as u8, at.val as u8)
-    }
-}
-
-// vmovdqu [p + at], s
-#target amd64
-pub inst Y_STORE {
-    (vreg s, reg64 p) -> {
-        return avx2_memory(1, 2, 0x7f, s.id as u8, p.id as u8, 0)
-    }
-    (vreg s, reg64 p, imm at) -> {
-        @assert(at.val >= 0 && at.val < 128, 'at must be in 0..127')
-        return avx2_memory(1, 2, 0x7f, s.id as u8, p.id as u8, at.val as u8)
-    }
-}
-
-// vzeroupper: SSE code would wait for the upper halves otherwise.
-#target amd64
-pub inst Y_END() -> {
-    return [0xc5, 0xf8, 0x77]
 }
 
 #target amd64

@@ -157,13 +157,13 @@ fn ui_table_content_width(vec<table_column_t> columns, ptr<vec<f32>> widths):f32
 // ---------------------------------------------------------------------------
 
 // The first index in data[0..len) whose row is at least `value` (data ascending).
-pub asm ui_table_lower_bound(anyptr data, int len, int value):int {
+pub asm ui_table_lower_bound(anyptr data, i64 len, i64 value):i64 {
     i64 lo = 0
     i64 hi = len
 next:
     BGE lo, hi, done
     i64 mid = ADD lo, hi
-    mid = SHR mid, 1
+    mid = USHR mid, 1
     i64 v = LD [data + mid * 8]
     BGE v, value, upper
     lo = ADD mid, 1
@@ -176,7 +176,7 @@ done:
 }
 
 // Writes first, first + 1, .. to `count` rows at data.
-pub asm ui_table_fill_range(anyptr data, int first, int count) {
+pub asm ui_table_fill_range(anyptr data, i64 first, i64 count) {
     i64 i = 0
     i64 v = first
     anyptr p = data

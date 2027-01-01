@@ -1599,7 +1599,7 @@ fn canvas_t.shadow_row(*self, i32 y, i32 start, i32 end, i32 middle, bool alpha,
 // Canvas::shadow's rows from `from` whose two uncovered parts (uncovered) are empty, because
 // `covered` hides all of the row from x0 to x1: they draw nothing. Returns the first row before
 // `end` that has an uncovered part, or `end`.
-asm shadow_covered_rows_asm(anyptr covered, i32 x0, i32 x1, i32 from, i32 end):int {
+asm shadow_covered_rows_asm(anyptr covered, i32 x0, i32 x1, i32 from, i32 end):i64 {
     i64 vx0 = SEXT x0
     i64 vx1 = SEXT x1
     i64 y = SEXT from

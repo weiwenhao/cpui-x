@@ -58,7 +58,7 @@ tail:
     i64 fb = LD [$d + 48]
     u64 byte = AND fb, 255
     $value = OR $value, byte
-    fb = SHR fb, 8
+    fb = USHR fb, 8
     [$d + 48] = ST fb
     left = SUB left, 1
     [$d + 56] = ST left
@@ -74,7 +74,7 @@ eof:
 ready:
     i64 split = SUB $range, 1
     split = MUL split, $prob
-    split = SHR split, 8
+    split = USHR split, 8
     split = ADD split, 1
     u64 big = SHL split, $bits
     BUGE $value, big, taken
@@ -94,7 +94,7 @@ taken:
 
 // wp_coeffs_scalar with the decoder fields (wp_bool_t is eight-byte fields) in registers.
 #target arm64
-asm wp_coeffs_arm64(anyptr d, anyptr probs, int first, int ctx, anyptr block, int dcq, int acq, anyptr tables):int {
+asm wp_coeffs_arm64(anyptr d, anyptr probs, i64 first, i64 ctx, anyptr block, i64 dcq, i64 acq, anyptr tables):i64 {
     anyptr data = LD [d]
     i64 chunks = LD [d + 8]
     i64 index = LD [d + 16]
@@ -368,7 +368,7 @@ asm wp_idct4x4_arm64(anyptr block) {
 }
 
 #target arm64
-asm wp_add_residue_arm64(anyptr p, int stride, anyptr r) {
+asm wp_add_residue_arm64(anyptr p, i64 stride, anyptr r) {
     i32x4 a0 = VLD [r]
     i32x4 a1 = VLD [r + 16]
     i32x4 a2 = VLD [r + 32]
@@ -401,12 +401,12 @@ asm wp_add_residue_arm64(anyptr p, int stride, anyptr r) {
     u64 o23 = simd.VGETD1 out
     u32 s0 = TRUNC o01
     [p] = ST s0
-    o01 = SHR o01, 32
+    o01 = USHR o01, 32
     u32 s1 = TRUNC o01
     [p1] = ST s1
     u32 s2 = TRUNC o23
     [p2] = ST s2
-    o23 = SHR o23, 32
+    o23 = USHR o23, 32
     u32 s3 = TRUNC o23
     [p3] = ST s3
     RET
@@ -414,7 +414,7 @@ asm wp_add_residue_arm64(anyptr p, int stride, anyptr r) {
 
 // The 16 rows of 16 pixels at `p`, row y taking row y % 4 of blocks 4 * (y / 4) .. + 3.
 #target arm64
-asm wp_add_residue_16x16_arm64(anyptr p, int stride, anyptr res) {
+asm wp_add_residue_16x16_arm64(anyptr p, i64 stride, anyptr res) {
     i64 y = 0
     anyptr rb = MOV res
 row:
@@ -444,7 +444,7 @@ next:
 
 // The 8 rows of 8 pixels of u and of v, row y taking row y % 4 of blocks 2 * (y / 4) and + 1.
 #target arm64
-asm wp_add_residue_uv_arm64(anyptr u, anyptr v, int stride, anyptr ru, anyptr rv) {
+asm wp_add_residue_uv_arm64(anyptr u, anyptr v, i64 stride, anyptr ru, anyptr rv) {
     i64 y = 0
     anyptr pu = MOV u
     anyptr pv = MOV v
@@ -840,7 +840,7 @@ macro WP_LF_SIMPLE(reg p1, reg p0, reg q0, reg q1, reg limit) -> quote {
 }
 
 #target arm64
-asm wp_lf_mb_v_arm64(anyptr a, anyptr b, int stride, int hev, int interior, int edge) {
+asm wp_lf_mb_v_arm64(anyptr a, anyptr b, i64 stride, i64 hev, i64 interior, i64 edge) {
     anyptr ra = SUB a, 4
     anyptr rb = SUB b, 4
     u8x16 p3 = 0
@@ -877,7 +877,7 @@ asm wp_lf_mb_v_arm64(anyptr a, anyptr b, int stride, int hev, int interior, int 
 }
 
 #target arm64
-asm wp_lf_sub_v_arm64(anyptr a, anyptr b, int stride, int hev, int interior, int edge) {
+asm wp_lf_sub_v_arm64(anyptr a, anyptr b, i64 stride, i64 hev, i64 interior, i64 edge) {
     anyptr ra = SUB a, 4
     anyptr rb = SUB b, 4
     u8x16 p3 = 0
@@ -910,7 +910,7 @@ asm wp_lf_sub_v_arm64(anyptr a, anyptr b, int stride, int hev, int interior, int
 }
 
 #target arm64
-asm wp_lf_simple_v_arm64(anyptr a, int stride, int limit) {
+asm wp_lf_simple_v_arm64(anyptr a, i64 stride, i64 limit) {
     anyptr ra = SUB a, 4
     i64 s8 = SHL stride, 3
     anyptr rb = ADD ra, s8
@@ -931,7 +931,7 @@ asm wp_lf_simple_v_arm64(anyptr a, int stride, int limit) {
 }
 
 #target arm64
-asm wp_lf_mb_h_arm64(anyptr a, int stride, int hev, int interior, int edge) {
+asm wp_lf_mb_h_arm64(anyptr a, i64 stride, i64 hev, i64 interior, i64 edge) {
     i64 s4 = SHL stride, 2
     anyptr r = SUB a, s4
     u8x16 p3 = VLD [r]
@@ -982,7 +982,7 @@ asm wp_lf_mb_h_arm64(anyptr a, int stride, int hev, int interior, int edge) {
 }
 
 #target arm64
-asm wp_lf_mb_h2_arm64(anyptr a, anyptr b, int stride, int hev, int interior, int edge) {
+asm wp_lf_mb_h2_arm64(anyptr a, anyptr b, i64 stride, i64 hev, i64 interior, i64 edge) {
     i64 s4 = SHL stride, 2
     anyptr ra = SUB a, s4
     anyptr rb = SUB b, s4
@@ -1018,7 +1018,7 @@ asm wp_lf_mb_h2_arm64(anyptr a, anyptr b, int stride, int hev, int interior, int
 }
 
 #target arm64
-asm wp_lf_sub_h_arm64(anyptr a, int stride, int hev, int interior, int edge) {
+asm wp_lf_sub_h_arm64(anyptr a, i64 stride, i64 hev, i64 interior, i64 edge) {
     i64 s4 = SHL stride, 2
     anyptr r = SUB a, s4
     u8x16 p3 = VLD [r]
@@ -1061,7 +1061,7 @@ asm wp_lf_sub_h_arm64(anyptr a, int stride, int hev, int interior, int edge) {
 }
 
 #target arm64
-asm wp_lf_sub_h2_arm64(anyptr a, anyptr b, int stride, int hev, int interior, int edge) {
+asm wp_lf_sub_h2_arm64(anyptr a, anyptr b, i64 stride, i64 hev, i64 interior, i64 edge) {
     i64 s4 = SHL stride, 2
     anyptr ra = SUB a, s4
     anyptr rb = SUB b, s4
@@ -1093,7 +1093,7 @@ asm wp_lf_sub_h2_arm64(anyptr a, anyptr b, int stride, int hev, int interior, in
 }
 
 #target arm64
-asm wp_lf_simple_h_arm64(anyptr a, int stride, int limit) {
+asm wp_lf_simple_h_arm64(anyptr a, i64 stride, i64 limit) {
     i64 s2 = SHL stride, 1
     anyptr r = SUB a, s2
     u8x16 p1 = VLD [r]
@@ -1195,7 +1195,7 @@ macro WP_RGB8(reg y7, reg u7, reg v7, reg kyy, reg kvr, reg kug, reg kvg, reg ku
 
 // Pixels 1 .. 16n of a row into dst, RGBA.
 #target arm64
-asm wp_yuv_fancy16_arm64(anyptr dst, anyptr y, anyptr u1, anyptr u2, anyptr v1, anyptr v2, int n) {
+asm wp_yuv_fancy16_arm64(anyptr dst, anyptr y, anyptr u1, anyptr u2, anyptr v1, anyptr v2, i64 n) {
     i64 n3 = 3
     u8x16 k3 = simd.VDUP16B n3
     i64 n255 = 255
@@ -1311,7 +1311,7 @@ macro WP_PRED_STEP(reg q, reg t, reg e, reg l, label again) -> quote {
 }
 
 #target arm64
-asm wp_predict_run_arm64(anyptr p, int start, int end, int up, int mode) {
+asm wp_predict_run_arm64(anyptr p, i64 start, i64 end, i64 up, i64 mode) {
     BGE start, end, done
     i64 m13 = 13
     BLT m13, mode, done
@@ -1543,7 +1543,7 @@ done:
 // the four share a block, as blocks are at least four pixels wide. delta(t, c) = (t * c) >> 5 is
 // sqdmulh(c << 8, t << 2); its low byte lands on red (or blue) and is added byte-wise.
 #target arm64
-asm wp_color_row_arm64(anyptr row, int n, anyptr tf_row, int size_bits) {
+asm wp_color_row_arm64(anyptr row, i64 n, anyptr tf_row, i64 size_bits) {
     u64 ilo = 0x05ff05ff01ff01ff
     u64 ihi = 0x0dff0dff09ff09ff
     u8x16 xlo = simd.VINSD0 ilo
@@ -1555,7 +1555,7 @@ asm wp_color_row_arm64(anyptr row, int n, anyptr tf_row, int size_bits) {
     anyptr px = MOV row
 step:
     BGE x, n, done
-    i64 b = SHR x, size_bits
+    i64 b = USHR x, size_bits
     b = SHL b, 2
     anyptr tp = ADD tf_row, b
     i8 r2bs = LD [tp]

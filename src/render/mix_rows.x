@@ -72,7 +72,7 @@ out:
 }
 
 #target arm64, amd64
-asm mix_rows_4(anyptr dst, int count, u64 color, u64 rest, int rows, int stride):int {
+asm mix_rows_4(anyptr dst, i64 count, u64 color, u64 rest, i64 rows, i64 stride):i64 {
     BLE count, 0, done
     @MIX_READY(c, w, k, z, color, rest, 16)
     BLT count, 4, few
@@ -90,10 +90,9 @@ done:
 
 // mix_rows_4 for sixteen pixels or more a row, with AVX2.
 #target amd64
-asm mix_rows_8(anyptr dst, int count, u64 color, u64 rest, int rows, int stride):int {
+asm mix_rows_8(anyptr dst, i64 count, u64 color, u64 rest, i64 rows, i64 stride):i64 {
     @MIX_READY(c, w, k, z, color, rest, 32)
     @MIX_ROWS(dst, count, rows, stride, c, w, k, z, 32)
-    simd.Y_END
     RET count
 }
 

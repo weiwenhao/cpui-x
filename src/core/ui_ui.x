@@ -101,7 +101,7 @@ pub fn ui_core_t.note_off_records(*self, anyptr records, int stride, int at, int
 }
 
 // values.contains(*value) over `len` ints at `values`: 1 or 0.
-asm ui_off_has_asm(anyptr value, anyptr values, int len):int {
+asm ui_off_has_asm(anyptr value, anyptr values, i64 len):i64 {
     i64 v = LD [value]
     i64 n = 0
 next_value:

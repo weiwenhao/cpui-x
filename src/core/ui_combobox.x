@@ -999,9 +999,9 @@ fn ui_core_t.combobox_option(*self, ui_core_range_t text, bool selected):ui_core
 // lowercase_into's ASCII head: copies the `n` bytes at `src` to `dst`, A-Z lowercased, up to the
 // first byte that is not ASCII. Returns how many it copied. Words of 8 bytes first: 0x3f and 0x25 more carry a byte
 // from 'A' on and one beyond 'Z' into its high bit, so that only the capitals have the two differ.
-pub asm ui_combobox_ascii_lower_asm(anyptr src, int n, anyptr dst):int {
+pub asm ui_combobox_ascii_lower_asm(anyptr src, i64 n, anyptr dst):i64 {
     i64 i = 0
-    i64 words = SHR n, 3
+    i64 words = USHR n, 3
     words = SHL words, 3
     u64 high = 0x8080808080808080
     u64 from_a = 0x3f3f3f3f3f3f3f3f
@@ -1015,7 +1015,7 @@ next_word:
     u64 z = ADD x, past_z
     a = XOR a, z
     a = AND a, high
-    a = SHR a, 2
+    a = USHR a, 2
     x = OR x, a
     [dst + i] = ST x
     i = ADD i, 8

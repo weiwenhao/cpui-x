@@ -2,7 +2,7 @@ mod render
 
 import cpui.src.simd
 
-pub asm fx_hash_bytes(u64 hash, anyptr data, int count):u64 {
+pub asm fx_hash_bytes(u64 hash, anyptr data, i64 count):u64 {
     u64 seed = 0x517cc1b727220a95
     i64 index = 0
 next_byte:
@@ -18,7 +18,7 @@ done:
     RET hash
 }
 
-pub asm fx_hash_u32s(u64 hash, anyptr data, int count):u64 {
+pub asm fx_hash_u32s(u64 hash, anyptr data, i64 count):u64 {
     u64 seed = 0x517cc1b727220a95
     i64 index = 0
 next_word:
@@ -34,7 +34,7 @@ done:
     RET hash
 }
 
-pub asm fx_hash_u64s(u64 hash, anyptr data, int count):u64 {
+pub asm fx_hash_u64s(u64 hash, anyptr data, i64 count):u64 {
     u64 seed = 0x517cc1b727220a95
     i64 index = 0
 next_word:
@@ -51,9 +51,9 @@ done:
 
 // FxHasher::write of `count` bytes (8-byte words, then the bytes left one at a time) and then
 // write_usize(count): a string's hash in one call.
-pub asm fx_hash_str(u64 hash, anyptr data, int count):u64 {
+pub asm fx_hash_str(u64 hash, anyptr data, i64 count):u64 {
     u64 seed = 0x517cc1b727220a95
-    i64 words = SAR count, 3
+    i64 words = SSHR count, 3
     i64 index = 0
 next_word:
     BGE index, words, bytes
@@ -84,7 +84,7 @@ done:
 // The same of a long text, for one that is only compared with hashes from here: four hashes side by side, each of every
 // fourth word, so that no word waits for the one before it, as xxHash does; `out` takes them. Whole blocks of 32 bytes
 // are read, and how many bytes those are is returned.
-asm fx_hash_lanes(anyptr data, int count, anyptr out):int {
+asm fx_hash_lanes(anyptr data, i64 count, anyptr out):i64 {
     u64 seed = 0x517cc1b727220a95
     u64 a = LD [out]
     u64 b = LD [out + 8]
@@ -134,9 +134,8 @@ pub fn fx_hash_text(anyptr data, int count):u64 {
 // groups of four pixels plus a scalar tail. This is the same kernel shape as
 // CPUI's wide::fill spans, used by every opaque canvas fill/rect/rounded fill.
 #target riscv64
-asm fill_row(anyptr dst, int count, u32 value):int {
-    stack [u32; 4] spread
-    anyptr sp = LEA spread
+asm fill_row(anyptr dst, i64 count, u32 value):i64 {
+    anyptr sp = ALLOCA [u32; 4]
     [sp] = ST value
     [sp + 4] = ST value
     [sp + 8] = ST value
@@ -190,7 +189,7 @@ pub fn mix_coverage(anyptr row, anyptr coverage, int count, u32 color, int keep_
 // M4 that writes 100 GB a second instead of 72, and shorter rows more slowly. Rows without anything between them are one.
 // Fewer than sixteen pixels take two stores that overlap: no count of a row's last pixels to branch on.
 #target arm64
-pub asm fill_rows(anyptr dst, int count, u32 value, int rows, int stride):int {
+pub asm fill_rows(anyptr dst, i64 count, u32 value, i64 rows, i64 stride):i64 {
     u32x4 v = simd.VDUP4S value
     i64 y = 0
     BLE count, 0, done
@@ -279,11 +278,11 @@ done:
 // red/blue and alpha/green words of the scalar path hold exactly these 16 bit fields, so every lane here is the
 // same arithmetic on u16 lanes, two pixels (eight channels) to a vector.
 #target arm64
-asm mix_coverage_rows(anyptr row, anyptr coverage, int count, u32 color, int keep_alpha, int rows, int stride, int pitch):int {
+asm mix_coverage_rows(anyptr row, anyptr coverage, i64 count, u32 color, i64 keep_alpha, i64 rows, i64 stride, i64 pitch):i64 {
     u32 mask = 0x00ff00ff
     u32 bias = 0x00800080
     u32 opaque = 0xff000000
-    u32 opacity = SHR color, 24
+    u32 opacity = USHR color, 24
     u32 source = OR color, opaque
     u32 force = 0
     i64 index = 0
@@ -311,9 +310,9 @@ vecs:
     u32x4 x3 = simd.VDUP4S i3
     u32x4 v_idx_lo = simd.VZIP1D x0, x1
     u32x4 v_idx_hi = simd.VZIP1D x2, x3
-    i64 end4 = SHR count, 2
+    i64 end4 = USHR count, 2
     end4 = SHL end4, 2
-    i64 end8 = SHR count, 3
+    i64 end8 = USHR count, 3
     end8 = SHL end8, 3
     i64 all_ones = -1
 start:
@@ -514,9 +513,9 @@ pixel:
     BEQ opacity, 255, blend
     weight = MUL weight, opacity
     weight = ADD weight, 128
-    u32 correction = SHR weight, 8
+    u32 correction = USHR weight, 8
     weight = ADD weight, correction
-    weight = SHR weight, 8
+    weight = USHR weight, 8
 blend:
     BEQ weight, 255, solid
     u32x4 tw = simd.VINS4S weight
@@ -562,7 +561,7 @@ done:
 // wait for the stores to reach the cache), 64 bytes a step, then the last 64 over pixels already written; fewer than
 // sixteen pixels take stores that overlap, fewer than four go one by one.
 #target amd64
-pub asm fill_rows(anyptr dst, int count, u32 value, int rows, int stride):int {
+pub asm fill_rows(anyptr dst, i64 count, u32 value, i64 rows, i64 stride):i64 {
     u32x4 v = simd.VSPLAT value
     i64 y = 0
     BLE count, 0, done
@@ -639,15 +638,15 @@ done:
 // t = s * w + d * (255 - w) + 128, then (t * 257) >> 16 (pmulhuw), which is the (t + (t >> 8)) >> 8 of the scalar
 // path for every t below 65536. 255 - w is w ^ 255 in a lane that holds no more than 255.
 #target amd64
-asm mix_coverage_rows_4(anyptr row, anyptr coverage, int count, u32 color, int keep_alpha, int rows, int stride, int pitch):int {
+asm mix_coverage_rows_4(anyptr row, anyptr coverage, i64 count, u32 color, i64 keep_alpha, i64 rows, i64 stride, i64 pitch):i64 {
     u32 opaque = 0xff000000
-    u32 opacity = SHR color, 24
+    u32 opacity = USHR color, 24
     u32 source = OR color, opaque
     u32 full = 255
     u32 mask = 0x00ff00ff
     u32 bias = 0x00800080
     u32 source_rb = AND source, mask
-    u32 source_ag = SHR source, 8
+    u32 source_ag = USHR source, 8
     source_ag = AND source_ag, mask
     u32 force = 0
     i64 index = 0
@@ -668,9 +667,9 @@ vecs:
     u16x8 v_257 = simd.VSPLAT c257
     u32 opacity16 = MUL opacity, 0x10001
     u16x8 v_opacity = simd.VSPLAT opacity16
-    i64 end4 = SHR count, 2
+    i64 end4 = USHR count, 2
     end4 = SHL end4, 2
-    i64 end8 = SHR count, 3
+    i64 end8 = USHR count, 3
     end8 = SHL end8, 3
     i64 all_ones = -1
 start:
@@ -757,7 +756,7 @@ tail8:
     i64 past = SUB index, back
     past = SHL past, 3
     q8 = LD [coverage + back]
-    q8 = SHR q8, past
+    q8 = USHR q8, past
     q8 = SHL q8, past
     index = back
     JMP whole8
@@ -781,7 +780,7 @@ tail4:
     past4 = SHL past4, 3
     u32 shift4 = TRUNC past4
     q4 = LD [coverage + back4]
-    q4 = SHR q4, shift4
+    q4 = USHR q4, shift4
     q4 = SHL q4, shift4
     index = back4
     JMP whole4
@@ -841,15 +840,15 @@ pixel:
     BEQ opacity, 255, blend
     weight = MUL weight, opacity
     weight = ADD weight, 128
-    u32 correction = SHR weight, 8
+    u32 correction = USHR weight, 8
     weight = ADD weight, correction
-    weight = SHR weight, 8
+    weight = USHR weight, 8
 blend:
     BEQ weight, 255, solid
     u32 inverse = SUB full, weight
     u32 dst = LD [row + index * 4]
     u32 dest_rb = AND dst, mask
-    u32 dest_ag = SHR dst, 8
+    u32 dest_ag = USHR dst, 8
     dest_ag = AND dest_ag, mask
     u32 red_blue = MUL source_rb, weight
     u32 alpha_green = MUL source_ag, weight
@@ -859,13 +858,13 @@ blend:
     alpha_green = ADD alpha_green, dest_ag
     red_blue = ADD red_blue, bias
     alpha_green = ADD alpha_green, bias
-    u32 carry_rb = SHR red_blue, 8
-    u32 carry_ag = SHR alpha_green, 8
+    u32 carry_rb = USHR red_blue, 8
+    u32 carry_ag = USHR alpha_green, 8
     carry_rb = AND carry_rb, mask
     carry_ag = AND carry_ag, mask
     red_blue = ADD red_blue, carry_rb
     alpha_green = ADD alpha_green, carry_ag
-    red_blue = SHR red_blue, 8
+    red_blue = USHR red_blue, 8
     red_blue = AND red_blue, mask
     u32 high_mask = 0xff00ff00
     alpha_green = AND alpha_green, high_mask
@@ -895,15 +894,15 @@ done:
 }
 
 #target riscv64
-asm mix_coverage_rows(anyptr row, anyptr coverage, int count, u32 color, int keep_alpha, int rows, int stride, int pitch):int {
+asm mix_coverage_rows(anyptr row, anyptr coverage, i64 count, u32 color, i64 keep_alpha, i64 rows, i64 stride, i64 pitch):i64 {
     u32 mask = 0x00ff00ff
     u32 bias = 0x00800080
     u32 opaque = 0xff000000
     u32 full = 255
-    u32 opacity = SHR color, 24
+    u32 opacity = USHR color, 24
     u32 source = OR color, opaque
     u32 source_rb = AND source, mask
-    u32 source_ag = SHR source, 8
+    u32 source_ag = USHR source, 8
     source_ag = AND source_ag, mask
     u32 force = 0
     i64 index = 0
@@ -921,15 +920,15 @@ pixel:
     BEQ opacity, 255, blend
     weight = MUL weight, opacity
     weight = ADD weight, 128
-    u32 correction = SHR weight, 8
+    u32 correction = USHR weight, 8
     weight = ADD weight, correction
-    weight = SHR weight, 8
+    weight = USHR weight, 8
 blend:
     BEQ weight, 255, solid
     u32 inverse = SUB full, weight
     u32 dst = LD [row + index * 4]
     u32 dest_rb = AND dst, mask
-    u32 dest_ag = SHR dst, 8
+    u32 dest_ag = USHR dst, 8
     dest_ag = AND dest_ag, mask
     u32 red_blue = MUL source_rb, weight
     u32 alpha_green = MUL source_ag, weight
@@ -939,13 +938,13 @@ blend:
     alpha_green = ADD alpha_green, dest_ag
     red_blue = ADD red_blue, bias
     alpha_green = ADD alpha_green, bias
-    u32 carry_rb = SHR red_blue, 8
-    u32 carry_ag = SHR alpha_green, 8
+    u32 carry_rb = USHR red_blue, 8
+    u32 carry_ag = USHR alpha_green, 8
     carry_rb = AND carry_rb, mask
     carry_ag = AND carry_ag, mask
     red_blue = ADD red_blue, carry_rb
     alpha_green = ADD alpha_green, carry_ag
-    red_blue = SHR red_blue, 8
+    red_blue = USHR red_blue, 8
     red_blue = AND red_blue, mask
     u32 high_mask = 0xff00ff00
     alpha_green = AND alpha_green, high_mask
@@ -975,13 +974,13 @@ done:
 }
 
 #target arm64, riscv64
-pub asm mix_subpixel_rows(anyptr row, anyptr coverage, int count, u32 color, int rows, int stride, int pitch):int {
+pub asm mix_subpixel_rows(anyptr row, anyptr coverage, i64 count, u32 color, i64 rows, i64 stride, i64 pitch):i64 {
     u32 full = 255
     u32 opaque = 0xff000000
-    u32 opacity = SHR color, 24
-    u32 source_red = SHR color, 16
+    u32 opacity = USHR color, 24
+    u32 source_red = USHR color, 16
     source_red = AND source_red, full
-    u32 source_green = SHR color, 8
+    u32 source_green = USHR color, 8
     source_green = AND source_green, full
     u32 source_blue = AND color, full
     u32 lanes = 0x00ff00ff
@@ -1006,15 +1005,15 @@ pixel:
     red = ADD red, 128
     green = ADD green, 128
     blue = ADD blue, 128
-    u32 correction = SHR red, 8
+    u32 correction = USHR red, 8
     red = ADD red, correction
-    red = SHR red, 8
-    correction = SHR green, 8
+    red = USHR red, 8
+    correction = USHR green, 8
     green = ADD green, correction
-    green = SHR green, 8
-    correction = SHR blue, 8
+    green = USHR green, 8
+    correction = USHR blue, 8
     blue = ADD blue, correction
-    blue = SHR blue, 8
+    blue = USHR blue, 8
 blend:
     u32 active = OR red, green
     active = OR active, blue
@@ -1022,9 +1021,9 @@ blend:
     u32 dst = LD [row + index * 4]
     // one coverage for all three is the same per channel blend canvas.rs mix gives, so every pixel takes it: no branch
     // on what the coverage of a pixel is
-    u32 dest_red = SHR dst, 16
+    u32 dest_red = USHR dst, 16
     dest_red = AND dest_red, full
-    u32 dest_green = SHR dst, 8
+    u32 dest_green = USHR dst, 8
     dest_green = AND dest_green, full
     u32 dest_blue = AND dst, full
     u32 inverse = SUB full, red
@@ -1042,15 +1041,15 @@ blend:
     red = ADD red, 128
     green = ADD green, 128
     blue = ADD blue, 128
-    correction = SHR red, 8
+    correction = USHR red, 8
     red = ADD red, correction
-    red = SHR red, 8
-    correction = SHR green, 8
+    red = USHR red, 8
+    correction = USHR green, 8
     green = ADD green, correction
-    green = SHR green, 8
-    correction = SHR blue, 8
+    green = USHR green, 8
+    correction = USHR blue, 8
     blue = ADD blue, correction
-    blue = SHR blue, 8
+    blue = USHR blue, 8
     red = SHL red, 16
     green = SHL green, 8
     u32 result = OR opaque, red
@@ -1077,7 +1076,7 @@ done:
 // rounded_distance in its order, none fused, so the coverage is Rust's to the bit. `flags` bit 0 is the canvas keeping
 // alpha, bit 1 an opaque color.
 #target arm64
-pub asm rounded_edge_span(anyptr span, int len, i32 start, u32 color, int flags, anyptr side):int {
+pub asm rounded_edge_span(anyptr span, i64 len, i32 start, u32 color, i64 flags, anyptr side):i64 {
     f32 middle = LD [side]
     f32 inner = LD [side + 4]
     f32 qy = LD [side + 8]
@@ -1102,18 +1101,18 @@ pub asm rounded_edge_span(anyptr span, int len, i32 start, u32 color, int flags,
     u32 bias = 0x00800080
     u32 full = 255
     u32 opaque = 0xff000000
-    u32 a = SHR color, 24
+    u32 a = USHR color, 24
     u32 src_rb = AND color, mask
-    u32 src_g = SHR color, 8
+    u32 src_g = USHR color, 8
     src_g = AND src_g, full
     i64 alpha_canvas = AND flags, 1
-    i64 solid_flag = SHR flags, 1
+    i64 solid_flag = USHR flags, 1
     i64 base = SEXT start
     i64 i = 0
 loop:
     BGE i, len, done
     i64 xi = ADD base, i
-    f32 fx = SITOF xi
+    f32 fx = STOF xi
     f32 dist = FADD fx, half
     dist = FSUB dist, middle
     dist = simd.FABSS dist
@@ -1127,12 +1126,12 @@ loop:
     dist = FADD dist, inside
     dist = FSUB dist, radius
     u32 cov = 255
-    FBGT dist, neg_three_quarters, edge
+    BGT dist, neg_three_quarters, edge
     BEQ solid_flag, 0, blend
     [span + i * 4] = ST color
     JMP next
 edge:
-    FBGE dist, three_quarters, next
+    BGE dist, three_quarters, next
     f32 sum = zero
     // sample 0: rounded_distance at (x + quarter, y + 0.25), then (0.5 - 2 d).clamp(0, 1)
     f32 sx0 = FADD fx, quarter
@@ -1208,15 +1207,15 @@ edge:
     sum = FADD sum, sx3
     sum = FMUL sum, k6375
     sum = FADD sum, half
-    cov = FTOUI sum
+    cov = FTOU sum
 blend:
     BEQ a, 0, next
     BEQ cov, 0, next
     u32 sa = MUL a, cov
     sa = ADD sa, 128
-    u32 carry = SHR sa, 8
+    u32 carry = USHR sa, 8
     sa = ADD sa, carry
-    sa = SHR sa, 8
+    sa = USHR sa, 8
     BULT sa, 255, mixed
     u32 solid_px = OR color, opaque
     [span + i * 4] = ST solid_px
@@ -1229,32 +1228,32 @@ mixed:
     dst_rb = MUL dst_rb, da
     rb = ADD rb, dst_rb
     rb = ADD rb, bias
-    u32 rb_carry = SHR rb, 8
+    u32 rb_carry = USHR rb, 8
     rb_carry = AND rb_carry, mask
     rb = ADD rb, rb_carry
-    rb = SHR rb, 8
+    rb = USHR rb, 8
     rb = AND rb, mask
-    u32 dst_g = SHR dst, 8
+    u32 dst_g = USHR dst, 8
     dst_g = AND dst_g, full
     dst_g = MUL dst_g, da
     u32 g = MUL src_g, sa
     g = ADD g, dst_g
     g = ADD g, 128
-    u32 g_carry = SHR g, 8
+    u32 g_carry = USHR g, 8
     g = ADD g, g_carry
-    g = SHR g, 8
+    g = USHR g, 8
     g = SHL g, 8
     u32 res = OR rb, g
     BNE alpha_canvas, 0, with_alpha
     res = OR res, opaque
     JMP put
 with_alpha:
-    u32 dst_a = SHR dst, 24
+    u32 dst_a = USHR dst, 24
     dst_a = MUL dst_a, da
     dst_a = ADD dst_a, 128
-    u32 a_carry = SHR dst_a, 8
+    u32 a_carry = USHR dst_a, 8
     dst_a = ADD dst_a, a_carry
-    dst_a = SHR dst_a, 8
+    dst_a = USHR dst_a, 8
     dst_a = ADD dst_a, sa
     dst_a = SHL dst_a, 24
     res = OR res, dst_a
@@ -1269,7 +1268,7 @@ done:
 
 // rounded_edge_span with branches for max, min and abs, and the side's terms read where they are used, so that few
 // floats stay live: amd64 and riscv64 draw with it, and arm64 tests it against the same reference.
-pub asm rounded_edge_span_scalar(anyptr span, int len, i32 start, u32 color, int flags, anyptr side):int {
+pub asm rounded_edge_span_scalar(anyptr span, i64 len, i32 start, u32 color, i64 flags, anyptr side):i64 {
     f32 zero = 0.0
     f32 one = 1.0
     f32 half = 0.5
@@ -1279,38 +1278,38 @@ pub asm rounded_edge_span_scalar(anyptr span, int len, i32 start, u32 color, int
     u32 bias = 0x00800080
     u32 full = 255
     u32 opaque = 0xff000000
-    u32 a = SHR color, 24
+    u32 a = USHR color, 24
     u32 src_rb = AND color, mask
-    u32 src_g = SHR color, 8
+    u32 src_g = USHR color, 8
     src_g = AND src_g, full
     i64 alpha_canvas = AND flags, 1
-    i64 solid_flag = SHR flags, 1
+    i64 solid_flag = USHR flags, 1
     i64 base = SEXT start
     i64 i = 0
 loop:
     BGE i, len, done
     i64 xi = ADD base, i
-    f32 fx = SITOF xi
+    f32 fx = STOF xi
     f32 dist = FADD fx, half
     f32 middle = LD [side]
     dist = FSUB dist, middle
-    FBGE dist, zero, c_abs
+    BGE dist, zero, c_abs
     dist = FNEG dist
 c_abs:
     f32 inner = LD [side + 4]
     dist = FSUB dist, inner
     f32 qy = LD [side + 8]
     f32 inside = dist
-    FBGE inside, qy, c_max
+    BGE inside, qy, c_max
     inside = qy
 c_max:
-    FBLE inside, zero, c_min
+    BLE inside, zero, c_min
     inside = zero
 c_min:
-    FBGE dist, zero, c_ox
+    BGE dist, zero, c_ox
     dist = zero
 c_ox:
-    FBGE qy, zero, c_oy
+    BGE qy, zero, c_oy
     qy = zero
 c_oy:
     dist = FMUL dist, dist
@@ -1322,13 +1321,13 @@ c_oy:
     dist = FSUB dist, radius
     u32 cov = 255
     f32 bound = -0.75
-    FBGT dist, bound, edge
+    BGT dist, bound, edge
     BEQ solid_flag, 0, blend
     [span + i * 4] = ST color
     JMP next
 edge:
     bound = FNEG bound
-    FBGE dist, bound, next
+    BGE dist, bound, next
     // the four samples, rows y + 0.25 then y + 0.75, each at x + 0.25 then x + 0.75: rounded_distance, then
     // (0.5 - 2 d).clamp(0, 1) added up in that order
     f32 sum = zero
@@ -1342,24 +1341,24 @@ sample:
 s_x:
     f32 m = LD [side]
     sx = FSUB sx, m
-    FBGE sx, zero, s_abs
+    BGE sx, zero, s_abs
     sx = FNEG sx
 s_abs:
     f32 s_inner = LD [side + 4]
     sx = FSUB sx, s_inner
-    i64 row = SHR k, 1
+    i64 row = USHR k, 1
     f32 sy = LD [rows + row * 4]
     f32 si = sx
-    FBGE si, sy, s_max
+    BGE si, sy, s_max
     si = sy
 s_max:
-    FBLE si, zero, s_min
+    BLE si, zero, s_min
     si = zero
 s_min:
-    FBGE sx, zero, s_ox
+    BGE sx, zero, s_ox
     sx = zero
 s_ox:
-    FBGE sy, zero, s_oy
+    BGE sy, zero, s_oy
     sy = zero
 s_oy:
     sx = FMUL sx, sx
@@ -1371,10 +1370,10 @@ s_oy:
     sx = FSUB sx, r
     sx = FADD sx, sx
     sx = FSUB half, sx
-    FBGE sx, zero, s_lo
+    BGE sx, zero, s_lo
     sx = zero
 s_lo:
-    FBLE sx, one, s_hi
+    BLE sx, one, s_hi
     sx = one
 s_hi:
     sum = FADD sum, sx
@@ -1383,15 +1382,15 @@ s_hi:
     f32 k6375 = 63.75
     sum = FMUL sum, k6375
     sum = FADD sum, half
-    cov = FTOUI sum
+    cov = FTOU sum
 blend:
     BEQ a, 0, next
     BEQ cov, 0, next
     u32 sa = MUL a, cov
     sa = ADD sa, 128
-    u32 carry = SHR sa, 8
+    u32 carry = USHR sa, 8
     sa = ADD sa, carry
-    sa = SHR sa, 8
+    sa = USHR sa, 8
     BULT sa, 255, mixed
     u32 solid_px = OR color, opaque
     [span + i * 4] = ST solid_px
@@ -1404,32 +1403,32 @@ mixed:
     dst_rb = MUL dst_rb, da
     rb = ADD rb, dst_rb
     rb = ADD rb, bias
-    u32 rb_carry = SHR rb, 8
+    u32 rb_carry = USHR rb, 8
     rb_carry = AND rb_carry, mask
     rb = ADD rb, rb_carry
-    rb = SHR rb, 8
+    rb = USHR rb, 8
     rb = AND rb, mask
-    u32 dst_g = SHR dst, 8
+    u32 dst_g = USHR dst, 8
     dst_g = AND dst_g, full
     dst_g = MUL dst_g, da
     u32 g = MUL src_g, sa
     g = ADD g, dst_g
     g = ADD g, 128
-    u32 g_carry = SHR g, 8
+    u32 g_carry = USHR g, 8
     g = ADD g, g_carry
-    g = SHR g, 8
+    g = USHR g, 8
     g = SHL g, 8
     u32 res = OR rb, g
     BNE alpha_canvas, 0, with_alpha
     res = OR res, opaque
     JMP put
 with_alpha:
-    u32 dst_a = SHR dst, 24
+    u32 dst_a = USHR dst, 24
     dst_a = MUL dst_a, da
     dst_a = ADD dst_a, 128
-    u32 a_carry = SHR dst_a, 8
+    u32 a_carry = USHR dst_a, 8
     dst_a = ADD dst_a, a_carry
-    dst_a = SHR dst_a, 8
+    dst_a = USHR dst_a, 8
     dst_a = ADD dst_a, sa
     dst_a = SHL dst_a, 24
     res = OR res, dst_a
@@ -1459,27 +1458,27 @@ pub asm rounded_coverage_at(anyptr side, i32 x):u32 {
     f32 quarter = 0.25
     f32 three_quarters = 0.75
     i64 xi = SEXT x
-    f32 fx = SITOF xi
+    f32 fx = STOF xi
     f32 dist = FADD fx, half
     f32 middle = LD [side]
     dist = FSUB dist, middle
-    FBGE dist, zero, c_abs
+    BGE dist, zero, c_abs
     dist = FNEG dist
 c_abs:
     f32 inner = LD [side + 4]
     dist = FSUB dist, inner
     f32 qy = LD [side + 8]
     f32 inside = dist
-    FBGE inside, qy, c_max
+    BGE inside, qy, c_max
     inside = qy
 c_max:
-    FBLE inside, zero, c_min
+    BLE inside, zero, c_min
     inside = zero
 c_min:
-    FBGE dist, zero, c_ox
+    BGE dist, zero, c_ox
     dist = zero
 c_ox:
-    FBGE qy, zero, c_oy
+    BGE qy, zero, c_oy
     qy = zero
 c_oy:
     dist = FMUL dist, dist
@@ -1491,10 +1490,10 @@ c_oy:
     dist = FSUB dist, radius
     u32 cov = 255
     f32 bound = -0.75
-    FBLE dist, bound, done
+    BLE dist, bound, done
     cov = 0
     bound = FNEG bound
-    FBGE dist, bound, done
+    BGE dist, bound, done
     // the four samples, rows y + 0.25 then y + 0.75, each at x + 0.25 then x + 0.75: rounded_distance, then
     // (0.5 - 2 d).clamp(0, 1) added up in that order
     f32 sum = zero
@@ -1508,24 +1507,24 @@ sample:
 s_x:
     f32 m = LD [side]
     sx = FSUB sx, m
-    FBGE sx, zero, s_abs
+    BGE sx, zero, s_abs
     sx = FNEG sx
 s_abs:
     f32 s_inner = LD [side + 4]
     sx = FSUB sx, s_inner
-    i64 row = SHR k, 1
+    i64 row = USHR k, 1
     f32 sy = LD [rows + row * 4]
     f32 si = sx
-    FBGE si, sy, s_max
+    BGE si, sy, s_max
     si = sy
 s_max:
-    FBLE si, zero, s_min
+    BLE si, zero, s_min
     si = zero
 s_min:
-    FBGE sx, zero, s_ox
+    BGE sx, zero, s_ox
     sx = zero
 s_ox:
-    FBGE sy, zero, s_oy
+    BGE sy, zero, s_oy
     sy = zero
 s_oy:
     sx = FMUL sx, sx
@@ -1537,10 +1536,10 @@ s_oy:
     sx = FSUB sx, r
     sx = FADD sx, sx
     sx = FSUB half, sx
-    FBGE sx, zero, s_lo
+    BGE sx, zero, s_lo
     sx = zero
 s_lo:
-    FBLE sx, one, s_hi
+    BLE sx, one, s_hi
     sx = one
 s_hi:
     sum = FADD sum, sx
@@ -1549,7 +1548,7 @@ s_hi:
     f32 k6375 = 63.75
     sum = FMUL sum, k6375
     sum = FADD sum, half
-    cov = FTOUI sum
+    cov = FTOU sum
 done:
     RET cov
 }
@@ -1563,7 +1562,7 @@ done:
 // multiple of four, they are blended from the same pixels again and the ones already done take the same value.
 // len is at least four.
 #target amd64
-asm falloff_mix4(anyptr row, int len, i32 x, anyptr k, u32 color, int keep_alpha):int {
+asm falloff_mix4(anyptr row, i64 len, i32 x, anyptr k, u32 color, i64 keep_alpha):i64 {
     u32 c = LD [k]
     f32x4 v_sumx = simd.VSPLAT c
     c = LD [k + 4]
@@ -1602,7 +1601,7 @@ asm falloff_mix4(anyptr row, int len, i32 x, anyptr k, u32 color, int keep_alpha
     // sa + div255(dst alpha * da), the sa that v_hi adds to it)
     u32 mask = 0x00ff00ff
     u32 src_rb = AND color, mask
-    u32 src_ga = SHR color, 8
+    u32 src_ga = USHR color, 8
     u32 ga_mask = 0x00ff00ff
     u32 hi = 0
     u32 opaque = 0xff000000
@@ -1736,7 +1735,7 @@ done:
 // div255(255 * sa + dst alpha * da), which is sa + div255(dst alpha * da), and mix_pixel forces it opaque. The last
 // four pixels are read before the first store and blended last from them, as on amd64. len is at least four.
 #target arm64
-asm falloff_mix4(anyptr row, int len, i32 x, anyptr k, u32 color, int keep_alpha):int {
+asm falloff_mix4(anyptr row, i64 len, i32 x, anyptr k, u32 color, i64 keep_alpha):i64 {
     u32 c = LD [k]
     f32x4 v_sumx = simd.VDUP4S c
     c = LD [k + 4]
@@ -1873,7 +1872,7 @@ done:
 
 // n bytes, a multiple of 128, from src to dst in steps of 128 from the start: for dst below src or the ranges apart.
 #target arm64
-pub asm copy_forward(anyptr dst, anyptr src, int n):int {
+pub asm copy_forward(anyptr dst, anyptr src, i64 n):i64 {
     BLE n, 0, done
     anyptr d = MOV dst
     anyptr s = MOV src
@@ -1889,7 +1888,7 @@ done:
 
 // n bytes, a multiple of 128, from src to dst in steps of 128 from the end: for dst above src or the ranges apart.
 #target arm64
-pub asm copy_backward(anyptr dst, anyptr src, int n):int {
+pub asm copy_backward(anyptr dst, anyptr src, i64 n):i64 {
     BLE n, 0, done
     anyptr d = ADD dst, n
     anyptr s = ADD src, n
@@ -1914,9 +1913,9 @@ done:
 // ones already done take the same value. Coverage is read 16 bytes at a time up to the end of the last row's, past
 // it from the 12 bytes of the quad. Fewer than four pixels a row go one by one.
 #target amd64
-pub asm mix_subpixel_rows(anyptr row, anyptr coverage, int count, u32 color, int rows, int stride, int pitch):int {
+pub asm mix_subpixel_rows(anyptr row, anyptr coverage, i64 count, u32 color, i64 rows, i64 stride, i64 pitch):i64 {
     u32 opaque = 0xff000000
-    u32 opacity = SHR color, 24
+    u32 opacity = USHR color, 24
     u32 source = OR color, opaque
     i64 index = 0
     BLE rows, 0, done
@@ -2044,9 +2043,9 @@ finish:
     RET count
 narrow:
     u32 full = 255
-    u32 source_red = SHR color, 16
+    u32 source_red = USHR color, 16
     source_red = AND source_red, full
-    u32 source_green = SHR color, 8
+    u32 source_green = USHR color, 8
     source_green = AND source_green, full
     u32 source_blue = AND color, full
 narrow_row:
@@ -2066,23 +2065,23 @@ pixel:
     red = ADD red, 128
     green_w = ADD green_w, 128
     blue = ADD blue, 128
-    u32 correction = SHR red, 8
+    u32 correction = USHR red, 8
     red = ADD red, correction
-    red = SHR red, 8
-    correction = SHR green_w, 8
+    red = USHR red, 8
+    correction = USHR green_w, 8
     green_w = ADD green_w, correction
-    green_w = SHR green_w, 8
-    correction = SHR blue, 8
+    green_w = USHR green_w, 8
+    correction = USHR blue, 8
     blue = ADD blue, correction
-    blue = SHR blue, 8
+    blue = USHR blue, 8
 blend:
     u32 active = OR red, green_w
     active = OR active, blue
     BEQ active, 0, advance
     u32 dst = LD [row + index * 4]
-    u32 dest_red = SHR dst, 16
+    u32 dest_red = USHR dst, 16
     dest_red = AND dest_red, full
-    u32 dest_green = SHR dst, 8
+    u32 dest_green = USHR dst, 8
     dest_green = AND dest_green, full
     u32 dest_blue = AND dst, full
     u32 inverse = SUB full, red
@@ -2100,15 +2099,15 @@ blend:
     red = ADD red, 128
     green_w = ADD green_w, 128
     blue = ADD blue, 128
-    correction = SHR red, 8
+    correction = USHR red, 8
     red = ADD red, correction
-    red = SHR red, 8
-    correction = SHR green_w, 8
+    red = USHR red, 8
+    correction = USHR green_w, 8
     green_w = ADD green_w, correction
-    green_w = SHR green_w, 8
-    correction = SHR blue, 8
+    green_w = USHR green_w, 8
+    correction = USHR blue, 8
     blue = ADD blue, correction
-    blue = SHR blue, 8
+    blue = USHR blue, 8
     red = SHL red, 16
     green_w = SHL green_w, 8
     u32 out = OR opaque, red
@@ -2136,7 +2135,7 @@ done:
 // loop also writes with the same bytes: first the one outside src, last the one src holds until the loop has read
 // it. stream_fence must follow before another thread reads dst.
 #target amd64
-pub asm move_stream(anyptr dst, anyptr src, int n, int skip):int {
+pub asm move_stream(anyptr dst, anyptr src, i64 n, i64 skip):i64 {
     i64 last = SUB n, 64
     anyptr src_last = LEA [src + last]
     anyptr dst_last = LEA [dst + last]
@@ -2208,7 +2207,7 @@ backward_done:
 
 // The movntdq stores of move_stream before any store after it, which another thread may wait on to read them.
 #target amd64
-pub asm stream_fence():int {
+pub asm stream_fence():i64 {
     simd.SFENCE
     RET 0
 }
