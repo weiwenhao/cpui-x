@@ -54,6 +54,8 @@ type wl_window_t = struct {
     u32 fraction
     // The callback of the last frame shown: the next is due when it comes.
     u32 frame
+    // The program is told when it comes.
+    bool animating
     i32 width
     i32 height
     // The size before the compositor chose one: maximized, tiled.
@@ -398,6 +400,7 @@ fn wl_window_event(int i, ptr<wl_window_t> w, u32 object, int opcode, int at):bo
     if w.layered && wl_layer_event(i, w, object, opcode, at) { return true }
     if object == w.frame {
         w.frame = 0
+        if w.animating { wl_push(i, PLATFORM_NATIVE_EVENT_FRAME, 0, 0, 0) }
         return true
     }
     if object == w.fraction {

@@ -514,6 +514,24 @@ pub fn platform_native_window_current_monitor(platform_native_handle_t h):(bool,
     return wl_monitor_of(wl_window_at(h))
 }
 
+// FRAME events of the window while `animating`, each when the compositor has shown the frame before (wl_surface.frame).
+pub fn platform_native_window_set_animating(platform_native_handle_t h, bool animating):void {
+    var w = wl_window_at(h)
+    if w != null { w.animating = animating }
+}
+
+// Whether one is to come: none does after a frame that changed nothing, and the program goes by the refresh rate instead.
+pub fn platform_native_window_has_frame_clock(platform_native_handle_t h):bool {
+    var w = wl_window_at(h)
+    return w != null && w.frame != 0
+}
+
+// The events alone tell of the refreshes.
+pub fn platform_native_on_refresh(platform_native_refresh_fn_t code, anyptr state):void {}
+
+// Not known. What is on the screen does not change where this is asked.
+pub fn platform_native_window_refresh_rate(platform_native_handle_t h):f64 { return 0.0 }
+
 pub fn platform_native_show_file_dialog(platform_native_handle_t h, u64 request, file_dialog_t dialog):bool {
     if wl_window_at(h) == null { return false }
     return portal_dialog_show(h.id as int - 1, request, dialog)
