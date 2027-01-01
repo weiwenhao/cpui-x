@@ -38,7 +38,7 @@ fn main() {
     var face = font_sfnt_open(&bytes[0] as anyptr, bytes.len(), 0)
     if !face.ok { println('invalid build/shaping.ttf'); return }
     var system = font_system_new()
-    system.slots.push(font_system_slot_t{has_loaded: true, sfnt: face})
+    system.slots.push(ac.new(font_system_slot_t{has_loaded: true, sfnt: face}))
     sample(system, 'AVATAR', 'latn')
     sample(system, 'To Wa Yo', 'latn')
     sample(system, 'office fi fl', 'latn')
