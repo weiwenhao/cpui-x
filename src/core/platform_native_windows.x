@@ -59,8 +59,29 @@ fn win32_is_window_visible(anyptr hwnd):i32
 #linkid SetWindowPos
 fn win32_set_window_pos(anyptr hwnd, anyptr after, i32 x, i32 y, i32 cx, i32 cy, u32 flags):i32
 
-#linkid AdjustWindowRectEx
-fn win32_adjust_window_rect_ex(anyptr rect, u32 style, i32 menu, u32 ex_style):i32
+#linkid AdjustWindowRectExForDpi
+fn win32_adjust_window_rect_ex_for_dpi(anyptr rect, u32 style, i32 menu, u32 ex_style, u32 dpi):i32
+
+#linkid SetProcessDpiAwarenessContext
+fn win32_set_process_dpi_awareness_context(anyptr context):i32
+
+#linkid GetDpiForWindow
+fn win32_get_dpi_for_window(anyptr hwnd):u32
+
+#linkid GetKeyState
+fn win32_get_key_state(i32 vk):i16
+
+#linkid MapVirtualKeyW
+fn win32_map_virtual_key_w(u32 code, u32 how):u32
+
+#linkid SetCapture
+fn win32_set_capture(anyptr hwnd):anyptr
+
+#linkid ReleaseCapture
+fn win32_release_capture():i32
+
+#linkid TrackMouseEvent
+fn win32_track_mouse_event(anyptr what):i32
 
 #linkid InvalidateRect
 fn win32_invalidate_rect(anyptr hwnd, anyptr rect, i32 erase):i32
@@ -82,9 +103,6 @@ fn win32_translate_message(anyptr msg):i32
 
 #linkid DispatchMessageW
 fn win32_dispatch_message_w(anyptr msg):i64
-
-#linkid PostQuitMessage
-fn win32_post_quit_message(i32 code):void
 
 #linkid GetModuleHandleW
 fn win32_get_module_handle_w(anyptr name):anyptr
@@ -279,30 +297,33 @@ u64 g_win32_delete_object_raw = 0
 u64 g_win32_delete_dc_raw = 0
 u64 g_win32_bitblt_raw = 0
 
-i32 g_win32_min_w = 0
-i32 g_win32_min_h = 0
-i32 g_win32_max_w = 0
-i32 g_win32_max_h = 0
-
-i32 g_win32_fullscreen = 0
-i64 g_win32_fullscreen_saved_style = 0
-i32 g_win32_fullscreen_saved_left = 0
-i32 g_win32_fullscreen_saved_top = 0
-i32 g_win32_fullscreen_saved_right = 0
-i32 g_win32_fullscreen_saved_bottom = 0
+// What is kept of each window, behind its GWLP_USERDATA. Sizes are logical, `saved` is the place of a window in full screen.
+type win32_state_t = struct {
+    i32 min_w
+    i32 min_h
+    i32 max_w
+    i32 max_h
+    int cursor
+    bool fullscreen
+    i64 saved_style
+    win32_rect_t saved
+    // The pointer is over it, which ends with WM_MOUSELEAVE, and its buttons held there.
+    bool pointer_in
+    int buttons
+    bool transparent
+    bool ime
+    bool has_ime_area
+    render.rect_t ime_area
+}
 
 int g_win32_class_atom = 0
 
 // Fixed event queue filled by the window procedure and drained by
 // platform_native_poll_event. Single-threaded: the queue is only touched from
 // the thread that pumps and dispatches this thread's window messages.
-const WIN32_EVENT_QUEUE = 128
+const WIN32_EVENT_QUEUE = 256
 
-[u32; 128] g_win32_q_kind = []
-[u64; 128] g_win32_q_wparam = []
-[i64; 128] g_win32_q_lparam = []
-[i32; 128] g_win32_q_a = []
-[i32; 128] g_win32_q_b = []
+[platform_native_event_t; 256] g_win32_q = []
 int g_win32_q_head = 0
 int g_win32_q_tail = 0
 int g_win32_q_count = 0
@@ -314,8 +335,6 @@ fn win32_event_kind(u32 msg, u64 wparam):int {
     if msg == 0x000F { return PLATFORM_NATIVE_EVENT_PAINT }
     if msg == 0x0007 { return PLATFORM_NATIVE_EVENT_FOCUS }
     if msg == 0x0008 { return PLATFORM_NATIVE_EVENT_BLUR }
-    if msg == 0x0100 { return PLATFORM_NATIVE_EVENT_KEY_DOWN }
-    if msg == 0x0101 { return PLATFORM_NATIVE_EVENT_KEY_UP }
     if msg == 0x0102 { return PLATFORM_NATIVE_EVENT_CHAR }
     if msg == 0x0200 { return PLATFORM_NATIVE_EVENT_MOUSE_MOVE }
     if msg == 0x0201 { return PLATFORM_NATIVE_EVENT_MOUSE_DOWN }
@@ -351,47 +370,139 @@ fn win32_unsigned_high(i64 v):i32 {
     return ((v >> 16) & 0xFFFF) as i32
 }
 
-fn win32_wnd_proc(anyptr hwnd, u32 msg, u64 wparam, i64 lparam):i64 {
-    var kind = win32_event_kind(msg, wparam)
-    if kind != PLATFORM_NATIVE_EVENT_NONE && g_win32_q_count < WIN32_EVENT_QUEUE {
-        var idx = g_win32_q_tail
-        g_win32_q_kind[idx] = kind as u32
-        g_win32_q_wparam[idx] = wparam
-        g_win32_q_lparam[idx] = lparam
-        i32 a = 0
-        i32 b = 0
-        if kind == PLATFORM_NATIVE_EVENT_RESIZE {
-            a = win32_unsigned_low(lparam)
-            b = win32_unsigned_high(lparam)
-        } else if kind == PLATFORM_NATIVE_EVENT_DPI_CHANGED {
-            a = win32_unsigned_low(wparam as i64)
-        } else if kind == PLATFORM_NATIVE_EVENT_MOUSE_MOVE || kind == PLATFORM_NATIVE_EVENT_MOUSE_DOWN || kind == PLATFORM_NATIVE_EVENT_MOUSE_UP || kind == PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_DOWN || kind == PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_UP || kind == PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_DOWN || kind == PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_UP {
-            a = win32_signed_low(lparam)
-            b = ((lparam >> 16) & 0xFFFF) as i32
-            if b >= 32768 { b -= 65536 }
-        } else if kind == PLATFORM_NATIVE_EVENT_WHEEL || kind == PLATFORM_NATIVE_EVENT_WHEEL_X {
-            a = win32_unsigned_high(wparam as i64)
-            if a >= 32768 { a -= 65536 }
-            // Of the key states only Control (MK_CONTROL 8): MK_MBUTTON (16) is the pixels bit.
-            g_win32_q_wparam[idx] = wparam & (8 as u64)
-        } else if kind == PLATFORM_NATIVE_EVENT_KEY_DOWN || kind == PLATFORM_NATIVE_EVENT_KEY_UP || kind == PLATFORM_NATIVE_EVENT_CHAR {
-            a = win32_unsigned_low(wparam as i64)
-            b = win32_unsigned_low(lparam)
-        }
-        g_win32_q_a[idx] = a
-        g_win32_q_b[idx] = b
-        g_win32_q_tail = (idx + 1) % WIN32_EVENT_QUEUE
-        g_win32_q_count += 1
+// ---- Pixels: the process is aware of each monitor's DPI, as winit's, and the events and sizes of this backend are in
+// logical pixels; the places of windows are the screen's own. ----
+
+fn win32_dpi(anyptr hwnd):i32 {
+    var dpi = win32_get_dpi_for_window(hwnd) as i32
+    if dpi == 0 { return 96 }
+    return dpi
+}
+
+// Down, so that win32_logical gives `v` again.
+fn win32_physical(i32 v, i32 dpi):i32 { return v * dpi / 96 }
+
+// Up: the surface made of it covers the window.
+fn win32_logical(i32 v, i32 dpi):i32 { return (v * 96 + dpi - 1) / dpi }
+
+fn win32_state(anyptr hwnd):ptr<win32_state_t> { return win32_get_window_long_ptr_w(hwnd, -21) as anyptr as ptr<win32_state_t> }
+
+fn win32_key_held(i32 vk):bool { return win32_get_key_state(vk) < 0 }
+
+fn win32_mods():int {
+    var mods = 0
+    if win32_key_held(0x10) { mods = mods | PLATFORM_MOD_SHIFT }
+    if win32_key_held(0x5B) || win32_key_held(0x5C) { mods = mods | PLATFORM_MOD_CMD }
+    // AltGr comes as the left Control with the right Alt, and types.
+    if win32_key_held(0xA2) && win32_key_held(0xA5) { return mods }
+    if win32_key_held(0x11) { mods = mods | PLATFORM_MOD_CTRL }
+    if win32_key_held(0x12) { mods = mods | PLATFORM_MOD_ALT }
+    return mods
+}
+
+// view.rs key, as mac_key_down: a named key is a shortcut with the modifiers held; a character is one too, as its key's
+// plain character. What it types comes with WM_CHAR, a space as that key.
+fn win32_key(anyptr hwnd, u32 vk):void {
+    if vk == 0x10 || vk == 0x11 {
+        win32_push_to(hwnd, PLATFORM_NATIVE_EVENT_KEY_DOWN, vk as i32, 0, 0, 0)
+        return
     }
+    var mods = win32_mods()
+    var named = platform_native_key_from_vk(vk as int)
+    if named == KEY_SPACE && (mods & (PLATFORM_MOD_CTRL | PLATFORM_MOD_ALT | PLATFORM_MOD_CMD)) == 0 { return }
+    if named >= 0 {
+        win32_push_to(hwnd, PLATFORM_NATIVE_EVENT_SHORTCUT, named as i32, 1, mods as u64, 0)
+        return
+    }
+    // MAPVK_VK_TO_CHAR, without the bit of a dead key. The codes of letters are those of Latin ones in every layout.
+    var plain = win32_map_virtual_key_w(vk, 2) & 0xFFFF
+    if vk >= 65 && vk <= 90 { plain = vk + 32 }
+    if plain > 32 && plain != 127 { win32_push_to(hwnd, PLATFORM_NATIVE_EVENT_SHORTCUT, plain as i32, 0, mods as u64, 0) }
+}
+
+type win32_trackmouseevent_t = struct {
+    u32 cb_size
+    u32 flags
+    anyptr hwnd
+    u32 hover_time
+}
+
+// The pointer and its buttons: while one is held the window keeps the pointer, and it is told when the pointer leaves.
+fn win32_pointer(anyptr hwnd, ptr<win32_state_t> state, int kind):void {
+    if kind == PLATFORM_NATIVE_EVENT_MOUSE_LEAVE { state.pointer_in = false }
+    if kind == PLATFORM_NATIVE_EVENT_MOUSE_MOVE && !state.pointer_in {
+        state.pointer_in = true
+        // TME_LEAVE
+        var track = win32_trackmouseevent_t{cb_size: @sizeof(win32_trackmouseevent_t) as u32, flags: 2, hwnd: hwnd}
+        win32_track_mouse_event(&track as anyptr)
+    }
+    if kind == PLATFORM_NATIVE_EVENT_MOUSE_DOWN || kind == PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_DOWN || kind == PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_DOWN {
+        if state.buttons == 0 { win32_set_capture(hwnd) }
+        state.buttons += 1
+    }
+    if kind == PLATFORM_NATIVE_EVENT_MOUSE_UP || kind == PLATFORM_NATIVE_EVENT_MOUSE_RIGHT_UP || kind == PLATFORM_NATIVE_EVENT_MOUSE_MIDDLE_UP {
+        if state.buttons > 0 { state.buttons -= 1 }
+        if state.buttons == 0 { win32_release_capture() }
+    }
+}
+
+fn win32_queue(anyptr hwnd, ptr<win32_state_t> state, u32 msg, u64 wparam, i64 lparam):void {
+    var kind = win32_event_kind(msg, wparam)
+    if kind == PLATFORM_NATIVE_EVENT_NONE { return }
+    i32 a = 0
+    i32 b = 0
+    if kind == PLATFORM_NATIVE_EVENT_RESIZE {
+        var dpi = win32_dpi(hwnd)
+        a = win32_logical(win32_unsigned_low(lparam), dpi)
+        b = win32_logical(win32_unsigned_high(lparam), dpi)
+    } else if kind == PLATFORM_NATIVE_EVENT_DPI_CHANGED {
+        a = win32_unsigned_low(wparam as i64)
+    } else if kind == PLATFORM_NATIVE_EVENT_WHEEL || kind == PLATFORM_NATIVE_EVENT_WHEEL_X {
+        a = win32_signed_low(wparam as i64 >> 16)
+        // Of the key states only Control (MK_CONTROL 8): MK_MBUTTON (16) is the pixels bit.
+        wparam = wparam & (8 as u64)
+    } else if kind == PLATFORM_NATIVE_EVENT_CHAR {
+        a = win32_unsigned_low(wparam as i64)
+        b = win32_unsigned_low(lparam)
+        if a == 32 {
+            win32_push_to(hwnd, PLATFORM_NATIVE_EVENT_SHORTCUT, KEY_SPACE as i32, 1, win32_mods() as u64, 0)
+            return
+        }
+        // Keys without a text have a control character.
+        if a < 32 || a == 127 { return }
+    } else if msg >= 0x0200 && msg <= 0x020B {
+        var dpi = win32_dpi(hwnd)
+        a = win32_signed_low(lparam) * 96 / dpi
+        b = win32_signed_low(lparam >> 16) * 96 / dpi
+    }
+    if state != null { win32_pointer(hwnd, state, kind) }
+    win32_push_to(hwnd, kind, a, b, wparam, lparam)
+}
+
+fn win32_wnd_proc(anyptr hwnd, u32 msg, u64 wparam, i64 lparam):i64 {
+    var state = win32_state(hwnd)
+    win32_queue(hwnd, state, msg, wparam, lparam)
     if g_win32_screens_watched != 0 && (msg == 0x007E || (msg == 0x001A && wparam == (0x002F as u64))) {
         // windows/screens.rs watch: WM_DISPLAYCHANGE, or WM_SETTINGCHANGE for SPI_SETWORKAREA.
-        win32_push_event(PLATFORM_NATIVE_EVENT_SCREENS, 0, 0, 0 as u64, 0 as i64)
+        win32_push_to(hwnd, PLATFORM_NATIVE_EVENT_SCREENS, 0, 0, 0 as u64, 0 as i64)
     }
-    if msg == 0x0020 {
+    // WM_KEYDOWN, WM_SYSKEYDOWN. VK_PROCESSKEY: the input method has it.
+    if (msg == 0x0100 || msg == 0x0104) && wparam != 0xE5 { win32_key(hwnd, wparam as u32) }
+    if (msg == 0x0101 || msg == 0x0105) && (wparam == 0x10 || wparam == 0x11) { win32_push_to(hwnd, PLATFORM_NATIVE_EVENT_KEY_UP, wparam as i32, 0, 0, 0) }
+    // WM_MENUCHAR: Alt with a letter is a shortcut, for which there is no menu (MNC_CLOSE).
+    if msg == 0x0120 { return 0x10000 }
+    // WM_SYSCOMMAND, SC_KEYMENU: Alt alone would go to the system menu, and the next key with it.
+    if msg == 0x0112 && (wparam & 0xFFF0) == 0xF100 && lparam == 0 { return 0 }
+    if state != null && win32_ime_message(hwnd, state, msg, lparam) { return 0 }
+    if msg == 0x0281 {
+        // WM_IME_SETCONTEXT: the window shows the composition itself (ISC_SHOWUICOMPOSITIONWINDOW).
+        return win32_def_window_proc_w(hwnd, msg, wparam, lparam & (0xFFFFFFFF - 0x80000000))
+    }
+    if msg == 0x0020 && state != null {
         // WM_SETCURSOR (winit event_loop.rs): over the client area the window's cursor, elsewhere
         // the system's (HTCLIENT is 1 in the low word of lparam).
         if (lparam & 0xFFFF) == 1 {
-            win32_set_cursor_now(g_win32_cursor)
+            win32_set_cursor_now(state.cursor)
             return 0
         }
     }
@@ -415,31 +526,35 @@ fn win32_wnd_proc(anyptr hwnd, u32 msg, u64 wparam, i64 lparam):i64 {
         }
         return 0
     }
-    if msg == 0x0024 {
+    if msg == 0x0024 && state != null {
         var result = win32_def_window_proc_w(hwnd, msg, wparam, lparam)
         var raw_mi = lparam as anyptr
         if raw_mi != (0 as anyptr) {
             var mi = raw_mi as ptr<win32_minmaxinfo_t>
-            var style = win32_get_window_long_ptr_w(hwnd, -16) as u32
-            if g_win32_min_w > 0 && g_win32_min_h > 0 {
-                var outer = win32_adjust_outer(g_win32_min_w, g_win32_min_h, style)
+            if state.min_w > 0 && state.min_h > 0 {
+                var outer = win32_outer(hwnd, state.min_w, state.min_h)
                 if (*mi).min_track_x < outer[0] { (*mi).min_track_x = outer[0] }
                 if (*mi).min_track_y < outer[1] { (*mi).min_track_y = outer[1] }
             }
-            if g_win32_max_w > 0 && g_win32_max_h > 0 {
-                var outer2 = win32_adjust_outer(g_win32_max_w, g_win32_max_h, style)
+            if state.max_w > 0 && state.max_h > 0 {
+                var outer2 = win32_outer(hwnd, state.max_w, state.max_h)
                 if (*mi).max_track_x > outer2[0] { (*mi).max_track_x = outer2[0] }
                 if (*mi).max_track_y > outer2[1] { (*mi).max_track_y = outer2[1] }
             }
         }
         return result
     }
-    if msg == 0x0002 { win32_post_quit_message(0) }
+    if msg == 0x0082 && state != null {
+        // WM_NCDESTROY, the last one.
+        win32_set_window_long_ptr_w(hwnd, -21, 0)
+        ac.free(state)
+    }
     return win32_def_window_proc_w(hwnd, msg, wparam, lparam)
 }
 
 fn win32_ensure_class():bool {
     if g_win32_class_atom != 0 { return true }
+    win32_dpi_aware()
     var wc = win32_wndclassexw_t{}
     wc.cb_size = @sizeof(win32_wndclassexw_t) as u32
     wc.wnd_proc = libc.to_cfn(win32_wnd_proc as anyptr)
@@ -451,9 +566,15 @@ fn win32_ensure_class():bool {
     return true
 }
 
-fn win32_adjust_outer(i32 width, i32 height, u32 style):(i32, i32) {
-    var r = win32_rect_t{right: width, bottom: height}
-    win32_adjust_window_rect_ex(&r as anyptr, style, 0, 0)
+// winit's become_dpi_aware, before the first window. DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2; it stays what it was where the
+// program's manifest has said it.
+fn win32_dpi_aware():void { win32_set_process_dpi_awareness_context((0 - 4) as anyptr) }
+
+// The outer size in physical pixels of a window with such a content.
+fn win32_outer(anyptr hwnd, i32 width, i32 height):(i32, i32) {
+    var dpi = win32_dpi(hwnd)
+    var r = win32_rect_t{right: win32_physical(width, dpi), bottom: win32_physical(height, dpi)}
+    win32_adjust_window_rect_ex_for_dpi(&r as anyptr, win32_style_of(hwnd) as u32, 0, win32_get_window_long_ptr_w(hwnd, -20) as u32, dpi as u32)
     return (r.right - r.left, r.bottom - r.top)
 }
 
@@ -495,28 +616,29 @@ pub fn platform_native_wheel_notches(f32 x, f32 y):bool {
     return platform_wheel_notches(PLATFORM_WINDOWS, x, y)
 }
 
+// As winit: where the system puts it, then sized for the DPI it has there.
 pub fn platform_native_window_create(i32 width, i32 height, bool visible):platform_native_window_t {
     var result = platform_native_window_t{status: PLATFORM_NATIVE_UNAVAILABLE, handle: platform_native_handle_none()}
-    g_win32_min_w = 0
-    g_win32_min_h = 0
-    g_win32_max_w = 0
-    g_win32_max_h = 0
-    g_win32_fullscreen = 0
     if !win32_ensure_class() { return result }
-    u32 style = 0x00CF0000
-    if visible { style = 0x10CF0000 }
-    var outer = win32_adjust_outer(width, height, style)
-    var hwnd = win32_create_window_ex_w(0, &g_win32_class_name[0] as anyptr, &g_win32_default_title[0] as anyptr, style, 100, 100, outer[0], outer[1], 0 as anyptr, 0 as anyptr, win32_get_module_handle_w(0 as anyptr), 0 as anyptr)
-    if hwnd != (0 as anyptr) {
-        result.status = PLATFORM_NATIVE_OK
-        result.handle = platform_native_handle_t{kind: PLATFORM_HANDLE_WIN32_HWND, id: hwnd as u64}
-    }
+    // WS_OVERLAPPEDWINDOW, CW_USEDEFAULT
+    i32 anywhere = -2147483648
+    var hwnd = win32_create_window_ex_w(0, &g_win32_class_name[0] as anyptr, &g_win32_default_title[0] as anyptr, 0x00CF0000, anywhere, anywhere, 320, 200, 0 as anyptr, 0 as anyptr, win32_get_module_handle_w(0 as anyptr), 0 as anyptr)
+    if hwnd == (0 as anyptr) { return result }
+    win32_set_window_long_ptr_w(hwnd, -21, ac.new(win32_state_t{}) as anyptr as i64)
+    result.status = PLATFORM_NATIVE_OK
+    result.handle = platform_native_handle_t{kind: PLATFORM_HANDLE_WIN32_HWND, id: hwnd as u64}
+    platform_native_window_resize(result.handle, width, height)
+    if visible { win32_show_window(hwnd, 5) }
     return result
 }
 
-// The window takes its style after it is made.
 pub fn platform_native_window_create_styled(i32 width, i32 height, bool visible, bool decorations, bool resizable):platform_native_window_t {
-    return platform_native_window_create(width, height, visible)
+    var made = platform_native_window_create(width, height, false)
+    if made.status != PLATFORM_NATIVE_OK { return made }
+    if !resizable { platform_native_window_set_resizable(made.handle, false) }
+    if !decorations { platform_native_window_set_decorations(made.handle, false) }
+    if visible { win32_show_window(win32_hwnd(made.handle), 5) }
+    return made
 }
 
 pub fn platform_native_window_destroy(platform_native_handle_t h):bool {
@@ -566,7 +688,7 @@ pub fn platform_native_window_set_position(platform_native_handle_t h, i32 x, i3
 pub fn platform_native_window_resize(platform_native_handle_t h, i32 width, i32 height):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    var outer = win32_adjust_outer(width, height, 0x00CF0000)
+    var outer = win32_outer(hwnd, width, height)
     u32 flags = 0x0016
     return win32_set_window_pos(hwnd, 0 as anyptr, 0, 0, outer[0], outer[1], flags) != 0
 }
@@ -589,6 +711,7 @@ pub fn platform_native_window_send(platform_native_handle_t h, u32 msg, u64 wpar
     return win32_send_message_w(hwnd, msg, wparam, lparam)
 }
 
+// The size of its content, in logical pixels, and its place on the screen.
 pub fn platform_native_window_rect(platform_native_handle_t h):platform_native_window_info_t {
     var out = platform_native_window_info_t{}
     var hwnd = win32_hwnd(h)
@@ -596,8 +719,9 @@ pub fn platform_native_window_rect(platform_native_handle_t h):platform_native_w
     var client = win32_rect_t{}
     var outer = win32_rect_t{}
     if win32_get_client_rect(hwnd, &client as anyptr) != 0 {
-        out.width = client.right - client.left
-        out.height = client.bottom - client.top
+        var dpi = win32_dpi(hwnd)
+        out.width = win32_logical(client.right - client.left, dpi)
+        out.height = win32_logical(client.bottom - client.top, dpi)
     }
     if win32_get_window_rect(hwnd, &outer as anyptr) != 0 {
         out.x = outer.left
@@ -615,13 +739,8 @@ pub fn platform_native_events_pending():int {
 pub fn platform_native_poll_event():platform_native_event_t {
     var out = platform_native_event_t{}
     if g_win32_q_count == 0 { return out }
-    var idx = g_win32_q_head
-    out.kind = g_win32_q_kind[idx] as int
-    out.wparam = g_win32_q_wparam[idx]
-    out.lparam = g_win32_q_lparam[idx]
-    out.a = g_win32_q_a[idx]
-    out.b = g_win32_q_b[idx]
-    g_win32_q_head = (idx + 1) % WIN32_EVENT_QUEUE
+    out = g_win32_q[g_win32_q_head]
+    g_win32_q_head = (g_win32_q_head + 1) % WIN32_EVENT_QUEUE
     g_win32_q_count -= 1
     return out
 }
@@ -897,16 +1016,16 @@ pub fn platform_native_window_set_resizable(platform_native_handle_t h, bool res
     return win32_apply_style(hwnd, style)
 }
 
+// Without decorations it is a popup, which the system gives no title bar.
 pub fn platform_native_window_set_decorations(platform_native_handle_t h, bool decorations):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    var style = win32_style_of(hwnd)
-    if decorations {
-        style = style | 0x00C00000
-    } else {
-        if (style & 0x00C00000) != 0 { style = style ^ 0x00C00000 }
-    }
-    return win32_apply_style(hwnd, style)
+    // WS_CAPTION, WS_POPUP; the content keeps its size.
+    var info = platform_native_window_rect(h)
+    i64 popup = 0x80000000
+    var style = win32_style_of(hwnd) & (0xFFFFFFFF - 0x00C00000 - popup)
+    if decorations { style = style | 0x00C00000 } else { style = style | popup }
+    return win32_apply_style(hwnd, style) && platform_native_window_resize(h, info.width, info.height)
 }
 
 pub fn platform_native_window_flags(platform_native_handle_t h):int {
@@ -922,21 +1041,26 @@ pub fn platform_native_window_flags(platform_native_handle_t h):int {
 pub fn platform_native_window_set_min_size(platform_native_handle_t h, i32 width, i32 height):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) || width < 0 || height < 0 { return false }
-    g_win32_min_w = width
-    g_win32_min_h = height
+    var state = win32_state(hwnd)
+    state.min_w = width
+    state.min_h = height
     return true
 }
 
 pub fn platform_native_window_set_max_size(platform_native_handle_t h, i32 width, i32 height):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) || width < 0 || height < 0 { return false }
-    g_win32_max_w = width
-    g_win32_max_h = height
+    var state = win32_state(hwnd)
+    state.max_w = width
+    state.max_h = height
     return true
 }
 
 pub fn platform_native_window_size_limits(platform_native_handle_t h):(i32, i32, i32, i32) {
-    return (g_win32_min_w, g_win32_min_h, g_win32_max_w, g_win32_max_h)
+    var hwnd = win32_hwnd(h)
+    if hwnd == (0 as anyptr) { return (0, 0, 0, 0) }
+    var state = win32_state(hwnd)
+    return (state.min_w, state.min_h, state.max_w, state.max_h)
 }
 
 pub fn platform_native_window_set_maximized(platform_native_handle_t h, bool maximized):bool {
@@ -972,45 +1096,37 @@ pub fn platform_native_window_is_minimized(platform_native_handle_t h):bool {
 pub fn platform_native_window_set_fullscreen(platform_native_handle_t h, bool fullscreen):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
+    var state = win32_state(hwnd)
+    if fullscreen == state.fullscreen { return true }
     if fullscreen {
-        if g_win32_fullscreen != 0 { return true }
-        var saved_style = win32_get_window_long_ptr_w(hwnd, -16)
-        var saved = win32_rect_t{}
-        win32_get_window_rect(hwnd, &saved as anyptr)
         var mon = win32_monitor_from_window(hwnd, 2 as u32)
         if mon == (0 as anyptr) { return false }
         var mi = win32_monitorinfo_t{}
         mi.cb_size = 40 as u32
         if win32_get_monitor_info_w(mon, &mi as anyptr) == 0 { return false }
-        g_win32_fullscreen_saved_style = saved_style
-        g_win32_fullscreen_saved_left = saved.left
-        g_win32_fullscreen_saved_top = saved.top
-        g_win32_fullscreen_saved_right = saved.right
-        g_win32_fullscreen_saved_bottom = saved.bottom
+        win32_get_window_rect(hwnd, &state.saved as anyptr)
+        state.saved_style = win32_style_of(hwnd)
         i64 popup = 0x80000000 as i64
-        var keep = saved_style & (0 - 1 - 0x00CF0000)
+        var keep = state.saved_style & (0 - 1 - 0x00CF0000)
         win32_set_window_long_ptr_w(hwnd, -16, keep | popup)
         u32 flags = 0x0034
         var mw = mi.mon_right - mi.mon_left
         var mh = mi.mon_bottom - mi.mon_top
         win32_set_window_pos(hwnd, 0 as anyptr, mi.mon_left, mi.mon_top, mw, mh, flags)
-        g_win32_fullscreen = 1
+        state.fullscreen = true
         return true
     }
-    if g_win32_fullscreen == 0 { return true }
-    win32_set_window_long_ptr_w(hwnd, -16, g_win32_fullscreen_saved_style)
+    win32_set_window_long_ptr_w(hwnd, -16, state.saved_style)
     u32 flags2 = 0x0034
-    var ww = g_win32_fullscreen_saved_right - g_win32_fullscreen_saved_left
-    var wh = g_win32_fullscreen_saved_bottom - g_win32_fullscreen_saved_top
-    win32_set_window_pos(hwnd, 0 as anyptr, g_win32_fullscreen_saved_left, g_win32_fullscreen_saved_top, ww, wh, flags2)
-    g_win32_fullscreen = 0
+    win32_set_window_pos(hwnd, 0 as anyptr, state.saved.left, state.saved.top, state.saved.right - state.saved.left, state.saved.bottom - state.saved.top, flags2)
+    state.fullscreen = false
     return true
 }
 
 pub fn platform_native_window_is_fullscreen(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    return g_win32_fullscreen != 0
+    return win32_state(hwnd).fullscreen
 }
 
 pub fn platform_native_window_set_always_on_top(platform_native_handle_t h, bool top):bool {
@@ -1372,8 +1488,6 @@ fn win32_wide(string s):vec<u16> {
 
 // ---- The cursor (winit util.rs to_windows_cursor, Window::set_cursor, WM_SETCURSOR) ----
 
-int g_win32_cursor = 0
-
 fn win32_cursor_resource(int icon):u64 {
     // IDC_ARROW 32512, IBEAM 32513, WAIT 32514, CROSS 32515, SIZENWSE 32642, SIZENESW 32643,
     // SIZEWE 32644, SIZENS 32645, SIZEALL 32646, NO 32648, HAND 32649, APPSTARTING 32650,
@@ -1412,18 +1526,20 @@ fn win32_set_cursor_now(int icon):bool {
 pub fn platform_native_window_set_cursor(platform_native_handle_t h, int icon):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
-    g_win32_cursor = icon
+    win32_state(hwnd).cursor = icon
     return win32_set_cursor_now(icon)
 }
 
 pub fn platform_native_window_cursor(platform_native_handle_t h):int {
-    return g_win32_cursor
+    var hwnd = win32_hwnd(h)
+    if hwnd == (0 as anyptr) { return 0 }
+    return win32_state(hwnd).cursor
 }
 
 pub fn platform_native_test_reset_cursor_rects(platform_native_handle_t h):bool { return false }
 
 pub fn platform_native_test_cursor_is(platform_native_handle_t h, int icon):bool {
-    return win32_cursor_resource(g_win32_cursor) == win32_cursor_resource(icon)
+    return win32_cursor_resource(platform_native_window_cursor(h)) == win32_cursor_resource(icon)
 }
 
 // ---- Attention (winit Window::request_user_attention) and the badge ----
@@ -1481,15 +1597,13 @@ pub fn platform_native_window_drag(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)
     if hwnd == (0 as anyptr) { return false }
     var cursor_pos = win32_user32('GetCursorPos')
-    var release = win32_user32('ReleaseCapture')
-    if cursor_pos == (0 as anyptr) || release == (0 as anyptr) { return false }
+    if cursor_pos == (0 as anyptr) { return false }
     var at = win32_point_t{}
     var pc = win32_closure_t{addr: cursor_pos}
     var pos_fn = (&pc as anyptr) as win32_fn_i32_ptr_t
     pos_fn(&at as anyptr)
-    var rc = win32_closure_t{addr: release}
-    var release_fn = (&rc as anyptr) as win32_fn_i32_t
-    release_fn()
+    win32_state(hwnd).buttons = 0
+    win32_release_capture()
     // WM_NCLBUTTONDOWN with HTCAPTION, the pointer's POINTS in lparam.
     var points = ((at.x as i64) & 0xFFFF) | (((at.y as i64) & 0xFFFF) << 16)
     return win32_post_message_w(hwnd, 0x00A1 as u32, 2 as u64, points) != 0
@@ -1568,7 +1682,7 @@ pub fn platform_native_window_title(platform_native_handle_t h):string {
     return string.alloc(&ac.heap, &bytes[0] as anyptr, needed as int)
 }
 
-// The window rect, with its title bar and border.
+// The window with its title bar and border: its place on the screen, and its size in logical pixels.
 pub fn platform_native_window_outer_rect(platform_native_handle_t h):platform_native_window_info_t {
     var out = platform_native_window_info_t{}
     var hwnd = win32_hwnd(h)
@@ -1577,8 +1691,9 @@ pub fn platform_native_window_outer_rect(platform_native_handle_t h):platform_na
     if win32_get_window_rect(hwnd, &outer as anyptr) != 0 {
         out.x = outer.left
         out.y = outer.top
-        out.width = outer.right - outer.left
-        out.height = outer.bottom - outer.top
+        var dpi = win32_dpi(hwnd)
+        out.width = win32_logical(outer.right - outer.left, dpi)
+        out.height = win32_logical(outer.bottom - outer.top, dpi)
     }
     out.visible = win32_is_window_visible(hwnd) != 0
     return out
@@ -1587,9 +1702,16 @@ pub fn platform_native_window_outer_rect(platform_native_handle_t h):platform_na
 // winit places a window created without a position where Windows does (CW_USEDEFAULT).
 pub fn platform_native_window_center(platform_native_handle_t h):bool { return false }
 
-// Windows shows a transparent window from a bitmap that covers all of it, not as winit does.
+type win32_fn_margins_t = fn(anyptr, anyptr):i32
+
+// The system keeps the alpha of what is presented where its frame reaches: all over the window.
 pub fn platform_native_window_set_transparent(platform_native_handle_t h, bool transparent):bool { return false }
-pub fn platform_native_window_is_opaque(platform_native_handle_t h):bool { return true }
+
+pub fn platform_native_window_is_opaque(platform_native_handle_t h):bool {
+    var hwnd = win32_hwnd(h)
+    return hwnd == (0 as anyptr) || !win32_state(hwnd).transparent
+}
+
 pub fn platform_native_window_set_has_shadow(platform_native_handle_t h, bool shadow):bool { return false }
 pub fn platform_native_window_has_shadow(platform_native_handle_t h):bool { return true }
 pub fn platform_native_window_set_fullsize_content(platform_native_handle_t h, bool fullsize):bool { return false }
@@ -1644,8 +1766,11 @@ pub fn platform_native_system_dark(platform_native_handle_t h):bool {
 }
 
 // appearance.rs text_scale: TextScaleFactor, a percentage from 100 to 225; 1 otherwise.
-// The window's scale comes with WM_DPICHANGED; 0 leaves the runner's.
-pub fn platform_native_window_scale(platform_native_handle_t h):f32 { return 0.0 }
+pub fn platform_native_window_scale(platform_native_handle_t h):f32 {
+    var hwnd = win32_hwnd(h)
+    if hwnd == (0 as anyptr) { return 0.0 }
+    return (win32_dpi(hwnd) as f32) / 96.0
+}
 
 pub fn platform_native_text_scale(platform_native_handle_t h):f32 {
     var value = win32_registry_dword('Software\\Microsoft\\Accessibility', 'TextScaleFactor')
@@ -1742,20 +1867,15 @@ pub fn platform_native_window_current_monitor(platform_native_handle_t h):(bool,
 
 // ---- File dialogs: left out (see above); the request is answered as not shown ----
 
-fn win32_push_event(int kind, i32 a, i32 b, u64 wparam, i64 lparam):void {
+fn win32_push_to(anyptr hwnd, int kind, i32 a, i32 b, u64 wparam, i64 lparam):void {
     if g_win32_q_count >= WIN32_EVENT_QUEUE { return }
-    var idx = g_win32_q_tail
-    g_win32_q_kind[idx] = kind as u32
-    g_win32_q_a[idx] = a
-    g_win32_q_b[idx] = b
-    g_win32_q_wparam[idx] = wparam
-    g_win32_q_lparam[idx] = lparam
-    g_win32_q_tail = (idx + 1) % WIN32_EVENT_QUEUE
+    g_win32_q[g_win32_q_tail] = platform_native_event_t{kind: kind, a: a, b: b, wparam: wparam, lparam: lparam, window: hwnd as u64}
+    g_win32_q_tail = (g_win32_q_tail + 1) % WIN32_EVENT_QUEUE
     g_win32_q_count += 1
 }
 
 pub fn platform_native_show_file_dialog(platform_native_handle_t h, u64 request, file_dialog_t dialog):bool {
-    win32_push_event(PLATFORM_NATIVE_EVENT_FILE_DIALOG, 0, 0, request, 0 as i64)
+    win32_push_to(win32_hwnd(h), PLATFORM_NATIVE_EVENT_FILE_DIALOG, 0, 0, request, 0 as i64)
     return false
 }
 
@@ -1787,10 +1907,168 @@ pub fn platform_native_attach_drops(platform_native_handle_t h):bool { return fa
 pub fn platform_native_take_drops(platform_native_handle_t h):(bool, platform_drops_t) { return (false, platform_drops_new()) }
 pub fn platform_native_detach_drops(platform_native_handle_t h):void {}
 
-// Window::set_ime_allowed and set_ime_cursor_area; the macOS backend implements them.
-pub fn platform_native_set_ime(platform_native_handle_t h, bool allowed, bool has_area, render.rect_t area):bool { return false }
-// The input method's composition (Ime::Preedit); none here.
-pub fn platform_native_preedit():(string, bool, int, int) { return ('', false, 0, 0) }
+// ---- The input method (winit ime.rs, platform/windows/ime.rs) ----
+
+type win32_fn_ime_attach_t = fn(anyptr, anyptr, u32):i32
+type win32_fn_ime_notify_t = fn(anyptr, u32, u32, u32):i32
+type win32_fn_ime_string_t = fn(anyptr, u32, anyptr, u32):i32
+
+type win32_form_t = struct {
+    u32 style
+    i32 x
+    i32 y
+    win32_rect_t area
+}
+
+type win32_candidateform_t = struct {
+    u32 index
+    u32 style
+    i32 x
+    i32 y
+    win32_rect_t area
+}
+
+// The composition for the event map, and its selection in bytes.
+string g_win32_preedit = ''
+int g_win32_preedit_start = 0
+int g_win32_preedit_end = 0
+
+fn win32_imm(string name):win32_closure_t { return win32_closure_t{addr: win32_proc('imm32.dll', name)} }
+
+fn win32_ime_context(anyptr hwnd):anyptr {
+    var c = win32_imm('ImmGetContext')
+    var get = (&c as anyptr) as win32_fn_ptr_ptr_t
+    return get(hwnd)
+}
+
+fn win32_ime_release(anyptr hwnd, anyptr context):void {
+    var c = win32_imm('ImmReleaseContext')
+    var release = (&c as anyptr) as win32_fn_i32_ptr2_t
+    release(hwnd, context)
+}
+
+// A part of the composition as UTF-16.
+fn win32_ime_string(anyptr context, u32 part):vec<u16> {
+    var c = win32_imm('ImmGetCompositionStringW')
+    var get = (&c as anyptr) as win32_fn_ime_string_t
+    var bytes = get(context, part, 0 as anyptr, 0)
+    if bytes <= 0 { return vec<u16>.alloc(&ac.heap, 0, 0) }
+    var out = vec<u16>.alloc(&ac.heap, 0, bytes as int / 2)
+    get(context, part, &out[0] as anyptr, bytes as u32)
+    return out
+}
+
+fn win32_utf8(ptr<vec<u16>> wide, int n):string {
+    if n <= 0 { return '' }
+    var needed = win32_wide_char_to_multi_byte(65001, 0, &(*wide)[0] as anyptr, n as i32, 0 as anyptr, 0, 0 as anyptr, 0 as anyptr)
+    var bytes = vec<u8>.alloc(&ac.heap, 0, needed as int)
+    defer bytes.deinit()
+    win32_wide_char_to_multi_byte(65001, 0, &(*wide)[0] as anyptr, n as i32, &bytes[0] as anyptr, needed, 0 as anyptr, 0 as anyptr)
+    return string.alloc(&ac.heap, &bytes[0] as anyptr, needed as int)
+}
+
+fn win32_set_preedit(anyptr hwnd, string text, int start, int end):void {
+    g_win32_preedit.deinit()
+    g_win32_preedit = text
+    g_win32_preedit_start = start
+    g_win32_preedit_end = end
+    win32_push_to(hwnd, PLATFORM_NATIVE_EVENT_PREEDIT, 0, 0, 0, 0)
+}
+
+// The composition and its candidates at the text: the former at the upper left corner, as the input methods of Chinese and
+// Japanese expect, the candidates clear of it.
+fn win32_ime_place(anyptr hwnd, ptr<win32_state_t> state):void {
+    if !state.has_ime_area { return }
+    var context = win32_ime_context(hwnd)
+    if context == (0 as anyptr) { return }
+    var scale = (win32_dpi(hwnd) as f32) / 96.0
+    var x = (state.ime_area.x * scale) as i32
+    var y = (state.ime_area.y * scale) as i32
+    var covered = win32_rect_t{left: x, top: y, right: ((state.ime_area.x + state.ime_area.w) * scale) as i32, bottom: ((state.ime_area.y + state.ime_area.h) * scale) as i32}
+    // CFS_POINT, CFS_EXCLUDE
+    var form = win32_form_t{style: 2, x: x, y: y}
+    var cc = win32_imm('ImmSetCompositionWindow')
+    var place = (&cc as anyptr) as win32_fn_i32_ptr2_t
+    place(context, &form as anyptr)
+    var list = win32_candidateform_t{style: 0x80, x: x, y: covered.bottom, area: covered}
+    var lc = win32_imm('ImmSetCandidateWindow')
+    var place_list = (&lc as anyptr) as win32_fn_i32_ptr2_t
+    place_list(context, &list as anyptr)
+    win32_ime_release(hwnd, context)
+}
+
+// Whether the message was the input method's, and is done.
+fn win32_ime_message(anyptr hwnd, ptr<win32_state_t> state, u32 msg, i64 lparam):bool {
+    // WM_IME_STARTCOMPOSITION, WM_IME_ENDCOMPOSITION
+    if msg == 0x010D {
+        win32_ime_place(hwnd, state)
+        return true
+    }
+    if msg == 0x010E {
+        if g_win32_preedit.len() > 0 { win32_set_preedit(hwnd, '', 0, 0) }
+        return false
+    }
+    // WM_IME_COMPOSITION
+    if msg != 0x010F { return false }
+    var context = win32_ime_context(hwnd)
+    if context == (0 as anyptr) { return false }
+    // GCS_RESULTSTR: text that is done.
+    if (lparam & 0x0800) != 0 {
+        var done = win32_ime_string(context, 0x0800)
+        if g_win32_preedit.len() > 0 { win32_set_preedit(hwnd, '', 0, 0) }
+        for i in 0..done.len() { win32_push_to(hwnd, PLATFORM_NATIVE_EVENT_CHAR, done[i] as i32, 0, 0, 0) }
+        done.deinit()
+    }
+    // GCS_COMPSTR, GCS_CURSORPOS
+    if (lparam & 0x0008) != 0 {
+        var now = win32_ime_string(context, 0x0008)
+        var c = win32_imm('ImmGetCompositionStringW')
+        var get = (&c as anyptr) as win32_fn_ime_string_t
+        var at = get(context, 0x0080, 0 as anyptr, 0) as int
+        if at < 0 || at > now.len() { at = now.len() }
+        var before = win32_utf8(&now, at)
+        var caret = before.len()
+        before.deinit()
+        win32_set_preedit(hwnd, win32_utf8(&now, now.len()), caret, caret)
+        now.deinit()
+    }
+    win32_ime_release(hwnd, context)
+    return true
+}
+
+// Window::set_ime_allowed and set_ime_cursor_area; what was being composed goes when it is not allowed any more.
+pub fn platform_native_set_ime(platform_native_handle_t h, bool allowed, bool has_area, render.rect_t area):bool {
+    var hwnd = win32_hwnd(h)
+    if hwnd == (0 as anyptr) { return false }
+    var state = win32_state(hwnd)
+    if allowed != state.ime {
+        state.ime = allowed
+        var context = win32_ime_context(hwnd)
+        if !allowed && context != (0 as anyptr) {
+            // NI_COMPOSITIONSTR, CPS_CANCEL
+            var nc = win32_imm('ImmNotifyIME')
+            var notify = (&nc as anyptr) as win32_fn_ime_notify_t
+            notify(context, 0x15, 4, 0)
+            win32_ime_release(hwnd, context)
+        }
+        // IACE_DEFAULT
+        u32 how = 0
+        if allowed { how = 0x10 }
+        var tc = win32_imm('ImmAssociateContextEx')
+        var attach = (&tc as anyptr) as win32_fn_ime_attach_t
+        attach(hwnd, 0 as anyptr, how)
+    }
+    var was = state.ime_area
+    if allowed && has_area && (!state.has_ime_area || was.x != area.x || was.y != area.y || was.w != area.w || was.h != area.h) {
+        state.has_ime_area = true
+        state.ime_area = area
+        win32_ime_place(hwnd, state)
+    }
+    return true
+}
+
+// The input method's composition (Ime::Preedit), with its caret.
+pub fn platform_native_preedit():(string, bool, int, int) { return (g_win32_preedit, true, g_win32_preedit_start, g_win32_preedit_end) }
 
 // Renderer purgeability: Apple platforms only.
 pub fn platform_native_present_purgeable_at(platform_native_handle_t h):(bool, f64) { return (false, 0.0) }
@@ -1808,8 +2086,7 @@ pub fn platform_native_window_remove_from_parent(platform_native_handle_t h):voi
 pub fn platform_native_window_without_minimize(platform_native_handle_t h):void {
 }
 pub fn platform_native_window_minimize(platform_native_handle_t h):bool { return platform_native_window_set_minimized(h, true) }
-pub fn platform_native_warm_up():void {
-}
+pub fn platform_native_warm_up():void { win32_dpi_aware() }
 pub fn platform_native_handle_app_events():void {
 }
 pub fn platform_native_test_quit_requested():bool { return false }

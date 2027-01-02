@@ -343,7 +343,7 @@ fn main() {
         check(core.platform_native_window_destroy(w.handle), 'appkit destroy')
         check(!core.platform_native_window_valid(w.handle), 'appkit window gone after destroy')
     } else {
-        // Windows target variant: real user32 window, message dispatch and GDI surface.
+        // Windows target variant: real user32 window, message dispatch and GDI surface. What is posted is in pixels.
         check(core.platform_native_backend_name() == 'win32-user32', 'win32 backend name')
         var w = core.platform_native_window_create(320, 200, false)
         check(w.status == core.PLATFORM_NATIVE_OK, 'win32 window create ok')
@@ -351,6 +351,18 @@ fn main() {
         check(core.platform_native_window_valid(w.handle), 'win32 window valid')
         var info = core.platform_native_window_rect(w.handle)
         check(info.width == 320 && info.height == 200, 'win32 client size matches request')
+        var scale = core.platform_native_window_scale(w.handle) as i64
+        check(scale >= 1, 'win32 window has a scale')
+        var bare = core.platform_native_window_create_styled(320, 200, false, false, false)
+        check(core.platform_native_window_flags(bare.handle) == 0, 'win32 window made without a title bar and resizing')
+        info = core.platform_native_window_rect(bare.handle)
+        check(info.width == 320 && info.height == 200, 'its content size matches request')
+        info = core.platform_native_window_outer_rect(bare.handle)
+        check(info.width == 320 && info.height == 200, 'it is all content')
+        check(core.platform_native_window_destroy(bare.handle), 'it is destroyed')
+        core.platform_native_pump()
+        drain_events()
+        info = core.platform_native_window_rect(w.handle)
         check(!info.visible, 'win32 hidden window not visible')
         test_window_options(w.handle)
         test_window_dynamic_options(w.handle)
@@ -368,9 +380,10 @@ fn main() {
         check(core.platform_native_events_pending() == 0, 'win32 create events drained')
         core.platform_native_pump()
         drain_events()
-        var waited0 = core.platform_native_wait_events(0)
-        check(waited0 == 0, 'win32 wait_events timeout without messages')
-        check(core.platform_native_window_post(w.handle, 0x0200 as u32, 0 as u64, (8 as i64 << 16) | 6), 'win32 post message for wait_events')
+        // The system may post what is no event.
+        core.platform_native_wait_events(0)
+        check(core.platform_native_events_pending() == 0, 'win32 wait_events timeout without events')
+        check(core.platform_native_window_post(w.handle, 0x0200 as u32, 0 as u64, (8 * scale << 16) | 6 * scale), 'win32 post message for wait_events')
         var waited = core.platform_native_wait_events(100)
         check(waited > 0, 'win32 wait_events woke on posted message')
         check(find_event_ab(core.PLATFORM_NATIVE_EVENT_MOUSE_MOVE, 6, 8), 'win32 wait_events pumped move')
@@ -394,7 +407,7 @@ fn main() {
         drain_events()
 
         // PostMessageW + PeekMessageW/TranslateMessage/DispatchMessageW path.
-        check(core.platform_native_window_post(w.handle, 5 as u32, 0 as u64, (240 as i64 << 16) | 400), 'win32 post WM_SIZE')
+        check(core.platform_native_window_post(w.handle, 5 as u32, 0 as u64, (240 * scale << 16) | 400 * scale), 'win32 post WM_SIZE')
         var pumped = core.platform_native_pump()
         check(pumped > 0, 'win32 pump dispatched posted message')
         var got_posted = find_resize(400, 240)
@@ -402,7 +415,7 @@ fn main() {
         drain_events()
 
         // More Win32 message kinds map into the normalized event stream.
-        check(core.platform_native_window_post(w.handle, 0x0200 as u32, 0 as u64, (34 as i64 << 16) | 12), 'win32 post mouse move')
+        check(core.platform_native_window_post(w.handle, 0x0200 as u32, 0 as u64, (34 * scale << 16) | 12 * scale), 'win32 post mouse move')
         check(core.platform_native_window_post(w.handle, 0x020B as u32, (1 as u64) << 16, (34 as i64 << 16) | 12), 'win32 post xbutton down')
         check(core.platform_native_window_post(w.handle, 0x020A as u32, (120 as u64) << 16, 0 as i64), 'win32 post wheel')
         check(core.platform_native_window_post(w.handle, 0x0100 as u32, 65 as u64, 0 as i64), 'win32 post key down')
@@ -421,7 +434,7 @@ fn main() {
             var e = core.platform_native_poll_event()
             if e.kind == core.PLATFORM_NATIVE_EVENT_NONE { break }
             if e.kind == core.PLATFORM_NATIVE_EVENT_WHEEL && e.a == 120 { got_wheel = true }
-            if e.kind == core.PLATFORM_NATIVE_EVENT_KEY_DOWN && e.a == 65 { got_key = true }
+            if e.kind == core.PLATFORM_NATIVE_EVENT_SHORTCUT && e.a == 97 && e.b == 0 && e.window == w.handle.id { got_key = true }
             if e.kind == core.PLATFORM_NATIVE_EVENT_CHAR && e.a == 65 { got_char = true }
         }
         check(got_wheel && got_key && got_char, 'win32 wheel/key/char decoded')
@@ -429,13 +442,14 @@ fn main() {
 
         // End-to-end pump: posted Win32 messages -> input frame.
         var frame = core.input_frame_new()
-        check(core.platform_native_window_post(w.handle, 0x0200 as u32, 0 as u64, (34 as i64 << 16) | 12), 'win32 post move for input')
-        check(core.platform_native_window_post(w.handle, 0x0201 as u32, 1 as u64, (34 as i64 << 16) | 12), 'win32 post left down for input')
+        check(core.platform_native_window_post(w.handle, 0x0200 as u32, 0 as u64, (34 * scale << 16) | 12 * scale), 'win32 post move for input')
+        check(core.platform_native_window_post(w.handle, 0x0201 as u32, 1 as u64, (34 * scale << 16) | 12 * scale), 'win32 post left down for input')
         check(core.platform_native_window_post(w.handle, 0x0102 as u32, 66 as u64, 0 as i64), 'win32 post char B for input')
         var frame_view = core.platform_wheel_view_new(320.0, 200.0, 14.0)
         var mapped = core.platform_native_pump_into_input(&frame, &frame_view)
         check(mapped >= 3, 'win32 pump_into_input changed count')
-        check(frame.has_pointer && frame.pointer_x == 12.0 && frame.pointer_y == 34.0, 'win32 input pointer mapped')
+        // The mouse itself is elsewhere, which the system tells after the first move.
+        check(frame.pointer_x == 12.0 && frame.pointer_y == 34.0, 'win32 input pointer mapped')
         check(frame.pressed && frame.down, 'win32 input left press mapped')
         check(frame.text.len() == 1 && frame.text[0] == 66, 'win32 input char mapped')
         drain_events()
@@ -443,7 +457,7 @@ fn main() {
         check(core.platform_native_window_hide(w.handle), 'win32 hide hidden window')
         var s = core.platform_native_surface_acquire(w.handle)
         check(s.ok && s.dc != (0 as anyptr), 'win32 surface dc acquired')
-        check(s.width == 400 && s.height == 240, 'win32 surface client size')
+        check(s.width as i64 == 400 * scale && s.height as i64 == 240 * scale, 'win32 surface client size')
         check(core.platform_native_surface_release(w.handle, s), 'win32 surface released')
 
         // Software BGRA buffer -> StretchDIBits on the hidden window HDC.
