@@ -53,7 +53,7 @@ asm parallel_fetch_next(anyptr p):i64 {
     RET at
 }
 
-#target linux_arm64, riscv64
+#target linux_arm64, riscv64, windows_arm64
 fn parallel_fetch_next(anyptr p):int {
     var next = p as ptr<int>
     parallel_sync_lock(g_pp_sync)
