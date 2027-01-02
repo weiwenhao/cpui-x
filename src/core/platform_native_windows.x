@@ -1705,7 +1705,19 @@ pub fn platform_native_window_center(platform_native_handle_t h):bool { return f
 type win32_fn_margins_t = fn(anyptr, anyptr):i32
 
 // The system keeps the alpha of what is presented where its frame reaches: all over the window.
-pub fn platform_native_window_set_transparent(platform_native_handle_t h, bool transparent):bool { return false }
+pub fn platform_native_window_set_transparent(platform_native_handle_t h, bool transparent):bool {
+    var hwnd = win32_hwnd(h)
+    if hwnd == (0 as anyptr) { return false }
+    i32 reach = 0
+    if transparent { reach = -1 }
+    [i32; 4] margins = [0, 0, 0, 0]
+    for i in 0..4 { margins[i] = reach }
+    var ec = win32_closure_t{addr: win32_proc('dwmapi.dll', 'DwmExtendFrameIntoClientArea')}
+    var extend_fn = (&ec as anyptr) as win32_fn_margins_t
+    if extend_fn(hwnd, &margins[0] as anyptr) != 0 { return false }
+    win32_state(hwnd).transparent = transparent
+    return true
+}
 
 pub fn platform_native_window_is_opaque(platform_native_handle_t h):bool {
     var hwnd = win32_hwnd(h)

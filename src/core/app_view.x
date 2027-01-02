@@ -122,8 +122,7 @@ fn app_runner_native_t.apply_attributes(*self, bool transparent):void {
     platform_native_window_set_resizable(h, o.resizable)
     var decorated = self.decorated(transparent)
     if !decorated { platform_native_window_set_decorations(h, false) }
-    // Windows needs no transparency from winit for its bitmap.
-    if transparent && !app_view_windows() { platform_native_window_set_transparent(h, true) }
+    if transparent { platform_native_window_set_transparent(h, true) }
     platform_native_window_set_theme(h, self.appearance)
     // winit makes the window with its title bar style first, then sizes and places its frame.
     if self.integrated() {
