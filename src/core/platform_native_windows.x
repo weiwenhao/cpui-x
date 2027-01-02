@@ -152,6 +152,15 @@ fn win32_sleep(u32 ms):void
 #linkid WideCharToMultiByte
 fn win32_wide_char_to_multi_byte(u32 code_page, u32 flags, anyptr src, i32 src_len, anyptr dst, i32 dst_len, anyptr default_char, anyptr used_default):i32
 
+#linkid CreateWaitableTimerExW
+fn win32_create_waitable_timer_ex_w(anyptr attributes, anyptr name, u32 flags, u32 access):anyptr
+
+#linkid SetWaitableTimer
+fn win32_set_waitable_timer(anyptr timer, anyptr due, i32 period, anyptr done, anyptr arg, i32 resume):i32
+
+#linkid EnumDisplaySettingsW
+fn win32_enum_display_settings_w(anyptr device, u32 mode, anyptr out):i32
+
 #linkid MsgWaitForMultipleObjects
 fn win32_msg_wait_for_multiple_objects(u32 count, anyptr handles, i32 wait_all, u32 timeout_ms, u32 wake_mask):u32
 
@@ -1185,6 +1194,21 @@ pub fn platform_native_window_titlebar_transparent(platform_native_handle_t h):b
 }
 
 
+anyptr g_win32_wait_timer = null
+
+// winit's create_high_resolution_timer and set_high_resolution_timer: a wait goes by the system's clock, which ticks 64 times a
+// second, where an animation needs finer. Null before Windows 10 1803.
+fn win32_wait_timer(i32 timeout_ms):anyptr {
+    if g_win32_wait_timer == null {
+        // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS.
+        g_win32_wait_timer = win32_create_waitable_timer_ex_w(null, null, 0x2, 0x1F0003)
+    }
+    // From now on, in units of 100 ns.
+    i64 due = -(timeout_ms as i64) * 10000
+    if g_win32_wait_timer == null || win32_set_waitable_timer(g_win32_wait_timer, &due as anyptr, 0, null, null, 0) == 0 { return null }
+    return g_win32_wait_timer
+}
+
 // Wait up to timeout_ms for input/messages with MsgWaitForMultipleObjects, then
 // pump the message queue. Returns native messages processed (0 on timeout, -1
 // on wait failure). If normalized events are already queued, returns 0 at once.
@@ -1192,9 +1216,18 @@ pub fn platform_native_wait_events(i32 timeout_ms):int {
     if g_win32_q_count > 0 { return 0 }
     if timeout_ms < 0 { timeout_ms = 0 }
     u32 wake_mask = 0x04FF
-    var r = win32_msg_wait_for_multiple_objects(0, 0 as anyptr, 0, timeout_ms as u32, wake_mask)
-    if r == 0 { return platform_native_pump() }
-    if r == 258 { return 0 }
+    anyptr timer = null
+    if timeout_ms > 0 { timer = win32_wait_timer(timeout_ms) }
+    u32 timers = 0
+    var timeout = timeout_ms as u32
+    if timer != null {
+        timers = 1
+        // INFINITE.
+        timeout = 0xFFFFFFFF
+    }
+    var r = win32_msg_wait_for_multiple_objects(timers, &timer as anyptr, 0, timeout, wake_mask)
+    if r == timers { return platform_native_pump() }
+    if r == 0 || r == 258 { return 0 }
     return -1
 }
 
@@ -1875,6 +1908,38 @@ pub fn platform_native_window_current_monitor(platform_native_handle_t h):(bool,
     if monitor == (0 as anyptr) { return (false, render.rect_t{}) }
     var m = win32_monitor(monitor)
     return (true, m.physical)
+}
+
+// MONITORINFOEXW and, of DEVMODEW, its size and the refreshes a second.
+type win32_monitorinfo_ex_t = struct {
+    win32_monitorinfo_t info
+    [u16; 32] device
+}
+
+type win32_devmode_t = struct {
+    [u16; 34] names
+    u16 size
+    [u16; 57] print
+    u32 frequency
+    [u32; 8] rest
+}
+
+// The system tells of no refresh: the runner goes by the rate.
+pub fn platform_native_window_set_animating(platform_native_handle_t h, bool animating):void {}
+pub fn platform_native_window_has_frame_clock(platform_native_handle_t h):bool { return false }
+pub fn platform_native_on_refresh(platform_native_refresh_fn_t code, anyptr state):void {}
+
+// winit's refresh_rate_millihertz: refreshes a second of the window's screen, 0 when the screen does not say.
+pub fn platform_native_window_refresh_rate(platform_native_handle_t h):f64 {
+    var hwnd = win32_hwnd(h)
+    if hwnd == null { return 0.0 }
+    var screen = win32_monitorinfo_ex_t{}
+    screen.info.cb_size = @sizeof(win32_monitorinfo_ex_t) as u32
+    if win32_get_monitor_info_w(win32_monitor_from_window(hwnd, 2), &screen as anyptr) == 0 { return 0.0 }
+    var mode = win32_devmode_t{size: @sizeof(win32_devmode_t) as u16}
+    // ENUM_CURRENT_SETTINGS.
+    if win32_enum_display_settings_w(&screen.device as anyptr, 0xFFFFFFFF, &mode as anyptr) == 0 { return 0.0 }
+    return mode.frequency as f64
 }
 
 // ---- File dialogs: left out (see above); the request is answered as not shown ----

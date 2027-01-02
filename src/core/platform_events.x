@@ -58,6 +58,12 @@ pub const PLATFORM_NATIVE_EVENT_CLIPBOARD = 32
 pub const PLATFORM_NATIVE_EVENT_TOPLEVELS = 33
 // The desktop became dark or light, or its text size changed (WindowEvent::ThemeChanged). Linux only.
 pub const PLATFORM_NATIVE_EVENT_SETTINGS = 34
+// The screen can take the next frame of an animation (view.rs request_tick), once platform_native_window_set_animating asked.
+pub const PLATFORM_NATIVE_EVENT_FRAME = 35
+
+// What is called instead while the program waits for events, with its state and the window: platform_native_on_refresh. Returns
+// whether the wait has to end.
+pub type platform_native_refresh_fn_t = fn(anyptr, u64):bool
 pub const PLATFORM_MOD_CMD = 1
 pub const PLATFORM_MOD_CTRL = 2
 pub const PLATFORM_MOD_ALT = 4

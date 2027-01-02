@@ -424,7 +424,7 @@ fn gallery_t.code(*self, ptr<core.ui_core_t> ui):void {
     block(ui, 'Tabs', 'ui.tabs', fn(ptr<core.ui_core_t> ui) {
         ui.tabs(&self.tab, self.tabs).show()
         [string; 5] lines = ['pub fn counter_t.ui(*self, …) {', '    if ui.button(\'Click\').clicked() {', '        self.count += 1', '    }', '}']
-        if self.tab == 1 { lines = ['[dependencies.cpui]', 'type = "git"', 'version = "v0.1.0"', 'url = "github.com/weiwenhao/cpui-x"', ''] }
+        if self.tab == 1 { lines = ['[dependencies.cpui]', 'type = "git"', 'version = "v0.1.1"', 'url = "github.com/weiwenhao/cpui-x"', ''] }
         ui.column().w_fill().p(12.0).gap(2.0).rounded(ui.theme.radius).bg(ui.theme.muted).children(fn(ptr<core.ui_core_t> ui) {
             for i in 0..5 { ui.text(lines[i]).text_sm().mono().show() }
         })

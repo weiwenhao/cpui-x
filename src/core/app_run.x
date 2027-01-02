@@ -25,6 +25,8 @@ pub type app_windows_t = struct {
     bool exiting
     // An event taken from the system and left for the next turn (pump).
     platform_native_event_t held
+    // When the loop goes on if nothing ends its wait before.
+    f64 wait_until
     // Whether system windows may be put on the screen: false for headless runs, which go on as
     // if they were shown.
     bool show_allowed
@@ -148,6 +150,22 @@ fn app_windows_t.drop_view(*self, int at):void {
 pub fn app_runner_native_t.ask_redraw(*self):void {
     self.redraw = true
     if self.has_window { platform_native_window_invalidate(self.handle) }
+}
+
+// View::set_ticking: whether the window draws with every refresh of the screen.
+fn app_runner_native_t.set_ticking(*self, bool ticking):void {
+    if self.ticking == ticking { return }
+    self.ticking = ticking
+    if self.has_window { platform_native_window_set_animating(self.handle, ticking) }
+}
+
+// Time between frames where only the refresh rate is known (view.rs frame_interval): it is 0 where it is not, and Windows says 0
+// or 1 for the default of the hardware. 60 below 20.
+fn app_runner_native_t.frame_interval(*self):f64 {
+    f64 rate = 0.0
+    if self.has_window { rate = platform_native_window_refresh_rate(self.handle) }
+    if rate < 20.0 { rate = 60.0 }
+    return 1.0 / rate
 }
 
 pub fn app_windows_t.redraw_all(*self):void {
@@ -368,6 +386,9 @@ pub fn app_runner_native_t.set_occluded(*self, bool occluded):void {
 pub fn app_runner_native_t.poll(*self, f64 now):(bool, f64) {
     var has = false
     f64 wake = 0.0
+    if !self.runner.window_visible { self.set_ticking(false) }
+    // Called again with every refresh.
+    var clocked = self.ticking && self.has_window && platform_native_window_has_frame_clock(self.handle)
     if self.has_window {
         var at = platform_native_present_purgeable_at(self.handle)
         var clock = (monotonic_now_ns() as f64) / 1000000000.0
@@ -377,12 +398,25 @@ pub fn app_runner_native_t.poll(*self, f64 now):(bool, f64) {
             // Those still on the screen are tried again.
             at = platform_native_present_purgeable_at(self.handle)
         }
-        if at[0] {
+        if at[0] && !clocked {
             has = true
             wake = now + (at[1] - clock)
         }
     }
     if !self.runner.window_visible { return (has, wake) }
+    if self.ticking && !clocked {
+        if self.due == 0.0 {
+            self.due = self.last_frame + self.frame_interval()
+            // After an idle spell no refresh was missed.
+            if self.due < now { self.due = now }
+        }
+        if now >= self.due {
+            self.ask_redraw()
+        } else if !has || self.due < wake {
+            has = true
+            wake = self.due
+        }
+    }
     if self.has_scheduled_wake {
         if now >= self.scheduled_wake_at {
             self.ask_redraw()
@@ -446,8 +480,14 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
     // View::frame: none while minimized or invisible.
     if !view.runner.window_visible || (view.has_window && view.shown && platform_native_window_is_minimized(view.handle)) {
         view.redraw = false
+        view.set_ticking(false)
         return
     }
+    // Counted from when the frame was due, so as not to drift. An earlier frame or a missed one starts anew.
+    var on_time = view.due > 0.0 && now >= view.due && now - view.due < view.due - view.last_frame
+    view.last_frame = now
+    if on_time { view.last_frame = view.due }
+    view.due = 0.0
     view.parent_waiting = !parent_shown
     var out = view.frame_step(now)
     if view.has_window { view.apply_frame_output(&out) }
@@ -524,9 +564,9 @@ pub fn app_windows_t.frame(*self, int index, f64 now, bool app_frame):void {
     var closed = self.apply(requests)
     requests.deinit()
     if closed { self.update(false) }
-    // A frame drawn while it asks for another (repaint) is followed by one.
+    // A frame that asks for another (repaint) is followed by one when the screen can show it.
     var at = self.index(key)
-    if at >= 0 && out.repaint { self.views[at].redraw = true }
+    if at >= 0 { self.views[at].set_ticking(out.repaint) }
     // A first frame that resized the window shows it with the next, drawn at that size.
     if parent_shown && at >= 0 && self.views[at].held { self.frame(at, now, false) }
     // The windows over it that waited for it show now.
@@ -676,6 +716,10 @@ pub fn app_windows_t.event(*self, platform_native_event_t ev):void {
         if self.close_if_agreed(index) { self.update(false) }
         return
     }
+    if kind == PLATFORM_NATIVE_EVENT_FRAME {
+        if view.ticking { view.redraw = true }
+        return
+    }
     if kind == PLATFORM_NATIVE_EVENT_OCCLUDED {
         view.set_occluded(ev.a != 0 || !view.runner.window_visible)
         if ev.a == 0 { view.ask_redraw() }
@@ -728,6 +772,10 @@ pub fn app_windows_t.turn(*self, f64 now):(bool, f64) {
     var turn = platform_native_turn_begin()
     defer platform_native_turn_end(turn)
     self.pump()
+    return self.draw(now)
+}
+
+fn app_windows_t.draw(*self, f64 now):(bool, f64) {
     for var i = 0; i < self.views.len() && !self.exiting; i += 1 {
         var view = self.views[i]
         // Runner::redraw_frame: drops arrived between frames.
@@ -753,6 +801,17 @@ pub fn app_windows_t.turn(*self, f64 now):(bool, f64) {
     return (has, wake)
 }
 
+// A window's screen was refreshed while the loop waits: its next frame is drawn without ending the wait, as winit draws from the
+// run loop. Ending it and waiting anew costs the system more than a frame costs. Returns whether the loop has to go on now.
+fn app_windows_refreshed(anyptr state, u64 window):bool {
+    var self = state as ptr<app_windows_t>
+    var turn = platform_native_turn_begin()
+    defer platform_native_turn_end(turn)
+    self.event(platform_native_event_t{kind: PLATFORM_NATIVE_EVENT_FRAME, window: window})
+    var next = self.draw(app_run_now())
+    return self.exiting || next[0] && next[1] < self.wait_until
+}
+
 fn app_run_now():f64 {
     return (monotonic_now_ns() as f64) / 1000000000.0
 }
@@ -761,17 +820,19 @@ fn app_run_now():f64 {
 // the next wake.
 pub fn app_windows_t.run(*self):void {
     self.resumed()
+    platform_native_on_refresh(app_windows_refreshed, self as anyptr)
     for !self.exiting {
         var now = app_run_now()
         var next = self.turn(now)
         if self.exiting { break }
         var wait = -1
         if next[0] {
-            var ms = ((next[1] - now) * 1000.0) as int
-            if ms < 0 { ms = 0 }
-            wait = ms
+            // Whole milliseconds, never too few: woken early, the loop would go round until it is time.
+            wait = libc.ceil((next[1] - app_run_now()) * 1000.0) as int
+            if wait < 0 { wait = 0 }
         }
         if wait < 0 || wait > 500 { wait = 500 }
+        self.wait_until = app_run_now() + wait as f64 / 1000.0
         platform_native_wait_events(wait as i32)
     }
     // Runner's Drop: windows over another close before it, as they opened after it.

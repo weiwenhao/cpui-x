@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/weiwenhao/cpui-x/tags"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/RELEASE-v0.1.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Tag&amp;valueColor=60A5FA"><img alt="Release v0.1.0" src="https://shieldcn.dev/badge/RELEASE-v0.1.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Tag&amp;valueColor=2563EB"></picture></a>
+  <a href="https://github.com/weiwenhao/cpui-x/tags"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/RELEASE-v0.1.1.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Tag&amp;valueColor=60A5FA"><img alt="Release v0.1.1" src="https://shieldcn.dev/badge/RELEASE-v0.1.1.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Tag&amp;valueColor=2563EB"></picture></a>
   <a href="https://github.com/naxlang/nax"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/NAX-0.8.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Braces&amp;valueColor=FB923C"><img alt="nax 0.8" src="https://shieldcn.dev/badge/NAX-0.8.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Braces&amp;valueColor=EA580C"></picture></a>
   <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale"><img alt="许可证：Apache-2.0" src="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale"></picture></a>
   <br>
@@ -73,7 +73,7 @@ CPUI 0.4.3 与 CPUI-X 在 46 个相同界面上的对比，涵盖表格、编辑
 
 ## 快速开始
 
-需要 [nax](https://github.com/naxlang/nax) 0.8。
+需要 [nax](https://github.com/naxlang/nax/releases) `weekly.2027.01` 或更新的版本。
 
 `package.toml`：
 
@@ -83,7 +83,7 @@ version = "0.1.0"
 type = "bin"
 
 [dependencies]
-cpui = { type = "git", version = "v0.1.0", url = "github.com/weiwenhao/cpui-x" }
+cpui = { type = "git", version = "v0.1.1", url = "github.com/weiwenhao/cpui-x" }
 ```
 
 `main.x`：

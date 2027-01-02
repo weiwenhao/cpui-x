@@ -76,6 +76,11 @@ pub type app_runner_native_t = struct {
     // other windows (View::touched).
     bool redraw
     bool touched
+    // View::ticking: the last frame asked for another, which waits for the screen's next refresh. The screen says when
+    // that is, or else the time does: when the last frame was due, and when the next one is, 0 while that is not known.
+    bool ticking
+    f64 last_frame
+    f64 due
     // The window it is over has not shown yet: this one waits for it (View::frame's parent_shown).
     bool parent_waiting
 }

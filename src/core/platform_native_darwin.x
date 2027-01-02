@@ -34,6 +34,8 @@ int g_mac_live_count = 0
 // What mac_check_window last told of each live window: whether key (-1 unknown) and its scale.
 [int; 32] g_mac_live_key = []
 [f32; 32] g_mac_live_scale = []
+// The clock of the screen each is on, null until it first animates.
+[ca.ca_display_link_t; 32] g_mac_live_link = []
 // The window the events being pushed are for.
 u64 g_mac_event_window = 0
 [u64; 128] g_mac_q_window = []
@@ -57,6 +59,7 @@ fn mac_register_window(u64 id):bool {
     g_mac_live_windows[g_mac_live_count] = id
     g_mac_live_key[g_mac_live_count] = -1
     g_mac_live_scale[g_mac_live_count] = 0.0
+    g_mac_live_link[g_mac_live_count] = null
     g_mac_live_count += 1
     return true
 }
@@ -64,10 +67,12 @@ fn mac_register_window(u64 id):bool {
 fn mac_unregister_window(u64 id):bool {
     for var i = 0; i < g_mac_live_count; i += 1 {
         if g_mac_live_windows[i] == id {
+            mac_display_link_forget(g_mac_live_link[i])
             for var j = i; j < g_mac_live_count - 1; j += 1 {
                 g_mac_live_windows[j] = g_mac_live_windows[j + 1]
                 g_mac_live_key[j] = g_mac_live_key[j + 1]
                 g_mac_live_scale[j] = g_mac_live_scale[j + 1]
+                g_mac_live_link[j] = g_mac_live_link[j + 1]
             }
             g_mac_live_count -= 1
             return true
@@ -2598,6 +2603,111 @@ fn mac_window_delegate():anyptr {
         g_mac_window_delegate = objc.msg0<anyptr>(c.done(), objc.sel('new'))
     }
     return g_mac_window_delegate
+}
+
+// ---- The screen's clock (platform/apple/display_link.rs) ----
+//
+// A CADisplayLink for each window that animates, made by its view and so of the screen it is on. Paused unless the window animates.
+
+anyptr g_mac_frame_target = null
+// A platform_native_refresh_fn_t, null for none, and its state.
+anyptr g_mac_refresh = null
+anyptr g_mac_refresh_state = null
+
+pub fn platform_native_on_refresh(platform_native_refresh_fn_t code, anyptr state):void {
+    g_mac_refresh = code as anyptr
+    g_mac_refresh_state = state
+}
+
+fn mac_frame(anyptr self, objc.sel_t sel, anyptr link):void {
+    for var i = 0; i < g_mac_live_count; i += 1 {
+        if g_mac_live_link[i] as anyptr == link {
+            mac_refreshed(g_mac_live_windows[i])
+            return
+        }
+    }
+}
+
+fn mac_refreshed(u64 win):void {
+    if g_mac_refresh == null || !g_mac_waiting {
+        mac_push_frame(win)
+        return
+    }
+    // Not while it draws, which may run the run loop itself.
+    g_mac_waiting = false
+    var refreshed = g_mac_refresh as platform_native_refresh_fn_t
+    var ends = refreshed(g_mac_refresh_state, win)
+    mac_check_window()
+    if ends || g_mac_q_count > 0 { mac_end_wait() } else { g_mac_waiting = true }
+}
+
+// One is enough until the loop comes to it, which a menu or a resize keeps from doing so.
+fn mac_push_frame(u64 win):void {
+    for var k = 0; k < g_mac_q_count; k += 1 {
+        var at = (g_mac_q_head + k) % 128
+        if g_mac_q_kind[at] == PLATFORM_NATIVE_EVENT_FRAME && g_mac_q_window[at] == win { return }
+    }
+    mac_push_for(win as ak.ns_window_t, PLATFORM_NATIVE_EVENT_FRAME, 0, 0)
+}
+
+// Null before macOS 14.
+fn mac_display_link_new(ak.ns_window_t win):ca.ca_display_link_t {
+    var view = win.content_view()
+    if !(view as ns.ns_object_t).responds_to_selector(objc.sel('displayLinkWithTarget:selector:')) { return null }
+    if g_mac_frame_target == null {
+        var c = objc.new_class('CPUIFrameTarget', ns.ns_object_t.class())
+        c.action('cpuiFrame:', mac_frame)
+        g_mac_frame_target = objc.msg0<anyptr>(c.done(), objc.sel('new'))
+    }
+    var link = view.display_link_with_target_selector(g_mac_frame_target, objc.sel('cpuiFrame:'))
+    if link == null { return null }
+    objc.retain(link as anyptr)
+    link.set_preferred_frame_rate_range(ca.ca_frame_rate_range_t{minimum: 60.0, maximum: 120.0, preferred: 120.0})
+    link.set_paused(true)
+    link.add_to_run_loop_for_mode(ns.ns_run_loop_t.main_run_loop(), ns.ns_run_loop_common_modes())
+    return link
+}
+
+fn mac_display_link_forget(ca.ca_display_link_t link):void {
+    if link == null { return }
+    link.invalidate()
+    objc.release(link as anyptr)
+}
+
+fn mac_live_index(platform_native_handle_t h):int {
+    for var i = 0; i < g_mac_live_count; i += 1 {
+        if g_mac_live_windows[i] == h.id { return i }
+    }
+    return -1
+}
+
+// Native::set_animating: FRAME events of the window with every refresh of its screen while `animating`.
+pub fn platform_native_window_set_animating(platform_native_handle_t h, bool animating):void {
+    var i = mac_live_index(h)
+    if i < 0 { return }
+    if g_mac_live_link[i] == null && animating {
+        var pool = objc.pool_open()
+        g_mac_live_link[i] = mac_display_link_new(h.id as ak.ns_window_t)
+        objc.pool_close(pool)
+    }
+    if g_mac_live_link[i] != null { g_mac_live_link[i].set_paused(!animating) }
+}
+
+// Native::has_frame_clock: whether those events come; else the program goes by the refresh rate.
+pub fn platform_native_window_has_frame_clock(platform_native_handle_t h):bool {
+    var i = mac_live_index(h)
+    return i >= 0 && g_mac_live_link[i] != null
+}
+
+// Refreshes a second of the window's screen, 0 when the screen does not say.
+pub fn platform_native_window_refresh_rate(platform_native_handle_t h):f64 {
+    var win = mac_nswindow(h)
+    if win == null { return 0.0 }
+    var mode = cg.cg_display_copy_display_mode(mac_screen_number(win.screen()))
+    if mode == null { return 0.0 }
+    var rate = cg.cg_display_mode_get_refresh_rate(mode)
+    cg.cg_display_mode_release(mode)
+    return rate
 }
 
 // ---- Child windows (platform/apple.rs add_child, remove_from_parent) ----

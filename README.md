@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/weiwenhao/cpui-x/tags"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/RELEASE-v0.1.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Tag&amp;valueColor=60A5FA"><img alt="Release v0.1.0" src="https://shieldcn.dev/badge/RELEASE-v0.1.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Tag&amp;valueColor=2563EB"></picture></a>
+  <a href="https://github.com/weiwenhao/cpui-x/tags"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/RELEASE-v0.1.1.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Tag&amp;valueColor=60A5FA"><img alt="Release v0.1.1" src="https://shieldcn.dev/badge/RELEASE-v0.1.1.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Tag&amp;valueColor=2563EB"></picture></a>
   <a href="https://github.com/naxlang/nax"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/NAX-0.8.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Braces&amp;valueColor=FB923C"><img alt="nax 0.8" src="https://shieldcn.dev/badge/NAX-0.8.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Braces&amp;valueColor=EA580C"></picture></a>
   <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale"><img alt="License: Apache-2.0" src="https://shieldcn.dev/badge/LICENSE-Apache--2.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale"></picture></a>
   <br>
@@ -73,7 +73,7 @@ Rendered offscreen; geometric means over the 46 screens. CPU usage is of a singl
 
 ## Quick start
 
-Requires [nax](https://github.com/naxlang/nax) 0.8.
+Requires [nax](https://github.com/naxlang/nax/releases) `weekly.2027.01` or newer.
 
 `package.toml`:
 
@@ -83,7 +83,7 @@ version = "0.1.0"
 type = "bin"
 
 [dependencies]
-cpui = { type = "git", version = "v0.1.0", url = "github.com/weiwenhao/cpui-x" }
+cpui = { type = "git", version = "v0.1.1", url = "github.com/weiwenhao/cpui-x" }
 ```
 
 `main.x`:
